@@ -1349,56 +1349,80 @@ func hand_play() -> void:
 			Juice.fly(ItemCard.make(n, to.opts.duplicate()), from[n], to)
 
 
-## "Combo From the Hand" (the user, 2026-11-28): the combos, whole recipes
-## and collections a play makes by itself (each counts once more), twice
-## their chip size and centred, over the top of the hand; no points.
-const TOGETHER_K := 2.0
+## The window a play's own combos show in (the user, 2026-11-28): each combo
+## named like a card hand, its shared icon big beside the words: a station's
+## set ("Triplet" ... "Decuple" + its station), a shared component ("3 of a
+## Kind" + the item), a suit ("Flush" after its disc); whole recipes and
+## collections made in the play after them. Centred over the top of the hand.
+const SET_NAMES := {3: "Triplet", 4: "Quadruplet", 5: "Quintuplet", 6: "Hextuple", 7: "Septuple", 8: "Octuple", 9: "Nonuple", 10: "Decuple"}
+const TOGETHER_ICON := 40.0
 func _together_banner(tg: Dictionary) -> Control:
-	var chips := []
+	var lines := []  # each: [words before, icon, words after]
 	for t in tg.combos:
 		var icon: String = Catalog.station(t.name).emoji if t.kind == "station" else "suit:" + t.name if t.kind == "suit" else Data.t("ITEM_EMOJI").get(t.name, "")
 		var bg: Color = Tok.station_color(t.name) if t.kind == "station" else Tok.suit_color(t.name) if t.kind == "suit" else Tok.PARCHMENT
-		chips.append(_counted(_icon_circle(icon, bg, Color.TRANSPARENT, 0, t.kind != "suit"), t.k))
+		var circle := _icon_circle(icon, bg, Tok.GOLD if t.kind == "component" else Color.TRANSPARENT, 2 if t.kind == "component" else 0, t.kind != "suit")  # parchment on parchment: a gold ring
+		match t.kind:
+			"station": lines.append([SET_NAMES.get(mini(int(t.k), 10), "Decuple"), circle, ""])
+			"component": lines.append(["%d of a Kind" % int(t.k), circle, ""])
+			_: lines.append(["", circle, "Flush"])
 	for n in tg.complete:
-		chips.append(_chip(_icon_circle(Data.t("ITEM_EMOJI").get(n, ""), Tok.PARCHMENT, Tok.GOLD, 2), "×3"))
+		lines.append(["Full Recipe", _icon_circle(Data.t("ITEM_EMOJI").get(n, ""), Tok.PARCHMENT, Tok.GOLD, 2), "×3"])
 	for col in tg.cols:
 		var star := _icon_circle("", Color("#241c3a"), Color("#8a5ce0"), 1.5)
 		var st_ic := Tok.star(Color("#ffd166"), 15)
 		st_ic.position = Vector2(6, 5.5)
 		star.add_child(st_ic)
-		chips.append(_chip(star, "+%d" % int(col.bonus)))
+		lines.append(["Collection", star, "+%d" % int(col.bonus)])
 	var box := Panel.new()
 	box.add_theme_stylebox_override("panel", Tok.box(Color("#fff3d6"), 16, 3, Tok.GOLD, 8, 4, Color(0, 0, 0, 0.45)))
 	box.mouse_filter = MOUSE_FILTER_STOP  # nothing under it while it shows
 	box.set_meta("cmp", "hand:together")
-	var title := Tok.label("Combo From the Hand", 16, Tok.CARD_INK, 900)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	var k := TOGETHER_K
-	var gap := 8.0
-	var row_w := 0.0
-	var ch := 0.0
-	for c in chips:
-		c.size = c.custom_minimum_size
-		row_w += c.size.x * k + gap
-		ch = maxf(ch, c.size.y * k)
-	row_w -= gap
-	box.size = Vector2(maxf(220, row_w + 28), 38 + ch + 14)
-	var x := (box.size.x - row_w) / 2  # centred
-	for c in chips:
-		c.scale = Vector2(k, k)
-		c.pivot_offset = c.size / 2  # grows about its middle (the pop too)
-		c.position = Vector2(x, 38 + (ch - c.size.y * k) / 2) + c.size * (k - 1) / 2
-		box.add_child(c)
-		x += c.size.x * k + gap
-	title.size = Vector2(box.size.x, 30)
-	title.position.y = 6
+	var k := TOGETHER_ICON / 27.0  # the 27px icon circle, grown
+	var gap := 10.0
+	var row_h := TOGETHER_ICON + 8
+	var rows := []  # [the row's controls, its width]
+	var widest := 0.0
+	for ln in lines:
+		var parts := []
+		var w := 0.0
+		for bit in ln:
+			if bit is String:
+				if bit == "":
+					continue
+				var l := Tok.label(bit, 22, Tok.CARD_INK, 900)
+				l.size = Vector2(Tok.font(900).get_string_size(bit, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 4, l.get_minimum_size().y)
+				parts.append(l)
+				w += l.size.x + gap
+			else:
+				bit.size = bit.custom_minimum_size if bit.custom_minimum_size != Vector2.ZERO else bit.size
+				parts.append(bit)
+				w += TOGETHER_ICON + gap
+		w -= gap
+		rows.append([parts, w])
+		widest = maxf(widest, w)
+	box.size = Vector2(maxf(200, widest + 40), 16 + rows.size() * row_h + 8)
+	var shows := []  # the icons, popped in one by one
+	for r in rows.size():
+		var x: float = (box.size.x - rows[r][1]) / 2  # each line centred
+		var cy: float = 14 + r * row_h + row_h / 2
+		for c in rows[r][0]:
+			box.add_child(c)
+			if c is Label:
+				c.position = Vector2(x, cy - c.size.y / 2)
+				x += c.size.x + gap
+			else:
+				c.pivot_offset = c.size / 2  # grows about its middle (the pop too)
+				c.scale = Vector2(k, k)
+				c.position = Vector2(x + TOGETHER_ICON / 2, cy) - c.size / 2
+				shows.append(c)
+				x += TOGETHER_ICON + gap
 	box.position = Vector2((size.x - box.size.x) / 2, (_hand_view.position.y if is_instance_valid(_hand_view) else size.y / 2) - 8)
 	_body.add_child(box)
 	Juice.pop_in(box)
-	if Juice.on():  # the sets pop out one by one, snapping past full size
-		for i in chips.size():
-			var c: Control = chips[i]
+	if Juice.on():  # the icons pop out one by one, snapping past full size
+		for i in shows.size():
+			var c: Control = shows[i]
 			c.scale = Vector2.ZERO
 			c.create_tween().tween_property(c, "scale", Vector2(k, k), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12 + i * 0.12)
 	return box

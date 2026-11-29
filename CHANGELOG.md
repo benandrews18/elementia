@@ -7,6 +7,9 @@ project in `godot/` (the HTML entries before 2026-11-21 are history). See
 Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
+## 2026-11-29
+- A play's own combo window now names each combo like a card hand, with its shared icon beside it. A station set is a Triplet, Quadruplet, Quintuplet, Hextuple, Septuple, Octuple, Nonuple or Decuple, by how many cards it has. A shared component is "3 of a Kind". A shared suit is a "Flush". Whole recipes ("Full Recipe ×3") and collections are listed after them.
+
 ## 2026-11-28
 - On an iPad (any screen wider than a phone), the challenge hand now takes the lower half of the screen. Its two rows of up to 5 cards span the width, and the Display Mat fits above it. Phones are unchanged.
 - **Grand Exhibition: 10,000.** Strong players were sailing past 4,000, so the final goal is now 10,000 Quarks, which about half of simulated runs reach. The Grand Gala trophy is now 20,000.
