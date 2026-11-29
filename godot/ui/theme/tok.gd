@@ -43,9 +43,13 @@ static func make(path: String) -> Node:
 ## last use left reads red.
 static func uses_tag(left: int, px: float) -> Control:
 	# Hard Mode: the uses left in a Noto shield, px across (the user, 2026-11-28), on the
-	# picture's top-right corner like a collection's star (corner()); red on the last one.
+	# picture's top-right corner like a collection's star (corner()); the last one a clear
+	# red with a white edge (the user, 2026-11-29).
 	var shield := icon("🛡️", px)
-	var l := label(str(left), maxf(9.0, px * 0.5), Color("#2b3a42") if left > 1 else Color("#c62f1b"), 900)
+	var l := label(str(left), maxf(9.0, px * 0.5), Color("#2b3a42") if left > 1 else Color("#e8140c"), 900)
+	if left <= 1:
+		l.add_theme_color_override("font_outline_color", Color.WHITE)
+		l.add_theme_constant_override("outline_size", maxi(3, roundi(px * 0.12)))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size = Vector2(px, px * 0.86)  # the shield's body, above its point

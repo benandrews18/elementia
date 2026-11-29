@@ -248,10 +248,17 @@ func _ready() -> void:
 			var owned: Array = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null)
 			Game.state.itemUses = {owned[0]: 1, owned[1]: 2}
 			Game.state_changed.emit()
-			if state == "hard_card":
+			if state == "hard_card":  # the last use: a big red 1 (the user, 2026-11-29)
 				app.show_card(owned[1])
 			elif state == "hard_inv":
 				app.open_panel("drawer")
+			else:  # a Crafting Bench whose parts are worn: the shields under them
+				for e in Data.t("ENTRIES"):
+					var parts: Array = Catalog.needs_of(e.reqs).items.map(func(i): return i.name)
+					if e.station == Game.ctx.current and parts.size() >= 2 and parts.all(func(n): return Catalog.owns(Game.state, n)):
+						Game.state.itemUses = {parts[0]: 1, parts[1]: 2}
+						app.open_card(e.name)
+						break
 		"card_pop_metro":  # Metropolis's wide art, twice as wide (ItemCard.BIG_ART)
 			app.show_card("Metropolis")
 		"card_pop", "card_pop_cap":  # an item's card; a capstone's (landscape, with its rule)

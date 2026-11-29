@@ -235,7 +235,7 @@ func show_item(name: String, keep_back := false) -> void:
 	icon.position = Vector2((card.size.x - isz.x) / 2, pad_top + (icon_h - isz.y) / 2 + (0.0 if cap else 3.0))
 	var left := -1 if plain else Game.uses_left(name)  # Hard Mode: uses left on the art's top right (never the hand's card)
 	if left >= 0:
-		var ut := Tok.uses_tag(left, 26)
+		var ut := Tok.uses_tag(left, 52)  # twice the mat's (the user, 2026-11-29: the full card)
 		ut.position = icon.position + Tok.corner(isz.x, ut)
 		ut.name = "Uses"
 		card.add_child(ut)
