@@ -67,13 +67,43 @@ func _ready() -> void:
 	super()
 
 
+## A card's place in the grid: empty until it scrolls near the view, then
+## its card is built in it (_process). A late deck holds 100+ cards of ~20
+## nodes each: built all at once they froze the picker for seconds and
+## crashed it on testers' phones (review 5, the user 2026-11-28).
 func _card(n: String) -> Control:
-	var card := ItemCard.make(n, {"size": true})
-	card.custom_minimum_size = Vector2(card_w, card_w * 1.4)
-	card.mouse_filter = MOUSE_FILTER_PASS  # a tap takes it (Tap: never a drag; DragScroll scrolls the list)
-	card.set_meta("cmp", "pick:" + n)
-	card.gui_input.connect(func(ev): if Tap.tap(ev): _take(n))
-	return card
+	var slot := Control.new()
+	slot.custom_minimum_size = Vector2(card_w, card_w * 1.4)
+	slot.mouse_filter = MOUSE_FILTER_PASS  # a tap takes it (Tap: never a drag; DragScroll scrolls the list)
+	slot.set_meta("cmp", "pick:" + n)
+	slot.set_meta("card", n)
+	slot.gui_input.connect(func(ev): if Tap.tap(ev): _take(n))
+	_empty.append(slot)
+	return slot
+
+
+var _empty: Array = []  # the places whose cards aren't built yet
+const PER_FRAME := 6  # cards built a frame at most
+
+
+## Builds the cards of the places in or near the view, a few a frame.
+func _process(_d: float) -> void:
+	if _empty.is_empty():
+		set_process(false)
+		return
+	var view: Rect2 = $Window/Content/Scroll.get_global_rect().grow(card_w * 1.4)
+	var built := 0
+	for slot in _empty.duplicate():
+		if built >= PER_FRAME:
+			break
+		if not slot.is_visible_in_tree() or not view.intersects(slot.get_global_rect()):
+			continue
+		var card := ItemCard.make(slot.get_meta("card"), {"size": true})
+		card.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		Juice._ignore_mouse(card)  # the place takes the tap
+		slot.add_child(card)
+		_empty.erase(slot)
+		built += 1
 
 
 func _take(name: String) -> void:
