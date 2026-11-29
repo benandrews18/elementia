@@ -49,6 +49,8 @@ var stage_override := -1  # the growth reveal draws the mat as it was first (gro
 var _page: Panel
 var lifted := ""  # with one hand card picked: it, shown as its full card over the hand
 var picks: Array = []  # the hand cards picked (up to 5), for Play (the hub's middle button) or Discard
+var last_tap := ""  # at a check: the last card tapped (hand or mat), its compact row under the mat
+var _viewer: Control  # that row's slot
 var _hand_view: HandView
 var _preview: Control  # with cards picked: what playing them adds, over the mat
 var _fits := false  # the picked cards fit on the mat (_show_preview works it out once per change)
@@ -167,6 +169,7 @@ func _redraw() -> void:
 	if hv_keep:
 		hv_keep.queue_free()
 	lifted = ""
+	last_tap = ""
 	picks = []
 	# The gold line between the mat and the item list, with the fold button.
 	var line := ColorRect.new()
@@ -761,6 +764,8 @@ func _on_card_input(ev: InputEvent, name: String) -> void:
 	if not Tap.tap(ev):
 		return
 	if Game.check_hand() != null:  # a check: a card laid is a card played; a tap shows it big
+		last_tap = name
+		_show_viewer()
 		enlarge(name)
 		return
 	if not locked():
@@ -833,6 +838,14 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	selected = ""
 	var bottom := size.y - _hub_h - 18  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + 8  # right under the page (no tabs: the mat's room)
+	_viewer = Control.new()  # the last card tapped, its compact row; empty, the same room (the user, 2026-11-29: no jumping)
+	_viewer.position = Vector2(side, row_y)
+	_viewer.size = Vector2(size.x - 2 * side, StationScreen.WIDE_ROW_H)
+	_viewer.mouse_filter = MOUSE_FILTER_IGNORE
+	_viewer.set_meta("cmp", "hand:viewer")
+	_body.add_child(_viewer)
+	_show_viewer()
+	row_y += StationScreen.WIDE_ROW_H + 6
 	# The square tiles (the user, 2026-11-28): the page's three views far left,
 	# Pass in the middle, Collections and the deck far right; Discard and Draw
 	# are on the hub, the challenge on its chip above the mat.
@@ -880,7 +893,7 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
 		_ending = true
 		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.auto_lock_in())  # no node captured: a freed one errors
-	var top_y := row_y + BTN + 30  # the labels, and room for raised picks
+	var top_y := row_y + BTN + 38  # the labels, and room for raised picks (clear of the labels)
 	_hand_view = keep if keep else HandView.new()
 	if not keep:
 		_hand_view.lift.connect(_lift)
@@ -892,6 +905,26 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
+
+
+## The viewer's row: the last card tapped at this check, or a faint empty
+## box. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
+func _show_viewer() -> void:
+	if not is_instance_valid(_viewer):
+		return
+	for c in _viewer.get_children():
+		c.queue_free()
+	var ok: bool = last_tap != "" and Catalog.entry(last_tap) != null
+	var row: Control
+	if ok:
+		row = StationScreen.wide_row(last_tap, _viewer.size.x)
+		row.set_meta("cmp", "hand:viewer:" + last_tap)
+	else:
+		row = Panel.new()
+		row.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.04), 10, 1.5, Color(1, 1, 1, 0.12)))
+		row.size = _viewer.size
+	Juice._ignore_mouse(row)
+	_viewer.add_child(row)
 
 
 ## Done: no more plays this check, lock in. Asks first while a hand card
@@ -1066,6 +1099,9 @@ func _lift(n: String) -> void:
 	else:
 		picks.append(n)
 		lifted = n
+	if n != "":
+		last_tap = n
+		_show_viewer()
 	if view == "elements" and not picks.is_empty():  # picking to play: the mat again
 		view = "mat"
 		_redraw()
@@ -1475,14 +1511,12 @@ static func _find_cmp(n: Node, tag: String) -> Control:
 	return null
 
 
-## The Combo Lab's Crafting Bench: the last card tapped, its shop row (no
-## have/missing marks: it's owned). Returns its bottom.
+## The Inventory's and Combo Lab's last card tapped: its compact row, as in
+## the 📋 list view (the user, 2026-11-29: was the Crafting Bench), and its
+## ✕. Returns its bottom.
 func _lab_bench(y: float) -> float:
-	y += 14  # room for the title pill on its top edge, clear of the fold button
-	var bench := BenchPanel.new()
-	bench.add_child(ShopRow.make(Catalog.entry(selected), size.x - 16 - 36, func(_n, _at): pass, func(n): App.pin(n), true))
+	var bench := StationScreen.wide_row(selected, size.x - 16 - 44)
 	bench.position = Vector2(8, y)
-	bench.size = Vector2(size.x - 16, 30 + ShopRow.H + 18)
 	bench.set_meta("cmp", "mat:bench")
 	_body.add_child(bench)
 	var close := TextureRect.new()  # ✕ puts it away (the user, 2026-11-27)
@@ -1490,7 +1524,7 @@ func _lab_bench(y: float) -> float:
 	close.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	close.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	close.size = Vector2(38, 38)
-	close.position = Vector2(bench.position.x + bench.size.x - 38 - 2, y)
+	close.position = Vector2(bench.position.x + bench.size.x + 4, y + (StationScreen.WIDE_ROW_H - 38) / 2)
 	Tok.grow_hit(close, 12)  # play testers missed it (the user, 2026-11-28)
 	close.set_meta("cmp", "mat:bench:close")
 	close.gui_input.connect(func(ev): if Tap.tap(ev):

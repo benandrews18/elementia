@@ -18,9 +18,10 @@ signal lift(name: String)  # a card tapped (pick or put back); "": a blank tap, 
 @export var per_row := 5
 @export var tilt_deg := 3.0  # per card from the row's middle
 @export var arc := 1.5  # px each card drops from the middle, by its distance squared
-@export var row_overlap := 0.12  # of a card's height: the back row tucked under the front one when short of room
+@export var row_overlap := 0.3  # of a card's height: the back row tucked under the front one when short of room (the user, 2026-11-29: further, room for the viewer row)
 @export var lifted_w := 150.0  # the lifted card's width (a capstone's landscape card: lifted_cap_w)
 @export var lifted_cap_w := 260.0
+@export var lift_over := 14.0  # the lifted card's top at most this far over the hand's (the buttons' labels are above it)
 
 @export var deal_stagger := 0.09  # entering a check: one card after another,
 @export var deal_time := 0.32  # each flying up from below into its place
@@ -92,7 +93,7 @@ func show_hand(names: Array, lifted_name: String, picked: Array = [], stars := {
 			lift_x = x
 			lift_foot = foot
 	if lift_x >= 0:
-		_lifted_card(lifted, lift_x, lift_foot - ch - 26)  # last: over the whole hand
+		_lifted_card(lifted, lift_x, maxf(lift_foot - ch - 26, -lift_over))  # last: over the whole hand
 
 
 ## One row, its cards' feet on `foot`. Returns the lifted card's centre x

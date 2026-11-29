@@ -921,7 +921,7 @@ func _collections(app: App) -> void:
 	var it: String = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))[0]
 	ldm._on_card_input(_release(), it)
 	await get_tree().process_frame
-	check(Game.state.mat.has(it) and _find_meta(ldm, "mat:bench") != null and _find_meta(ldm, "mat:add") == null, "the lab: a tap puts a card on the mat and on the Crafting Bench (no Add / Remove)")
+	check(Game.state.mat.has(it) and _find_meta(ldm, "mat:bench") != null and _find_meta(ldm, "mat:add") == null, "the lab: a tap puts a card on the mat and in its compact row (no Add / Remove)")
 	ldm._on_card_input(_release(), it)
 	check(not Game.state.mat.has(it) and ldm.selected == it, "a second tap takes it off; it stays on the bench")
 	ldm._on_card_input(_release(), it)
@@ -1282,7 +1282,7 @@ func _layouts(app: App) -> void:
 	var inv_mat := app.panel_node as DisplayMatScreen
 	inv_mat._on_card_input(_release(), run_items[0])
 	await get_tree().process_frame
-	check(_find_meta(app.panel_node, "mat:bench") != null, "the Inventory: a tapped card shows its Crafting Bench")
+	check(_find_meta(app.panel_node, "mat:bench") != null, "the Inventory: a tapped card shows its compact row")
 	finished.layouts = true
 
 

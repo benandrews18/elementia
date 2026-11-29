@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-29
+- Tapping an item in the Inventory now shows its compact one-line row (as in the 📋 list view) instead of the Crafting Bench. During a display challenge, the same row sits under the mat for the last card you tapped, with an empty space when none is, so the screen doesn't jump. The hand is a little smaller to make room: its back row now tucks further behind the front one.
 - The Bonus Dice window (and the Grand Exhibition medal window) now shows the mat's combo icons under its Quark meter, the same row as at the top of the screen, so you can see what earned the reward.
 - Tier 1 cards in a station's shop no longer show station icons along the bottom (their full card still does).
 - The top board-check breakpoint is higher at turns 18 (9,500 Quarks) and 21 (15,500), so it stays a real stretch for strong players.
