@@ -9,6 +9,7 @@ extends Node
 
 signal state_changed
 signal crafted(name: String)  # after the redraw: the screen plays the craft (App)
+signal item_broke(name: String)  # Hard Mode: an item used up (_wear)
 var last_tax := {}  # the suit cost the last craft() paid (its elements): the craft animation shows them
 
 var state: Dictionary = {}
@@ -205,6 +206,8 @@ func craft_raw(name: String) -> bool:
 		if state.elements[k] <= 0:
 			state.elements.erase(k)
 	state.items.append(name)
+	if state.get("mode") == "hard":
+		_wear(n.items.map(func(it): return it.name), name)
 	if e.tier == "CAPSTONE" and not Progress.prefs.capstonesEverCrafted.has(name):
 		Progress.prefs.capstonesEverCrafted.append(name)
 	if Progress.is_pinned(name):
@@ -218,6 +221,34 @@ func craft_raw(name: String) -> bool:
 	_changed()
 	crafted.emit(name)
 	return true
+
+
+## Hard Mode (MECHANICS.md, the user 2026-11-28): each item used as a part
+## wears; on its HARD_MODE_USES-th use it breaks, gone (owned, on the mat)
+## until crafted again, fresh. ctx.broken lists what broke, for the screens.
+func _wear(parts: Array, made: String) -> void:
+	var uses: Dictionary = Util.get_or(state, "itemUses", {})
+	uses.erase(made)  # crafted (again): fresh
+	var most := int(Data.t("HARD_MODE_USES"))
+	var broke := []
+	for p in parts:
+		uses[p] = int(uses.get(p, 0)) + 1
+		if uses[p] >= most:
+			uses.erase(p)
+			state.items.erase(p)
+			state.mat.erase(p)
+			broke.append(p)
+	state.itemUses = uses
+	ctx.broken = broke
+	for p in broke:
+		item_broke.emit(p)
+
+
+## Hard Mode: how many uses an item has left (-1: not Hard Mode, or not owned).
+func uses_left(name: String) -> int:
+	if state.get("mode") != "hard" or not Catalog.owns(state, name):
+		return -1
+	return int(Data.t("HARD_MODE_USES")) - int(Util.get_or(state, "itemUses", {}).get(name, 0))
 
 
 ## checkCraftedEverything(): the run's end follows on screen once the

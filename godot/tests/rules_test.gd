@@ -418,6 +418,24 @@ func _ready() -> void:
 	s.matPlays = []
 	check(Hand.together_bonus(s, {}, trio) > 0.0, "together: a set made inside one play earns the bonus")
 	# Cruise Ship's Grand Voyage (the user, 2026-11-26): +1 multiplier per capstone crafted this run.
+	# Hard Mode (the user, 2026-11-28): an item breaks on its 3rd use as a part.
+	var keep_state := Game.state
+	Game.state = Game.fresh_state()
+	Game.state.mode = "hard"
+	Game.state.items = ["Water", "Tree"]
+	Game.state.mat = ["Water"]
+	Game._wear(["Water"], "Seaweed")
+	Game._wear(["Water"], "Cloud")
+	var left := Game.uses_left("Water")
+	Game._wear(["Water"], "Banana")
+	check(left == 1 and not Catalog.owns(Game.state, "Water") and not Game.state.mat.has("Water") and Game.ctx.broken == ["Water"],
+		"hard: an item breaks on its 3rd use, off the mat too")
+	Game._wear(["Tree"], "Water")
+	check(Game.uses_left("Tree") == 2 and not Game.state.itemUses.has("Water"), "hard: a part wears once; a re-crafted item starts fresh")
+	Game.state.mode = "classic"
+	check(Game.uses_left("Tree") == -1, "classic: no uses")
+	Game.state = keep_state
+	Game.ctx.erase("broken")
 	var gv := Game.fresh_state()
 	gv.visits = 20
 	gv.items = ["Cruise Ship", "Coral Reef", "Robot"]
