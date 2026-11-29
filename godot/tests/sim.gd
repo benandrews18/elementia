@@ -7,6 +7,10 @@
 ## most of), route planning a few moves ahead, an opening book and craft
 ## habits from the user's runs (tests/sim_guide/*.json, History exports).
 ## New here: it plays the check's hand (Hand: plays, discards, draws).
+## --replay <file> (a shared run code or History JSON): each 24-turn run in
+## it walked again, its route and crafts as the player made them (missing
+## elements handed over), only the checks' hands played by the bot: how far
+## apart the bot's check play and the player's are.
 extends Node
 
 const OPENING_TURNS := 6
@@ -23,6 +27,7 @@ var P := {
 	"cap_pref": {},  # capstone -> how much it's worth to the score (0-1)
 	"combo_w": 0.0,  # side crafts: points per mat card it shares a station or suit with
 	"route_rand": 0.15,  # the share of moves to the second-best station
+	"goals": 1,  # capstone trees worked on at once (a planner works on several: a tester's runs, 2026-11-29)
 }
 
 var s: Dictionary  # Game.state of the run being played
@@ -33,6 +38,7 @@ var cap_tree := {}  # capstone -> its whole recipe tree (and itself)
 var dist := {}  # station -> {station: moves}
 var want := {}
 var goal = null
+var goals := []  # the capstones worked on now, goal first
 var route = null
 var verbose := false
 
@@ -53,8 +59,12 @@ func _ready() -> void:
 	_learn()
 	var t0 := Time.get_ticks_msec()
 	var out := []
+	var replay := _arg(args, "--replay", "")
+	var logs := _replays(replay) if replay != "" else []
+	if replay != "":
+		runs = logs.size()
 	for i in runs:
-		out.append(_play_run())
+		out.append(_replay_run(logs[i]) if replay != "" else _play_run())
 		if (i + 1) % 25 == 0:
 			print("sim: %d/%d runs" % [i + 1, runs])
 	var f := FileAccess.open(out_path, FileAccess.WRITE)
@@ -118,13 +128,21 @@ func _trans_p(a: String, b: String) -> float:
 
 # ---- goals
 
-## The capstone's tree: itself 8, its direct parts 5, deeper parts 3.
+## Each goal's tree: itself 8, its direct parts 5, deeper parts 3 (the
+## first goal's; the others' a little less, so the nearest comes first).
 func _set_wants() -> void:
 	want = {}
 	if goal == null:
 		return
-	var depth := {goal: 0}
-	var queue := [goal]
+	if goals.is_empty() or goals[0] != goal:
+		goals = [goal]
+	for i in goals.size():
+		_want_tree(goals[i], 1.0 if i == 0 else 0.8)
+
+
+func _want_tree(top: String, k: float) -> void:
+	var depth := {top: 0}
+	var queue := [top]
 	while not queue.is_empty():
 		var n = queue.pop_front()
 		var e = Catalog.entry(n)
@@ -134,20 +152,21 @@ func _set_wants() -> void:
 					depth[i.name] = depth[n] + 1
 					queue.append(i.name)
 	for n in depth:
-		want[n] = 8.0 if depth[n] == 0 else 5.0 if depth[n] == 1 else 3.0
+		want[n] = maxf(want.get(n, 0.0), k * (8.0 if depth[n] == 0 else 5.0 if depth[n] == 1 else 3.0))
 
 
-## Next capstone: the one whose tree is most owned already.
+## Next capstones: those whose trees are most owned already (and, for the
+## expert, worth most); P.goals of them at once.
 func _choose_goal() -> void:
-	goal = null
-	var best := -1.0
+	var ranked := []
 	for c in Data.t("CAPSTONES"):
 		if Catalog.owns(s, c):
 			continue
 		var f: float = float(cap_tree[c].filter(func(n): return Catalog.owns(s, n)).size()) / cap_tree[c].size() 			+ float(P.cap_w) * float(P.cap_pref.get(c, 0.0))
-		if f > best:
-			best = f
-			goal = c
+		ranked.append([c, f])
+	ranked.sort_custom(func(a, b): return a[1] > b[1])
+	goals = ranked.slice(0, int(P.goals)).map(func(r): return r[0])
+	goal = goals[0] if not goals.is_empty() else null
 	_set_wants()
 
 
@@ -494,6 +513,71 @@ func _play_hand(final: bool) -> void:
 			break
 
 
+# ---- replaying a player's run
+
+## The 24-turn runs in a shared code or History JSON file (tools/run_code.py
+## unpacks codes: the file must be unpacked JSON).
+func _replays(path: String) -> Array:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var all: Array = data if data is Array else [data]
+	return all.filter(func(r): return r.get("visitLog") != null and r.visitLog.size() >= int(Data.t("RUN_COMPLETE_VISIT")))
+
+
+## The player's crafts this visit, in order: the elements they lack handed
+## over first (they had them; where from, the log doesn't say). Items the
+## rules won't make now (a Market prize, say) are given outright.
+func _force(names: Array) -> void:
+	for n in names:
+		if Catalog.owns(s, n):
+			continue
+		var e = Catalog.entry(n)
+		if e != null and Catalog.can_craft(s, e) == false:
+			var els: Dictionary = Catalog.needs_of(e.reqs).els
+			for sym in els:
+				s.elements[sym] = maxf(Catalog.count(s, sym), els[sym])
+		if e == null or not Game.craft_raw(n):
+			s.items.append(n)
+			s.visitLog[-1].items.append(n)
+		Game.collect_market_rewards()
+
+
+func _replay_run(r: Dictionary) -> Dictionary:
+	var log: Array = r.visitLog
+	var start: String = log[0].station
+	Game.start_run(Catalog.station(start).capstone[1])
+	s = Game.state
+	goal = null
+	goals = []
+	want = {}
+	var tiers := []
+	for i in log.size():
+		if s.ended or s.get("runComplete"):
+			break
+		Game.do_roll()
+		_force(log[i].items)
+		Game.go_map()
+		if s.get("finalCheckPending"):
+			_play_hand(true)
+			Game.confirm_final_lock_in()
+			break
+		if i + 1 >= log.size():
+			break
+		var dest: String = log[i + 1].station
+		Game.ctx.selectedMapStation = dest
+		if Catalog.is_mat_check_visit(s):
+			Game.ctx.travelPromptFor = dest
+			Game.start_check_order()
+			_play_hand(false)
+			tiers.append(Orders.reward_for(Game.mat_score().total, Orders.check_round(s)))
+			Game.confirm_lock_in()
+		else:
+			Game.quiet_check()
+			Game.go_station(dest)
+	return {"start": start, "capstones": Data.t("CAPSTONES").filter(func(c): return Catalog.owns(s, c)),
+		"checks": s.checkLog.duplicate(true), "tiers": tiers, "items": s.items.size(),
+		"theirs": r.get("checks", []), "date": r.get("date", "")}
+
+
 # ---- one run
 
 func _play_run() -> Dictionary:
@@ -505,6 +589,13 @@ func _play_run() -> Dictionary:
 	Game.start_run(Catalog.station(start).capstone[1])
 	s = Game.state
 	goal = Catalog.station(start).capstone[1]
+	goals = []
+	if int(P.goals) > 1:  # the start's capstone first, the rest chosen as usual
+		_choose_goal()
+		goals.erase(Catalog.station(start).capstone[1])
+		goals.push_front(Catalog.station(start).capstone[1])
+		goals.resize(mini(goals.size(), int(P.goals)))
+		goal = goals[0]
 	_set_wants()
 	var dice := []
 	var tiers := []

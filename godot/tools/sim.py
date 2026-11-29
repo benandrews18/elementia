@@ -5,6 +5,10 @@ your runs (tests/sim_guide/runs_*.json from 2026-11-26 on: the hand checks).
   python godot/tools/sim.py [--runs 200] [--seed 1] [--clear 95,60,30,10] [--clear-at 18=95,70,30,10] [--write] [--rounds 2]
   python godot/tools/sim.py --expert [--runs 200]      # the expert player's scores
   python godot/tools/sim.py --search 30 [--runs 40]   # tune the expert (tests/sim_expert.json)
+  python godot/tools/sim.py --planner [--runs 200]     # the planner: the expert working on 3 capstones at once
+  python godot/tools/sim.py --search 30 --planner      # tune the planner (tests/sim_planner.json)
+  python godot/tools/sim.py --replay FILE              # a tester's runs (a shared code or JSON) walked again:
+                                                       # their route and crafts, the bot playing the checks
 
 Two players: the regular one (tests/sim.gd's defaults; the breakpoints are
 tuned on it) and the expert (tests/sim_expert.json: whole plays, capstones
@@ -30,12 +34,13 @@ DATA = ROOT / "data/game_data.json"
 import os
 OUT = ROOT / f"build/sim_runs_{os.getpid()}.json"  # one per tuner: two can run at once
 EXPERT = ROOT / "tests/sim_expert.json"
+PLANNER = ROOT / "tests/sim_planner.json"
 TRY = ROOT / f"build/sim_try_{os.getpid()}.json"
 GODOT = r"C:/Users/benan/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 
 
-def play(runs, seed, params=None):
-    extra = ["--params", str(params)] if params else []
+def play(runs, seed, params=None, replay=None):
+    extra = (["--params", str(params)] if params else []) + (["--replay", str(replay)] if replay else [])
     r = subprocess.run([GODOT, "--headless", "--path", str(ROOT), "res://tests/sim.tscn", "--",
                         "--runs", str(runs), "--seed", str(seed), "--out", str(OUT)] + extra,
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600)
@@ -139,15 +144,17 @@ def grand_line(sims, who):
           f"{sum(x >= 30000 for x in q) / len(q):.0%} reach 30,000")
 
 
-def search(n, runs, seed):
+def search(n, runs, seed, who=EXPERT):
     """Hill-climb the expert's settings: nudge a few, keep it if the median final score rises."""
     import random
     rng = random.Random(seed)
-    best = json.loads(EXPERT.read_text(encoding="utf-8"))
-    best_v = pct(finals(play(runs, seed, EXPERT)), 50)
+    best = json.loads(who.read_text(encoding="utf-8"))
+    best_v = pct(finals(play(runs, seed, who)), 50)
     print(f"start: median final {best_v:.0f}")
     span = {"play_bar": (0.1, 2.0), "play_pow": (0.2, 1.0), "q_keep": (0, 6), "cap_w": (0.0, 4.0),
             "combo_w": (0.0, 3.0), "route_rand": (0.0, 0.2)}
+    if "goals" in best:
+        span["goals"] = (1, 5)
     for i in range(n):
         t = json.loads(json.dumps(best))
         for k in rng.sample(list(span) + ["cap_pref"] * 2, 2):
@@ -157,15 +164,35 @@ def search(n, runs, seed):
             else:
                 lo, hi = span[k]
                 v = t[k] + rng.uniform(-0.25, 0.25) * (hi - lo)
-                t[k] = int(round(min(hi, max(lo, v)))) if k == "q_keep" else round(min(hi, max(lo, v)), 2)
+                t[k] = int(round(min(hi, max(lo, v)))) if k in ("q_keep", "goals") else round(min(hi, max(lo, v)), 2)
         TRY.write_text(json.dumps(t, indent=1), encoding="utf-8")
         v = pct(finals(play(runs, seed, TRY)), 50)
         keep = v > best_v
         print(f"try {i + 1}/{n}: median {v:.0f} {'kept' if keep else ''}", flush=True)
         if keep:
             best, best_v = t, v
-            EXPERT.write_text(json.dumps(best, indent=1) + chr(10), encoding="utf-8")
-    print(f"best: median final {best_v:.0f} -> {EXPERT.name}")
+            who.write_text(json.dumps(best, indent=1) + chr(10), encoding="utf-8")
+    print(f"best: median final {best_v:.0f} -> {who.name}")
+
+
+def replay(path, seed):
+    """A tester's runs again: their route and crafts, the planner's check play."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import run_code
+    runs = run_code.runs_in(Path(path).read_text(encoding="utf-8-sig"))
+    src = ROOT / f"build/replay_{os.getpid()}.json"
+    src.write_text(json.dumps(runs), encoding="utf-8")
+    sims = play(0, seed, PLANNER, src)
+    if not sims:
+        sys.exit("no 24-turn runs in that file")
+    for r in sims:
+        theirs = {int(c["v"]): c["q"] for c in r["theirs"] if c.get("final") or (c.get("o") != "grand" and int(c["v"]) < 24)}
+        ours = {int(c["v"]): c["q"] for c in r["checks"] if c.get("final") or int(c["v"]) < 24}
+        print(f"\nrun {r['date'][:10]} ({len(r['capstones'])} capstones: {', '.join(r['capstones'])})")
+        print("turn  | theirs  | bot on their cards")
+        for v in sorted(set(theirs) | set(ours)):
+            if v <= 24:
+                print(f"{v:5} | {theirs.get(v, 0):7.0f} | {ours.get(v, 0):7.0f}")
 
 
 def main():
@@ -178,15 +205,19 @@ def main():
     ap.add_argument("--clear-at", action="append", default=[], help="ROUND=a,b,c,d: that round's own shares")
     ap.add_argument("--expert", action="store_true")
     ap.add_argument("--search", type=int, default=0)
+    ap.add_argument("--planner", action="store_true")
+    ap.add_argument("--replay")
     a = ap.parse_args()
+    if a.replay:
+        return replay(a.replay, a.seed)
     clear = [int(x) for x in a.clear.split(",")]
     clear_at = {int(k): [int(x) for x in v.split(",")] for k, v in (s.split("=") for s in a.clear_at)}
     if a.search:
-        return search(a.search, a.runs, a.seed)
-    if a.expert:
-        sims = play(a.runs, a.seed, EXPERT)
+        return search(a.search, a.runs, a.seed, PLANNER if a.planner else EXPERT)
+    if a.expert or a.planner:
+        sims = play(a.runs, a.seed, PLANNER if a.planner else EXPERT)
         report(sims, json.loads(DATA.read_text(encoding="utf-8"))["LOCKIN_ROUND_ANCHORS"], clear)
-        return grand_line(sims, "expert")
+        return grand_line(sims, "planner" if a.planner else "expert")
     for i in range(a.rounds if a.write else 1):
         anchors = json.loads(DATA.read_text(encoding="utf-8"))["LOCKIN_ROUND_ANCHORS"]
         sims = play(a.runs, a.seed)
