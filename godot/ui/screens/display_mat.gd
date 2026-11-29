@@ -562,6 +562,9 @@ func _inventory(width: float) -> Control:
 			_inv_cards[c.name] = card
 			card.gui_input.connect(_on_card_input.bind(c.name))
 			list.add_child(card)
+			var left := Game.uses_left(c.name)
+			if left >= 0:  # Hard Mode: uses left on the card's top edge (the Inventory, never the mat)
+				card.add_child(Tok.uses_tag(left, Vector2(card.size.x / 2, 2), 12))
 			x += span
 		y += h + 14
 	_inv_ring = _selected_ring(Vector2.ZERO, Vector2.ZERO)

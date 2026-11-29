@@ -38,6 +38,22 @@ static func make(path: String) -> Node:
 	return _scenes[path].instantiate()
 
 
+## Hard Mode's "2/3": an item's uses left, a dark pill centred on centre
+## (the bench, Inventory and full card; never the hand or the mat). The
+## last use left reads red.
+static func uses_tag(left: int, centre: Vector2, px := 11) -> Label:
+	var text := "%d/%d" % [left, int(Data.t("HARD_MODE_USES"))]
+	var l := label(text, px, Color("#fff4dc") if left > 1 else Color("#ffb3a0"), 900)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_stylebox_override("normal", box(Color("#3b2412") if left > 1 else Color("#a3311d"), px, 1.5, Color("#f5d9a0")))
+	l.size = Vector2(font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + px, px + 6)
+	l.position = centre - l.size / 2
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_meta("cmp", "uses")
+	return l
+
+
 ## A bigger invisible tap area round a small button (review 9: fingers
 ## miss 20px targets): taps on it pass up to c's own gui_input. Call once
 ## c has its size.

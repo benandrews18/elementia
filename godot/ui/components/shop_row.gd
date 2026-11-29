@@ -211,6 +211,9 @@ func _recipe(at: Vector2) -> void:
 			item_ic.material = Tok.outline(26.0 * 1.5 / 1.0)  # 1px black outline (.tok-icon)
 			_opens_card(item_ic, r.name)
 			$Recipe.add_child(item_ic)
+			var left := Game.uses_left(r.name)
+			if left >= 0:  # Hard Mode: uses left under the part (the user, 2026-11-28: most important here)
+				$Recipe.add_child(Tok.uses_tag(left, Vector2(x + 13, at.y + 33)))
 		if have and not plain:
 			var t := Tok.tick(Color.WHITE, 15, Tok.OK, Tok.CARD)
 			t.position = Vector2(x + w - 9, at.y - 6)

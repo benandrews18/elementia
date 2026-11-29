@@ -487,6 +487,23 @@ func _todo(app: App) -> void:
 ## card drills into a component (Back returns), pins, and an element part
 ## swaps to the element card; a tap closes each.
 func _cards(app: App) -> void:
+	# Hard Mode's uses left (the user, 2026-11-28): on the full card and the
+	# Inventory's cards, never on the hand's card.
+	Game.start_run("Coral Reef", "hard")
+	Game.state.items.append("Water")
+	Game.state.itemUses = {"Water": 1}
+	app.show_card("Water")
+	var hp := app.get_children().filter(func(c): return c is CardPop)
+	var hand_card := CardPop.side_card("Water", 120, true)
+	check(hp.size() == 1 and _find_meta(hp[0], "uses") != null and hand_card.find_child("Uses", true, false) == null,
+		"hard: x/3 on the full card, not on the hand's")
+	hand_card.free()
+	for c in hp:
+		c.queue_free()
+	app.open_panel("drawer")
+	await get_tree().process_frame
+	check(_find_meta(app.panel_node, "uses") != null, "hard: x/3 on the Inventory's cards")
+	app.close_panel()
 	# The run's first check with no item cards (the user, 2026-11-27): Mouse's
 	# two lines (1/2, 2/2, the next check's turn), then the Lock In as usual.
 	Game.start_run("Coral Reef")

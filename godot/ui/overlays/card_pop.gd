@@ -173,9 +173,9 @@ func show_item(name: String, keep_back := false) -> void:
 			var stn: String = others[i]
 			Explain.on_tap(b, func(): return "Made at " + stn)
 			card.add_child(b)
-	var old_size := card.get_node_or_null("Size")
-	if old_size:
-		old_size.free()
+	for old in ["Size", "Uses"]:  # a drilled-in card replaces this one's
+		if card.get_node_or_null(old):
+			card.get_node(old).free()
 	# The middle: art, name, divider, "Components:", the parts, the rule.
 	var pad_top := 30.0 if cap else 36.0  # the 16px frame + 14 / 20px padding
 	var bottom := card.size.y - (50.0 if cap else 32.0)  # a capstone's content clears the size badge's corner
@@ -233,6 +233,11 @@ func show_item(name: String, keep_back := false) -> void:
 	icon.size = isz
 	icon.material = Tok.outline(isz.x / 2)  # a bold dark edge, like the icon sheet's art (the user, 2026-11-28: the telescope's)
 	icon.position = Vector2((card.size.x - isz.x) / 2, pad_top + (icon_h - isz.y) / 2 + (0.0 if cap else 3.0))
+	var left := -1 if plain else Game.uses_left(name)  # Hard Mode: uses left under the art (never the hand's card)
+	if left >= 0:
+		var ut := Tok.uses_tag(left, Vector2(card.size.x / 2, icon.position.y + isz.y + 2), 16)
+		ut.name = "Uses"
+		card.add_child(ut)
 	var y := pad_top + icon_h + (2.0 if cap else 6.0)
 	name_l.size = Vector2(name_w, 0)  # grows to its text: centred on the CSS line boxes
 	name_l.position = Vector2(inner_x + (36.0 if cap else 0.0), y + (name_h - name_l.size.y) / 2)
