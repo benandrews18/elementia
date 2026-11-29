@@ -161,6 +161,10 @@ func _ready() -> void:
 		star.name = "Star"
 		star.position = Vector2(icon_px - star.size.x * 0.6, -star.size.x * 0.3)
 		ic.add_child(star)
+	if opts.has("uses"):  # Hard Mode: the uses left, where the star goes
+		var ut := Tok.uses_tag(int(opts.uses), 22.0 if mini else 26.0)  # the check fan's star size, whatever the picture
+		ut.position = Tok.corner(icon_px, ut)
+		ic.add_child(ut)
 	if opts.get("on"):
 		modulate = Color(0.6, 0.6, 0.6)
 	resized.connect(_place)

@@ -363,14 +363,15 @@ static func craft_keep(app: Control, items: Array, hub: Control, hold: float) ->
 	var step := minf(cfg.keep_size * (1.0 - cfg.keep_overlap), (app.size.x - 20 - cfg.keep_size) / maxf(1, n - 1))  # close together: a fan
 	var held := maxf(cfg.keep_hold, hold)
 	for i in n:
-		var card := ItemCard.make(items[i], {"mini": true, "in_grid": false, "icon_px": cfg.keep_icon})
+		var left := Game.uses_left(items[i])  # Hard Mode: uses left after this craft
+		var opts := {"mini": true, "in_grid": false, "icon_px": cfg.keep_icon}
+		if left >= 0:
+			opts.uses = left
+		var card := ItemCard.make(items[i], opts)
 		card.size = Vector2(cfg.keep_size, cfg.keep_size * 1.4)
 		card.pivot_offset = Vector2(card.size.x / 2, card.size.y)
 		card.position = Vector2(app.size.x / 2 + (i - (n - 1) / 2.0) * step - card.size.x / 2, top)
 		card.set_meta("craft_fx", true)
-		var left := Game.uses_left(items[i])
-		if left >= 0:  # Hard Mode: uses left after this craft, on the card's top edge
-			card.add_child(Tok.uses_tag(left, Vector2(card.size.x / 2, 0), 12))
 		_ignore_mouse(card)
 		app.add_child(card)
 		app.move_child(card, hub.get_index())  # under the hub: it comes up from behind it
@@ -395,9 +396,8 @@ static func shatter(app: Control, name: String, hub: Control, delay: float) -> f
 	var sz := Vector2(130, 130 * 1.4)
 	var mid := (app.size - sz) / 2 - Vector2(0, HubBar.H / 2)
 	var make := func() -> Control:
-		var c := ItemCard.make(name, {"mini": true, "in_grid": false, "icon_px": 64.0})
+		var c := ItemCard.make(name, {"mini": true, "in_grid": false, "icon_px": 64.0, "uses": 0})
 		c.size = sz
-		c.add_child(Tok.uses_tag(0, Vector2(sz.x / 2, 0), 16))
 		c.set_meta("craft_fx", true)
 		_ignore_mouse(c)
 		return c

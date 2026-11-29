@@ -233,9 +233,10 @@ func show_item(name: String, keep_back := false) -> void:
 	icon.size = isz
 	icon.material = Tok.outline(isz.x / 2)  # a bold dark edge, like the icon sheet's art (the user, 2026-11-28: the telescope's)
 	icon.position = Vector2((card.size.x - isz.x) / 2, pad_top + (icon_h - isz.y) / 2 + (0.0 if cap else 3.0))
-	var left := -1 if plain else Game.uses_left(name)  # Hard Mode: uses left under the art (never the hand's card)
+	var left := -1 if plain else Game.uses_left(name)  # Hard Mode: uses left on the art's top right (never the hand's card)
 	if left >= 0:
-		var ut := Tok.uses_tag(left, Vector2(card.size.x / 2, icon.position.y + isz.y + 2), 16)
+		var ut := Tok.uses_tag(left, 26)
+		ut.position = icon.position + Tok.corner(isz.x, ut)
 		ut.name = "Uses"
 		card.add_child(ut)
 	var y := pad_top + icon_h + (2.0 if cap else 6.0)

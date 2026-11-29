@@ -41,17 +41,23 @@ static func make(path: String) -> Node:
 ## Hard Mode's "2/3": an item's uses left, a dark pill centred on centre
 ## (the bench, Inventory and full card; never the hand or the mat). The
 ## last use left reads red.
-static func uses_tag(left: int, centre: Vector2, px := 11) -> Label:
-	var text := "%d/%d" % [left, int(Data.t("HARD_MODE_USES"))]
-	var l := label(text, px, Color("#fff4dc") if left > 1 else Color("#ffb3a0"), 900)
+static func uses_tag(left: int, px: float) -> Control:
+	# Hard Mode: the uses left in a Noto shield, px across (the user, 2026-11-28), on the
+	# picture's top-right corner like a collection's star (corner()); red on the last one.
+	var shield := icon("🛡️", px)
+	var l := label(str(left), maxf(9.0, px * 0.5), Color("#2b3a42") if left > 1 else Color("#c62f1b"), 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_stylebox_override("normal", box(Color("#3b2412") if left > 1 else Color("#a3311d"), px, 1.5, Color("#f5d9a0")))
-	l.size = Vector2(font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + px, px + 6)
-	l.position = centre - l.size / 2
+	l.size = Vector2(px, px * 0.86)  # the shield's body, above its point
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.set_meta("cmp", "uses")
-	return l
+	shield.add_child(l)
+	shield.set_meta("cmp", "uses")
+	return shield
+
+
+## A badge's place on a picture's top-right corner (the collection star's): pic's own coordinates.
+static func corner(pic_w: float, badge: Control) -> Vector2:
+	return Vector2(pic_w - badge.size.x * 0.6, -badge.size.x * 0.3)
 
 
 ## A bigger invisible tap area round a small button (review 9: fingers
