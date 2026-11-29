@@ -504,6 +504,14 @@ func _cards(app: App) -> void:
 	await get_tree().process_frame
 	check(_find_meta(app.panel_node, "uses") != null, "hard: x/3 on the Inventory's cards")
 	app.close_panel()
+	# An Unknown Element spent (the user, 2026-11-28): the pick shows "+1 <name>" and flies in.
+	Game.state.emptyElements = 1
+	var up := UnknownPick.open(app)
+	var sym0: String = Catalog.sorted_dice(Catalog.station(Game.ctx.current))[0]
+	var had := Catalog.count(Game.state, sym0)
+	up._take(sym0, up.get_node("Window/Chips").get_child(0))
+	check(Catalog.count(Game.state, sym0) == had + 1 and app.get_children().any(func(c): return c is Label and c.text.begins_with("+1 ")),
+		"an Unknown Element's pick: +1 and its name on screen")
 	# The run's first check with no item cards (the user, 2026-11-27): Mouse's
 	# two lines (1/2, 2/2, the next check's turn), then the Lock In as usual.
 	Game.start_run("Coral Reef")

@@ -54,7 +54,46 @@ func _ready() -> void:
 		(c.get_node("Name") as Label).add_theme_color_override("font_color", Color.BLACK)
 		c.position = Vector2(x0 + i * (cw + 4), 0)
 		c.mouse_filter = MOUSE_FILTER_STOP
-		c.gui_input.connect(func(ev): if Tap.tap(ev):
-			queue_free()
-			Game.spend_unknown(sym))
+		c.gui_input.connect(func(ev): if Tap.tap(ev): _take(sym, c))
 		chips.add_child(c)
+
+
+## The pick shown (the user, 2026-11-28: the window just vanished): the
+## chosen element grows in the middle of the screen with "+1 <name>", then
+## flies into the Inventory, which bounces.
+func _take(sym: String, chip: Control) -> void:
+	var app := App.current
+	var from := chip.global_position
+	get_parent().remove_child(self)  # never freed inside its own tap (web)
+	queue_free()
+	if not Game.spend_unknown(sym) or app == null or not Juice.on():
+		return
+	var fly := StationScreen.element_chip(sym, chip.size.x)
+	fly.get_node("Name").visible = false  # "+1 <name>" says it
+	fly.mouse_filter = MOUSE_FILTER_IGNORE
+	fly.pivot_offset = fly.size / 2
+	fly.global_position = from
+	app.add_child(fly)
+	var plus := Tok.label("+1 " + String(Data.t("ELEMENT_NAMES").get(sym, sym)), 22, Color.WHITE, 900)
+	plus.add_theme_constant_override("outline_size", 6)
+	plus.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	plus.size = Vector2(app.size.x, 30)
+	plus.mouse_filter = MOUSE_FILTER_IGNORE
+	plus.modulate.a = 0.0
+	app.add_child(plus)
+	var mid := app.size / 2 - Vector2(0, HubBar.H / 2) - fly.size / 2
+	plus.position = Vector2(0, mid.y - fly.size.y * 0.4 - 44)
+	var target := app.hub.button_global_center("inv") - fly.size / 2
+	var tw := fly.create_tween()
+	tw.tween_property(fly, "position", mid, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(fly, "scale", Vector2(1.8, 1.8), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(plus, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(0.6)
+	tw.tween_property(plus, "modulate:a", 0.0, 0.2)
+	tw.parallel().tween_property(fly, "position", target, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(fly, "scale", Vector2(0.3, 0.3), 0.45)
+	tw.tween_callback(func():
+		fly.queue_free()
+		plus.queue_free()
+		app.hub.punch("inv"))

@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-28
+- Spending an Unknown Element now shows what you got: the element grows in the middle of the screen with "+1 <name>", then flies into the Inventory.
+- Planet's 16 elements are sorted by atomic number, with Titanium moved into the Earth group, so each group of four is one suit: 2 rows of 8 on the Crafting Bench and a 4×4 grid on its full card.
 - New: Hard Mode. Once you've finished a normal game, New Game asks which mode to play. In Hard Mode, each item breaks after it has been used in 3 crafts, and you craft it again to get it back. The Crafting Bench (under each part), the Inventory cards and the full card show how many uses are left (x/3). On an item's last use, its card rises to the middle of the screen and breaks into pieces. Hard runs count for trophies and collections, and they carry a HARD badge in History.
 - The search bar's keyboard now opens on phones in the web version.
 - Challenges: any element (or an Unknown Element) can draw any tier 1 card; the card picker lists them under a TIER 1 line. Pass lights up when no tier 1 cards are left to play but a tier 1 space is still open.

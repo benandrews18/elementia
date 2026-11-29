@@ -302,8 +302,9 @@ static func _cost_badge(su: String) -> Panel:
 
 ## The components (elements first, then items by points; "+" between), in
 ## one row (the user, 2026-11-22): every card at FIT of full size when its
-## row fits (most do), else shrunk to fit; Planet's 16 elements wrap,
-## smaller, with no "+". Returns their height. Each opens its own card.
+## row fits (most do), else shrunk to fit; Planet's 16 elements in a 4x4
+## grid of even chips, no "+", a suit a row (the user, 2026-11-28). Returns
+## their height. Each opens its own card.
 const FIT := 0.91  # the shared size; a recipe too long for one row at it takes two (Car, Fruit Cake, Cruise Ship)
 const SIDE_FIT := 1.4  # the side card is drawn small: its parts bigger, as many as fit one row
 var last_scale := 1.0  # the row's scale on the card shown (tests)
@@ -338,6 +339,8 @@ func _row(toks: Array, k: float, lots: bool, holder: Control, w: float, wraps :=
 	var row_h := icon_px
 	var x := 0.0
 	var y := 0.0
+	if lots and holder:
+		return _grid(toks, holder, w, gap)
 	for i in toks.size():
 		var r: Dictionary = toks[i]
 		var parts: Array[Control] = []
@@ -370,6 +373,28 @@ func _row(toks: Array, k: float, lots: bool, holder: Control, w: float, wraps :=
 		return x - gap
 	holder.size = Vector2(w, y + row_h)
 	return y + row_h
+
+
+## Planet's elements: GRID to a row, every chip as wide as the widest,
+## each row centred. Returns the height.
+const GRID := 4
+func _grid(toks: Array, holder: Control, w: float, gap: float) -> float:
+	var chips: Array = toks.map(func(r): return _element(r.name, true) if r.kind == "element" else _item(r.name, 32.0 * FIT))
+	var cw: float = chips.map(func(c): return c.size.x).max()
+	var ch: float = chips.map(func(c): return c.size.y).max()
+	var y := 0.0
+	for i in chips.size():
+		var c: Control = chips[i]
+		var row_n := mini(GRID, chips.size() - i / GRID * GRID)
+		var x0 := (w - row_n * cw - (row_n - 1) * gap) / 2
+		c.size.x = cw
+		c.position = Vector2(x0 + (i % GRID) * (cw + gap), (i / GRID) * (ch + gap) + (ch - c.size.y) / 2)
+		c.set_meta("cmp", "cp:ing%d" % i)
+		c.set_meta("part", toks[i].name)
+		holder.add_child(c)
+		y = c.position.y + ch
+	holder.size = Vector2(w, y)
+	return y
 
 
 ## An element: its symbol on a white chip with a black edge; opens its card.

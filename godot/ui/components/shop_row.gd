@@ -128,6 +128,39 @@ func _tax_anchor(btn: Control) -> Rect2:
 	return r if r.size != Vector2.ZERO else btn.get_global_rect()
 
 
+## Planet's 16 elements on the bench: two rows of even chips, no "+", red
+## where you're short (a tap opens Convert on it), shrunk to fit beside Craft.
+const ROW_OF := 8
+func _recipe_rows(els: Array, n: Dictionary, at: Vector2) -> void:
+	var s := Game.state
+	var px := 12
+	var cw := 24.0
+	var ch := 19.0
+	var gap := 3.0
+	var top := at.y - 13
+	for i in els.size():
+		var sym: String = els[i].name
+		var have: bool = plain or Catalog.count(s, sym) >= n.els[sym]
+		var color := Color("#1c2b3d") if have else Color("#a3311d")
+		var chip := Tok.label(sym, px, color, 800)
+		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		chip.add_theme_stylebox_override("normal", Tok.box(Color.WHITE, 6, 1.5, color))
+		chip.position = Vector2(at.x + (i % ROW_OF) * (cw + gap), top + (i / ROW_OF) * (ch + gap))
+		chip.size = Vector2(cw, ch)
+		chip.set_meta("part", sym)
+		if not have:
+			chip.set_meta("cmp", "need:" + sym)
+			chip.mouse_filter = MOUSE_FILTER_STOP
+			chip.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.open_convert(sym, entry.name))
+		$Recipe.add_child(chip)
+	var room: float = ($Craft.position.x if $Craft.visible else size.x - 12) - 8 - at.x
+	var k := minf(1.0, room / (ROW_OF * cw + (ROW_OF - 1) * gap))
+	$Recipe.scale = Vector2(k, k)
+	$Recipe.position = Vector2(at.x, top) * (1.0 - k)  # shrinks toward its top-left
+	Tok.floor_text($Recipe, k)  # never under MIN_TEXT on screen
+
+
 ## The recipe tokens: elements first (declared order), then items by points,
 ## each once, "+" between (recipeHTML() / sortIngredientTokens()).
 func _opens_card(c: Control, item: String) -> void:
@@ -150,6 +183,9 @@ func _recipe(at: Vector2) -> void:
 	var pts: Dictionary = Data.t("ITEM_POINTS")
 	var els := toks.filter(func(r): return r.kind == "element")
 	var items := Util.stable_sort(toks.filter(func(r): return r.kind != "element"), func(a, b): return pts.get(a.name, 0) - pts.get(b.name, 0))
+	if els.size() >= 10:  # Planet: 2 rows of 8 (the user, 2026-11-28)
+		_recipe_rows(els, n, at)
+		return
 	var x := at.x
 	var first := true
 	var convertible := 0
