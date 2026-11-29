@@ -1366,6 +1366,7 @@ func _welcome(app: App) -> void:
 	var kept := [Progress.trophies, Progress.history]
 	Progress.trophies = fx.trophies
 	Progress.history = fx.history
+	Progress.history[1].mode = "hard"
 	top.call(WelcomeScreen)[0].get_node("Actions/Row2/Trophies").gui_input.emit(_release())
 	check(top.call(TrophiesWindow).size() == 1, "the title screen's Trophies opens them")
 	var tw: TrophiesWindow = top.call(TrophiesWindow)[0]
@@ -1383,6 +1384,7 @@ func _welcome(app: App) -> void:
 	check(top.call(HistoryWindow).size() == 1, "its History row opens History")
 	var hw: HistoryWindow = top.call(HistoryWindow)[0]
 	var rows: Array = hw.get_node("Window/Content/Scroll/Rows").get_children()
+	check(_find_meta(rows[1], "hist:hard") != null and _find_meta(rows[0], "hist:hard") == null, "a Hard Mode run has its HARD badge")
 	check(rows.size() == 2, "one row per finished run")
 	rows[0].get_node("Body/Line/Row").gui_input.emit(_release())
 	await get_tree().process_frame

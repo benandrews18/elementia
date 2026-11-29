@@ -368,6 +368,9 @@ static func craft_keep(app: Control, items: Array, hub: Control, hold: float) ->
 		card.pivot_offset = Vector2(card.size.x / 2, card.size.y)
 		card.position = Vector2(app.size.x / 2 + (i - (n - 1) / 2.0) * step - card.size.x / 2, top)
 		card.set_meta("craft_fx", true)
+		var left := Game.uses_left(items[i])
+		if left >= 0:  # Hard Mode: uses left after this craft, on the card's top edge
+			card.add_child(Tok.uses_tag(left, Vector2(card.size.x / 2, 0), 12))
 		_ignore_mouse(card)
 		app.add_child(card)
 		app.move_child(card, hub.get_index())  # under the hub: it comes up from behind it
@@ -381,6 +384,62 @@ static func craft_keep(app: Control, items: Array, hub: Control, hold: float) ->
 		tw.parallel().tween_property(card, "rotation_degrees", 0.0, cfg.keep_up)
 		tw.tween_callback(card.queue_free)
 	return cfg.keep_up * 2 + held + (n - 1) * cfg.keep_stagger
+
+
+## Hard Mode: an item's last use (the user, 2026-11-28): after `delay`, its
+## card rises from behind the hub to the middle of the screen with "0/3",
+## shakes, and breaks into pieces that fly apart and fade. Returns when done.
+static func shatter(app: Control, name: String, hub: Control, delay: float) -> float:
+	if not on():
+		return 0.0
+	var sz := Vector2(130, 130 * 1.4)
+	var mid := (app.size - sz) / 2 - Vector2(0, HubBar.H / 2)
+	var make := func() -> Control:
+		var c := ItemCard.make(name, {"mini": true, "in_grid": false, "icon_px": 64.0})
+		c.size = sz
+		c.add_child(Tok.uses_tag(0, Vector2(sz.x / 2, 0), 16))
+		c.set_meta("craft_fx", true)
+		_ignore_mouse(c)
+		return c
+	var whole: Control = make.call()
+	whole.pivot_offset = sz / 2
+	whole.position = Vector2(mid.x, app.size.y - HubBar.H)
+	app.add_child(whole)
+	app.move_child(whole, hub.get_index())  # comes up from behind the hub
+	var tw := whole.create_tween()
+	tw.tween_interval(delay + 0.001)
+	tw.tween_callback(func(): app.move_child(whole, -1))  # then over everything
+	tw.tween_property(whole, "position:y", mid.y, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for k in 4:  # the shake
+		tw.tween_property(whole, "rotation_degrees", 5.0 if k % 2 == 0 else -5.0, 0.06)
+	tw.tween_property(whole, "rotation_degrees", 0.0, 0.05)
+	tw.tween_interval(0.12)
+	tw.tween_callback(func():
+		# The pieces: a 3x3 grid, each a clip of a copy of the card.
+		var n := 3
+		var piece := sz / n
+		for i in n * n:
+			var at := Vector2(i % n, i / n) * piece
+			var clip := Control.new()
+			clip.clip_contents = true
+			clip.size = piece
+			clip.position = mid + at
+			clip.pivot_offset = piece / 2
+			clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var copy: Control = make.call()
+			copy.position = -at
+			clip.add_child(copy)
+			app.add_child(clip)
+			var out := (at + piece / 2 - sz / 2).normalized()
+			var t := _dust_rng.randf_range(0.55, 0.8)
+			var pt := clip.create_tween().set_parallel(true)
+			pt.tween_property(clip, "position", clip.position + out * _dust_rng.randf_range(60, 120), t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			pt.tween_property(clip, "position:y", clip.position.y + out.y * 90 + 160, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)  # then falls
+			pt.tween_property(clip, "rotation_degrees", _dust_rng.randf_range(-70, 70), t)
+			pt.tween_property(clip, "modulate:a", 0.0, t).set_delay(t * 0.4)
+			pt.chain().tween_callback(clip.queue_free)
+		whole.queue_free())
+	return delay + 0.4 + 0.29 + 0.12 + 0.8
 
 
 ## A soft round dot (no image file): a radial gradient, white to clear.

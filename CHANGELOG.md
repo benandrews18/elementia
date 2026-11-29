@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-28
+- New: Hard Mode. Once you've finished a normal game, New Game asks which mode to play. In Hard Mode, each item breaks after it has been used in 3 crafts, and you craft it again to get it back. The Crafting Bench (under each part), the Inventory cards and the full card show how many uses are left (x/3). On an item's last use, its card rises to the middle of the screen and breaks into pieces. Hard runs count for trophies and collections, and they carry a HARD badge in History.
 - The search bar's keyboard now opens on phones in the web version.
 - Challenges: any element (or an Unknown Element) can draw any tier 1 card; the card picker lists them under a TIER 1 line. Pass lights up when no tier 1 cards are left to play but a tier 1 space is still open.
 - Display Mat: the capstones sit on the mat's top edge; the challenge's icon is bigger and is the Goal button itself, in full colour; the Elements / Display Mat / Capstones tabs are small icons, under the mat in challenges too; a second row of combos shrinks the mat, never the hand.

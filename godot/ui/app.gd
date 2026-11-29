@@ -285,8 +285,12 @@ func _on_crafted(name: String) -> void:
 		_craft_peek(name, maxf(0.5, pop_at + (Juice.cfg.spend_pop if pop_at > 0 else 0.0)))
 	var centre := size / 2 - Vector2(0, HubBar.H / 2)
 	Juice.craft_spend(self, spent, centre)
-	var kept: Array = Catalog.needs_of(e.reqs).items.map(func(r): return r.name)
+	var broken: Array = Game.ctx.get("broken", []) if Game.state.get("mode") == "hard" else []
+	var kept: Array = Catalog.needs_of(e.reqs).items.map(func(r): return r.name).filter(func(n): return not broken.has(n))
 	var down := Juice.craft_keep(self, kept, hub, pop_at)
+	var after := maxf(0.5, pop_at + Juice.cfg.spend_pop) + 0.45  # the new card has flown into the Inventory
+	for i in broken.size():  # Hard Mode: a part used up breaks in the middle of the screen
+		Juice.shatter(self, broken[i], hub, after + i * 1.0)
 	if down > 0:
 		hub.create_tween().tween_interval(down).finished.connect(hub.punch.bind("inv"))
 
