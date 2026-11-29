@@ -748,16 +748,16 @@ func _extra(name: String) -> Control:
 				nm.size = Vector2(cell, 12)
 				box.add_child(chip)
 			return box
-		"cardtools":  # the challenge's buttons as the mat shows them: Discard, Goal, Pass, Deck, Draw
+		"cardtools":  # the challenge's buttons: Discard, Pass, Deck, Draw
 			var w := _card.content_width()
-			var cell := w / 5
+			var cell := w / 4
 			var d := 44.0
 			var box := Control.new()
 			box.mouse_filter = MOUSE_FILTER_IGNORE
 			box.custom_minimum_size = Vector2(w, d + 18)
-			var ids := ["discard", "goal", "pass", "deck", "draw"]
-			var names := ["Discard", "Goal", "Pass", "Deck", "Draw"]
-			for k in 5:
+			var ids := ["discard", "pass", "deck", "draw"]
+			var names := ["Discard", "Pass", "Deck", "Draw"]
+			for k in 4:
 				var b := TextureRect.new()
 				b.texture = load("res://assets/icons/v2/card_%s.png" % ids[k])  # the mat's own tiles
 				b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

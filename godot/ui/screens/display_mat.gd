@@ -142,7 +142,7 @@ func _redraw() -> void:
 			_slots(cards, sc, page, row_h, open)
 		_page_controls(page)
 		_place_caps(page)
-		y += page.size.y + TAB_H + 4  # the tabs hang below (a check: its buttons)
+		y += page.size.y + TAB_H + 4  # room for the buttons riding its lower edge (a check: its own row)
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
@@ -325,8 +325,8 @@ func _beat_pop(on: Control, b: Dictionary) -> void:
 	tw.chain().tween_callback(l.queue_free)
 
 
-## Tabs under the page's lower-left corner; Last / Clear / Layouts and the
-## rules "?" riding its lower-right edge (renderMatTop()).
+## The view buttons under the page's lower-left corner; Last / Clear /
+## Layouts and the rules "?" riding its lower-right edge (renderMatTop()).
 func _page_controls(page: Control) -> void:
 	var bottom := page.position.y + page.size.y
 	var right := page.position.x + page.size.x
@@ -338,35 +338,11 @@ func _page_controls(page: Control) -> void:
 	help.position = Vector2(right + 8 - 34, bottom + 24 - 34)
 	help.set_meta("cmp", "btn:rules")
 	help.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.inventory_rules())
-	# Small icon tabs hanging under the page's lower-left corner, in a check
-	# too (the user, 2026-11-28); the one showing joins the page.
-	var x := page.position.x + 8
-	for t in [["Elements", "⚛️", Color("#f2e6cc"), Color("#c3a06a"), view == "elements"], ["Display Mat", "🖼️", Color("#cda874"), Color("#a67c4a"), view == "mat"],
-			["Capstones", "👑", Color("#ecd68e"), Color("#b8962e"), view == "caps"]]:
-		var on: bool = t[4]
-		var tab := Panel.new()
-		var tsb := Tok.box(t[2], 9, 2, t[3], 3 if on else 0, 2, Color(0, 0, 0, 0.35))
-		tsb.border_width_top = 0
-		tsb.corner_radius_top_left = 0
-		tsb.corner_radius_top_right = 0
-		tab.add_theme_stylebox_override("panel", tsb)
-		tab.size = Vector2(40, TAB_H - (0.0 if on else 4.0))
-		tab.position = Vector2(x, bottom - 2)
-		var ic := Tok.icon(t[1], 16)
-		ic.position = Vector2((tab.size.x - 16) / 2, (tab.size.y - 16) / 2 - 1)
-		ic.mouse_filter = MOUSE_FILTER_IGNORE
-		tab.add_child(ic)
-		if not on:
-			tab.modulate = Color(0.72, 0.72, 0.72)  # the inactive tab, recessed
-		tab.set_meta("cmp", "tab:" + t[0])
-		tab.mouse_filter = MOUSE_FILTER_STOP
-		Tok.grow_hit(tab, 4)
-		var to: String = {"Elements": "elements", "Display Mat": "mat", "Capstones": "caps"}[t[0]]
-		tab.gui_input.connect(func(ev): if Tap.tap(ev):
-			view = to
-			_redraw())
-		_body.add_child(tab)
-		x += tab.size.x + 3
+	# The page's three views as buttons (the user, 2026-11-28): under the
+	# page's lower-left corner here, in the button row in a check (_hand_area).
+	var x := page.position.x
+	if Game.check_hand() == null:
+		x = _view_buttons(Vector2(page.position.x, bottom - 10), 34)
 	_tabs_end = x
 	if Game.check_hand() != null:  # a check: on the mat's bottom-right corner (the user, 2026-11-28); Discard, Pass and Draw under the page (_hand_area)
 		help.position = Vector2(right - 30, bottom - 38)
@@ -716,8 +692,8 @@ func _exit_tree() -> void:
 		_big.queue_free()
 
 
-## Card playing (PLAN.md steps 14-15): under the mat Discard (left) and
-## Draw (right: the Elements page, element draws); no Lock In: the check
+## Card playing (PLAN.md steps 14-15): under the mat the page's views,
+## Pass, Collections and the deck (Discard and Draw on the hub); no Lock In: the check
 ## ends itself once nothing in the hand or deck fits; the hand
 ## fanned in two rows below. Picked hand cards play together from the hub's
 ## middle button (App._hand_tap), packed onto the mat automatically; what
@@ -727,34 +703,15 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	lifted = lifted if picks.has(lifted) else ""  # the last tapped shows its full card, components and all (the user, 2026-11-28)
 	selected = ""
 	var bottom := size.y - _hub_h - 18  # clear of the hub's raised buttons
-	var row_y := page.position.y + page.size.y + TAB_H + 8  # under the tabs
-	# Icons only (the user, 2026-11-28): Goal far left, Pass in the middle,
-	# Collections and the deck far right; Discard and Draw are on the hub.
+	var row_y := page.position.y + page.size.y + 8  # right under the page (no tabs: the mat's room)
+	# The square tiles (the user, 2026-11-28): the page's three views far left,
+	# Pass in the middle, Collections and the deck far right; Discard and Draw
+	# are on the hub, the challenge on its chip above the mat.
 	var px := BTN_SMALL
 	var y0 := row_y + (BTN - px) / 2
-	_hand_button("goal", Tok.icon("🎯", 30), "Goal", "", Vector2(side, y0), false,  # the challenge (the user, 2026-11-26: was the hub's Challenge)
-		func(): if App.current: OrderInfo.open(App.current), false, px)
-	var o = Orders.current(Game.state)
-	if o != null:  # the challenge's own icon, the button's full size, always in full colour (the user, 2026-11-28)
-		var gb := _find_cmp(_body, "hand:goal")
-		gb.get_node("Icon").visible = false
-		var chip := _order_chip(o, Mat.score(Mat.on_mat(Game.state), Game.state, Game.ctx))
-		chip.modulate.a = 1.0
-		var k: float = px / 27.0
-		chip.scale = Vector2(k, k)
-		chip.position = -Vector2(3, 6) * k
-		chip.mouse_filter = MOUSE_FILTER_IGNORE
-		Juice._ignore_mouse(chip)
-		var circle: Control = chip.get_child(0)
-		for c in circle.get_children():
-			if c is Label:  # its ×1.5 bubble stays on the chip row
-				c.visible = false
-		gb.add_child(chip)
-		gb.move_child(chip, 0)
+	_view_buttons(Vector2(side, row_y + (BTN - VIEW_PX) / 2), VIEW_PX)
 	_hand_button("pass", Tok.icon("🏁", 30), "Pass", "", Vector2((size.x - BTN_BIG) / 2, row_y + (BTN - BTN_BIG) / 2), false, hand_pass, pass_hint(h), BTN_BIG)
-	var star := Tok.star(Tok.GOLD, 30)
-	star.size = Vector2(30, 30)
-	_hand_button("collections", star, "Collections", "", Vector2(size.x - side - 2 * px - 14, y0), false,  # the user, 2026-11-28
+	_hand_button("collections", Control.new(), "Collections", "", Vector2(size.x - side - 2 * px - 14, y0), false,  # the user, 2026-11-28
 		func(): if App.current: CollectionsWindow.show_on(App.current), false, px)
 	var deck_ic := _card_icon("cards_deck")
 	var dn := Tok.label(str(h.deck.size()), 17, Color.WHITE, 900)
@@ -796,6 +753,46 @@ func hand_pass() -> void:
 		app.hand_lock_in()
 
 
+## The page's views (the user, 2026-11-28: they were tabs): Elements
+## (Convert's button), the Display Mat (a tilted card) and the Capstones
+## (a trophy) on tiles like the hand's buttons, px square, 4 apart from at;
+## the one showing greyed. Returns the right end.
+func _view_buttons(at: Vector2, px: float) -> float:
+	var x := at.x
+	for t in [["Elements", "elements"], ["Display Mat", "mat"], ["Capstones", "caps"]]:
+		var b := Panel.new()
+		b.add_theme_stylebox_override("panel", Tok.box(Color("#17334e"), px * 0.16, 2.5, Color("#2d5072"), 3, 2, Color(0, 0, 0, 0.6)))
+		b.size = Vector2(px, px)
+		b.position = Vector2(x, at.y)
+		var ic: TextureRect
+		match t[1]:
+			"elements":
+				ic = TextureRect.new()
+				ic.texture = load("res://assets/ui/btn_quark.webp")
+				ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			"mat":
+				ic = _card_icon("card")
+			_:
+				ic = Tok.icon("🏆", px)
+		ic.size = Vector2(px, px) * 0.72
+		ic.position = (b.size - ic.size) / 2
+		ic.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(ic)
+		var to: String = t[1]
+		if view == to:
+			b.modulate = Color(0.55, 0.55, 0.55, 0.85)  # showing: greyed
+		b.set_meta("cmp", "tab:" + t[0])
+		b.mouse_filter = MOUSE_FILTER_STOP
+		Tok.grow_hit(b, 3)
+		b.gui_input.connect(func(ev): if Tap.tap(ev) and view != to:
+			view = to
+			_redraw())
+		_body.add_child(b)
+		x += px + 4
+	return x
+
+
 ## Pass lit (the user, 2026-11-28): every tier 1 card played or discarded
 ## (none in the hand or the deck), a tier 1 space still open on the mat, and
 ## cards still in the hand: what's left can't fill it.
@@ -829,7 +826,8 @@ func _flip_view() -> void:
 
 const BTN := 58.0  # the check's round buttons: the size of 🔍 and Convert (the row's height)
 const BTN_BIG := 64.0  # Discard, Pass, Draw
-const BTN_SMALL := 54.0  # Goal, Collections, the deck
+const BTN_SMALL := 54.0  # Collections, the deck
+const VIEW_PX := 44.0  # the page's view buttons in a check (three left of Pass)
 
 
 ## A white card icon (images/playing_card_icons.png, cut by hand into
@@ -844,21 +842,24 @@ static func _card_icon(n: String) -> TextureRect:
 	return t
 
 
-## Goal / Pass / Collections / the deck: the icon alone, grown to the
-## button's size (the user, 2026-11-28: no tiles), its name under it and a
-## count badge; dimmed when it can't be used (its tap still says why).
+## Goal / Pass / Collections / the deck: the user's square tile (assets/
+## icons/v2/card_<id>.png, the picture is the button; the user, 2026-11-28:
+## kept above the hand), its name under it and a count badge; dimmed when
+## it can't be used (its tap still says why).
 func _hand_button(id: String, ic: Control, label: String, badge: String, at: Vector2, dim: bool, fn: Callable, lit := false, px := BTN) -> void:
-	var b := Control.new()
+	var b := TextureRect.new()
+	b.texture = load("res://assets/icons/v2/card_%s.png" % id)
+	if ic is TextureRect:
+		ic.texture = null  # what rides on it stays (the deck's count)
+	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	b.position = at
 	b.size = Vector2(px, px)
 	b.mouse_filter = MOUSE_FILTER_STOP
 	b.set_meta("cmp", "hand:" + id)
 	if lit:
 		b.add_child(_lit_ring(px))
-	var k: float = (px - 8) / maxf(ic.size.x, ic.size.y)
-	ic.scale = Vector2(k, k)  # what rides on it grows too (the deck's count)
-	ic.position = (Vector2(px, px) - ic.size * k) / 2
-	ic.name = "Icon"
+	ic.position = (Vector2(px, px) - ic.size) / 2
 	ic.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(ic)
 	var l := Tok.label(label, 11, Color.WHITE, 900)
@@ -1442,7 +1443,7 @@ static func combo_chips(sc: Dictionary, live := true) -> Array:
 
 
 const CAP_EDGE := 16.0  # room over the page for the capstone chips on its top edge
-const TAB_H := 24.0  # the page's tabs, hanging under it
+const TAB_H := 24.0  # under the page between checks: room for the buttons riding its lower edge
 const ORDER_SCALE := 1.25
 var _cap_chips: Array = []  # the capstone chips, for the page's top edge
 

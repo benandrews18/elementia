@@ -8,7 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-28
-- Challenges: Discard and Draw are now on the hub, in the Inventory and Market spots, with their counts. Under the mat, Goal is on the far left, Pass in the middle, and Collections and Deck on the far right, shown as plain icons instead of square tiles.
+- Challenges: Discard and Draw are now on the hub, in the Inventory and Market spots, with their counts. The Goal button is gone (the challenge's chip above the mat still opens it). Under the mat, the Elements, Display Mat and Capstones tabs are now three buttons on the far left (the open one greyed), Pass is in the middle, and Collections and Deck are on the far right. The hand gets the room the tabs took.
 - The combo banner now reads "Combo From the Hand": its icons are centred and twice as big, and it no longer shows points.
 - Professor Mouse no longer hops or leans in the Quick Rules; he just fades in.
 - Spending an Unknown Element now shows what you got: the element grows in the middle of the screen with "+1 <name>", then flies into the Inventory.
