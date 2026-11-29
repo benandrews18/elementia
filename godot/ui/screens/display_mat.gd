@@ -832,7 +832,12 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	# are on the hub, the challenge on its chip above the mat.
 	var px := BTN_SMALL
 	var y0 := row_y + (BTN - px) / 2
-	_view_buttons(Vector2(side, row_y + (BTN - VIEW_PX) / 2), VIEW_PX)
+	var views_end := _view_buttons(Vector2(side, row_y + (BTN - VIEW_PX) / 2), VIEW_PX) - 4
+	var vl := _button_label("Display")  # under the three, as Pass's (the user, 2026-11-28)
+	vl.position = Vector2(side, row_y + BTN - 1)
+	vl.size = Vector2(views_end - side, 14)
+	vl.set_meta("cmp", "hand:views")
+	_body.add_child(vl)
 	_hand_button("pass", Tok.icon("🏁", 30), "Pass", "", Vector2((size.x - BTN_BIG) / 2, row_y + (BTN - BTN_BIG) / 2), false, hand_pass, pass_hint(h), BTN_BIG)
 	_hand_button("collections", Control.new(), "Collections", "", Vector2(size.x - side - 2 * px - 14, y0), false,  # the user, 2026-11-28
 		func(): if App.current: CollectionsWindow.show_on(App.current), false, px)
@@ -968,6 +973,15 @@ static func _card_icon(n: String) -> TextureRect:
 	return t
 
 
+## A name under a button of the check's row.
+static func _button_label(text: String) -> Label:
+	var l := Tok.label(text, 11, Color.WHITE, 900)
+	l.add_theme_color_override("font_outline_color", Color("#0b1a2a"))
+	l.add_theme_constant_override("outline_size", 4)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
 ## Goal / Pass / Collections / the deck: the user's square tile (assets/
 ## icons/v2/card_<id>.png, the picture is the button; the user, 2026-11-28:
 ## kept above the hand), its name under it and a count badge; dimmed when
@@ -988,10 +1002,7 @@ func _hand_button(id: String, ic: Control, label: String, badge: String, at: Vec
 	ic.position = (Vector2(px, px) - ic.size) / 2
 	ic.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(ic)
-	var l := Tok.label(label, 11, Color.WHITE, 900)
-	l.add_theme_color_override("font_outline_color", Color("#0b1a2a"))
-	l.add_theme_constant_override("outline_size", 4)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var l := _button_label(label)
 	l.position = Vector2(-10, (BTN + px) / 2 - 1)  # every label on one line, whatever the button's size
 	l.size = Vector2(px + 20, 14)
 	l.mouse_filter = MOUSE_FILTER_IGNORE
