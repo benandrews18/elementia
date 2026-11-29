@@ -18,8 +18,10 @@ const HOME := 96.0  # bigger than its room: over its neighbours, past the screen
 const HOME_ROOM := 76.0  # the gap the side buttons leave it
 const SIDES := [["jobs", "Jobs"], ["inv", "Inv"], ["market", "Market"], ["codex", "Codex"]]  # id, node
 ## In a check with cards (hand): Inventory is Discard, Market is Draw (the
-## user, 2026-11-28): id -> [assets/ui icon, label, cmp].
-const HAND := {"inv": ["cards_scatter", "Discard", "hand:discard"], "market": ["card", "Draw", "hand:draw"]}
+## user, 2026-11-28), the To-Do List is Settings (2026-11-29: off the combo
+## row): id -> [assets/ui icon, label, cmp].
+const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market": ["card.png", "Draw", "hand:draw"],
+	"jobs": ["btn_settings.webp", "Settings", "settings"]}
 
 ## Home's faces: id -> [emoji, label, colour ("" = flat, inert)].
 @export var faces := {
@@ -150,7 +152,7 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 	b.modulate = Color(0.6, 0.6, 0.6, 0.75) if off.get(id) else Color.WHITE
 	var ic: TextureRect = b.get_node("Icon")
 	var swap: bool = hand and HAND.has(id)
-	ic.texture = load("res://assets/ui/%s.png" % HAND[id][0]) if swap else _own[id][0]
+	ic.texture = load("res://assets/ui/" + HAND[id][0]) if swap else _own[id][0]
 	b.get_node("Label").text = HAND[id][1] if swap else _own[id][1]
 	b.set_meta("cmp", HAND[id][2] if swap else _own[id][2])
 	var plus := ic.get_node_or_null("Plus")

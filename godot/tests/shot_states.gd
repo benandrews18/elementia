@@ -15,7 +15,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
 	"mouse_bl", "mouse_tl", "mouse_c", "mouse_br", "hint_badge", "hint_open", "tut_intro", "tut_elements", "tut_coach",
-	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "mat_big", "coll_focus", "mat_grand",
+	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "mat_big", "coll_focus", "mat_grand", "chips_full",
 	"dev_tools", "dev_jump", "dev_inv", "dev_snaps", "history_dev"]
 
 
@@ -523,6 +523,27 @@ func _ready() -> void:
 				mat6.enlarge(trio[1])
 			elif state == "coll_focus":  # a ⭐ tapped: Collections on its collection
 				CollectionsWindow.show_on(app, false, col3.id)
+		"chips_full":  # a check whose mat makes a pile of combos: the chip row closes up on one line (the user, 2026-11-29)
+			app.open_combo_lab()
+			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
+			app.start_challenge_test(24)
+			for c in app.get_children():
+				if c is OrderInfo:
+					c.queue_free()
+			var pile: Array = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n))).slice(0, 26)
+			Game.state.mat = pile
+			Game.state.matPlays = [pile]
+			var dm := app.panel_node as DisplayMatScreen
+			dm._redraw()
+			# More combos than any test run makes: the row's own chips swapped for every station (some 2-digit counts): a full row on a phone after the challenge.
+			var at: Vector2 = dm._chip_nodes.order.position
+			for k in dm._chip_nodes.keys().filter(func(k): return not k.begins_with("cap:")):
+				dm._chip_nodes[k].free()
+			var many: Array = [DisplayMatScreen._bigger(DisplayMatScreen._order_chip(Game.state.order, dm._sc), DisplayMatScreen.ORDER_SCALE)]
+			var sts: Array = Data.t("STATION_TRACKER_ORDER")
+			for i in sts.size():
+				many.append(DisplayMatScreen._counted(DisplayMatScreen._icon_circle(Catalog.station(sts[i]).emoji, Tok.station_color(sts[i]), Color.TRANSPARENT, 0, true), 3 + i * 2))
+			dm._place_chips(many, Vector2(dm.side, at.y - (40 - many[0].custom_minimum_size.y) / 2), dm.size.x - 2 * dm.side)
 		"hand_inventory":  # a check: the deck's count tapped, the whole Inventory to plan with
 			app.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

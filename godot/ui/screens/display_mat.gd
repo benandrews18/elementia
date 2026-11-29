@@ -105,12 +105,14 @@ func _redraw() -> void:
 	var m := [float(lc.total), Orders.tiers(int(lc.v))] if lc != null else [sc.total, Orders.tiers(Orders.check_round(s))]
 	qm.show_score(m[0], m[1])
 	y += qm.size.y + 4
-	# Combo chips (min height 40, wrapping rows), Settings at their end.
-	var gear := StationScreen.gear_button(40)
-	gear.position = Vector2(side + w - 40, y)
-	if Game.ctx.get("qr") == null:  # Quick Rules: the App's own gear is there (over everything)
+	# Combo chips (min height 40, one row closing up), Settings at their end;
+	# in a check with cards Settings is on the hub (the user, 2026-11-29).
+	var gear_on: bool = Game.ctx.get("qr") == null and Game.check_hand() == null  # Quick Rules: the App's own gear is there (over everything)
+	if gear_on:
+		var gear := StationScreen.gear_button(40)
+		gear.position = Vector2(side + w - 40, y)
 		_body.add_child(gear)
-	var chips_h := _chips(sc, Vector2(side, y), w - 48)
+	var chips_h := _chips(sc, Vector2(side, y), w - 48 if gear_on else w)
 	var edge := CAP_EDGE if not _cap_chips.is_empty() else 0.0  # the capstones ride the page's top edge
 	y += chips_h + 6 + edge
 	# The mat page: as many columns as are open, and one row, a row and a
@@ -1644,7 +1646,7 @@ static func combo_chips(sc: Dictionary, live := true) -> Array:
 		chips[-1].set_meta("tip", "order")  # the challenge hint's 💡
 		chips[-1].gui_input.connect(func(ev): if Tap.tap(ev) and App.current: OrderInfo.open(App.current))
 	for g in sc.sigs:  # every owned capstone (always on) and a Cruise Ship on the mat: a tap shows its card (the user, 2026-11-26)
-		var cap := _chip(_icon_circle(Data.t("ITEM_EMOJI")[g.name], Tok.PARCHMENT, Tok.GOLD, 2), g.label, 0.45 if not g.on else 1.0)
+		var cap := _chip(_icon_circle(Data.t("ITEM_EMOJI")[g.name], Tok.PARCHMENT, Tok.GOLD, 2), "" if live else g.label, 0.45 if not g.on else 1.0)  # the mat's own: no number (the user, 2026-11-29)
 		cap.set_meta("cap", g.name)
 		Juice._ignore_mouse(cap)
 		cap.mouse_filter = MOUSE_FILTER_STOP
@@ -1711,8 +1713,16 @@ func _place_caps(page: Control) -> void:
 		x += c.size.x + chip_gap
 
 
-## Lays chips out in wrapping rows under at, w wide; returns their height.
+## Lays chips out under at, w wide; returns their height. One row as long
+## as it can (the user, 2026-11-29): the gaps close up as chips pile on,
+## down to MIN_GAP (a circle just clear of the last one's number); past
+## that, wrapping rows.
+const MIN_GAP := -5.0
 func _place_chips(chips: Array, at: Vector2, w: float) -> float:
+	var sum := 0.0
+	for c: Control in chips:
+		sum += c.custom_minimum_size.x
+	var gap := chip_gap if chips.size() < 2 else clampf((w - sum) / (chips.size() - 1), MIN_GAP, chip_gap)
 	var x := 0.0
 	var y := 0.0
 	var row_h := 0.0
@@ -1736,7 +1746,7 @@ func _place_chips(chips: Array, at: Vector2, w: float) -> float:
 				Juice._ignore_mouse(c)  # its circle and count take no taps: the chip does
 				c.mouse_filter = MOUSE_FILTER_STOP
 				c.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: ComboInfo.open_for(App.current, combo))
-		x += sz.x + chip_gap
+		x += sz.x + gap
 		row_h = maxf(row_h, sz.y)
 	# Chips in a row stretch to its tallest (flex align-items:stretch).
 	var tallest := {}
@@ -1811,13 +1821,11 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 				circle.add_child(st)
 			else:  # an emoji: its Noto image
 				circle = _icon_circle(glyph, Color("#fff3c4"), Tok.GOLD, 2)
-	var label := Util.thousands(int(Data.t("GRAND_EXHIBITION_TARGET"))) if grand \
-		else "×%s" % _num(Data.t("ORDER_REQUEST_MULT") if kind == "request" else Data.t("ORDER_RESTRICT_MULT"))
 	var bad: bool = kind == "restriction" and not ok
 	if bad:
 		circle.get_meta("box").border_color = Tok.BAD
 		circle.get_meta("box").bg_color = Color("#371913")
-	var chip := _chip(circle, label, 1.0 if bad or (kind == "request" and ok) else 0.55, Tok.BAD if bad else Tok.GOLD)
+	var chip := _chip(circle, "", 1.0 if bad or (kind == "request" and ok) else 0.55, Tok.BAD if bad else Tok.GOLD)
 	return chip
 
 

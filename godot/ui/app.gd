@@ -1102,13 +1102,14 @@ func _check_convert() -> bool:
 
 
 ## In a check with cards the hub's middle button is Play, Inventory is
-## Discard and Market is Draw (the user, 2026-11-28); the To-Do List and
-## Codex as usual. True if handled.
+## Discard and Market is Draw (the user, 2026-11-28), the To-Do List is
+## Settings (2026-11-29); Codex as usual. True if handled.
 func _hand_tap(mat: DisplayMatScreen, id: String) -> bool:
 	match id:
 		"home": mat.hand_play()
 		"market": mat._flip_view()  # Draw (the user, 2026-11-28)
 		"inv": mat.hand_discard()  # Discard
+		"jobs": open_settings()
 		_:
 			return false
 	return true
