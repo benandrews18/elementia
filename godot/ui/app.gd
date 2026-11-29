@@ -701,6 +701,7 @@ func challenge_lock_in() -> void:
 		dlg.unknown = reward.unknown
 		dlg.quarks = total
 		dlg.tiers = Orders.tiers(int(Game.ctx.challengeTest))
+		dlg.sc = Game.mat_score()
 		dlg.size = size
 		dlg.on_done = end_challenge_test
 		add_child(dlg))
@@ -1243,6 +1244,7 @@ Are you sure?", func():
 		dlg.unknown = reward.unknown
 		dlg.quarks = Game.mat_score().total
 		dlg.tiers = tiers
+		dlg.sc = Game.mat_score()
 		dlg.size = size
 		dlg.on_done = func(): fade_through_black(func():
 			close_panel()
@@ -1317,6 +1319,7 @@ func _final_lock_in() -> void:
 		dlg.medal = Orders.medal(total)
 		dlg.quarks = total
 		dlg.tiers = Orders.tiers(Orders.check_round(Game.state))
+		dlg.sc = Game.mat_score()
 		dlg.size = size
 		dlg.on_done = func():
 			Game.confirm_final_lock_in()

@@ -676,6 +676,7 @@ func lock_in() -> void:
 		dlg.unknown = reward.unknown
 		dlg.quarks = total
 		dlg.tiers = Orders.tiers(check_round)
+		dlg.sc = Game.mat_score()
 		dlg.size = _app.size
 		dlg.on_done = func(): pass
 		_app.add_child(dlg))

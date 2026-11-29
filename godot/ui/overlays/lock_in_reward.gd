@@ -25,6 +25,7 @@ var quarks := 0.0
 var tiers := {}  # this round's breakpoints: the meter at the top shows which were passed
 var on_done: Callable
 var medal := -1  # the final check: 0 no medal, 1 bronze, 2 silver, 3 gold
+var sc := {}  # the mat's score: its combo icons under the meter, the reward's why (the user, 2026-11-29)
 
 
 static func make() -> LockInReward:
@@ -98,8 +99,33 @@ func _meter(w: float) -> void:
 	qm.size = Vector2(w - 24, qm.custom_minimum_size.y)
 	qm.show_score(quarks, tiers)
 	bar.add_child(qm)
+	if not sc.is_empty():
+		var h := _chip_row(bar, w - 24, bar.size.y - 6)
+		bar.size.y += h
 	add_child(bar)
 	move_child(bar, $Window.get_index())  # behind the frame: its corner knobs stay on top
+
+
+## The mat's combo icons as they show at the top of the screen, one centred
+## row on the meter's strip (only to look at: no taps). Returns its height.
+func _chip_row(bar: Control, w: float, y: float) -> float:
+	var chips := DisplayMatScreen.combo_chips(sc)
+	if chips.is_empty():
+		return 0.0
+	var sum := 0.0
+	for c: Control in chips:
+		sum += c.custom_minimum_size.x
+	var gap := 6.0 if chips.size() < 2 else clampf((w - sum) / (chips.size() - 1), DisplayMatScreen.MIN_GAP, 6.0)
+	var x := 12 + maxf(0.0, (w - sum - gap * (chips.size() - 1)) / 2)  # shortcut: one row; past ~12 chips it runs off the strip
+	var row_h := 0.0
+	for c: Control in chips:
+		c.size = c.custom_minimum_size
+		c.position = Vector2(x, y)
+		Juice._ignore_mouse(c)
+		bar.add_child(c)
+		x += c.size.x + gap
+		row_h = maxf(row_h, c.size.y)
+	return row_h + 4
 
 
 ## "+" and the dice popping in left to right, centred (bounceIn, 150ms

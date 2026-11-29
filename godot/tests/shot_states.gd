@@ -149,21 +149,23 @@ func _ready() -> void:
 			app.panel_node._show("Tools")
 		"confirm":
 			ConfirmDialog.ask(app, "Reset the Display Mat to your last locked-in layout?", func(): pass)
-		"reward":
-			app.open_panel("drawer")
+		"reward":  # a check with combos on the mat: their icons under the meter (the user, 2026-11-29)
+			_combo_mat(app, 12)
 			var d := LockInReward.make()
 			d.dice = 3
 			d.unknown = true
 			d.quarks = 1234
 			d.tiers = {"one": 300, "two": 600, "three": 900, "four": 1200}
+			d.sc = Game.mat_score()
 			d.size = app.size
 			d.on_done = func(): pass
 			app.add_child(d)
 		"medal_gold", "medal_none":  # the final count's medal window (the user, 2026-11-29); none below Bronze
+			_combo_mat(app, 24)
 			Game.state.order = {"id": "grand", "p": null, "round": Game.state.visits}
-			app.open_panel("drawer")
 			var d := LockInReward.make()
 			d.quarks = 31250 if state == "medal_gold" else 7400
+			d.sc = Game.mat_score()
 			d.medal = Orders.medal(d.quarks)
 			d.tiers = {"one": 1, "two": 2, "three": 3, "four": 4}
 			d.size = app.size
@@ -661,3 +663,17 @@ static func _all(n: Node) -> Array:
 	for c in n.get_children():
 		a.append_array(_all(c))
 	return a
+
+
+## A challenge test at round r, its mat 10 cards that make combos (no OrderInfo).
+func _combo_mat(app: App, r: int) -> void:
+	app.open_combo_lab()
+	Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
+	app.start_challenge_test(r)
+	for c in app.get_children():
+		if c is OrderInfo:
+			c.queue_free()
+	var pile: Array = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n))).slice(0, 10)
+	Game.state.mat = pile
+	Game.state.matPlays = [pile]
+	(app.panel_node as DisplayMatScreen)._redraw()
