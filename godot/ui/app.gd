@@ -1311,9 +1311,17 @@ func _final_lock_in() -> void:
 	if panel != "drawer":
 		open_panel("drawer")
 		return
-	_count_then(func():
-		Game.confirm_final_lock_in()
-		close_panel())
+	_count_then(func():  # the medal first (the user, 2026-11-29), then the final score as usual
+		var total: float = Game.mat_score().total
+		var dlg := LockInReward.make()
+		dlg.medal = Orders.medal(total)
+		dlg.quarks = total
+		dlg.tiers = Orders.tiers(Orders.check_round(Game.state))
+		dlg.size = size
+		dlg.on_done = func():
+			Game.confirm_final_lock_in()
+			close_panel()
+		add_child(dlg))
 
 
 ## Plays the drawer's Lock-In count with input blocked (and Home can't

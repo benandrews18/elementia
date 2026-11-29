@@ -7,7 +7,7 @@ extends Control
 
 const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elements", "drawer_selected", "drawer_list", "drawer_mini", "station_list",
 	"convert", "picker", "unknown", "market", "explain", "suit_counts", "market_craft", "row_reward", "todo", "todo_list", "todo_quest", "todo_tools", "pin_ask", "confirm", "reward",
-	"order", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
+	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
 	"hard_station", "hard_card", "hard_inv", "card_pop", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
@@ -156,6 +156,16 @@ func _ready() -> void:
 			d.unknown = true
 			d.quarks = 1234
 			d.tiers = {"one": 300, "two": 600, "three": 900, "four": 1200}
+			d.size = app.size
+			d.on_done = func(): pass
+			app.add_child(d)
+		"medal_gold", "medal_none":  # the final count's medal window (the user, 2026-11-29); none below Bronze
+			Game.state.order = {"id": "grand", "p": null, "round": Game.state.visits}
+			app.open_panel("drawer")
+			var d := LockInReward.make()
+			d.quarks = 31250 if state == "medal_gold" else 7400
+			d.medal = Orders.medal(d.quarks)
+			d.tiers = {"one": 1, "two": 2, "three": 3, "four": 4}
 			d.size = app.size
 			d.on_done = func(): pass
 			app.add_child(d)

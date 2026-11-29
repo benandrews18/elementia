@@ -3,6 +3,8 @@
 ## (or "No bonus dice this time"), "+1 Unknown Element" at the top
 ## breakpoint, a copy of the quark meter that earned them on top of it, and Nice. The corner "?" says why; the "?" square what an
 ## Unknown Element does. Nice or a tap outside runs on_done (the travel).
+## medal >= 0: the Grand Exhibition's medal in the dice's place, after the
+## final count (the user, 2026-11-29): its picture and name, or none.
 class_name LockInReward
 extends Control
 
@@ -22,6 +24,7 @@ var unknown := false  # the top breakpoint's "?" element
 var quarks := 0.0
 var tiers := {}  # this round's breakpoints: the meter at the top shows which were passed
 var on_done: Callable
+var medal := -1  # the final check: 0 no medal, 1 bronze, 2 silver, 3 gold
 
 
 static func make() -> LockInReward:
@@ -39,9 +42,16 @@ func _ready() -> void:
 	var inner := w - 2 * 38
 	$Window.size.x = w
 	_meter(w)
-	_dice_row(inner)
 	var q := Util.thousands(int(quarks))
-	$Window/Why.text = why_none % q if dice == 0 else why_dice % [q, dice]
+	if medal >= 0:
+		$Window.title = "Grand Exhibition"
+		_medal_row(inner)
+		var m: Array = Data.t("GRAND_MEDALS")
+		$Window/Why.text = "%s Quarks
+Bronze %s, Silver %s, Gold %s" % [q, Util.thousands(int(m[0])), Util.thousands(int(m[1])), Util.thousands(int(m[2]))]
+	else:
+		_dice_row(inner)
+		$Window/Why.text = why_none % q if dice == 0 else why_dice % [q, dice]
 	$Window/Why.visible = false
 	$Window/Hint.visible = false
 	$Window/Unknown.visible = unknown
@@ -121,11 +131,41 @@ func _dice_row(inner: float) -> void:
 		x += 36 + 14
 
 
+## The medal popping in over its name ("Gold Medal!"), or "No medal this
+## time" and what Bronze takes.
+const MEDAL_PX := 72.0
+func _medal_row(inner: float) -> void:
+	var row: Control = $Window/Dice
+	$Window/Dice/Plus.visible = false
+	var none: Label = $Window/Dice/None
+	none.visible = medal == 0
+	if medal == 0:
+		none.text = "No medal this time
+%s Quarks for Bronze" % Util.thousands(int(Data.t("GRAND_MEDALS")[0]))
+		none.autowrap_mode = TextServer.AUTOWRAP_OFF
+		none.size = Vector2(inner, 44)
+		return
+	var c := Tok.icon(Orders.MEDALS[medal], MEDAL_PX)
+	c.position = Vector2((inner - MEDAL_PX) / 2, 0)
+	c.set_meta("cmp", "reward:medal")
+	row.add_child(c)
+	c.pivot_offset = c.size / 2  # pops in like the dice
+	c.scale = Vector2(0.6, 0.6)
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2(1.12, 1.12), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.18)
+	var l := Tok.label("%s Medal!" % Orders.MEDAL_NAMES[medal], 22, Color("#3b2412"), 900)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = Vector2(0, MEDAL_PX + 2)
+	l.size = Vector2(inner, 28)
+	row.add_child(l)
+
+
 ## Stacks the lines that are showing (a "?" opens or closes one), then sizes
 ## and centres the window to them.
 func _layout() -> void:
 	var why: bool = $Window/Why.visible
-	var y := top + 44.0
+	var y := top + (MEDAL_PX + 32.0 if medal > 0 else 44.0)
 	if why:
 		$Window/Why.position.y = y + 16
 		y += 16 + 13 * 1.4 * 2

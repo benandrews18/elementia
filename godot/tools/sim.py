@@ -138,7 +138,7 @@ def finals(sims):
 
 def grand_line(sims, who):
     q = finals(sims)
-    goal = json.loads(DATA.read_text(encoding="utf-8"))["GRAND_EXHIBITION_TARGET"]
+    goal = json.loads(DATA.read_text(encoding="utf-8"))["GRAND_MEDALS"][0]
     print(f"{who}: final p25 {pct(q, 25):.0f}, p50 {pct(q, 50):.0f}, p75 {pct(q, 75):.0f}, p90 {pct(q, 90):.0f}; "
           f"{sum(x >= goal for x in q) / len(q):.0%} reach the Grand Exhibition ({goal}); "
           f"{sum(x >= 30000 for x in q) / len(q):.0%} reach 30,000")

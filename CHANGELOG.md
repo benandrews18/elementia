@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-29
+- **Grand Exhibition medals.** The final check now awards a medal: Bronze at 10,000 Quarks, Silver at 20,000, Gold at 30,000. Right after the final count, a medal window shows (like the Bonus Dice), then the final score as usual. The final Quark meter has three segments with a medal at each end. The challenge window shows the three medals and their scores. The Grand Exhibition trophy is Bronze (10,000) and Grand Gala is Silver (20,000).
 - Hard Mode shields: on the Crafting Bench they sit under each part's icon; on an item's full card the shield is twice as big. A last use (1) is now a bright red with a white edge everywhere.
 - History's export is now **Share**: a run (or all of them) becomes a short code, about 9 times smaller than before. On a phone it opens the share menu so it can go straight into a message; elsewhere it is copied. Each check in a run now also records the cards on the mat. The Grand Exhibition's result in History is fixed (it always said missed).
 - The Display Mat's combo icons stay on one line as they pile up, moving closer together as more are added. They wrap to a second line only when there is truly no room. The capstones along the top of the mat and the challenge icon no longer carry numbers (the challenge window still shows its multiplier).

@@ -145,6 +145,7 @@ func _run(app: App) -> void:
 			_dismiss(app)
 			check(app.home_face() == "play" and Game.check_hand() != null, "the final check is played with a hand")
 			app.hand_lock_in()
+			await _medal(app)
 			check(await _until(func(): return Game.state.get("runComplete")), "the final count ends the run")
 			break
 		var options: Array = Data.t("MAP_NODE_POS").keys().filter(func(n): return app.can_travel_to(n))
@@ -201,9 +202,12 @@ func _run(app: App) -> void:
 						await get_tree().process_frame
 			if mat != null:
 				mat.picks = []
+			var final_chk: bool = Game.state.get("finalCheckPending") == true
 			app.hand_lock_in()
 			var ask := app.get_children().filter(func(c): return c is ConfirmDialog)
-			if not ask.is_empty():  # "your run ends here": yes
+			if final_chk:
+				await _medal(app)
+			elif not ask.is_empty():  # "your run ends here": yes
 				check(Game.lock_in_ends_run(), "asked only when the Lock-In ends the run")
 				ask[0].on_yes.call()
 				ask[0].queue_free()
@@ -276,9 +280,22 @@ func _final_score(app: App) -> void:
 	_dismiss(app)
 	check(app.home_face() == "play" and Game.check_hand() != null, "turn 24: the final check is played with a hand")
 	app.hand_lock_in()
+	await _medal(app)
 	check(await _until(func(): return Game.state.get("runComplete") == true), "turn 24: the count completes the run")
 	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame and c._completing)), "turn 24: Run Complete shows")
 	finished.final_score = true
+
+
+## The final count's medal window (the user, 2026-11-29): the medal the
+## score earns, the meter in its three medal segments; Nice ends the run.
+func _medal(app: App) -> void:
+	var total: float = Game.mat_score().total
+	check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "the final count: the medal window opens")
+	var dlg: LockInReward = app.get_children().filter(func(c): return c is LockInReward)[0]
+	check(dlg.medal == Orders.medal(total) and Game.state.get("runComplete") != true, "it shows the score's medal, before the run completes")
+	var qm := dlg.get_node_or_null("MeterBar/Meter") as QuarkMeter
+	check(qm != null and qm._grand and qm._passed == mini(Orders.medal(total), 3), "its meter: the medal segments passed")
+	dlg._done()
 
 
 ## Converts 3 of the first element held 3+ into one Fe (or C) through the

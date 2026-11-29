@@ -134,7 +134,15 @@ static func current(s: Dictionary) -> Variant:
 
 
 static func met(o: Dictionary, cards: Array, total: float, s: Dictionary) -> bool:
-	return total >= Data.t("GRAND_EXHIBITION_TARGET") if o.id == "grand" else ok(o.id, cards, o.p, s)
+	return medal(total) > 0 if o.id == "grand" else ok(o.id, cards, o.p, s)
+
+
+## The Grand Exhibition's medal for a final score (the user, 2026-11-29):
+## 0 none, 1 bronze, 2 silver, 3 gold (GRAND_MEDALS: the scores for each).
+const MEDALS := ["", "🥉", "🥈", "🥇"]
+const MEDAL_NAMES := ["", "Bronze", "Silver", "Gold"]
+static func medal(total: float) -> int:
+	return (Data.t("GRAND_MEDALS") as Array).filter(func(q): return total >= q).size()
 
 
 ## Between checks (the user, 2026-11-28): the last check's own result (its

@@ -52,7 +52,7 @@ static func pill_text(o: Dictionary) -> String:
 
 static func mult_label(o: Dictionary) -> String:
 	if o.id == "grand":
-		return Util.thousands(int(Data.t("GRAND_EXHIBITION_TARGET")))
+		return Util.thousands(int(Data.t("GRAND_MEDALS")[0]))
 	return "×" + Util.js_str(Data.t("ORDER_REQUEST_MULT") if is_request(o) else Data.t("ORDER_RESTRICT_MULT"))
 
 
@@ -61,7 +61,7 @@ static func shutter_line(o) -> String:
 	if o == null:
 		return ""
 	if o.id == "grand":
-		return "Grand Exhibition: reach %s Quarks!" % mult_label(o)
+		return "Grand Exhibition: win a medal!"
 	return "%s: %s (%s)" % ["Request" if is_request(o) else "Restriction", title_of(o), mult_label(o)]
 
 
@@ -122,7 +122,7 @@ func _build() -> void:
 	win.size.x = w  # first: the title fits this width
 	win.fit_title = true
 	win.title = title_of(o)
-	var text := "Reach %s ⚛ at the final check" % mult_label(o)  # the Grand Exhibition's; a challenge's: its pill
+	var text := "Win a medal at the final check"  # the Grand Exhibition's (the user, 2026-11-29); a challenge's: its pill
 	var d: Label = $Window/Desc
 	d.visible = grand
 	var f := d.get_theme_font("font")
@@ -149,7 +149,7 @@ func _build() -> void:
 	var atom: Control = $Window/Atom
 	var rest: Label = $Window/Rest
 	var tw := f.get_string_size(d.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	atom.visible = grand and tw < inner - 20
+	atom.visible = grand and text.contains("⚛") and tw < inner - 20
 	rest.visible = false
 	if atom.visible:
 		var mx := f.get_string_size(text.get_slice("⚛", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -233,7 +233,7 @@ func _rule(o: Dictionary, row: Control) -> void:
 		x.set_anchors_and_offsets_preset(PRESET_FULL_RECT)  # follows the icon's size, set below
 		return c
 	match o.id:
-		"grand": parts = [Tok.icon("⚛️", I), txt.call(mult_label(o))]
+		"grand": parts = [_medals()]
 		"stationWeek": parts = [txt.call("3+"), st.call()]
 		"collector": parts = [Tok.star(Tok.GOLD, I), Tok.tick(Tok.OK, I * 0.9)]
 		"fullRecipe": parts = [Tok.icon("🧩", I), txt.call("×2")]
@@ -264,6 +264,26 @@ func _rule(o: Dictionary, row: Control) -> void:
 		row.add_child(c)
 		x += sz.x + 12
 	row.size = Vector2(x - 12, rh)
+
+
+## The Grand Exhibition's rule: Bronze, Silver and Gold, each its medal
+## over its score.
+static func _medals() -> Control:
+	const COL := 84.0
+	var c := Control.new()
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	var m: Array = Data.t("GRAND_MEDALS")
+	for i in 3:
+		var ic := Tok.icon(Orders.MEDALS[i + 1], 46)
+		ic.position = Vector2(i * COL + (COL - 46) / 2, 0)
+		c.add_child(ic)
+		var l := Tok.label(Util.thousands(int(m[i])), 17, Color("#3b2412"), 900)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.position = Vector2(i * COL, 48)
+		l.size = Vector2(COL, 22)
+		c.add_child(l)
+	c.size = Vector2(3 * COL, 72)
+	return c
 
 
 ## Cards Sharing a Part (the user, 2026-11-27): three little recipe trees,
