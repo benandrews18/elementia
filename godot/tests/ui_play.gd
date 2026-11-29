@@ -631,6 +631,29 @@ func _cards(app: App) -> void:
 			c.queue_free()
 	else:
 		check(false, "the Inventory's 🏆 is there")
+	# Under the line (the user, 2026-11-28): the view buttons, Collections and
+	# "?" in a row, above the search bar; the filter in the bottom-right corner.
+	var dmi := app.panel_node as DisplayMatScreen
+	var line_y: float = _find_meta(dmi, "mat:fold").position.y
+	check(_find_meta(dmi, "tab:Elements").position.y > line_y and trophy.position.y > line_y and _find_meta(dmi, "btn:rules").position.x > trophy.position.x,
+		"the view buttons, Collections and ? under the line, ? last")
+	var shown_n: int = dmi._inv_cards.size()
+	_find_meta(dmi, "inv:filter").gui_input.emit(_release())
+	var names0: Array = dmi._inv_cards.keys()
+	var st0: String = ""
+	for st in Data.t("STATION_TRACKER_ORDER"):  # a station some cards have and some don't
+		var k := names0.filter(func(n): return Catalog.mat_card(n).stations.has(st)).size()
+		if k > 0 and k < names0.size():
+			st0 = st
+			break
+	print("filter test: %s of %d cards" % [st0, names0.size()])
+	_find_meta(dmi, "filter:" + st0).gui_input.emit(_release())
+	var kept: Array = dmi._inv_cards.keys()
+	check(DisplayMatScreen.filt_st.has(st0) and kept.size() < shown_n and kept.all(func(n): return Catalog.mat_card(n).stations.has(st0)),
+		"the filter: a station tapped shows only its cards")
+	_find_meta(dmi, "inv:filterclear").gui_input.emit(_release())
+	check(DisplayMatScreen.filt_st.is_empty() and dmi._inv_cards.size() == shown_n, "Clear shows everything again")
+	DisplayMatScreen.filter_open = false
 	Game.state.mat = []
 	app.close_panel()
 	# A crafted card leaves the Crafting Bench.

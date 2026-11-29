@@ -33,7 +33,9 @@ var _inv_key := ""  # what the list was built for: item count and width
 var view := "mat"  # which page under the score card: "mat" or "elements" (matDrawerView)
 var selected := ""  # the card on the Crafting Bench (matListOpen)
 var _big: Control  # a mat card shown big at a check (enlarge())
-var _tabs_end := 0.0  # where the page's tabs end (the fold button clears them)
+static var filt_st := {}  # the Inventory's filter (the user, 2026-11-28: it's back): stations shown (none: all)
+static var filt_su := {}  # and suits; ORed within each, ANDed across (matFilt)
+static var filter_open := false  # its tray showing
 static var collapsed := false  # the fold button: the mat minimised to a row of its icons (setMatCollapsed())
 static var list_mode := false  # the 📋 view: a compact list on the left, the selected card on the right
 var playing := false  # the Lock-In count is running: no redraws under it
@@ -142,7 +144,7 @@ func _redraw() -> void:
 			_slots(cards, sc, page, row_h, open)
 		_page_controls(page)
 		_place_caps(page)
-		y += page.size.y + TAB_H + 4  # room for the buttons riding its lower edge (a check: its own row)
+		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
@@ -158,6 +160,8 @@ func _redraw() -> void:
 	_body.add_child(line)
 	var line_y := y
 	y += 2
+	if h == null:  # the view buttons, Collections and "?" under the line
+		y = _tool_row(y + 8) + 6
 	# Combo Lab: the last card tapped (on or off the mat) on the Crafting Bench.
 	var sel_ok: bool = selected != "" and Catalog.owns(s, selected) and Catalog.entry(selected) != null
 	if sel_ok and Game.check_hand() == null:  # the lab, and the Inventory between checks (the user, 2026-11-27)
@@ -165,7 +169,7 @@ func _redraw() -> void:
 	# The item list: search bar, then the owned cards by tier.
 	_scroll.position = Vector2(0, y)
 	_scroll.size = Vector2(size.x, size.y - _hub_h - y)
-	var key := "%d|%d|%s" % [s.items.size(), int(size.x), list_mode]
+	var key := "%d|%d|%s|%s|%s" % [s.items.size(), int(size.x), list_mode, filt_st.keys(), filt_su.keys()]
 	if key != _inv_key:
 		_inv_key = key
 		for c in _scroll.get_children():
@@ -182,6 +186,7 @@ func _redraw() -> void:
 			var c: Control = _inv_cards[selected]
 			_inv_ring.position = c.position - Vector2(6, 6)
 			_inv_ring.size = c.size + Vector2(12, 12)
+	_filter_button()
 	if browsing and h != null:  # in place of the fold: back to the hand
 		var back := _round_button("Back to your hand", Vector2(180, 32), 13, Tok.GOLD)
 		back.position = Vector2((size.x - 180) / 2, line_y + 1 - 16)
@@ -194,7 +199,7 @@ func _redraw() -> void:
 	var fold := Panel.new()
 	fold.add_theme_stylebox_override("panel", fold_style)
 	fold.size = Vector2(38, 20)
-	fold.position = Vector2(maxf((size.x - 38) / 2, _tabs_end + 4), line_y + 1 - 10)  # clear of the three tabs
+	fold.position = Vector2((size.x - 38) / 2, line_y + 1 - 10)
 	fold.add_child(_chevron())
 	fold.set_meta("cmp", "mat:fold")
 	fold.gui_input.connect(func(ev): if Tap.tap(ev):
@@ -328,40 +333,138 @@ func _beat_pop(on: Control, b: Dictionary) -> void:
 ## The view buttons under the page's lower-left corner; Last / Clear /
 ## Layouts and the rules "?" riding its lower-right edge (renderMatTop()).
 func _page_controls(page: Control) -> void:
-	var bottom := page.position.y + page.size.y
-	var right := page.position.x + page.size.x
-	var help := TextureRect.new()  # the Inventory & Display tutorial (App.inventory_rules)
+	if Game.check_hand() == null:  # between checks: the row under the line (_tool_row)
+		return
+	var help := _help_button()  # a check: on the mat's bottom-right corner (the user, 2026-11-28)
+	help.position = page.position + page.size - Vector2(30, 38)
+	_body.add_child(help)
+
+
+## The rules "?" (the Inventory & Display tutorial, App.inventory_rules).
+func _help_button() -> TextureRect:
+	var help := TextureRect.new()
 	help.texture = load("res://assets/ui/btn_help.webp")
 	help.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	help.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	help.size = Vector2(34, 34)
-	help.position = Vector2(right + 8 - 34, bottom + 24 - 34)
 	help.set_meta("cmp", "btn:rules")
 	help.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.inventory_rules())
-	# The page's three views as buttons (the user, 2026-11-28): under the
-	# page's lower-left corner here, in the button row in a check (_hand_area).
-	var x := page.position.x
-	if Game.check_hand() == null:
-		x = _view_buttons(Vector2(page.position.x, bottom - 10), 34)
-	_tabs_end = x
-	if Game.check_hand() != null:  # a check: on the mat's bottom-right corner (the user, 2026-11-28); Discard, Pass and Draw under the page (_hand_area)
-		help.position = Vector2(right - 30, bottom - 38)
-		_body.add_child(help)
+	return help
+
+
+## The Inventory's filter (the user, 2026-11-28: it was in the bottom-right
+## corner before): a round button there; its tray above it toggles stations
+## and suits (lit: shown; none lit: everything). The button glows gold while
+## a filter is on.
+func _filter_button() -> void:
+	const PX := 50.0
+	var on := not (filt_st.is_empty() and filt_su.is_empty())
+	var b := TextureRect.new()
+	b.texture = load("res://assets/ui/btn_filter.webp")
+	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	b.size = Vector2(PX, PX)
+	b.position = Vector2(size.x - 14 - PX, size.y - _hub_h - 14 - PX)
+	b.set_meta("cmp", "inv:filter")
+	if on:
+		b.add_child(_lit_ring(PX))
+	b.gui_input.connect(func(ev): if Tap.tap(ev):
+		filter_open = not filter_open
+		_redraw())
+	_body.add_child(b)
+	if not filter_open:
 		return
+	var catch := Control.new()  # a tap outside closes it
+	catch.size = size
+	catch.gui_input.connect(func(ev): if Tap.tap(ev):
+		filter_open = false
+		_redraw())
+	_body.add_child(catch)
+	_body.move_child(catch, b.get_index())
+	var stations: Array = Data.t("STATION_TRACKER_ORDER")
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
+	const CELL := 40.0
+	var tw := 14 + 4 * (CELL + 4) - 4 + 14  # 4 a row: the stations in two, the suits under them
+	var tray := Panel.new()
+	tray.add_theme_stylebox_override("panel", Tok.box(Color("#14263a"), 12, 2, Tok.GOLD, 6, 3))
+	tray.size = Vector2(tw, 38 + 3 * (CELL + 6) + 8)
+	tray.position = Vector2(size.x - 10 - tray.size.x, b.position.y - 8 - tray.size.y)
+	tray.set_meta("cmp", "inv:filtertray")
+	_body.add_child(tray)
+	var title := Tok.label("Filter", 14, Color.WHITE, 900)
+	title.position = Vector2(14, 8)
+	tray.add_child(title)
+	var clear := Tok.label("Clear", 13, Tok.GOLD, 800)
+	clear.position = Vector2(tw - 56, 9)
+	clear.size = Vector2(44, 18)
+	clear.mouse_filter = MOUSE_FILTER_STOP
+	clear.set_meta("cmp", "inv:filterclear")
+	clear.gui_input.connect(func(ev): if Tap.tap(ev):
+		filt_st.clear()
+		filt_su.clear()
+		_redraw())
+	tray.add_child(clear)
+	var cells: Array = stations.map(func(st): return [filt_st, st, Catalog.station(st).emoji]) + suits.map(func(su): return [filt_su, su, "suitdisc:" + su])
+	for i in cells.size():
+		var c: Array = cells[i]
+		var set: Dictionary = c[0]
+		var key: String = c[1]
+		var row := i / 4 if i < stations.size() else 2
+		var col := i % 4 if i < stations.size() else i - stations.size()
+		var cell := Panel.new()
+		cell.add_theme_stylebox_override("panel", Tok.box(Color("#2a4766") if set.has(key) else Color("#1b2f45"), 9, 2, Tok.GOLD if set.has(key) else Color("#35506e")))
+		cell.size = Vector2(CELL, CELL)
+		cell.position = Vector2(14 + col * (CELL + 4), 38 + row * (CELL + 6))
+		var ic := Tok.icon(c[2], 26)
+		ic.position = Vector2(7, 7)
+		cell.add_child(ic)
+		if not set.has(key) and not set.is_empty():
+			cell.modulate = Color(0.75, 0.75, 0.75)
+		cell.set_meta("cmp", "filter:" + key)
+		cell.gui_input.connect(func(ev): if Tap.tap(ev):
+			if set.has(key):
+				set.erase(key)
+			else:
+				set[key] = true
+			_redraw())
+		tray.add_child(cell)
+
+
+## Between checks, under the gold line (the user, 2026-11-28: everything
+## above it is the mat's): the page's view buttons on the left; on the
+## right "?", Collections (a star) left of it, and left of those Combo Lab,
+## or the lab's Exit / Clear / 💾. Returns the row's bottom.
+func _tool_row(y: float) -> float:
+	const H := 34.0
+	_view_buttons(Vector2(side + 6, y), H)
+	var x2 := size.x - side - 6 - H
+	var help := _help_button()
+	help.position = Vector2(x2, y)
 	_body.add_child(help)
-	var x2 := right - 30
+	x2 -= H + 6
+	var coll := Panel.new()  # Collections (it was 🏆 by the search bar)
+	coll.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 1.5, Color("#4a3a75")))
+	coll.size = Vector2(H, H)
+	coll.position = Vector2(x2, y)
+	var star := Tok.star(Tok.GOLD, 20)
+	star.position = Vector2(7, 7)
+	coll.add_child(star)
+	coll.set_meta("cmp", "inv:collections")
+	coll.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: CollectionsWindow.show_on(App.current))
+	_body.add_child(coll)
+	x2 -= 8
 	if locked():  # between checks: the Combo Lab is where combos are tried (with this run's items)
 		if Game._in_check():  # never during a check, even before its hand is dealt (the user, 2026-11-26)
-			return
+			return y + H
 		var bw := Tok.font(800).get_string_size("Combo Lab", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 24
-		var lab_btn := _round_button("Combo Lab", Vector2(bw, 34), 12, Tok.GOLD)
-		lab_btn.position = Vector2(x2 - bw, bottom + 24 - 34)
+		var lab_btn := _round_button("Combo Lab", Vector2(bw, H), 12, Tok.GOLD)
+		lab_btn.position = Vector2(x2 - bw, y)
 		lab_btn.pressed.connect(func(): if App.current: App.current.open_combo_lab(true))
 		lab_btn.set_meta("cmp", "btn:Combo Lab")
 		_body.add_child(lab_btn)
-		return
+		return y + H
 	if view != "mat":
-		return
+		return y + H
 	# Right to left: Exit (a run's lab: back to the Inventory), Clear, 💾 (the user, 2026-11-27; the ↺ Last button is gone)
 	var btns := [["Clear", 0.0, Game.clear_mat], ["💾", 30.0, func(): if App.current: LayoutsWindow.show_on(App.current)]]
 	if Game.ctx.get("labFromRun"):
@@ -370,18 +473,19 @@ func _page_controls(page: Control) -> void:
 		var text: String = b[0]
 		var is_text: bool = b[1] == 0.0
 		var bw: float = b[1] if not is_text else Tok.font(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 24
-		var bh := 34.0 if is_text else 30.0
+		var bh := H if is_text else 30.0
 		var btn := _round_button(text if is_text else "", Vector2(bw, bh), 12 if is_text else 13, Tok.GOLD)
 		if not is_text:  # 💾 as its Noto image
 			var ic: Control = Tok.icon(text, 15)
 			ic.position = (Vector2(bw, bh) - ic.size) / 2
 			btn.add_child(ic)
 		x2 -= bw
-		btn.position = Vector2(x2, bottom + 24 - bh)
+		btn.position = Vector2(x2, y + (H - bh) / 2)
 		btn.pressed.connect(b[2])
 		btn.set_meta("cmp", "btn:" + text)
 		_body.add_child(btn)
 		x2 -= 4
+	return y + H
 
 
 ## The run's mat between checks (card playing, the user 2026-11-23): locked
@@ -476,30 +580,35 @@ func _inventory(width: float) -> Control:
 	search.add_theme_stylebox_override("normal", ssb)
 	search.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	search.position = Vector2(pad, y)
-	search.size = Vector2(w - 2 * (38 + 8), 38)
+	search.size = Vector2(w - 38 - 8, 38)
 	search.set_meta("cmp", "inv:search")
 	list.add_child(search)
-	for i in 2:
-		var b := Panel.new()
-		b.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 1.5, Color("#4a3a75")))
-		var ic := Tok.icon(["📋", "🏆"][i], 20)
-		ic.position = Vector2(9, 9)
-		b.add_child(ic)
-		b.position = Vector2(pad + w - 38 - (1 - i) * (38 + 8), y)
-		b.size = Vector2(38, 38)
-		list.add_child(b)
-		if i == 0:  # 📋: the list view and back
-			if list_mode:
-				b.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 2.5, Tok.GOLD))
-			b.set_meta("cmp", "inv:listview")
-			b.gui_input.connect(func(ev): if Tap.tap(ev):
-				list_mode = not list_mode
-				_redraw())
-		else:  # 🏆: the Collections window (#matCollectionsBtn; it did nothing before)
-			b.set_meta("cmp", "inv:collections")
-			b.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: CollectionsWindow.show_on(App.current))
+	var b := Panel.new()  # 📋: the list view and back (Collections moved above, the user 2026-11-28)
+	b.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 2.5 if list_mode else 1.5, Tok.GOLD if list_mode else Color("#4a3a75")))
+	var ic := Tok.icon("📋", 20)
+	ic.position = Vector2(9, 9)
+	b.add_child(ic)
+	b.position = Vector2(pad + w - 38, y)
+	b.size = Vector2(38, 38)
+	b.set_meta("cmp", "inv:listview")
+	b.gui_input.connect(func(ev): if Tap.tap(ev):
+		list_mode = not list_mode
+		_redraw())
+	list.add_child(b)
 	y += 38 + 10
 	var inv: Array = Game.state.items.map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null)
+	var all_n := inv.size()
+	var shows := func(c) -> bool: return (filt_st.is_empty() or c.stations.any(func(st): return filt_st.has(st))) and (filt_su.is_empty() or c.pips.any(func(su): return filt_su.has(su)))
+	inv = inv.filter(shows)
+	if inv.is_empty() and all_n > 0:  # the filter hides everything
+		var none := Tok.label("Nothing matches those filters.", 14, Tok.MUTE, 700)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		none.position = Vector2(pad, y + 20)
+		none.size = Vector2(w, 20)
+		none.set_meta("cmp", "inv:nomatch")
+		list.add_child(none)
+		list.custom_minimum_size = Vector2(width, y + 200)
+		return list
 	inv = Util.stable_sort(inv, func(a, b): return b.points - a.points if b.points != a.points else a.name.nocasecmp_to(b.name))
 	if list_mode:
 		return _inv_list(list, inv, pad, w, y, width)
@@ -1443,7 +1552,6 @@ static func combo_chips(sc: Dictionary, live := true) -> Array:
 
 
 const CAP_EDGE := 16.0  # room over the page for the capstone chips on its top edge
-const TAB_H := 24.0  # under the page between checks: room for the buttons riding its lower edge
 const ORDER_SCALE := 1.25
 var _cap_chips: Array = []  # the capstone chips, for the page's top edge
 

@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-28
+- Inventory and Combo Lab: the gold line now sits right under the Display Mat. Under the line is one row with the Elements, Display Mat and Capstones buttons on the left; Combo Lab (or the lab's Clear and Save) and a star Collections button in the middle and right; and the "?" last. The search bar and list-view button come next.
+- The Inventory's filter button is back in the bottom-right corner. Its tray filters your cards by station and by suit, and Clear shows everything again.
 - Challenges: Discard and Draw are now on the hub, in the Inventory and Market spots, with their counts. The Goal button is gone (the challenge's chip above the mat still opens it). Under the mat, the Elements, Display Mat and Capstones tabs are now three buttons on the far left (the open one greyed), Pass is in the middle, and Collections and Deck are on the far right. The hand gets the room the tabs took.
 - The combo banner now reads "Combo From the Hand": its icons are centred and twice as big, and it no longer shows points.
 - Professor Mouse no longer hops or leans in the Quick Rules; he just fades in.
