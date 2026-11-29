@@ -1372,12 +1372,10 @@ func hand_play() -> void:
 		for c in _hand_view.get_children():
 			if c.has_meta("hand") and played.has(c.get_meta("hand")) and (not from.has(c.get_meta("hand")) or c.get_meta("cmp", "") == "hand:lifted"):
 				from[c.get_meta("hand")] = c.get_global_rect()
-	var mult_was := Orders.mult_for(Mat.on_mat(Game.state), Game.state)
 	var msg := Hand.play(h, Game.state, played)
 	if msg != "":
 		_show_toast(msg)
 		return
-	var mult_now := Orders.mult_for(Mat.on_mat(Game.state), Game.state)
 	view = "mat"
 	picks = []
 	lifted = ""
@@ -1387,21 +1385,6 @@ func hand_play() -> void:
 		var to := _mat_nodes.get(n) as ItemCard
 		if to and from.has(n):  # its look there: a small card stays small
 			Juice.fly(ItemCard.make(n, to.opts.duplicate()), from[n], to)
-	if mult_now != mult_was and mult_now != 1.0:  # a request made, a restriction broken
-		_challenge_flipped(h)
-
-
-## The play just made the challenge's request or broke its restriction (the
-## user, 2026-11-29): once the cards land, its chip bounces and its window
-## opens again, the rule's icons bouncing.
-func _challenge_flipped(h: Dictionary) -> void:
-	if Game.ctx.get("demo") or App.current == null:
-		return
-	await get_tree().create_timer((Juice.cfg.fly_time if Juice.cfg else 0.0) + 0.2).timeout
-	if not is_instance_valid(self) or playing or not is_same(Game.check_hand(), h) or App.current == null:
-		return
-	bounce(_chip_nodes.get("order"))
-	OrderInfo.open(App.current).bounce_rule()
 
 
 ## The window a play's own combos show in (the user, 2026-11-28): each combo

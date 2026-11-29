@@ -195,15 +195,6 @@ func _build() -> void:
 		x += b.size.x + 10
 
 
-## The rule's icons and the pill bounce one after another, twice (a play
-## just made the request or broke the restriction).
-func bounce_rule() -> void:
-	var parts: Array = $Window/Rule.get_children() + ([_pill] if is_instance_valid(_pill) else [])
-	for k in 2:
-		for i in parts.size():
-			get_tree().create_timer(0.15 + k * 0.7 + i * 0.12).timeout.connect(DisplayMatScreen.bounce.bind(parts[i]))
-
-
 ## The pill on the window's bottom edge: green for a request, red for a
 ## restriction.
 func _make_pill(o: Dictionary) -> Label:
