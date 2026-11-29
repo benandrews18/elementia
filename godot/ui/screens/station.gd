@@ -357,8 +357,8 @@ func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: b
 		sel.size = card_size + Vector2(12, 12)
 		sel.mouse_filter = MOUSE_FILTER_IGNORE
 		page.add_child(sel)
-	# You are at its station: no station badges (a tier 1 item's others: on its full card, the user 2026-11-26).
-	var card := ItemCard.make(e.name, {"mini": t1, "wide": e.tier == "CAPSTONE", "tag": "st:" + e.name, "no_stations": not t1, "stations_right": t1, "station_px": 24.0,  # tier 1: where else it's made, along the bottom from the right (the user, 2026-11-27)
+	# You are at its station: no station badges, tier 1 too (its others: on its full card; the user, 2026-11-29).
+	var card := ItemCard.make(e.name, {"mini": t1, "wide": e.tier == "CAPSTONE", "tag": "st:" + e.name, "no_stations": true,
 		"shop": not t1, "fade_suits": not owned, "no_name": true,
 		"icon_px": minf(card_size.y * 0.78, card_size.x * 0.72) if t1 else minf(card_size.y * 0.62, card_size.x * 0.82)})  # the picture fills the room the name left (the user, 2026-11-27)
 	var n := Tok.label(e.name, NAME_PX, Color(1, 1, 1, 0.7) if owned else Color.WHITE, 800)  # under the card, as in the Market (MarketTray._cell), 1.5x its size

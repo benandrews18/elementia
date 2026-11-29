@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-29
+- The Bonus Dice window (and the Grand Exhibition medal window) now shows the mat's combo icons under its Quark meter, the same row as at the top of the screen, so you can see what earned the reward.
+- Tier 1 cards in a station's shop no longer show station icons along the bottom (their full card still does).
 - The top board-check breakpoint is higher at turns 18 (9,500 Quarks) and 21 (15,500), so it stays a real stretch for strong players.
 - **Grand Exhibition medals.** The final check now awards a medal: Bronze at 10,000 Quarks, Silver at 20,000, Gold at 30,000. Right after the final count, a medal window shows (like the Bonus Dice), then the final score as usual. The final Quark meter has three segments with a medal at each end. The challenge window shows the three medals and their scores. The Grand Exhibition trophy is Bronze (10,000) and Grand Gala is Silver (20,000).
 - Hard Mode shields: on the Crafting Bench they sit under each part's icon; on an item's full card the shield is twice as big. A last use (1) is now a bright red with a white edge everywhere.
