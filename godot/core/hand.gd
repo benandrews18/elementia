@@ -133,31 +133,47 @@ static func discard(h: Dictionary, names: Array) -> String:
 	return ""
 
 
-## How many element draws could be made now (the Draw button's badge): per
-## suit, the elements held against the deck's bigger cards with its pip; what's
-## left over against the tier 1 cards (any element draws one); plus the Unknown
-## Elements; never more than the deck or the hand's room.
+## How many element draws could be made now (the Draw button's badge): 1
+## element draws one card with its suit's pip, or any tier 1 card; each deck
+## card counted once (a card of several suits, Planet, is still one card:
+## review 4), as many as the elements held can be matched to; plus the
+## Unknown Elements on what's left; never more than the hand's room.
 static func draws_left(h: Dictionary, s: Dictionary) -> int:
-	var in_deck := {}
-	var tier1 := 0
-	for n in h.deck:
-		var c = Catalog.mat_card(n)
-		if c != null and Mat.is_tier1(c):
-			tier1 += 1
-		elif c != null:
-			for su in c.pips:
-				in_deck[su] = in_deck.get(su, 0) + 1
-	var held := {}
-	var total := 0
+	var held := {}  # suit -> elements of it held
 	for sym in Util.get_or(s, "elements", {}):
 		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		held[su] = held.get(su, 0) + int(s.elements[sym])
-		total += int(s.elements[sym])
-	var by_suit := 0
-	for su in held:
-		by_suit += mini(held[su], in_deck.get(su, 0))
-	var n := int(Util.get_or(s, "emptyElements", 0)) + mini(total, by_suit + tier1)
-	return mini(n, mini(most() - h.hand.size(), h.deck.size()))
+	var opts := []  # per deck card: the suits that can draw it
+	for n in h.deck:
+		var c = Catalog.mat_card(n)
+		opts.append([] if c == null else held.keys() if Mat.is_tier1(c) else c.pips.filter(func(su): return held.has(su)))
+	var by := {}  # suit -> the cards it's matched to
+	var matched := 0
+	for i in opts.size():
+		if _match(i, opts, held, by, {}):
+			matched += 1
+	var n := matched + mini(int(Util.get_or(s, "emptyElements", 0)), h.deck.size() - matched)
+	return mini(n, most() - h.hand.size())
+
+
+## draws_left's matching: card i to a suit with an element to spare, or to a
+## suit whose card can move to another (an augmenting path; a few dozen
+## cards and 4 suits: instant).
+static func _match(i: int, opts: Array, held: Dictionary, by: Dictionary, seen: Dictionary) -> bool:
+	for su in opts[i]:
+		if seen.has(su):
+			continue
+		seen[su] = true
+		var on: Array = by.get(su, [])
+		if on.size() < held[su]:
+			on.append(i)
+			by[su] = on
+			return true
+		for k in on.size():
+			if _match(on[k], opts, held, by, seen):
+				on[k] = i
+				return true
+	return false
 
 
 ## A card with this element's suit pip from the deck, for 1 of it: `card`

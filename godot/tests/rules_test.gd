@@ -480,8 +480,19 @@ func _ready() -> void:
 		check(Hand.suit_draw(hd, s, tsym, tcards[-1]) == "" and hd.hand.has(tcards[-1]) and not s.elements.has(tsym), "hand: an element draws the card picked")
 	s.emptyElements = 1
 	s.elements = {tsym: 2}
-	var same_suit: int = hd.deck.filter(func(n): return Catalog.mat_card(n).pips.has(tsuit)).size()
-	check(Hand.draws_left(hd, s) == mini(1 + mini(2, same_suit), mini(Hand.most() - hd.hand.size(), hd.deck.size())), "hand: the draws left: elements against cards of their suit, plus Unknown Elements")
+	var same_suit: int = hd.deck.filter(func(n): return Catalog.mat_card(n).pips.has(tsuit) or Mat.is_tier1(Catalog.mat_card(n))).size()
+	check(Hand.draws_left(hd, s) == mini(1 + mini(2, same_suit), mini(Hand.most() - hd.hand.size(), hd.deck.size())), "hand: the draws left: elements against cards of their suit or tier 1, plus Unknown Elements")
+	# Each card counts once (review 4): Planet has every suit, but 3 elements of 3 suits draw it once.
+	var suits3: Array = Data.t("ELEMENT_SUIT_LABEL").keys().slice(0, 3)
+	var pl := {"deck": ["Planet"], "hand": [], "discards": [], "fresh": [], "tosses": 0}
+	var ps := {"elements": {}, "emptyElements": 0}
+	for su in suits3:
+		ps.elements[Data.t("SUIT_CORE_ELEMENTS")[su][0]] = 1
+	check(Hand.draws_left(pl, ps) == 1, "hand: a card of several suits is one draw (%d)" % Hand.draws_left(pl, ps))
+	var org: String = Data.t("SUIT_CORE_ELEMENTS")["organic"][0]
+	var two_org: Array = Data.t("ENTRIES").filter(func(e): return e.tier != "MATERIAL" and Catalog.mat_card(e.name) != null and Catalog.mat_card(e.name).pips == ["organic"]).slice(0, 2).map(func(e): return e.name)
+	var od := {"deck": two_org, "hand": [], "discards": [], "fresh": [], "tosses": 0}
+	check(Hand.draws_left(od, {"elements": {org: 1, Data.t("SUIT_CORE_ELEMENTS")["metal"][0]: 1}}) == 1, "hand: an element of a suit no card has draws nothing")
 	s.elements = {}
 	twant = hd.deck[-1]
 	check(Hand.pick_draw(hd, s, twant) == "" and hd.hand.has(twant) and not hd.deck.has(twant) and s.emptyElements == 0, "hand: an Unknown Element draws any card")
