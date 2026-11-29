@@ -29,6 +29,10 @@ var lifted := ""
 var picks: Array = []  # picked: raised (two or more: ticked)
 var starred := {}  # card name -> its collection's id: its ⭐
 var _cw := 0.0  # the fan's card width (show_hand)
+## The fan cards and lifted cards built so far, reused by the next show_hand
+## (review 10: building ~10 cards was most of a tap's time): key -> node.
+## Out of the tree between shows; freed with the hand or when their card leaves it.
+var _kept := {}
 ## When the check's deal starts (Time ticks, ms; 0: none). The hand is
 ## rebuilt on every redraw, so each card works out how far along its own
 ## fly-in is from this, and a redraw mid-deal doesn't restart it.
@@ -63,7 +67,13 @@ func show_hand(names: Array, lifted_name: String, picked: Array = [], stars := {
 	if not gui_input.is_connected(_blank):
 		gui_input.connect(_blank)
 	for c in get_children():
-		c.queue_free()
+		remove_child(c)
+		if not c.has_meta("kept"):
+			c.queue_free()
+	for k in _kept.keys():  # a card gone from the hand: its nodes go too
+		if not names.has(_kept[k].get_meta("hand")):
+			_kept[k].queue_free()
+			_kept.erase(k)
 	_note_arrivals(names)
 	var n := names.size()
 	if n == 0:
@@ -96,7 +106,10 @@ func _fan(names: Array, cw: float, foot: float, first := 0) -> float:
 	var lift_x := -1.0
 	for i in range(n - 1, -1, -1):  # right to left: each card drawn over the one to its right
 		var nm: String = names[i]
-		var card := ItemCard.make(nm, {"size": true, "star": starred.get(nm, "")})
+		var card := _kept_node("fan|%s|%s|%s" % [nm, starred.get(nm, ""), cw], func():
+			var made := ItemCard.make(nm, {"size": true, "star": starred.get(nm, "")})
+			made.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))
+			return made)
 		card.size = Vector2(cw, ch)
 		card.pivot_offset = Vector2(cw / 2, ch)  # tilts from its foot
 		var d := i - mid
@@ -104,10 +117,10 @@ func _fan(names: Array, cw: float, foot: float, first := 0) -> float:
 		card.rotation_degrees = d * tilt_deg
 		card.mouse_filter = MOUSE_FILTER_STOP
 		card.set_meta("hand", nm)
+		card.modulate.a = 1.0
 		if nm == lifted:
 			card.modulate.a = 0.35  # its place in the fan; the full card is over it
 			lift_x = card.position.x + cw / 2
-		card.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))
 		add_child(card)
 		if picks.has(nm):  # picked: raised; the last tapped a little more (the user, 2026-11-27)
 			card.position.y -= 26 if nm == picks.back() else 18
@@ -115,6 +128,7 @@ func _fan(names: Array, cw: float, foot: float, first := 0) -> float:
 			var tk := Tok.tick(Color.WHITE, 22, Tok.OK, Tok.CARD)
 			tk.position = Vector2(cw - 16, -8)
 			tk.mouse_filter = MOUSE_FILTER_IGNORE
+			tk.set_meta("tick", true)
 			card.add_child(tk)
 		_dealt_in(card, first + i)
 	return lift_x
@@ -125,31 +139,59 @@ func _fan(names: Array, cw: float, foot: float, first := 0) -> float:
 ## the hand, shrunk to fit the hand's area; ticked like every pick; a tap
 ## puts it back.
 func _lifted_card(nm: String, centre_x: float, top: float) -> void:
-	var full := full_card(nm)
-	var sz: Vector2 = full.size * full.scale
 	var room := size.y - 2 - top
-	if sz.y > room:  # taller than the room under its top: smaller
-		full.scale *= room / sz.y
-		Tok.floor_text(full, full.scale.x)
-		sz = full.size * full.scale
-	var holder := Control.new()  # takes the tap (the side card ignores the mouse)
-	holder.size = sz
-	holder.position = Vector2(clampf(centre_x - sz.x / 2, 4, size.x - 4 - sz.x), top)
-	holder.mouse_filter = MOUSE_FILTER_STOP
+	var holder := _kept_node("lifted|%s|%s|%s|%s" % [nm, starred.get(nm, ""), _cw, room], func():
+		var full := full_card(nm)
+		var sz: Vector2 = full.size * full.scale
+		if sz.y > room:  # taller than the room under its top: smaller
+			full.scale *= room / sz.y
+			Tok.floor_text(full, full.scale.x)
+			sz = full.size * full.scale
+		var made := Control.new()  # takes the tap (the side card ignores the mouse)
+		made.size = sz
+		made.mouse_filter = MOUSE_FILTER_STOP
+		made.set_meta("cmp", "hand:lifted")
+		made.add_child(full)
+		if starred.has(nm):  # on the picture's top right, 26 px on screen
+			var pic: Control = full.get_node("Card/Icon")
+			var star := ItemCard.star_button(26 / full.scale.x, starred[nm])
+			star.position = Vector2(pic.size.x - star.size.x * 0.6, -star.size.x * 0.3)
+			pic.add_child(star)
+		var tk := Tok.tick(Color.WHITE, 22, Tok.OK, Tok.CARD)  # ticked like every pick (the user, 2026-11-28)
+		tk.position = Vector2(sz.x - 16, -8)
+		tk.mouse_filter = MOUSE_FILTER_IGNORE
+		made.add_child(tk)
+		made.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))
+		return made)
 	holder.set_meta("hand", nm)
-	holder.set_meta("cmp", "hand:lifted")
-	holder.add_child(full)
-	if starred.has(nm):  # on the picture's top right, 26 px on screen
-		var pic: Control = full.get_node("Card/Icon")
-		var star := ItemCard.star_button(26 / full.scale.x, starred[nm])
-		star.position = Vector2(pic.size.x - star.size.x * 0.6, -star.size.x * 0.3)
-		pic.add_child(star)
-	var tk := Tok.tick(Color.WHITE, 22, Tok.OK, Tok.CARD)  # ticked like every pick (the user, 2026-11-28)
-	tk.position = Vector2(sz.x - 16, -8)
-	tk.mouse_filter = MOUSE_FILTER_IGNORE
-	holder.add_child(tk)
-	holder.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))
+	holder.position = Vector2(clampf(centre_x - holder.size.x / 2, 4, size.x - 4 - holder.size.x), top)
 	add_child(holder)
+
+
+## A node built once for `key` (make.call()) and kept for the next show_hand;
+## a fan card comes back clean: no tick, no rise still running.
+func _kept_node(key: String, make: Callable) -> Control:
+	var n: Control = _kept.get(key)
+	if n == null:
+		n = make.call()
+		n.set_meta("kept", true)
+		_kept[key] = n
+		return n
+	for c in n.get_children():
+		if c.has_meta("tick"):
+			c.free()
+	if n.has_meta("rise"):  # get_meta(k, null) errors when k is missing
+		var tw = n.get_meta("rise")
+		if tw is Tween and tw.is_valid():
+			tw.kill()
+	return n
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:  # the hand freed: the kept nodes not shown now have no parent to free them
+		for k in _kept:
+			if is_instance_valid(_kept[k]) and _kept[k].get_parent() == null:
+				_kept[k].free()
 
 
 ## The full card (CardPop's side card, components and all) at the lifted
@@ -201,6 +243,7 @@ func _rise(card: Control, start: int) -> void:
 	var from := Vector2(to.x, size.y + 40)
 	card.position = from.lerp(to, ease(p, 0.4))
 	var tw := card.create_tween()
+	card.set_meta("rise", tw)
 	if now < start:
 		tw.tween_interval((start - now) * ts / 1000.0)
 	tw.tween_property(card, "position", to, deal_time * (1.0 - p)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

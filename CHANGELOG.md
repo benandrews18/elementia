@@ -8,6 +8,16 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-28
+- The Quark meter now stays at the last challenge's result even after you craft a capstone.
+- Hand taps wait while the "Combo From the Hand" banner is showing.
+- The Inventory filter clears when you leave the Inventory.
+- Only one red message shows on the mat at a time.
+- The Draw count on the hub is now exact. A card with several suits, like Planet, counts once. Each element still draws a card of its suit, or any tier 1 card.
+- The card picker no longer freezes or crashes on big decks. Cards are built as you scroll, and the whole deck can still be scrolled.
+- The placement preview lights exactly the open places the cards will fill, so big cards are never shown as half-size.
+- "New Items Unlocked" appears right after you close the capstone's card, with no pause.
+- The Market's squares no longer include capstones. The starting capstone's row is four items from its station.
+- Picking cards in a challenge is faster, because the hand's cards are kept instead of rebuilt on every tap.
 - Inventory and Combo Lab: the gold line now sits right under the Display Mat. Under the line is one row with the Elements, Display Mat and Capstones buttons on the left; Combo Lab (or the lab's Clear and Save) and a star Collections button in the middle and right; and the "?" last. The search bar and list-view button come next.
 - The Inventory's filter button is back in the bottom-right corner. Its tray filters your cards by station and by suit, and Clear shows everything again.
 - Challenges: Discard and Draw are now on the hub, in the Inventory and Market spots, with their counts. The Goal button is gone (the challenge's chip above the mat still opens it). Under the mat, the Elements, Display Mat and Capstones tabs are now three buttons on the far left (the open one greyed), Pass is in the middle, and Collections and Deck are on the far right. The hand gets the room the tabs took.

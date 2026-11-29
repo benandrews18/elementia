@@ -5,6 +5,7 @@
 ## Run by tools/check.py full.
 extends Node
 
+const TAP_MS := 30.0  # a check's hand: picking a card
 const BUDGET_MS := {"map": 20.0, "station": 40.0, "drawer": 30.0, "market": 35.0, "todo": 20.0, "codex": 35.0}
 
 
@@ -35,5 +36,27 @@ func _ready() -> void:
 		var ok: bool = best <= BUDGET_MS[where]
 		failed += 0 if ok else 1
 		print("%s  %s %.1f ms (budget %.0f, %d nodes)" % ["ok  " if ok else "FAIL", where, best, BUDGET_MS[where], get_tree().get_node_count()])
+	# A check's hand: a tap picking a card (review 10, the user 2026-11-28: the
+	# hand's cards are kept between taps, not rebuilt).
+	Game.ctx.challengeTest = true
+	Game.state.hand = Hand.deal(Game.state)
+	app.close_panel()
+	app.open_panel("drawer")
+	await get_tree().process_frame
+	var dm := app.panel_node as DisplayMatScreen
+	var nm: String = Game.state.hand.hand[0]
+	dm._lift(nm)  # the lifted card's first build
+	dm._lift(nm)
+	await get_tree().process_frame
+	var best_tap := 1e9
+	for i in 5:
+		var t := Time.get_ticks_usec()
+		dm._lift(nm)
+		dm._lift(nm)
+		best_tap = minf(best_tap, (Time.get_ticks_usec() - t) / 2000.0)
+		await get_tree().process_frame
+	var tap_ok := best_tap <= TAP_MS
+	failed += 0 if tap_ok else 1
+	print("%s  check tap %.1f ms (budget %.0f)" % ["ok  " if tap_ok else "FAIL", best_tap, TAP_MS])
 	print("perf: PASS" if failed == 0 else "perf: %d over budget" % failed)
 	get_tree().quit()

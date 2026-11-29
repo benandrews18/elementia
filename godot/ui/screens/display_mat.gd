@@ -78,11 +78,18 @@ func _redraw() -> void:
 	_empties.clear()
 	_chip_nodes.clear()
 	slot_rects.clear()
+	var hv_keep: HandView = null  # the hand is kept, its cards reused (review 10: rebuilding them was a third of a redraw)
 	for c in _body.get_children():
+		if c == _hand_view:
+			_body.remove_child(c)
+			hv_keep = c
+			continue
 		c.queue_free()
+	_hand_view = null
 	var s := Game.state
 	var cards := Mat.on_mat(s)
 	var sc := Mat.score(cards, s, Game.ctx)
+	_sc = sc
 	var lab: bool = Game.ctx.get("comboLab", false)  # Combo Lab: the whole screen, under its exit bar
 	_hub_h = 0.0 if lab and Game.check_hand() == null else HUB_H  # a lab check with cards keeps the hub
 	_drawer.size = Vector2(size.x, size.y - _hub_h)
@@ -94,7 +101,8 @@ func _redraw() -> void:
 	qm.size = Vector2(w, qm.custom_minimum_size.y)
 	_body.add_child(qm)
 	_qm = qm
-	var m := Game.meter() if not lab else [sc.total, Orders.tiers(Orders.check_round(s))]  # between checks: the check's own score
+	var lc = null if lab else Orders.frozen(s)  # between checks: the check's own score (Game.meter(), without scoring the mat again)
+	var m := [float(lc.total), Orders.tiers(int(lc.v))] if lc != null else [sc.total, Orders.tiers(Orders.check_round(s))]
 	qm.show_score(m[0], m[1])
 	y += qm.size.y + 4
 	# Combo chips (min height 40, wrapping rows), Settings at their end.
@@ -148,8 +156,10 @@ func _redraw() -> void:
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
-		_hand_area(h, _page)
+		_hand_area(h, _page, hv_keep)
 		return
+	if hv_keep:
+		hv_keep.queue_free()
 	lifted = ""
 	picks = []
 	# The gold line between the mat and the item list, with the fold button.
@@ -811,7 +821,7 @@ func _exit_tree() -> void:
 ## fanned in two rows below. Picked hand cards play together from the hub's
 ## middle button (App._hand_tap), packed onto the mat automatically; what
 ## they'd add shows over the mat.
-func _hand_area(h: Dictionary, page: Panel) -> void:
+func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	picks = picks.filter(func(n): return h.hand.has(n))
 	lifted = lifted if picks.has(lifted) else ""  # the last tapped shows its full card, components and all (the user, 2026-11-28)
 	selected = ""
@@ -843,12 +853,13 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 		_ending = true
 		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.auto_lock_in())  # no node captured: a freed one errors
 	var top_y := row_y + BTN + 30  # the labels, and room for raised picks
-	_hand_view = HandView.new()
+	_hand_view = keep if keep else HandView.new()
+	if not keep:
+		_hand_view.lift.connect(_lift)
 	_hand_view.position = Vector2(0, top_y)
 	_hand_view.size = Vector2(size.x, bottom - top_y)
 	_body.add_child(_hand_view)
 	_hand_view.show_hand(h.hand, lifted, picks, starred(h))
-	_hand_view.lift.connect(_lift)
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
@@ -1049,7 +1060,7 @@ func _show_preview() -> void:
 	_fits = after != null
 	if picks.is_empty() or not is_instance_valid(_page) or view != "mat":
 		return
-	var before := Game.mat_score()
+	var before: Dictionary = _sc  # the mat's score as drawn (picks don't change it)
 	var g = after.total - before.total if after != null else null
 	var d := roundi(g) if g != null else 0
 	var pill := Tok.label("No room on the mat" if g == null else "+%d" % d if d > 0 else "%d" % d if d < 0 else "±0", 13, Color.WHITE, 900)
@@ -1502,6 +1513,7 @@ func _element_draw(hand: Dictionary, sym: String) -> void:
 
 ## The mat's red message pill (.mat-toast), for 2 seconds.
 var _toast: Control  # the one showing (a new one replaces it)
+var _sc: Dictionary  # the mat's score at the last redraw (the preview's "before")
 
 
 func _show_toast(msg: String) -> void:
