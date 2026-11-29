@@ -8,7 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-29
-- A play's own combo window now names each combo like a card hand, with its shared icon beside it. A station set is a Triplet, Quadruplet, Quintuplet, Hextuple, Septuple, Octuple, Nonuple or Decuple, by how many cards it has. A shared component is "3 of a Kind". A shared suit is a "Flush". Whole recipes ("Full Recipe ×3") and collections are listed after them.
+- A play's own combo window now names each combo like a card hand, with its icon on the left of each line and the list aligned on the left. A station set is a Triplet, Quadruplet, Quintuplet, Hextuple, Septuple, Octuple, Nonuple or Decuple, by how many cards it has. A shared component is "3 of a Kind". A shared suit is a "Flush". A whole recipe shows the item and its name, with its components underneath. A collection shows the star and its name, with its items underneath.
 
 ## 2026-11-28
 - On an iPad (any screen wider than a phone), the challenge hand now takes the lower half of the screen. Its two rows of up to 5 cards span the width, and the Display Mat fits above it. Phones are unchanged.

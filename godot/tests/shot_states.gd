@@ -449,7 +449,7 @@ func _ready() -> void:
 			var su0: String = Data.t("ELEMENT_SUIT_LABEL").keys()[0]
 			(app.panel_node as DisplayMatScreen)._together_banner({"combos": [{"kind": "station", "name": st0, "k": 4},
 				{"kind": "component", "name": "Steel", "k": 3}, {"kind": "suit", "name": su0, "k": 3}],
-				"complete": ["Bridge"], "cols": [{"bonus": 20}]})
+				"complete": ["Bridge"], "cols": [Mat.collections()[0]]})
 			await get_tree().create_timer(1.0).timeout
 		"play_together", "hand_preview":  # a station's three cards picked: the preview's combo and score (hand_preview); Play: their own combo shows before they fly
 			app.open_combo_lab()

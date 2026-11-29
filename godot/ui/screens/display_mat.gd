@@ -1363,17 +1363,19 @@ func _together_banner(tg: Dictionary) -> Control:
 		var bg: Color = Tok.station_color(t.name) if t.kind == "station" else Tok.suit_color(t.name) if t.kind == "suit" else Tok.PARCHMENT
 		var circle := _icon_circle(icon, bg, Tok.GOLD if t.kind == "component" else Color.TRANSPARENT, 2 if t.kind == "component" else 0, t.kind != "suit")  # parchment on parchment: a gold ring
 		match t.kind:
-			"station": lines.append([SET_NAMES.get(mini(int(t.k), 10), "Decuple"), circle, ""])
-			"component": lines.append(["%d of a Kind" % int(t.k), circle, ""])
+			"station": lines.append(["", circle, SET_NAMES.get(mini(int(t.k), 10), "Decuple")])  # icons first, all down the left (the user, 2026-11-29)
+			"component": lines.append(["", circle, "%d of a Kind" % int(t.k)])
 			_: lines.append(["", circle, "Flush"])
-	for n in tg.complete:
-		lines.append(["Full Recipe", _icon_circle(Data.t("ITEM_EMOJI").get(n, ""), Tok.PARCHMENT, Tok.GOLD, 2), "×3"])
-	for col in tg.cols:
+	for n in tg.complete:  # the item and its name, its parts under them (the user, 2026-11-29)
+		lines.append(["", _icon_circle(Data.t("ITEM_EMOJI").get(n, ""), Tok.PARCHMENT, Tok.GOLD, 2), n])
+		lines.append({"icons": Mat.direct_items(Catalog.mat_card(n))})
+	for col in tg.cols:  # the same for a collection: the star, its name, its items
 		var star := _icon_circle("", Color("#241c3a"), Color("#8a5ce0"), 1.5)
 		var st_ic := Tok.star(Color("#ffd166"), 15)
 		st_ic.position = Vector2(6, 5.5)
 		star.add_child(st_ic)
-		lines.append(["Collection", star, "+%d" % int(col.bonus)])
+		lines.append(["", star, col.name])
+		lines.append({"icons": col.items})
 	var box := Panel.new()
 	box.add_theme_stylebox_override("panel", Tok.box(Color("#fff3d6"), 16, 3, Tok.GOLD, 8, 4, Color(0, 0, 0, 0.45)))
 	box.mouse_filter = MOUSE_FILTER_STOP  # nothing under it while it shows
@@ -1381,11 +1383,21 @@ func _together_banner(tg: Dictionary) -> Control:
 	var k := TOGETHER_ICON / 27.0  # the 27px icon circle, grown
 	var gap := 10.0
 	var row_h := TOGETHER_ICON + 8
-	var rows := []  # [the row's controls, its width]
+	const PART := 30.0  # a recipe's or collection's items, under its line
+	var rows := []  # [the row's controls, its width, its height]
 	var widest := 0.0
 	for ln in lines:
 		var parts := []
 		var w := 0.0
+		if ln is Dictionary:
+			for n in ln.icons:
+				var ic := Tok.icon(Data.t("ITEM_EMOJI").get(n, ""), PART)
+				ic.set_meta("part", true)
+				parts.append(ic)
+				w += PART + 6
+			rows.append([parts, w - 6 + TOGETHER_ICON + gap, PART + 6])  # under its name, past the icon
+			widest = maxf(widest, w - 6 + TOGETHER_ICON + gap)
+			continue
 		for bit in ln:
 			if bit is String:
 				if bit == "":
@@ -1399,16 +1411,25 @@ func _together_banner(tg: Dictionary) -> Control:
 				parts.append(bit)
 				w += TOGETHER_ICON + gap
 		w -= gap
-		rows.append([parts, w])
+		rows.append([parts, w, row_h])
 		widest = maxf(widest, w)
-	box.size = Vector2(maxf(200, widest + 40), 16 + rows.size() * row_h + 8)
+	var all_h := 0.0
+	for r in rows:
+		all_h += r[2]
+	box.size = Vector2(maxf(200, widest + 40), 16 + all_h + 8)
 	var shows := []  # the icons, popped in one by one
+	var top := 14.0
+	var left := (box.size.x - widest) / 2  # the list centred, its lines aligned on the left
 	for r in rows.size():
-		var x: float = (box.size.x - rows[r][1]) / 2  # each line centred
-		var cy: float = 14 + r * row_h + row_h / 2
+		var x: float = left + (TOGETHER_ICON + gap if rows[r][0].any(func(c): return c.has_meta("part")) else 0.0)
+		var cy: float = top + rows[r][2] / 2
+		top += rows[r][2]
 		for c in rows[r][0]:
 			box.add_child(c)
-			if c is Label:
+			if c.has_meta("part"):
+				c.position = Vector2(x, cy - PART / 2 - 3)  # tucked under its name
+				x += PART + 6
+			elif c is Label:
 				c.position = Vector2(x, cy - c.size.y / 2)
 				x += c.size.x + gap
 			else:
