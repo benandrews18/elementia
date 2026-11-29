@@ -1146,37 +1146,61 @@ static func _preview_chips(before: Dictionary, after: Dictionary) -> Array:
 	return out
 
 
-## Where the picked cards would sit on the page (the mat packed with them:
-## tier 1 cards in their share of a stack).
+## Where the picked cards would sit, at face value (the user, 2026-11-28):
+## the open places the page shows now, filled in order. A bigger card takes
+## the next empty slot; a tier 1 card the next place in a stack with room,
+## then a half-height strip, then starts a stack in an empty slot. Nothing
+## on the mat moves in the preview (the play itself packs the mat for the
+## clearest look); a card with no place at face value isn't lit.
 func _landings(names: Array) -> Array:
-	var cards: Array = names.map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null)
-	var pack := Mat.pack(Mat.on_mat(Game.state) + cards, _stage())
-	var out := []
+	var pack := Mat.pack(Mat.on_mat(Game.state), _stage())  # the mat as drawn
+	var per: int = pack.L.perSlot
+	var free_full := []  # empty full-size slots
+	var stacks := []  # [slot, cards in it, its room] with room left
+	var tops := []  # empty half-height strips
 	for i in pack.slot.size():
 		var sl: Dictionary = pack.slot[i]
-		if not slot_rects.has(i):
+		if sl.kind == "locked" or not slot_rects.has(i) or sl.has("card"):
 			continue
-		var r: Rect2 = slot_rects[i]
-		r.position -= _page.position
-		if sl.has("card") and names.has(sl.card.name):
-			out.append(r)
-		var stack: Array = sl.get("stack", [])
-		for k in stack.size():
-			if names.has(stack[k].card.name):
-				var per: int = 1 if sl.kind == "top" else pack.L.perSlot
-				var mh := (r.size.y - (per - 1) * 2) / per
-				out.append(Rect2(r.position + Vector2(0, k * (mh + 2)), Vector2(r.size.x, mh)))
-	# Lit only on open slots (the user, 2026-11-26): a landing over a card
-	# already there (the packing moved it) takes an open slot instead.
-	var taken: Array = _mat_nodes.values().filter(func(c): return is_instance_valid(c)).map(func(c): return Rect2(c.position, c.size).grow(-2))
-	var free: Array = _empties.filter(func(e): return not out.any(func(r): return r.grow(-2).intersects(e)))
-	var lit := []
-	for r in out:
-		if not taken.any(func(t): return t.intersects(r.grow(-2))):
-			lit.append(r)
-		elif not free.is_empty():
-			lit.append(free.pop_front())
-	return lit
+		if sl.has("stack"):
+			var room: int = 1 if sl.kind == "top" else per
+			if sl.stack.size() < room:
+				stacks.append([i, sl.stack.size(), room])
+		elif sl.kind == "top":
+			tops.append(i)
+		else:
+			free_full.append(i)
+	var out := []
+	var small := []
+	for n in names:
+		var c = Catalog.mat_card(n)
+		if c == null:
+			continue
+		if Mat.is_tier1(c):
+			small.append(n)
+		elif not free_full.is_empty():
+			out.append(_place(free_full.pop_front(), 0, 1))
+	for n in small:
+		if stacks.is_empty() and not tops.is_empty():
+			stacks.append([tops.pop_front(), 0, 1])
+		elif stacks.is_empty() and not free_full.is_empty():
+			stacks.append([free_full.pop_front(), 0, per])
+		if stacks.is_empty():
+			break
+		var st: Array = stacks[0]
+		out.append(_place(st[0], st[1], st[2]))
+		st[1] += 1
+		if st[1] >= st[2]:
+			stacks.pop_front()
+	return out
+
+
+## Place k of `room` in slot i (a stack's k-th card; room 1: the whole slot),
+## in the page's coordinates.
+func _place(i: int, k: int, room: int) -> Rect2:
+	var r: Rect2 = slot_rects[i]
+	var mh := (r.size.y - (room - 1) * 2) / room
+	return Rect2(r.position - _page.position + Vector2(0, k * (mh + 2)), Vector2(r.size.x, mh))
 
 
 ## Can the picked cards be played (the hub's Play in full colour)?

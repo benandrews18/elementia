@@ -954,6 +954,12 @@ func _collections(app: App) -> void:
 				lit.append(Rect2(l.position, l.size))
 	check(not lit.is_empty() and not lit.any(func(r): return on_mat.any(func(m): return m.intersects(r))), "a pick's landing lights only open slots, never a card already there")
 	dm._lift("")
+	# Face value (the user, 2026-11-28): every bigger card in the hand lights a whole slot, never half of one.
+	var bigs: Array = hd.hand.filter(func(n): return not Mat.is_tier1(Catalog.mat_card(n)))
+	var full_h: float = dm._mat_nodes[first].size.y if not Mat.is_tier1(Catalog.mat_card(first)) else -1.0
+	if not bigs.is_empty() and full_h > 0:
+		var r: Array = dm._landings([bigs[0]])
+		check(r.size() == 1 and absf(r[0].size.y - full_h) < 1.0, "a bigger card's landing is a whole slot (%s)" % [r])
 	# The ⭐: a known collection the hand and the mat can finish, one of its cards still in the hand.
 	var col: Dictionary = Mat.collections()[0]
 	var was_found: Array = Progress.prefs.everUnlockedMatCollections.duplicate()
