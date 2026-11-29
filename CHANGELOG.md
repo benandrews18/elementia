@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-29
+- History's export is now **Share**: a run (or all of them) becomes a short code, about 9 times smaller than before. On a phone it opens the share menu so it can go straight into a message; elsewhere it is copied. Each check in a run now also records the cards on the mat. The Grand Exhibition's result in History is fixed (it always said missed).
 - The Display Mat's combo icons stay on one line as they pile up, moving closer together as more are added. They wrap to a second line only when there is truly no room. The capstones along the top of the mat and the challenge icon no longer carry numbers (the challenge window still shows its multiplier).
 - During a challenge, Settings is on the bottom bar where the To-Do List was.
 - When a play makes the challenge's request or breaks its restriction, the challenge window opens again and its icons bounce.

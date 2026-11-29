@@ -378,9 +378,10 @@ func _finish_lock_in(reward: int) -> void:
 	names.sort()
 	# What the meter and the challenge's multiplier show until the next check (Orders.frozen()).
 	state.lastCheck = {"v": int(state.get("checkRound", state.visits)), "total": entry.q, "mult": Orders.mult_for(cards, state), "mat": names}
+	entry.m = names  # the cards scored, for shared runs (the user, 2026-11-29)
 	if order != null:
 		entry.o = order.id
-		entry.ok = Orders.met(order, cards, 0, state)
+		entry.ok = Orders.met(order, cards, entry.q, state)  # the Grand Exhibition is judged on the score (it was 0: always "missed")
 	if state.get("checkLog") == null:
 		state.checkLog = []
 	state.checkLog.append(entry)
@@ -430,7 +431,9 @@ func confirm_final_lock_in() -> float:
 	state.bestMatScore = maxf(Util.get_or(state, "bestMatScore", 0), total)
 	if state.get("checkLog") == null:
 		state.checkLog = []
-	state.checkLog.append({"v": state.visits, "q": Util.js_round(total), "final": true})
+	var names: Array = state.mat.duplicate()
+	names.sort()
+	state.checkLog.append({"v": state.visits, "q": Util.js_round(total), "final": true, "m": names})
 	_note_mat_feats()
 	state.erase("hand")
 	state.finalCheckPending = false

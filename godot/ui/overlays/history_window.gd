@@ -1,7 +1,8 @@
 ## History (renderHistory(); the Classic window's History row): this
 ## device's finished runs, newest first, one HistEntry each (a tap opens its
-## turn-by-turn log), scrolling past half the screen's height; ⧉ Export
-## copies them all as JSON (a run's own ⧉ copies just that run). The title
+## turn-by-turn log), scrolling past half the screen's height; ⧉ Share
+## sends them all as a short code (RunCode; a run's own ⧉ just that run):
+## the phone's share menu on the web, else the clipboard. The title
 ## banner sits at the left, Export at the right (.hist-header). The layout
 ## is ui/overlays/history.tscn. In Developer mode, Runs / Dev runs tabs
 ## (runs changed with the Dev Panel are kept apart; dev.js).
@@ -70,9 +71,10 @@ func _build() -> void:
 			else:
 				_open[at] = true
 			_build())
-		e.copied.connect(func(json):
-			DisplayServer.clipboard_set(json)
-			e.show_copied())
+		var run: Dictionary = runs[i]
+		e.copied.connect(func(_json):
+			if RunCode.share(RunCode.encode([run])):
+				e.show_copied())
 		rows.add_child(e)
 
 
@@ -84,12 +86,14 @@ func _runs() -> Array:
 	return Progress.dev_history if _dev() else Progress.history
 
 
-## ⧉ Export: every run as JSON, then "✓ Copied!" for a moment.
+## ⧉ Share: every run as one code, then "Copied!" for a moment if it went
+## to the clipboard.
 func _export() -> void:
-	DisplayServer.clipboard_set(JSON.stringify(_runs(), "  "))
+	if not RunCode.share(RunCode.encode(_runs())):
+		return
 	var l: Label = $Window/Export/Row/Text
 	l.text = "Copied!"
-	l.create_tween().tween_callback(func(): l.text = "Export").set_delay(1.8)  # dies with the label
+	l.create_tween().tween_callback(func(): l.text = "Share").set_delay(1.8)  # dies with the label
 
 
 func _layout() -> void:
