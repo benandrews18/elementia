@@ -434,6 +434,12 @@ func _ready() -> void:
 	check(Game.uses_left("Tree") == 2 and not Game.state.itemUses.has("Water"), "hard: a part wears once; a re-crafted item starts fresh")
 	Game.state.mode = "classic"
 	check(Game.uses_left("Tree") == -1, "classic: no uses")
+	var keep_hist := Progress.history
+	Progress.history = [{"mode": "hard", "checks": [{"final": true}]}, {"checks": [{"v": 3}]}]
+	var no := Progress.finished_classic()
+	Progress.history = [{"checks": [{"v": 24, "final": true}]}]  # an older entry: no mode
+	check(not no and Progress.finished_classic(), "the modes unlock after a normal game played to its final check")
+	Progress.history = keep_hist
 	Game.state = keep_state
 	Game.ctx.erase("broken")
 	var gv := Game.fresh_state()

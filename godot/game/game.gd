@@ -448,8 +448,9 @@ func confirm_final_lock_in() -> float:
 
 ## A new run at the chosen capstone's station: the Market card is drawn
 ## around it, it's pinned, and that station's dice are the starting gift.
-func start_run(capstone: String) -> void:
+func start_run(capstone: String, mode := "classic") -> void:
 	state = fresh_state()
+	state.mode = mode
 	Progress.prefs.pinnedItems = []
 	ctx = fresh_ctx()
 	Market.set_center(state, capstone)

@@ -24,6 +24,7 @@ const SCENE := "res://ui/overlays/capstone_choice.tscn"
 @export var columns := 4
 @export var cell_gap := 8.0
 
+var mode := "classic"  # from ModePick
 var _busy := false
 var _card: Control  # the confirm window's station card (its chips fly at Start)
 var _shown_name := ""  # the capstone it shows
@@ -254,8 +255,9 @@ func _start(name: String, card: Control) -> void:
 		get_tree().create_timer(i * 0.08 + 0.56 * 0.72).timeout.connect(app.hub.punch.bind("inv"))
 	await get_tree().create_timer((chips.size() - 1) * 0.08 + 0.56 + 0.15).timeout
 	app.hub.spotlight("inv", false)
+	var m := mode  # a local: this window is freed before the fade's midpoint
 	var go := func(): app.fade_through_black(func():
-		Game.start_run(name)
+		Game.start_run(name, m)
 		Game.start_on_map()  # the To-Do List shows the new quest; Start waits for a goal (the user, 2026-11-26)
 		TodoTray.expanded = {}
 		TodoTray.detail = name

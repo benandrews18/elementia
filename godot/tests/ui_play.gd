@@ -236,10 +236,16 @@ func _run(app: App) -> void:
 			c.queue_free()
 	Progress.hide_tip("classicTut")  # "✕ Hide" was tapped: no slides this time
 	app.new_game()
-	check(await _until(func(): return shown.call(CapstoneChoice)) and not shown.call(EndGame) and not shown.call(HowToPlay),
-		"New Game: the capstone choice (slides hidden for good), not the end screen")
+	# A normal game is finished now: New Game offers the modes first (Hard Mode).
+	check(await _until(func(): return shown.call(ModePick)) and not shown.call(EndGame) and not shown.call(HowToPlay) and Progress.finished_classic(),
+		"New Game after a finished game: the mode pick (slides hidden for good), not the end screen")
+	var mp: ModePick = app.get_children().filter(func(c): return c is ModePick)[0]
+	check(_find_meta(mp, "mode:classic") != null and _find_meta(mp, "mode:hard") != null, "the mode pick: Classic and Hard cards")
+	mp._pick("hard")
+	check(await _until(func(): return shown.call(CapstoneChoice)), "a mode tapped: the capstone choice")
 	for c in app.get_children():
 		if c is CapstoneChoice:
+			check(c.mode == "hard", "the capstone choice starts the picked mode")
 			c.queue_free()
 	finished.run = true
 

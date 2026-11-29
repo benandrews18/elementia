@@ -391,17 +391,23 @@ func new_game(guided := false) -> void:
 	tw.tween_property(logo, "modulate:a", 0.0, 0.2)
 	tw.tween_callback(func():
 		logo.queue_free()
-		var choose := func():
+		var cap := func(mode := "classic"):
 			var c := CapstoneChoice.make()
+			c.mode = mode
 			c.size = size
 			add_child(c)
+		var choose := func():  # the modes once a normal game is done (MECHANICS.md); tutorials play Classic
+			if Progress.finished_classic():
+				ModePick.ask(self, cap)
+			else:
+				cap.call()
 		if guided:  # the Guided Tutorial (Professor Mouse): out of the menus for now (the user, 2026-11-27); tests start it here
-			choose.call()
+			cap.call()
 			tutorial.start()
 		elif not Progress.prefs.get("tutorialSeen"):  # a brand new player: Quick Rules, then this game (the user, 2026-11-27: no choice)
 			Progress.prefs.tutorialSeen = true
 			Progress.save_all()
-			QuickRules.begin(self, choose)
+			QuickRules.begin(self, cap)
 		else:  # the game in brief, every game until hidden (step 25)
 			HowToPlay.play(self, choose))
 

@@ -204,6 +204,12 @@ func award_trophies() -> Array:
 	return won
 
 
+## A normal game played to its end (its final check in History): New Game
+## then offers the modes (ModePick). Older entries have no mode: Classic.
+func finished_classic() -> bool:
+	return history.any(func(e): return e.get("mode", "classic") in ["classic", null] 		and Util.get_or(e, "checks", []).any(func(c): return c.get("final") == true))
+
+
 ## recordHistory(): the finished run, for the History screen and exports.
 func record_history() -> void:
 	if int(Game.state.get("visits", 0)) <= 0:  # also no run at all (first launch)
