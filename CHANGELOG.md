@@ -8,7 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-28
-- In a challenge, the word "Display" now sits under the three Display Mat view buttons.
+- In a challenge, the word "Display" now sits under the three Display Mat view buttons, with tree lines branching up to each of them.
 - The Quark meter now stays at the last challenge's result even after you craft a capstone.
 - Hand taps wait while the "Combo From the Hand" banner is showing.
 - The Inventory filter clears when you leave the Inventory.

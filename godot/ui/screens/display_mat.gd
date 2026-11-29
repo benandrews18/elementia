@@ -832,12 +832,29 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	# are on the hub, the challenge on its chip above the mat.
 	var px := BTN_SMALL
 	var y0 := row_y + (BTN - px) / 2
-	var views_end := _view_buttons(Vector2(side, row_y + (BTN - VIEW_PX) / 2), VIEW_PX) - 4
+	var views_top := row_y + 1  # up a little: room for the tree under them
+	var views_end := _view_buttons(Vector2(side, views_top), VIEW_PX) - 4
 	var vl := _button_label("Display")  # under the three, as Pass's (the user, 2026-11-28)
 	vl.position = Vector2(side, row_y + BTN - 1)
 	vl.size = Vector2(views_end - side, 14)
 	vl.set_meta("cmp", "hand:views")
 	_body.add_child(vl)
+	# An org chart's lines from "Display" up to each of the three (the user, 2026-11-28).
+	var tree := Control.new()
+	tree.mouse_filter = MOUSE_FILTER_IGNORE
+	tree.set_meta("cmp", "hand:viewtree")
+	var foot := views_top + VIEW_PX + 2  # just under the buttons' shadow
+	var bar := foot + 4
+	var top_of_word := row_y + BTN + 1
+	var mids: Array = range(3).map(func(k): return side + VIEW_PX / 2 + k * (VIEW_PX + 4))
+	var mid_x := side + (views_end - side) / 2
+	tree.draw.connect(func():
+		var c := Color("#c9a66b")
+		tree.draw_line(Vector2(mid_x, top_of_word), Vector2(mid_x, bar), c, 2)
+		tree.draw_line(Vector2(mids[0], bar), Vector2(mids[2], bar), c, 2)
+		for x in mids:
+			tree.draw_line(Vector2(x, bar), Vector2(x, foot), c, 2))
+	_body.add_child(tree)
 	_hand_button("pass", Tok.icon("🏁", 30), "Pass", "", Vector2((size.x - BTN_BIG) / 2, row_y + (BTN - BTN_BIG) / 2), false, hand_pass, pass_hint(h), BTN_BIG)
 	_hand_button("collections", Control.new(), "Collections", "", Vector2(size.x - side - 2 * px - 14, y0), false,  # the user, 2026-11-28
 		func(): if App.current: CollectionsWindow.show_on(App.current), false, px)
