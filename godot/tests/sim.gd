@@ -11,7 +11,19 @@ extends Node
 
 const OPENING_TURNS := 6
 const ROUTE_DECAY := 0.55
-const PLAY_BAR := 0.7  # a play is worth it at this share of an average deck card's value per slot
+
+## How the bot plays (--params <file.json> overrides any of them; tools/sim.py
+## --expert searches them). The defaults: the regular player.
+var P := {
+	"play_bar": 0.7,  # a play is worth it at this share of an average deck card's value per slot
+	"whole_play": false,  # judge a play as a whole (its together bonus), not card by card
+	"play_pow": 1.0,  # a whole play's gain over its slots^this (below 1: bigger plays)
+	"q_keep": 99,  # Unknown Elements kept back at a mid-run check (the final check spends all)
+	"cap_w": 0.0,  # how much capstone_pref weighs in the next capstone
+	"cap_pref": {},  # capstone -> how much it's worth to the score (0-1)
+	"combo_w": 0.0,  # side crafts: points per mat card it shares a station or suit with
+	"route_rand": 0.15,  # the share of moves to the second-best station
+}
 
 var s: Dictionary  # Game.state of the run being played
 var item_freq := {}  # item -> share of the user's runs that crafted it
@@ -32,6 +44,11 @@ func _ready() -> void:
 	var runs := int(_arg(args, "--runs", "100"))
 	verbose = args.has("--verbose")
 	seed(int(_arg(args, "--seed", "1")))
+	var pf := _arg(args, "--params", "")
+	if pf != "":
+		var o = JSON.parse_string(FileAccess.get_file_as_string(pf))
+		for k in o:
+			P[k] = o[k]
 	var out_path := _arg(args, "--out", ProjectSettings.globalize_path("res://build/sim_runs.json"))
 	_learn()
 	var t0 := Time.get_ticks_msec()
@@ -127,7 +144,7 @@ func _choose_goal() -> void:
 	for c in Data.t("CAPSTONES"):
 		if Catalog.owns(s, c):
 			continue
-		var f: float = float(cap_tree[c].filter(func(n): return Catalog.owns(s, n)).size()) / cap_tree[c].size()
+		var f: float = float(cap_tree[c].filter(func(n): return Catalog.owns(s, n)).size()) / cap_tree[c].size() 			+ float(P.cap_w) * float(P.cap_pref.get(c, 0.0))
 		if f > best:
 			best = f
 			goal = c
@@ -280,10 +297,23 @@ func _shop() -> void:
 			var spares: bool = els.keys().all(func(sym): return Catalog.count(s, sym) - els[sym] >= keep.get(sym, 0))
 			return spares and (_in_some_cap_tree(e.name) or e.points >= 8 or item_freq.get(e.name, 0.0) >= 0.4 or last
 				or Catalog.mat_card(e.name) != null))
-		extra.sort_custom(func(a, b): return a.points > b.points)
+		extra.sort_custom(func(a, b): return _side_value(a) > _side_value(b))
 		if not extra.is_empty() and _craft(extra[0]):
 			continue
 		break
+
+
+## A side craft's worth: its points, and the deck cards it makes sets with.
+func _side_value(e: Dictionary) -> float:
+	var c = Catalog.mat_card(e.name)
+	if c == null or float(P.combo_w) == 0.0:
+		return e.points
+	var mates := 0
+	for n in s.items:
+		var o = Catalog.mat_card(n)
+		if o != null and not Mat.is_capstone(o) and (o.stations.any(func(x): return c.stations.has(x)) or o.pips.any(func(x): return c.pips.has(x))):
+			mates += 1
+	return e.points + float(P.combo_w) * mates
 
 
 # ---- where next
@@ -330,7 +360,7 @@ func _choose_next() -> String:
 		var v: float = val[n] + ahead + (0.6 if not s.visitedStations.has(n) else 0.0) + 0.8 * _trans_p(here, n)
 		scored.append([n, v])
 	scored.sort_custom(func(a, b): return a[1] > b[1])
-	return scored[0][0] if randf() < 0.85 or scored.size() < 2 else scored[1][0]
+	return scored[0][0] if randf() >= float(P.route_rand) or scored.size() < 2 else scored[1][0]
 
 
 # ---- the check's hand
@@ -344,6 +374,8 @@ static func _slots(n: String) -> float:
 ## Greedy: add the hand card that raises the score most per slot, while it
 ## beats `bar` per slot. [names, gain]
 func _best_play(h: Dictionary, base: float, bar: float) -> Array:
+	if P.whole_play:
+		return _whole_play(h, base, bar)
 	var cur := []
 	var total := base
 	for k in h.hand.size():
@@ -368,6 +400,47 @@ func _best_play(h: Dictionary, base: float, bar: float) -> Array:
 	return [cur, total - base]
 
 
+## The expert's play: cards added one by one, best first, each step judged
+## by the whole play so far (combos it makes together count twice), the
+## best such play by gain / slots^play_pow, if that beats `bar` per slot.
+func _whole_play(h: Dictionary, base: float, bar: float) -> Array:
+	var cur := []
+	var slots := 0.0
+	var best := [[], 0.0]
+	var best_r := bar
+	for k in h.hand.size():
+		var pick = null
+		var pick_t := -1e18
+		for n in h.hand:
+			if cur.has(n):
+				continue
+			var sc = Hand.score_after(s, Game.ctx, cur + [n])
+			if sc != null and sc.total > pick_t:
+				pick = n
+				pick_t = sc.total
+		if pick == null:
+			break
+		cur.append(pick)
+		slots += _slots(pick)
+		var r: float = (pick_t - base) / pow(slots, float(P.play_pow))
+		if r > best_r or (bar < -1e8 and pick_t - base > best[1]):
+			best_r = r
+			best = [cur.duplicate(), pick_t - base]
+	return best
+
+
+## The deck card worth most played now, of `cards` ("" if none fits).
+func _best_draw(cards: Array, base: float) -> String:
+	var best := ""
+	var best_g := -1e18
+	for n in cards:
+		var g = Hand.gain(s, Game.ctx, [n], base)
+		if g != null and g / _slots(n) > best_g:
+			best = n
+			best_g = g / _slots(n)
+	return best
+
+
 ## Elements the bot will spend on draws: on the final check anything, else
 ## what's held beyond the wanted items' reserve.
 func _draw_syms(h: Dictionary, final: bool) -> Array:
@@ -389,8 +462,9 @@ func _play_hand(final: bool) -> void:
 		var dens := 0.0
 		for n in cards:
 			dens += Catalog.mat_card(n).points / _slots(n)
-		var bar: float = PLAY_BAR * dens / maxf(1, cards.size()) * now.mult
-		var can_improve: bool = (h.tosses > 0 and not h.deck.is_empty()) or (h.hand.size() < Hand.most() and not _draw_syms(h, final).is_empty())
+		var bar: float = float(P.play_bar) * dens / maxf(1, cards.size()) * now.mult
+		var can_improve: bool = (h.tosses > 0 and not h.deck.is_empty()) or (h.hand.size() < Hand.most() and not h.deck.is_empty()
+			and (not _draw_syms(h, final).is_empty() or int(Util.get_or(s, "emptyElements", 0)) > (0 if final else int(P.q_keep))))
 		var play: Array = _best_play(h, now.total, bar if can_improve else 0.0)
 		if not play[0].is_empty():
 			Hand.play(h, s, play[0])
@@ -407,7 +481,12 @@ func _play_hand(final: bool) -> void:
 		var syms := _draw_syms(h, final)
 		if h.hand.size() < Hand.most() and not syms.is_empty():
 			syms.sort_custom(func(a, b): return Catalog.count(s, a) > Catalog.count(s, b))
-			if Hand.suit_draw(h, s, syms[0]) == "":
+			if Hand.suit_draw(h, s, syms[0], _best_draw(Hand.suit_cards(h, syms[0]), now.total)) == "":
+				continue
+		var q := int(Util.get_or(s, "emptyElements", 0))
+		if h.hand.size() < Hand.most() and not h.deck.is_empty() and q > (0 if final else int(P.q_keep)):
+			var pick := _best_draw(h.deck, now.total)
+			if pick != "" and Hand.pick_draw(h, s, pick) == "":
 				continue
 		# Nothing better coming: whatever still fits goes on.
 		var rest: Array = _best_play(h, now.total, -1e9)

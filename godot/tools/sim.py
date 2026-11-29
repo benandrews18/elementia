@@ -2,7 +2,14 @@
 rules), then shows each board check's scores next to the breakpoints and
 your runs (tests/sim_guide/runs_*.json from 2026-11-26 on: the hand checks).
 
-  python godot/tools/sim.py [--runs 200] [--seed 1] [--clear 95,60,30,10] [--write] [--rounds 2]
+  python godot/tools/sim.py [--runs 200] [--seed 1] [--clear 95,60,30,10] [--clear-at 18=95,70,30,10] [--write] [--rounds 2]
+  python godot/tools/sim.py --expert [--runs 200]      # the expert player's scores
+  python godot/tools/sim.py --search 30 [--runs 40]   # tune the expert (tests/sim_expert.json)
+
+Two players: the regular one (tests/sim.gd's defaults; the breakpoints are
+tuned on it) and the expert (tests/sim_expert.json: whole plays, capstones
+picked for the score, sets built into the deck), whose settings --search
+hill-climbs on the median final score.
 
 --clear: the share of simulated runs each breakpoint should let through
 (first to fourth). --write puts the proposed breakpoints into
@@ -20,13 +27,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/game_data.json"
-OUT = ROOT / "build/sim_runs.json"
+import os
+OUT = ROOT / f"build/sim_runs_{os.getpid()}.json"  # one per tuner: two can run at once
+EXPERT = ROOT / "tests/sim_expert.json"
+TRY = ROOT / f"build/sim_try_{os.getpid()}.json"
 GODOT = r"C:/Users/benan/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 
 
-def play(runs, seed):
+def play(runs, seed, params=None):
+    extra = ["--params", str(params)] if params else []
     r = subprocess.run([GODOT, "--headless", "--path", str(ROOT), "res://tests/sim.tscn", "--",
-                        "--runs", str(runs), "--seed", str(seed), "--out", str(OUT)],
+                        "--runs", str(runs), "--seed", str(seed), "--out", str(OUT)] + extra,
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600)
     if r.returncode != 0 or "SCRIPT ERROR" in r.stdout + r.stderr or not OUT.exists():
         sys.exit("the simulator failed:\n" + (r.stdout + r.stderr)[-3000:])
@@ -67,7 +78,7 @@ def your_runs():
     return runs
 
 
-def report(sims, anchors, clear):
+def report(sims, anchors, clear, clear_at={}):
     rounds = by_round(sims)
     yours = your_runs()
     print(f"\n{len(sims)} simulated runs; capstones made: "
@@ -83,14 +94,15 @@ def report(sims, anchors, clear):
         line = f"{v:5} | " + " ".join(f"{pct(q, p):5.0f}" for p in (10, 25, 50, 75, 90))
         if v < 24:  # the final check pays no dice
             line += " | " + " ".join(f"{t:5.0f}({s:3.0%})" for t, s in zip(now, through))
-            prop = [round(pct(q, 100 - c) / 5) * 5 for c in clear]
+            prop = [round(pct(q, 100 - c) / 5) * 5 for c in clear_at.get(v, clear)]
             for i in range(1, 4):  # each breakpoint above the last
                 prop[i] = max(prop[i], prop[i - 1] + 5)
             proposed[v] = prop
         else:
             line += " | " + " " * 39
         print(line + " | " + ", ".join(f"{x:.0f}" for x in you))
-    print("\nproposed (" + "/".join(f"{c}%" for c in clear) + " through):")
+    print("\nproposed (" + "/".join(f"{c}%" for c in clear) + " through"
+          + "".join(f"; round {v}: " + "/".join(f"{c}%" for c in cs) for v, cs in clear_at.items()) + "):")
     for v, p in proposed.items():
         print(f"  round {v:2}: {p}")
     return proposed
@@ -115,6 +127,47 @@ def write(proposed, anchors):
     print(f"wrote {len(rows)} rows to {DATA.name}")
 
 
+def finals(sims):
+    return [c["q"] for r in sims for c in r["checks"] if int(c["v"]) == 24] or [0]
+
+
+def grand_line(sims, who):
+    q = finals(sims)
+    goal = json.loads(DATA.read_text(encoding="utf-8"))["GRAND_EXHIBITION_TARGET"]
+    print(f"{who}: final p25 {pct(q, 25):.0f}, p50 {pct(q, 50):.0f}, p75 {pct(q, 75):.0f}, p90 {pct(q, 90):.0f}; "
+          f"{sum(x >= goal for x in q) / len(q):.0%} reach the Grand Exhibition ({goal}); "
+          f"{sum(x >= 30000 for x in q) / len(q):.0%} reach 30,000")
+
+
+def search(n, runs, seed):
+    """Hill-climb the expert's settings: nudge a few, keep it if the median final score rises."""
+    import random
+    rng = random.Random(seed)
+    best = json.loads(EXPERT.read_text(encoding="utf-8"))
+    best_v = pct(finals(play(runs, seed, EXPERT)), 50)
+    print(f"start: median final {best_v:.0f}")
+    span = {"play_bar": (0.1, 2.0), "play_pow": (0.2, 1.0), "q_keep": (0, 6), "cap_w": (0.0, 4.0),
+            "combo_w": (0.0, 3.0), "route_rand": (0.0, 0.2)}
+    for i in range(n):
+        t = json.loads(json.dumps(best))
+        for k in rng.sample(list(span) + ["cap_pref"] * 2, 2):
+            if k == "cap_pref":
+                c = rng.choice(list(t["cap_pref"]))
+                t["cap_pref"][c] = round(min(1.0, max(0.0, t["cap_pref"][c] + rng.uniform(-0.3, 0.3))), 2)
+            else:
+                lo, hi = span[k]
+                v = t[k] + rng.uniform(-0.25, 0.25) * (hi - lo)
+                t[k] = int(round(min(hi, max(lo, v)))) if k == "q_keep" else round(min(hi, max(lo, v)), 2)
+        TRY.write_text(json.dumps(t, indent=1), encoding="utf-8")
+        v = pct(finals(play(runs, seed, TRY)), 50)
+        keep = v > best_v
+        print(f"try {i + 1}/{n}: median {v:.0f} {'kept' if keep else ''}", flush=True)
+        if keep:
+            best, best_v = t, v
+            EXPERT.write_text(json.dumps(best, indent=1) + chr(10), encoding="utf-8")
+    print(f"best: median final {best_v:.0f} -> {EXPERT.name}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=200)
@@ -122,11 +175,23 @@ def main():
     ap.add_argument("--clear", default="95,60,30,10")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--rounds", type=int, default=1)
+    ap.add_argument("--clear-at", action="append", default=[], help="ROUND=a,b,c,d: that round's own shares")
+    ap.add_argument("--expert", action="store_true")
+    ap.add_argument("--search", type=int, default=0)
     a = ap.parse_args()
     clear = [int(x) for x in a.clear.split(",")]
+    clear_at = {int(k): [int(x) for x in v.split(",")] for k, v in (s.split("=") for s in a.clear_at)}
+    if a.search:
+        return search(a.search, a.runs, a.seed)
+    if a.expert:
+        sims = play(a.runs, a.seed, EXPERT)
+        report(sims, json.loads(DATA.read_text(encoding="utf-8"))["LOCKIN_ROUND_ANCHORS"], clear)
+        return grand_line(sims, "expert")
     for i in range(a.rounds if a.write else 1):
         anchors = json.loads(DATA.read_text(encoding="utf-8"))["LOCKIN_ROUND_ANCHORS"]
-        proposed = report(play(a.runs, a.seed), anchors, clear)
+        sims = play(a.runs, a.seed)
+        proposed = report(sims, anchors, clear, clear_at)
+        grand_line(sims, "regular")
         if a.write:
             write(proposed, anchors)
 

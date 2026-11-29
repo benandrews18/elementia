@@ -1,0 +1,19 @@
+{
+ "play_bar": 0.97,
+ "whole_play": true,
+ "play_pow": 0.55,
+ "q_keep": 2,
+ "cap_w": 1.09,
+ "cap_pref": {
+  "Fruit Cake": 0.89,
+  "Ecosystem": 0.62,
+  "Coral Reef": 0.59,
+  "Homestead": 0.5,
+  "Maglev Train": 0.42,
+  "Robot": 0.08,
+  "Metropolis": 0.15,
+  "Space Station": 0.0
+ },
+ "combo_w": 0.0,
+ "route_rand": 0.09
+}
