@@ -80,9 +80,9 @@ func show_hand(names: Array, lifted_name: String, picked: Array = [], stars := {
 		var x = _fan(rows[r], cw, foot, 0 if r == 0 else rows[0].size())
 		if x >= 0:
 			lift_x = x
-			lift_foot = foot - 18  # raised like the other picks
+			lift_foot = foot
 	if lift_x >= 0:
-		_lifted_card(lifted, lift_x, lift_foot, ch * 1.3)  # last: over the whole hand
+		_lifted_card(lifted, lift_x, lift_foot - ch - 26)  # last: over the whole hand
 
 
 ## One row, its cards' feet on `foot`. Returns the lifted card's centre x
@@ -120,22 +120,21 @@ func _fan(names: Array, cw: float, foot: float, first := 0) -> float:
 	return lift_x
 
 
-## The last card tapped: the full card (CardPop's side card), big, standing
-## in its place in the fan (its foot with the raised picks), shrunk to fit
-## the hand's area but never under least_h tall (then it rises over the
-## buttons); a tap puts it back.
-func _lifted_card(nm: String, centre_x: float, foot: float, least_h: float) -> void:
-	var cap: bool = Data.t("ITEM_TIER").get(nm, "") == "CAPSTONE"
+## The last card tapped: the full card (CardPop's side card), its top where a
+## picked card's top is (the user, 2026-11-28: no higher), growing down over
+## the hand, shrunk to fit the hand's area; ticked like every pick; a tap
+## puts it back.
+func _lifted_card(nm: String, centre_x: float, top: float) -> void:
 	var full := full_card(nm)
 	var sz: Vector2 = full.size * full.scale
-	var room := maxf(foot + 4, least_h)
-	if sz.y > room:  # taller than the room above its foot: smaller
+	var room := size.y - 2 - top
+	if sz.y > room:  # taller than the room under its top: smaller
 		full.scale *= room / sz.y
 		Tok.floor_text(full, full.scale.x)
 		sz = full.size * full.scale
 	var holder := Control.new()  # takes the tap (the side card ignores the mouse)
 	holder.size = sz
-	holder.position = Vector2(clampf(centre_x - sz.x / 2, 4, size.x - 4 - sz.x), foot - sz.y)
+	holder.position = Vector2(clampf(centre_x - sz.x / 2, 4, size.x - 4 - sz.x), top)
 	holder.mouse_filter = MOUSE_FILTER_STOP
 	holder.set_meta("hand", nm)
 	holder.set_meta("cmp", "hand:lifted")
@@ -145,6 +144,10 @@ func _lifted_card(nm: String, centre_x: float, foot: float, least_h: float) -> v
 		var star := ItemCard.star_button(26 / full.scale.x, starred[nm])
 		star.position = Vector2(pic.size.x - star.size.x * 0.6, -star.size.x * 0.3)
 		pic.add_child(star)
+	var tk := Tok.tick(Color.WHITE, 22, Tok.OK, Tok.CARD)  # ticked like every pick (the user, 2026-11-28)
+	tk.position = Vector2(sz.x - 16, -8)
+	tk.mouse_filter = MOUSE_FILTER_IGNORE
+	holder.add_child(tk)
 	holder.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))
 	add_child(holder)
 

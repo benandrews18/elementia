@@ -92,29 +92,43 @@ func _redraw() -> void:
 	qm.size = Vector2(w, qm.custom_minimum_size.y)
 	_body.add_child(qm)
 	_qm = qm
-	qm.show_score(sc.total, Orders.tiers(Orders.check_round(s)))
+	var m := Game.meter() if not lab else [sc.total, Orders.tiers(Orders.check_round(s))]  # between checks: the check's own score
+	qm.show_score(m[0], m[1])
 	y += qm.size.y + 4
 	# Combo chips (min height 40, wrapping rows), Settings at their end.
 	var gear := StationScreen.gear_button(40)
 	gear.position = Vector2(side + w - 40, y)
 	if Game.ctx.get("qr") == null:  # Quick Rules: the App's own gear is there (over everything)
 		_body.add_child(gear)
-	y += _chips(sc, Vector2(side, y), w - 48) + 6
+	var chips_h := _chips(sc, Vector2(side, y), w - 48)
+	var edge := CAP_EDGE if not _cap_chips.is_empty() else 0.0  # the capstones ride the page's top edge
+	y += chips_h + 6 + edge
 	# The mat page: as many columns as are open, and one row, a row and a
 	# half-height strip, or two, as the mat has grown.
 	var st := _stage()
 	var L := Mat.layout(cards, st)
 	var open: int = L.kinds.slice(0, L.cols).filter(func(k): return k != "locked").size()
 	var row_h := ((w - 14 - (open - 1) * cols_gap) / open) * card_ratio
-	var mat_h: float = row_h if st < 2 else (row_h * 1.5 + 4 if st == 2 else row_h * 2 + cols_gap)
+	var rows_k: float = 1.0 if st < 2 else (1.5 if st == 2 else 2.0)
+	var rows_b: float = 0.0 if st < 2 else (4.0 if st == 2 else cols_gap)
+	var mat_h: float = row_h * rows_k + rows_b
+	var pw := w
+	if Game.check_hand() != null and not browsing:
+		# The hand never moves mid-check (the user, 2026-11-28): a second row of
+		# combos and the capstones' edge come out of the mat, which shrinks
+		# (narrower, centred) instead. The tabs (always there) come out of the hand.
+		var shrink := chips_h - 40 + edge
+		row_h = (mat_h - shrink - rows_b) / rows_k
+		mat_h -= shrink
+		pw = row_h / card_ratio * open + 14 + (open - 1) * cols_gap
 	if collapsed and Game.check_hand() == null:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
 	else:
 		var page := Panel.new()
 		var elements := view == "elements"
 		page.add_theme_stylebox_override("panel", elements_page if elements else mat_page)
-		page.position = Vector2(side, y)
-		page.size = Vector2(w, mat_h + 14)
+		page.position = Vector2(side + (w - pw) / 2, y)
+		page.size = Vector2(pw, mat_h + 14)
 		page.clip_contents = elements
 		page.set_meta("cmp", "mat:page")
 		_body.add_child(page)
@@ -127,7 +141,8 @@ func _redraw() -> void:
 		else:
 			_slots(cards, sc, page, row_h, open)
 		_page_controls(page)
-		y += page.size.y + 22  # .mat-zone-wrap margin-bottom: the tabs hang below (a check: its buttons)
+		_place_caps(page)
+		y += page.size.y + TAB_H + 4  # the tabs hang below (a check: its buttons)
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
@@ -323,40 +338,40 @@ func _page_controls(page: Control) -> void:
 	help.position = Vector2(right + 8 - 34, bottom + 24 - 34)
 	help.set_meta("cmp", "btn:rules")
 	help.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.inventory_rules())
-	if Game.check_hand() != null:  # a check: on the mat's bottom-right corner (the user, 2026-11-28); Discard, Pass and Draw under the page (_hand_area)
-		help.position = Vector2(right - 30, bottom - 38)
-		_body.add_child(help)
-		return
-	var x := page.position.x + 4
-	for t in [["Elements", Color("#f2e6cc"), Color("#c3a06a"), view == "elements"], ["Display Mat", Color("#cda874"), Color("#a67c4a"), view == "mat"],
-			["Capstones", Color("#ecd68e"), Color("#b8962e"), view == "caps"]]:
-		var tab := Label.new()
-		tab.text = t[0]
-		tab.add_theme_font_override("font", Tok.font(800))
-		tab.add_theme_font_size_override("font_size", 11)
-		tab.add_theme_color_override("font_color", Color("#3a2f1e"))
-		var tsb := Tok.box(t[1], 10, 2, t[2], 3 if t[3] else 0, 3, Color(0, 0, 0, 0.35))
+	# Small icon tabs hanging under the page's lower-left corner, in a check
+	# too (the user, 2026-11-28); the one showing joins the page.
+	var x := page.position.x + 8
+	for t in [["Elements", "⚛️", Color("#f2e6cc"), Color("#c3a06a"), view == "elements"], ["Display Mat", "🖼️", Color("#cda874"), Color("#a67c4a"), view == "mat"],
+			["Capstones", "👑", Color("#ecd68e"), Color("#b8962e"), view == "caps"]]:
+		var on: bool = t[4]
+		var tab := Panel.new()
+		var tsb := Tok.box(t[2], 9, 2, t[3], 3 if on else 0, 2, Color(0, 0, 0, 0.35))
 		tsb.border_width_top = 0
 		tsb.corner_radius_top_left = 0
 		tsb.corner_radius_top_right = 0
-		tsb.content_margin_left = 9
-		tsb.content_margin_right = 9
-		tsb.content_margin_top = 5
-		tsb.content_margin_bottom = 8
-		tab.add_theme_stylebox_override("normal", tsb)
-		tab.position = Vector2(x, bottom - (0.0 if t[3] else 4.0))
-		tab.size = tab.get_minimum_size()
-		if not t[3]:
+		tab.add_theme_stylebox_override("panel", tsb)
+		tab.size = Vector2(40, TAB_H - (0.0 if on else 4.0))
+		tab.position = Vector2(x, bottom - 2)
+		var ic := Tok.icon(t[1], 16)
+		ic.position = Vector2((tab.size.x - 16) / 2, (tab.size.y - 16) / 2 - 1)
+		ic.mouse_filter = MOUSE_FILTER_IGNORE
+		tab.add_child(ic)
+		if not on:
 			tab.modulate = Color(0.72, 0.72, 0.72)  # the inactive tab, recessed
 		tab.set_meta("cmp", "tab:" + t[0])
 		tab.mouse_filter = MOUSE_FILTER_STOP
+		Tok.grow_hit(tab, 4)
 		var to: String = {"Elements": "elements", "Display Mat": "mat", "Capstones": "caps"}[t[0]]
 		tab.gui_input.connect(func(ev): if Tap.tap(ev):
 			view = to
 			_redraw())
 		_body.add_child(tab)
-		x += tab.size.x + 2
+		x += tab.size.x + 3
 	_tabs_end = x
+	if Game.check_hand() != null:  # a check: on the mat's bottom-right corner (the user, 2026-11-28); Discard, Pass and Draw under the page (_hand_area)
+		help.position = Vector2(right - 30, bottom - 38)
+		_body.add_child(help)
+		return
 	_body.add_child(help)
 	var x2 := right - 30
 	if locked():  # between checks: the Combo Lab is where combos are tried (with this run's items)
@@ -709,7 +724,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	lifted = lifted if picks.has(lifted) else ""  # the last tapped shows its full card, components and all (the user, 2026-11-28)
 	selected = ""
 	var bottom := size.y - _hub_h - 18  # clear of the hub's raised buttons
-	var row_y := page.position.y + page.size.y + 8
+	var row_y := page.position.y + page.size.y + TAB_H + 8  # under the tabs
 	# Gold-rimmed circles (the user, 2026-11-26): Discard on the left, Goal
 	# (the challenge) left of Pass, Pass in the middle (stop playing and lock in), the deck (a tap: the whole
 	# Inventory, to plan) and Draw on the right.
@@ -724,7 +739,24 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	_hand_button("discard", _card_icon("cards_scatter"), "Discard", str(h.tosses), at[0], h.tosses <= 0 or picks.is_empty(), hand_discard, false, px[0])
 	_hand_button("goal", Tok.icon("🎯", 30), "Goal", "", at[1], false,  # the challenge (the user, 2026-11-26: was the hub's Challenge)
 		func(): if App.current: OrderInfo.open(App.current), false, px[1])
-	_hand_button("pass", Tok.icon("🏁", 30), "Pass", "", at[2], false, hand_pass, false, px[2])
+	var o = Orders.current(Game.state)
+	if o != null:  # the challenge's own icon, the button's full size, always in full colour (the user, 2026-11-28)
+		var gb := _find_cmp(_body, "hand:goal")
+		gb.texture = null
+		var chip := _order_chip(o, Mat.score(Mat.on_mat(Game.state), Game.state, Game.ctx))
+		chip.modulate.a = 1.0
+		var k: float = px[1] / 27.0
+		chip.scale = Vector2(k, k)
+		chip.position = -Vector2(3, 6) * k
+		chip.mouse_filter = MOUSE_FILTER_IGNORE
+		Juice._ignore_mouse(chip)
+		var circle: Control = chip.get_child(0)
+		for b in circle.get_children():
+			if b is Label:  # its ×1.5 bubble stays on the chip row
+				b.visible = false
+		gb.add_child(chip)
+		gb.move_child(chip, 0)
+	_hand_button("pass", Tok.icon("🏁", 30), "Pass", "", at[2], false, hand_pass, pass_hint(h), px[2])
 	_hand_button("collections", Control.new(), "Collections", "", at[3], false,  # the user, 2026-11-28
 		func(): if App.current: CollectionsWindow.show_on(App.current), false, px[3])
 	var draws := Hand.draws_left(h, Game.state)
@@ -776,6 +808,22 @@ func hand_pass() -> void:
 		ConfirmDialog.ask(app, "Finish this check now?\nSome cards in your hand still fit on the mat.", app.hand_lock_in)
 	else:
 		app.hand_lock_in()
+
+
+## Pass lit (the user, 2026-11-28): every tier 1 card played or discarded
+## (none in the hand or the deck), a tier 1 space still open on the mat, and
+## cards still in the hand: what's left can't fill it.
+static func pass_hint(h: Dictionary) -> bool:
+	if h.hand.is_empty():
+		return false
+	var t1 := func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))
+	if (h.hand + h.deck).any(t1):
+		return false
+	var s := Game.state
+	for e in Data.t("ENTRIES"):  # any tier 1 card off the mat: would one fit?
+		if e.tier == "MATERIAL" and t1.call(e.name) and not s.mat.has(e.name):
+			return Mat.fits(Mat.on_mat({"mat": s.mat + [e.name], "items": s.items + [e.name]}), Mat.stage(s))
+	return false
 
 
 ## Faded in the Inventory: on the mat, or (browsing mid-check) discarded:
@@ -1103,7 +1151,7 @@ func hand_play() -> void:
 	var tg := Mat.together(Mat.on_mat({"mat": played}), {"matPlays": [played]})
 	if not (tg.combos.is_empty() and tg.complete.is_empty() and tg.cols.is_empty()):
 		playing = true  # the reveal: no redraws, no second Play
-		var banner := _together_banner(tg, gain)
+		var banner := _together_banner(tg, Hand.together_bonus(Game.state, Game.ctx, played))  # the bonus alone, not the play's whole gain
 		if is_instance_valid(_hand_view):
 			for c in _hand_view.get_children():
 				if c.has_meta("hand") and played.has(c.get_meta("hand")):
@@ -1347,6 +1395,13 @@ func _show_toast(msg: String) -> void:
 ## component groups, then the collections star. Returns its height.
 func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
 	var chips := combo_chips(sc)
+	_cap_chips = []
+	if not (collapsed and Game.check_hand() == null):  # the capstones go on the page's top edge (_place_caps)
+		_cap_chips = chips.filter(func(c): return c.has_meta("cap"))
+		chips = chips.filter(func(c): return not c.has_meta("cap"))
+	for i in chips.size():  # the challenge a little bigger (the user, 2026-11-28)
+		if chips[i].get_meta("combo", "") == "order":
+			chips[i] = _bigger(chips[i], ORDER_SCALE)
 	if chips.is_empty():  # .mm-combo-none, centred in the row's 40px
 		var hint := Tok.label("Three cards alike start a combo", 11.5, Tok.MUTE)
 		hint.position = at + Vector2(0, (40 - hint.get_minimum_size().y) / 2)
@@ -1400,6 +1455,39 @@ static func combo_chips(sc: Dictionary, live := true) -> Array:
 		chips.append(_chip(_text_circle("!", 18, Color.WHITE, Tok.BAD, Color.WHITE, 2), ""))
 		chips[-1].set_meta("combo", "new")
 	return chips
+
+
+const CAP_EDGE := 16.0  # room over the page for the capstone chips on its top edge
+const TAB_H := 24.0  # the page's tabs, hanging under it
+const ORDER_SCALE := 1.25
+var _cap_chips: Array = []  # the capstone chips, for the page's top edge
+
+
+## c inside a holder k times its size (the challenge chip), the holder
+## taking over what the row reads (combo, tip).
+static func _bigger(c: Control, k: float) -> Control:
+	var hold := Control.new()
+	hold.mouse_filter = MOUSE_FILTER_PASS
+	hold.custom_minimum_size = c.custom_minimum_size * k
+	for m in ["combo", "tip"]:
+		if c.has_meta(m):
+			hold.set_meta(m, c.get_meta(m))
+	c.scale = Vector2(k, k)
+	hold.add_child(c)
+	return hold
+
+
+## The capstone chips along the page's top edge, left to right, their
+## circles centred on it (the user, 2026-11-28: set apart from the combos).
+func _place_caps(page: Control) -> void:
+	var x := page.position.x + 10
+	for c: Control in _cap_chips:
+		c.size = c.custom_minimum_size
+		c.position = Vector2(x, page.position.y - (6 + 13.5))
+		c.set_meta("cmp", "capchip:" + str(c.get_meta("cap")))
+		_body.add_child(c)
+		_chip_nodes["cap:" + c.get_meta("cap")] = c
+		x += c.size.x + chip_gap
 
 
 ## Lays chips out in wrapping rows under at, w wide; returns their height.
@@ -1475,6 +1563,9 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 	var grand: bool = o.id == "grand"
 	var kind = null if grand else Orders.KINDS[o.id][0]
 	var ok := Orders.met(o, Mat.on_mat(Game.state), sc.total, Game.state)
+	var lc = Orders.frozen(Game.state, Mat.on_mat(Game.state))
+	if lc != null and not grand:  # between checks: as the check scored it
+		ok = float(lc.mult) > 1.0 if kind == "request" else float(lc.mult) >= 1.0
 	var circle: Control
 	match o.id:
 		"stationWeek", "closedStation", "trendShift":

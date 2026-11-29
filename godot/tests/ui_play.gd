@@ -866,7 +866,7 @@ func _collections(app: App) -> void:
 	check(hd.get("hand", []).size() == 7 and Game.state.mat.is_empty(), "a hand of 7; the mat cleared for the check")
 	var dm := app.panel_node as DisplayMatScreen
 	check(not dm._scroll.visible and _find_meta(dm, "hand:discard") != null and _find_meta(dm, "hand:lockin") == null and _find_meta(dm, "hand:draw") != null, "the hand in place of the item list; Discard and Draw under the mat, no Lock In")
-	check(_find_meta(dm, "tab:Elements") == null and app.hub.visible and app.hub.hand and app.hub.face == "play" and app.hub.muted, "no page tabs; the hub's middle button is Play, muted with nothing picked")
+	check(_find_meta(dm, "tab:Elements") != null and app.hub.visible and app.hub.hand and app.hub.face == "play" and app.hub.muted, "the page's tabs show in a check too (the user, 2026-11-28); the hub's middle button is Play, muted with nothing picked")
 	check(app.hub.get_node("Jobs/Label").text == "To-Do List" and app.hub.off.get("market") == true, "the hub's other buttons as usual (the To-Do List too), the Market shut")
 	var goal := _find_meta(dm, "hand:goal")
 	check(goal != null and goal.position.x < _find_meta(dm, "hand:pass").position.x, "🎯 Goal above the hand, left of Pass")
@@ -1082,8 +1082,10 @@ func _collections(app: App) -> void:
 	var n_hand: int = hd.hand.size()
 	_find_meta(dm, "el:" + esym).gui_input.emit(_release())
 	var picks_el: Array = top.call(CardPick)
-	check(picks_el.size() == 1 and hd.hand.size() == n_hand and picks_el[0].get_node("Window/Content/Scroll/Cards").get_child_count() == suit_cards.size(),
-		"Elements tab: a tapped element opens a pick of its suit's deck cards")
+	var shown: int = 0 if picks_el.size() != 1 else picks_el[0].find_children("*", "Control", true, false).filter(
+		func(c): return str(c.get_meta("cmp", "")).begins_with("pick:") and c.get_meta("cmp") != "pick:tier1").size()
+	check(picks_el.size() == 1 and hd.hand.size() == n_hand and shown == suit_cards.size(),
+		"Elements tab: a tapped element opens a pick of its suit's deck cards and every tier 1 card (%d of %d)" % [shown, suit_cards.size()])
 	if picks_el.size() == 1:
 		var pc = _find_meta(picks_el[0], "pick:" + want_card)
 		check(pc != null and pc.mouse_filter == Control.MOUSE_FILTER_PASS, "the pick's cards let a drag scroll")

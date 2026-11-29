@@ -8,6 +8,13 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-28
+- The search bar's keyboard now opens on phones in the web version.
+- Challenges: any element (or an Unknown Element) can draw any tier 1 card; the card picker lists them under a TIER 1 line. Pass lights up when no tier 1 cards are left to play but a tier 1 space is still open.
+- Display Mat: the capstones sit on the mat's top edge; the challenge's icon is bigger and is the Goal button itself, in full colour; the Elements / Display Mat / Capstones tabs are small icons, under the mat in challenges too; a second row of combos shrinks the mat, never the hand.
+- "Played together!" shows the from-the-hand bonus alone (it showed the play's whole gain).
+- Between checks the Quark Meter shows exactly the check's score (its challenge multiplier stays in the combos), and every trip gives exactly the dice that check earned.
+- The last-tapped hand card rises only as high as a picked card, growing down over the hand, with the pick's tick.
+- Overtime only ends on its own once every item, the end-game ones included, is crafted.
 - ✕ buttons are easier to tap: every window's ✕ and the Crafting Bench's catch taps a little around them, and the bench's ✕ is bigger and fully on the screen.
 - Fixed a freeze in the To-Do List's details panel: tapping inside it while it rebuilt could crash the game.
 - The map's paths draw far faster (one piece each instead of hundreds), so revealing new stations no longer lags.
