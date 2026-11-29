@@ -169,11 +169,13 @@ func _run(app: App) -> void:
 				r.close()  # Got it: on to the check
 			rules_seen = true
 			if Orders.current(Game.state) != null and not tip_seen:
-				for c in app.get_children().filter(func(c): return c is MatExpand):  # the mat grew this turn too: its window first
-					expansions += 1
-					c.queue_free()
-					c.on_done.call()
-				check(await _until(func(): return app.get_children().any(func(c): return c is ParchDialog and c.tip_id == "orderTip")), "turn %d: the first challenge: its tip first" % turns)
+				var grew := func() -> bool:  # the mat grew this turn too: its window (which can open a moment later) first
+					for c in app.get_children().filter(func(c): return c is MatExpand and not c.is_queued_for_deletion()):
+						expansions += 1
+						c.queue_free()
+						c.on_done.call()
+					return app.get_children().any(func(c): return c is ParchDialog and c.tip_id == "orderTip")
+				check(await _until(grew), "turn %d: the first challenge: its tip first" % turns)
 				for c in app.get_children().filter(func(c): return c is ParchDialog and c.tip_id == "orderTip"):
 					c.close()
 				tip_seen = true
@@ -700,7 +702,8 @@ func _cards(app: App) -> void:
 		if n != "Planet" and cp.get_node("Card/Parts").size.y > 32 * CardPop.FIT + 1:
 			two.append(n)
 		cp.free()
-	check(odd.is_empty() and two.has("Car") and two.has("Cruise Ship") and two.size() <= 4,
+	# What wraps depends on what this run owns (owned parts are marked): a few more may.
+	check(odd.is_empty() and two.has("Car") and two.has("Cruise Ship") and two.size() <= 6,
 		"card views: every recipe at the shared size; the long ones on two rows %s" % [two])
 	app.show_card("Bridge")
 	var pop: CardPop = open.call(CardPop)[0]

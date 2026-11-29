@@ -102,7 +102,7 @@ static func all() -> Array:
 			func(st, _p): return Util.get_or(st, "bestMatScore", 0) >= q)
 	var grand: int = Data.t("GRAND_EXHIBITION_TARGET")
 	add.call("grand", "🏛️", "Grand Exhibition", "Reach %s Quarks at the final check" % Util.thousands(grand), func(st, _p): return final_q(st) >= grand)
-	add.call("grand-gala", "🎆", "Grand Gala", "Reach 6,000 Quarks at the final check", func(st, _p): return final_q(st) >= 6000)
+	add.call("grand-gala", "🎆", "Grand Gala", "Reach %s Quarks at the final check" % Util.thousands(grand * 2), func(st, _p): return final_q(st) >= grand * 2)  # twice the Grand Exhibition
 	add.call("top-shelf", "❓", "Top Shelf", "Reach the top breakpoint at a board check (its \"?\")",
 		func(st, _p): return board_checks(st).any(func(c): return check_tier(c) >= 4))
 	add.call("never-zero", "🎲", "Never Zero", "Earn at least 1 bonus die at every board check",

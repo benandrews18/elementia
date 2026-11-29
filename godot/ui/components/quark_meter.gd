@@ -1,7 +1,8 @@
 ## The Quark Meter line (quarkMeterLineHTML(), display-mat.css .qm-*): the
 ## Quark icon, four pill segments filling toward this round's breakpoints
 ## with a die (or the "?") at each, the breakpoint numbers above, and the
-## running total in a gold bubble. Set it with show_score().
+## running total in a gold bubble. Set it with show_score(). At the Grand
+## Exhibition (the user, 2026-11-28): one bar to its target, no dice.
 class_name QuarkMeter
 extends Control
 
@@ -19,6 +20,7 @@ var _breaks: Array[Control] = []
 var _labels: Array[Label] = []
 var _pct := [0.0, 0.0, 0.0, 0.0]
 var _passed := 0
+var _grand := false
 
 
 func _init() -> void:
@@ -53,10 +55,12 @@ func _init() -> void:
 			var die := Tok.icon("🎲", 12)
 			die.position = Vector2(4, 4)
 			b.add_child(die)
-		else:
-			var q := Tok.label("?", 11, Tok.CARD_INK, 800)
-			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		else:  # the Unknown Element: the Convert button's picture, small (the user, 2026-11-28)
+			var q := TextureRect.new()
+			q.texture = load("res://assets/ui/btn_quark.webp")
+			q.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			q.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			q.mouse_filter = MOUSE_FILTER_IGNORE
 			q.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 			b.add_child(q)
 		b.set_meta("cmp", "qm:break%d" % i)
@@ -73,9 +77,17 @@ func _init() -> void:
 
 ## total: the mat's Quarks; tiers: {one, two, three, four} for this round.
 func show_score(total: float, tiers: Dictionary) -> void:
+	var o = Orders.current(Game.state)
+	_grand = o != null and o.id == "grand"
 	var bounds := [0.0, tiers.one, tiers.two, tiers.three, tiers.four]
+	if _grand:  # one bar: the first segment, stretched, filling to the target
+		var goal := float(Data.t("GRAND_EXHIBITION_TARGET"))
+		bounds = [0.0, goal, goal, goal, goal]
 	_passed = _reached(total, bounds)
 	for i in 4:
+		_segs[i].visible = not _grand or i == 0
+		_breaks[i].visible = not _grand
+		_labels[i].visible = not _grand or i == 3
 		var lo: float = bounds[i]
 		var hi: float = bounds[i + 1]
 		_pct[i] = clampf((total - lo) / (hi - lo), 0, 1) if hi > lo else (1.0 if total >= lo else 0.0)
@@ -84,6 +96,10 @@ func show_score(total: float, tiers: Dictionary) -> void:
 			4 if lit else 0, 0, Color(Tok.GOLD, 0.7)))
 		_labels[i].text = Util.thousands(int(round(bounds[i + 1])))
 		var on := _passed >= i + 1
+		if i == 3:  # the picture alone
+			_breaks[i].add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+			_breaks[i].modulate.a = 1.0
+			continue
 		_breaks[i].add_theme_stylebox_override("panel", Tok.box(Tok.GOLD if on else Color.WHITE, 7, 3, Color.BLACK,
 			4 if on else 2, 0 if on else 2, Color(Tok.GOLD, 0.85) if on else Color(0, 0, 0, 0.4)))
 	_total.text = Util.thousands(int(total))
@@ -116,7 +132,7 @@ func _layout() -> void:
 	var x0 := icon_sz.x + LINE_GAP
 	var w := size.x - x0 - tsz.x - LINE_GAP
 	var seg_y := h - SEG_H
-	var seg_w := (w - 3 * SEG_GAP) / 4
+	var seg_w := w if _grand else (w - 3 * SEG_GAP) / 4
 	for i in 4:
 		_segs[i].position = Vector2(x0 + i * (seg_w + SEG_GAP), seg_y)
 		_segs[i].size = Vector2(seg_w, SEG_H)
@@ -125,7 +141,8 @@ func _layout() -> void:
 	# Breakpoint icons at 25/50/75% and the "?" capping the right end.
 	for i in 4:
 		var cx := x0 + w * (i + 1) * 0.25
-		_breaks[i].position = Vector2(cx - 10 if i < 3 else x0 + w - 15, seg_y + SEG_H / 2 - 10)
+		_breaks[i].size = Vector2(20, 20) if i < 3 else Vector2(24, 24)
+		_breaks[i].position = Vector2(cx - 10, seg_y + SEG_H / 2 - 10) if i < 3 else Vector2(x0 + w - 17, seg_y + SEG_H / 2 - 12)
 	for i in 4:
 		var lsz := _labels[i].get_minimum_size()
 		_labels[i].size = lsz
