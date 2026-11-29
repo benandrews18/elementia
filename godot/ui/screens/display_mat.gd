@@ -128,8 +128,12 @@ func _redraw() -> void:
 		# combos and the capstones' edge come out of the mat, which shrinks
 		# (narrower, centred) instead. The tabs (always there) come out of the hand.
 		var shrink := chips_h - 40 + edge
-		row_h = (mat_h - shrink - rows_b) / rows_k
-		mat_h -= shrink
+		# Wider than a phone (an iPad): the hand has the screen's lower half at
+		# least, its two rows of 5 spanning the width (the user, 2026-11-28); the
+		# mat takes what's above. A phone keeps its own split.
+		var most := size.y * 0.5 - BTN - 38 - 14 - y if size.x / size.y > 0.5 else INF
+		mat_h = minf(mat_h - shrink, most)
+		row_h = (mat_h - rows_b) / rows_k
 		pw = row_h / card_ratio * open + 14 + (open - 1) * cols_gap
 	if collapsed and Game.check_hand() == null:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
@@ -878,6 +882,7 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	_hand_view = keep if keep else HandView.new()
 	if not keep:
 		_hand_view.lift.connect(_lift)
+	_hand_view.card_w = maxf(112.0, (size.x - 16 - 24) / 5)  # wide screens: bigger cards, 5 spanning a row (the height still caps them)
 	_hand_view.position = Vector2(0, top_y)
 	_hand_view.size = Vector2(size.x, bottom - top_y)
 	_body.add_child(_hand_view)

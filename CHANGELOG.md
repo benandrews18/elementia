@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-28
+- On an iPad (any screen wider than a phone), the challenge hand now takes the lower half of the screen. Its two rows of up to 5 cards span the width, and the Display Mat fits above it. Phones are unchanged.
 - **Grand Exhibition: 10,000.** Strong players were sailing past 4,000, so the final goal is now 10,000 Quarks, which about half of simulated runs reach. The Grand Gala trophy is now 20,000.
 - At the final check, the Quark meter is one bar to 10,000 with no dice.
 - The top breakpoint on the Quark meter now shows the Convert button's picture instead of a "?".
