@@ -114,22 +114,6 @@ static func gain(s: Dictionary, ctx: Dictionary, names: Array, base := NAN) -> V
 	return sc.total - base
 
 
-## The "Played together!" bonus alone (the user, 2026-11-28): what playing
-## `names` in one play adds over the same cards played one by one. Only sets
-## made inside the play count, never ones made with the mat's cards.
-static func together_bonus(s: Dictionary, ctx: Dictionary, names: Array) -> float:
-	var mat = _after(s, names)
-	if mat is String:
-		return 0.0
-	var cards := Mat.on_mat({"mat": mat, "items": s.items})
-	var plays: Array = Util.get_or(s, "matPlays", [])
-	var one := s.duplicate()
-	one.matPlays = plays + [names]
-	var apart := s.duplicate()
-	apart.matPlays = plays + names.map(func(n): return [n])
-	return Mat.score(cards, one, ctx).total - Mat.score(cards, apart, ctx).total
-
-
 ## Is the check over? Nothing in the hand or the deck fits on the mat.
 static func mat_full(h: Dictionary, s: Dictionary) -> bool:
 	return not (h.hand + h.deck).any(func(n): return fits(s, [n]))

@@ -33,7 +33,7 @@ var _inv_key := ""  # what the list was built for: item count and width
 var view := "mat"  # which page under the score card: "mat" or "elements" (matDrawerView)
 var selected := ""  # the card on the Crafting Bench (matListOpen)
 var _big: Control  # a mat card shown big at a check (enlarge())
-static var filt_st := {}  # the Inventory's filter (the user, 2026-11-28: it's back): stations shown (none: all)
+static var filt_st := {}  # the Inventory's filter (the user, 2026-11-28: it's back; cleared on leaving): stations shown (none: all)
 static var filt_su := {}  # and suits; ORed within each, ANDed across (matFilt)
 static var filter_open := false  # its tray showing
 static var collapsed := false  # the fold button: the mat minimised to a row of its icons (setMatCollapsed())
@@ -797,12 +797,16 @@ func enlarge(name: String) -> void:
 
 
 func _exit_tree() -> void:
+	filt_st.clear()  # the filter lasts only while the Inventory is open (the user, 2026-11-28)
+	filt_su.clear()
+	filter_open = false
 	if is_instance_valid(_big):  # it's on the App: it goes with the mat
 		_big.queue_free()
 
 
 ## Card playing (PLAN.md steps 14-15): under the mat the page's views,
-## Pass, Collections and the deck (Discard and Draw on the hub); no Lock In: the check
+## Pass, Collections and the deck (Discard and Draw on the hub, the
+## challenge on its chip above the mat); no Lock In: the check
 ## ends itself once nothing in the hand or deck fits; the hand
 ## fanned in two rows below. Picked hand cards play together from the hub's
 ## middle button (App._hand_tap), packed onto the mat automatically; what
@@ -929,6 +933,8 @@ func _spent(n: String) -> bool:
 
 ## Draw: the mat's Elements page (spend an element on a card), or back.
 func _flip_view() -> void:
+	if playing:
+		return
 	view = "mat" if view == "elements" else "elements"
 	_redraw()
 
@@ -1002,6 +1008,8 @@ static func _lit_ring(px := BTN) -> Panel:
 ## and the preview, not the whole drawer (a full redraw took ~100ms on a PC
 ## with a turn-18 mat).
 func _lift(n: String) -> void:
+	if playing:  # a play's banner or count is showing: taps would be lost (review 3)
+		return
 	if n == "":
 		picks = []
 		lifted = ""
@@ -1469,8 +1477,14 @@ func _element_draw(hand: Dictionary, sym: String) -> void:
 
 
 ## The mat's red message pill (.mat-toast), for 2 seconds.
+var _toast: Control  # the one showing (a new one replaces it)
+
+
 func _show_toast(msg: String) -> void:
+	if is_instance_valid(_toast):
+		_toast.queue_free()
 	var t := Tok.label(msg, 12.5, Color.WHITE, 800)
+	_toast = t
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sb := Tok.box(Tok.BAD, 16, 0, Color.BLACK, 6, 4, Color(0, 0, 0, 0.4))
 	sb.content_margin_left = 14
@@ -1656,7 +1670,7 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 	var grand: bool = o.id == "grand"
 	var kind = null if grand else Orders.KINDS[o.id][0]
 	var ok := Orders.met(o, Mat.on_mat(Game.state), sc.total, Game.state)
-	var lc = Orders.frozen(Game.state, Mat.on_mat(Game.state))
+	var lc = Orders.frozen(Game.state)
 	if lc != null and not grand:  # between checks: as the check scored it
 		ok = float(lc.mult) > 1.0 if kind == "request" else float(lc.mult) >= 1.0
 	var circle: Control

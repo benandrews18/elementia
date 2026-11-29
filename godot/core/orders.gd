@@ -139,12 +139,14 @@ static func met(o: Dictionary, cards: Array, total: float, s: Dictionary) -> boo
 
 ## Between checks (the user, 2026-11-28): the last check's own result (its
 ## score, its breakpoints' round, its challenge's multiplier) stands until the
-## next check starts, while the mat is the one it scored; else null.
-static func frozen(s: Dictionary, cards: Array) -> Variant:
+## next check starts, while the cards played are the ones it scored (a
+## capstone crafted since, always on, doesn't change it; the Combo Lab's own
+## mat does); else null.
+static func frozen(s: Dictionary) -> Variant:
 	var lc = s.get("lastCheck")
 	if lc == null or s.get("hand") != null or int(lc.v) != int(s.get("checkRound", -1)):
 		return null
-	var names: Array = cards.map(func(c): return c.name)
+	var names: Array = Util.get_or(s, "mat", []).duplicate()
 	names.sort()
 	return lc if names == lc.mat else null
 
@@ -152,7 +154,7 @@ static func frozen(s: Dictionary, cards: Array) -> Variant:
 ## orderMultFor(): the challenge's multiplier on the score while in force
 ## (between checks: the one the check scored with, frozen()).
 static func mult_for(cards: Array, s: Dictionary) -> float:
-	var lc = frozen(s, cards)
+	var lc = frozen(s)
 	if lc != null:
 		return float(lc.mult)
 	var o = current(s)

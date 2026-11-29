@@ -9,7 +9,6 @@ extends Node
 
 signal state_changed
 signal crafted(name: String)  # after the redraw: the screen plays the craft (App)
-signal item_broke(name: String)  # Hard Mode: an item used up (_wear)
 var last_tax := {}  # the suit cost the last craft() paid (its elements): the craft animation shows them
 
 var state: Dictionary = {}
@@ -240,8 +239,6 @@ func _wear(parts: Array, made: String) -> void:
 			broke.append(p)
 	state.itemUses = uses
 	ctx.broken = broke
-	for p in broke:
-		item_broke.emit(p)
 
 
 ## Hard Mode: how many uses an item has left (-1: not Hard Mode, or not owned).
@@ -278,7 +275,7 @@ func mat_score() -> Dictionary:
 ## The Quark Meter's score and breakpoints: between checks, exactly the last
 ## check's (Orders.frozen()); else the mat now against the coming check's.
 func meter() -> Array:
-	var lc = Orders.frozen(state, Mat.on_mat(state))
+	var lc = Orders.frozen(state)
 	if lc != null:
 		return [float(lc.total), Orders.tiers(int(lc.v))]
 	return [mat_score().total, Orders.tiers(Orders.check_round(state))]
@@ -377,7 +374,7 @@ func _finish_lock_in(reward: int) -> void:
 	var o = state.get("order")
 	var order = o if o != null and int(o.round) == int(state.visits) else null
 	var entry := {"v": state.visits, "q": mat_score().total}
-	var names: Array = cards.map(func(c): return c.name)
+	var names: Array = state.mat.duplicate()  # the cards played: a capstone crafted later leaves it frozen
 	names.sort()
 	# What the meter and the challenge's multiplier show until the next check (Orders.frozen()).
 	state.lastCheck = {"v": int(state.get("checkRound", state.visits)), "total": entry.q, "mult": Orders.mult_for(cards, state), "mat": names}

@@ -1093,10 +1093,9 @@ func _check_convert() -> bool:
 	return panel == "convert" and Game.check_hand() != null
 
 
-## The hub during a check with cards: Play (the picked hand cards), the
-## Market shut until the check ends; the To-Do List, Inventory (closes the
-## mat: the check waits) and Codex as usual (the challenge: the 🎯 Goal
-## above the hand). True if handled.
+## In a check with cards the hub's middle button is Play, Inventory is
+## Discard and Market is Draw (the user, 2026-11-28); the To-Do List and
+## Codex as usual. True if handled.
 func _hand_tap(mat: DisplayMatScreen, id: String) -> bool:
 	match id:
 		"home": mat.hand_play()

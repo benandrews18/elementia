@@ -399,24 +399,22 @@ func _ready() -> void:
 	s.matPlays = []
 	check(Mat.score(Mat.on_mat(s), s, {}).total == apart.total, "together: cards played one at a time score as the mat always did")
 	# Between checks the check's own result stands (the user, 2026-11-28).
-	var fz := {"visits": 4, "checkRound": 3, "lastCheck": {"v": 3, "total": 120.0, "mult": 0.75, "mat": ["A", "B"]}}
-	var fc := [{"name": "B"}, {"name": "A"}]
-	check(Orders.frozen(fz, fc) != null and Orders.mult_for(fc, fz) == 0.75, "between checks: the check's challenge multiplier stays")
+	var fz := {"visits": 4, "checkRound": 3, "mat": ["B", "A"], "lastCheck": {"v": 3, "total": 120.0, "mult": 0.75, "mat": ["A", "B"]}}
+	var fc := [{"name": "B"}, {"name": "A"}, {"name": "Coral Reef"}]  # a capstone crafted since: always on, still frozen
+	check(Orders.frozen(fz) != null and Orders.mult_for(fc, fz) == 0.75, "between checks: the check's challenge multiplier stays, a new capstone too")
 	fz.hand = {}
-	check(Orders.frozen(fz, fc) == null, "in a check's hand: the mat scores live")
+	check(Orders.frozen(fz) == null, "in a check's hand: the mat scores live")
 	fz.erase("hand")
 	fz.checkRound = 6
-	check(Orders.frozen(fz, fc) == null, "the next check started: the mat scores live")
+	check(Orders.frozen(fz) == null, "the next check started: the mat scores live")
 	# The bonus counts sets made inside the play only (the user, 2026-11-28).
 	s.mat = trio.slice(0, 2)
 	s.matPlays = [[trio[0]], [trio[1]]]
 	var other: Array = big.filter(func(n): return not Catalog.mat_card(n).pips.has(tsu) and not trio.has(n))
 	var mixed: Array = [trio[2], other[0]]
-	check(Hand.gain(s, {}, mixed) > 0 and Hand.together_bonus(s, {}, mixed) == 0.0,
-		"together: a set finished with the mat's cards earns no from-the-hand bonus (gain %s, bonus %s)" % [Hand.gain(s, {}, mixed), Hand.together_bonus(s, {}, mixed)])
+	check(Mat.together(Mat.on_mat({"mat": mixed}), {"matPlays": [mixed]}).combos.is_empty(), "together: a set finished with the mat's cards earns no from-the-hand bonus")
 	s.mat = []
 	s.matPlays = []
-	check(Hand.together_bonus(s, {}, trio) > 0.0, "together: a set made inside one play earns the bonus")
 	# Cruise Ship's Grand Voyage (the user, 2026-11-26): +1 multiplier per capstone crafted this run.
 	# Hard Mode (the user, 2026-11-28): an item breaks on its 3rd use as a part.
 	var keep_state := Game.state
