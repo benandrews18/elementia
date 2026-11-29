@@ -8,6 +8,11 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-11-28
+- **Grand Exhibition: 10,000.** Strong players were sailing past 4,000, so the final goal is now 10,000 Quarks, which about half of simulated runs reach. The Grand Gala trophy is now 20,000.
+- At the final check, the Quark meter is one bar to 10,000 with no dice.
+- The top breakpoint on the Quark meter now shows the Convert button's picture instead of a "?".
+- New breakpoint numbers for every challenge, tuned on 400 simulated runs: about 95% of runs earn the first die, 60% the second, 30% the third and 10% the Unknown Element. On turns 18 and 21, 70% earn the second.
+- Hard Mode: the uses left now show as a number inside a shield on the top-right corner of the item's picture.
 - In a challenge, the word "Display" now sits under the three Display Mat view buttons, with tree lines branching up to each of them.
 - The Quark meter now stays at the last challenge's result even after you craft a capstone.
 - Hand taps wait while the "Combo From the Hand" banner is showing.
