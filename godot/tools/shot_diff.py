@@ -36,7 +36,7 @@ def states():
     return re.findall(r'"([a-z_0-9]+)"', block)
 
 
-def shoot(out: Path, only=()):
+def shoot(out: Path, only=(), size="390x844"):
     """Every state (or just `only`) in one Godot run (tests/shot_batch.gd)."""
     out = out.resolve()  # Godot runs in godot/: a relative path would land there
     out.mkdir(parents=True, exist_ok=True)
@@ -48,7 +48,7 @@ def shoot(out: Path, only=()):
     plan_file.write_text(json.dumps(plan), encoding="utf-8")
     cmd = [GODOT, "--path", str(ROOT), "--position", "-20000,-20000",  # drawn off-screen, out of the way
            "--fixed-fps", "60", "--disable-vsync", "--quit-after", str(400 * len(plan) + 600 + 3000 * sum(s.startswith("quick_") for s in (only or states()))),  # Quick Rules plays its steps there
-           "res://tests/shot_batch.tscn", "--", "--plan", str(plan_file)]
+           "res://tests/shot_batch.tscn", "--", "--plan", str(plan_file), "--size", size]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     lines = r.stdout.splitlines() + r.stderr.splitlines()
     state, bad = "", {}
@@ -101,6 +101,7 @@ def diff(a: Path, b: Path, only=()) -> int:
 
 if __name__ == "__main__":
     if sys.argv[1] == "shoot":
-        sys.exit(shoot(Path(sys.argv[2]), sys.argv[3:]))  # optional: just these states
+        size = next((a[7:] for a in sys.argv if a.startswith("--size=")), "390x844")  # --size=820x1180: an iPad
+        sys.exit(shoot(Path(sys.argv[2]), [a for a in sys.argv[3:] if not a.startswith("--")], size))  # optional: just these states
     else:
         sys.exit(diff(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:]))  # optional: just these states

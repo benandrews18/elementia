@@ -18,8 +18,10 @@ func _ready() -> void:
 	var ctx: Dictionary = Game.ctx.duplicate(true)
 	var trophies: Dictionary = Progress.trophies.duplicate(true)
 	var history: Array = Progress.history.duplicate(true)
-	get_window().size = Vector2i(390, 844)
-	var plan: Array = JSON.parse_string(FileAccess.get_file_as_string(load("res://tests/shot.gd")._args().plan))
+	var args: Dictionary = load("res://tests/shot.gd")._args()
+	var wh: PackedStringArray = args.get("size", "390x844").split("x")  # --size 820x1180: an iPad's shape
+	get_window().size = Vector2i(int(wh[0]), int(wh[1]))
+	var plan: Array = JSON.parse_string(FileAccess.get_file_as_string(args.plan))
 	var n := 0
 	for job in plan:
 		print("state " + job.state)  # so an error below can be traced to its state
