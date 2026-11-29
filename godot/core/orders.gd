@@ -137,8 +137,24 @@ static func met(o: Dictionary, cards: Array, total: float, s: Dictionary) -> boo
 	return total >= Data.t("GRAND_EXHIBITION_TARGET") if o.id == "grand" else ok(o.id, cards, o.p, s)
 
 
-## orderMultFor(): the challenge's multiplier on the score while in force.
+## Between checks (the user, 2026-11-28): the last check's own result (its
+## score, its breakpoints' round, its challenge's multiplier) stands until the
+## next check starts, while the mat is the one it scored; else null.
+static func frozen(s: Dictionary, cards: Array) -> Variant:
+	var lc = s.get("lastCheck")
+	if lc == null or s.get("hand") != null or int(lc.v) != int(s.get("checkRound", -1)):
+		return null
+	var names: Array = cards.map(func(c): return c.name)
+	names.sort()
+	return lc if names == lc.mat else null
+
+
+## orderMultFor(): the challenge's multiplier on the score while in force
+## (between checks: the one the check scored with, frozen()).
 static func mult_for(cards: Array, s: Dictionary) -> float:
+	var lc = frozen(s, cards)
+	if lc != null:
+		return float(lc.mult)
 	var o = current(s)
 	if o == null or o.id == "grand":
 		return 1.0

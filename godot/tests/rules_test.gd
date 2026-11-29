@@ -398,6 +398,25 @@ func _ready() -> void:
 	check(trio.size() == 3 and togeth.mult > apart.mult and togeth.together.combos.any(func(x): return x.kind == "suit" and x.name == tsu), "together: a suit combo played in one play adds its bonus again (%s vs %s)" % [togeth.mult, apart.mult])
 	s.matPlays = []
 	check(Mat.score(Mat.on_mat(s), s, {}).total == apart.total, "together: cards played one at a time score as the mat always did")
+	# Between checks the check's own result stands (the user, 2026-11-28).
+	var fz := {"visits": 4, "checkRound": 3, "lastCheck": {"v": 3, "total": 120.0, "mult": 0.75, "mat": ["A", "B"]}}
+	var fc := [{"name": "B"}, {"name": "A"}]
+	check(Orders.frozen(fz, fc) != null and Orders.mult_for(fc, fz) == 0.75, "between checks: the check's challenge multiplier stays")
+	fz.hand = {}
+	check(Orders.frozen(fz, fc) == null, "in a check's hand: the mat scores live")
+	fz.erase("hand")
+	fz.checkRound = 6
+	check(Orders.frozen(fz, fc) == null, "the next check started: the mat scores live")
+	# The bonus counts sets made inside the play only (the user, 2026-11-28).
+	s.mat = trio.slice(0, 2)
+	s.matPlays = [[trio[0]], [trio[1]]]
+	var other: Array = big.filter(func(n): return not Catalog.mat_card(n).pips.has(tsu) and not trio.has(n))
+	var mixed: Array = [trio[2], other[0]]
+	check(Hand.gain(s, {}, mixed) > 0 and Hand.together_bonus(s, {}, mixed) == 0.0,
+		"together: a set finished with the mat's cards earns no from-the-hand bonus (gain %s, bonus %s)" % [Hand.gain(s, {}, mixed), Hand.together_bonus(s, {}, mixed)])
+	s.mat = []
+	s.matPlays = []
+	check(Hand.together_bonus(s, {}, trio) > 0.0, "together: a set made inside one play earns the bonus")
 	# Cruise Ship's Grand Voyage (the user, 2026-11-26): +1 multiplier per capstone crafted this run.
 	var gv := Game.fresh_state()
 	gv.visits = 20

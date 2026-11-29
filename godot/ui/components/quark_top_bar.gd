@@ -20,5 +20,5 @@ func _ready() -> void:
 	for c in qm.get_children():  # measured apart from the drawer's own meter
 		if c.has_meta("cmp"):
 			c.set_meta("cmp", "qtop:" + c.get_meta("cmp"))
-	var s := Game.state
-	qm.show_score(Mat.score(Mat.on_mat(s), s, Game.ctx).total, Orders.tiers(Orders.check_round(s)))
+	var m := Game.meter()  # between checks: the check's own score
+	qm.show_score(m[0], m[1])

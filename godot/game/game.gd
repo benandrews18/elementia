@@ -225,8 +225,9 @@ func craft_raw(name: String) -> bool:
 func _check_crafted_everything() -> void:
 	if state.ended or state.get("craftedEverything"):
 		return
-	var unlocked: Dictionary = Data.t("UNLOCKED_BY")
-	if Data.t("CORE_ITEM_NAMES").all(func(n): return Catalog.owns(state, n) or unlocked.has(n)):
+	# Every item, the end-game ones capstones unlock included (the user, 2026-11-28:
+	# overtime ended before those were made).
+	if Data.t("CORE_ITEM_NAMES").all(func(n): return Catalog.owns(state, n)):
 		state.craftedEverything = true
 
 
@@ -243,13 +244,23 @@ func mat_score() -> Dictionary:
 	return Mat.score(Mat.on_mat(state), state, ctx)
 
 
+## The Quark Meter's score and breakpoints: between checks, exactly the last
+## check's (Orders.frozen()); else the mat now against the coming check's.
+func meter() -> Array:
+	var lc = Orders.frozen(state, Mat.on_mat(state))
+	if lc != null:
+		return [float(lc.total), Orders.tiers(int(lc.v))]
+	return [mat_score().total, Orders.tiers(Orders.check_round(state))]
+
+
 ## Every trip that isn't a board check: the mat sets this trip's dice.
 ## No save here: the trip's go_station() right after saves once.
 func quiet_check() -> void:
 	if not state.get("matChecked"):
 		return
-	var quiet: int = reward_of(Orders.reward_for(mat_score().total, int(state.visits))).dice
-	state.tripDice = maxi(int(Util.get_or(state, "matBonusDice", 0)), quiet)
+	# The last check's dice, every trip until the next (the user, 2026-11-28: the
+	# mat re-scored against each turn's breakpoints gave more, at random-seeming turns).
+	state.tripDice = int(Util.get_or(state, "matBonusDice", 0))
 
 
 ## A board check's shutter: draw its challenge once.
@@ -335,6 +346,10 @@ func _finish_lock_in(reward: int) -> void:
 	var o = state.get("order")
 	var order = o if o != null and int(o.round) == int(state.visits) else null
 	var entry := {"v": state.visits, "q": mat_score().total}
+	var names: Array = cards.map(func(c): return c.name)
+	names.sort()
+	# What the meter and the challenge's multiplier show until the next check (Orders.frozen()).
+	state.lastCheck = {"v": int(state.get("checkRound", state.visits)), "total": entry.q, "mult": Orders.mult_for(cards, state), "mat": names}
 	if order != null:
 		entry.o = order.id
 		entry.ok = Orders.met(order, cards, 0, state)

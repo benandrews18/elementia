@@ -26,17 +26,54 @@ func _ready() -> void:
 	var grid: GridContainer = $Window/Content/Scroll/Cards
 	if sym != "":
 		var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
-		$Window/Content/Message.text = "Spend 1 %s to take a %s card from your deck into your hand." % [
+		$Window/Content/Message.text = "Spend 1 %s to take a %s card, or any tier 1 card, from your deck into your hand." % [
 			Data.t("ELEMENT_NAMES").get(sym, sym), String(Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)).capitalize()]
-	for n in ([] if h == null else Hand.suit_cards(h, sym) if sym != "" else h.deck):
-		var card := ItemCard.make(n, {"size": true})
-		card.custom_minimum_size = Vector2(card_w, card_w * 1.4)
-		card.mouse_filter = MOUSE_FILTER_PASS  # a tap takes it (Tap: never a drag; DragScroll scrolls the list)
-		card.set_meta("cmp", "pick:" + n)
-		var nm: String = n
-		card.gui_input.connect(func(ev): if Tap.tap(ev): _take(nm))
-		grid.add_child(card)
+	var names: Array = [] if h == null else Hand.suit_cards(h, sym) if sym != "" else h.deck
+	var t1 := func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))
+	for n in names.filter(func(n): return not t1.call(n)):
+		grid.add_child(_card(n))
+	var small: Array = names.filter(t1)
+	if not small.is_empty():  # under their own line and title (the user, 2026-11-28)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 8)
+		grid.get_parent().remove_child(grid)
+		box.add_child(grid)
+		$Window/Content/Scroll.add_child(box)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 8)
+		for k in 3:
+			if k == 1:
+				var l := Tok.label("TIER 1", 13, Color("#7a5a32"), 900)
+				head.add_child(l)
+				continue
+			var line := ColorRect.new()
+			line.color = Color("#c9a66b")
+			line.custom_minimum_size = Vector2(0, 2)
+			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			head.add_child(line)
+		head.set_meta("cmp", "pick:tier1")
+		box.add_child(head)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var g2 := GridContainer.new()
+		g2.columns = grid.columns
+		for k in ["h_separation", "v_separation"]:
+			g2.add_theme_constant_override(k, grid.get_theme_constant(k))
+		for n in small:
+			g2.add_child(_card(n))
+		box.add_child(g2)
+		if grid.get_child_count() == 0:
+			grid.visible = false
 	super()
+
+
+func _card(n: String) -> Control:
+	var card := ItemCard.make(n, {"size": true})
+	card.custom_minimum_size = Vector2(card_w, card_w * 1.4)
+	card.mouse_filter = MOUSE_FILTER_PASS  # a tap takes it (Tap: never a drag; DragScroll scrolls the list)
+	card.set_meta("cmp", "pick:" + n)
+	card.gui_input.connect(func(ev): if Tap.tap(ev): _take(n))
+	return card
 
 
 func _take(name: String) -> void:

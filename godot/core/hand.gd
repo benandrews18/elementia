@@ -114,6 +114,22 @@ static func gain(s: Dictionary, ctx: Dictionary, names: Array, base := NAN) -> V
 	return sc.total - base
 
 
+## The "Played together!" bonus alone (the user, 2026-11-28): what playing
+## `names` in one play adds over the same cards played one by one. Only sets
+## made inside the play count, never ones made with the mat's cards.
+static func together_bonus(s: Dictionary, ctx: Dictionary, names: Array) -> float:
+	var mat = _after(s, names)
+	if mat is String:
+		return 0.0
+	var cards := Mat.on_mat({"mat": mat, "items": s.items})
+	var plays: Array = Util.get_or(s, "matPlays", [])
+	var one := s.duplicate()
+	one.matPlays = plays + [names]
+	var apart := s.duplicate()
+	apart.matPlays = plays + names.map(func(n): return [n])
+	return Mat.score(cards, one, ctx).total - Mat.score(cards, apart, ctx).total
+
+
 ## Is the check over? Nothing in the hand or the deck fits on the mat.
 static func mat_full(h: Dictionary, s: Dictionary) -> bool:
 	return not (h.hand + h.deck).any(func(n): return fits(s, [n]))
@@ -134,22 +150,29 @@ static func discard(h: Dictionary, names: Array) -> String:
 
 
 ## How many element draws could be made now (the Draw button's badge): per
-## suit, the elements held against the deck cards with its pip, plus the
-## Unknown Elements; never more than the deck or the hand's room.
+## suit, the elements held against the deck's bigger cards with its pip; what's
+## left over against the tier 1 cards (any element draws one); plus the Unknown
+## Elements; never more than the deck or the hand's room.
 static func draws_left(h: Dictionary, s: Dictionary) -> int:
 	var in_deck := {}
+	var tier1 := 0
 	for n in h.deck:
 		var c = Catalog.mat_card(n)
-		if c != null:
+		if c != null and Mat.is_tier1(c):
+			tier1 += 1
+		elif c != null:
 			for su in c.pips:
 				in_deck[su] = in_deck.get(su, 0) + 1
 	var held := {}
+	var total := 0
 	for sym in Util.get_or(s, "elements", {}):
 		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		held[su] = held.get(su, 0) + int(s.elements[sym])
-	var n := int(Util.get_or(s, "emptyElements", 0))
+		total += int(s.elements[sym])
+	var by_suit := 0
 	for su in held:
-		n += mini(held[su], in_deck.get(su, 0))
+		by_suit += mini(held[su], in_deck.get(su, 0))
+	var n := int(Util.get_or(s, "emptyElements", 0)) + mini(total, by_suit + tier1)
 	return mini(n, mini(most() - h.hand.size(), h.deck.size()))
 
 
@@ -166,7 +189,7 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 	if card == "":
 		card = suit_card(h, sym)
 	if card == "":
-		return "No %s cards left in the deck." % Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)
+		return "No %s or tier 1 cards left in the deck." % Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)
 	s.elements[sym] = Catalog.count(s, sym) - 1
 	if s.elements[sym] <= 0:
 		s.elements.erase(sym)
@@ -175,20 +198,26 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 	return ""
 
 
-## The deck's first card with this element's suit pip ("" if none).
+## The deck's first card with this element's suit pip, else its first tier 1
+## card ("" if neither).
 static func suit_card(h: Dictionary, sym: String) -> String:
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
 	for n in h.deck:
 		var c = Catalog.mat_card(n)
 		if c != null and c.pips.has(suit):
 			return n
+	for n in h.deck:
+		var c = Catalog.mat_card(n)
+		if c != null and Mat.is_tier1(c):
+			return n
 	return ""
 
 
-## Every deck card with this element's suit pip (the draw's picker).
+## Every deck card this element can draw (the draw's picker): its suit's, and
+## every tier 1 card whatever its suit (the user, 2026-11-28).
 static func suit_cards(h: Dictionary, sym: String) -> Array:
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
-	return h.deck.filter(func(n): return Catalog.mat_card(n) != null and Catalog.mat_card(n).pips.has(suit))
+	return h.deck.filter(func(n): return Catalog.mat_card(n) != null and (Catalog.mat_card(n).pips.has(suit) or Mat.is_tier1(Catalog.mat_card(n))))
 
 
 ## Any card from the deck, for 1 Unknown Element token.
