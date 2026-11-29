@@ -426,6 +426,7 @@ static func shatter(app: Control, name: String, hub: Control, delay: float) -> f
 			clip.position = mid + at
 			clip.pivot_offset = piece / 2
 			clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			clip.set_meta("fx", true)
 			var copy: Control = make.call()
 			copy.position = -at
 			clip.add_child(copy)

@@ -360,6 +360,7 @@ func _confetti() -> void:
 		p.pivot_offset = p.size / 2
 		p.position = Vector2(randf() * size.x, -size.y * (0.12 + randf() * 0.2))
 		p.mouse_filter = MOUSE_FILTER_IGNORE
+		p.set_meta("fx", true)
 		add_child(p)
 		var t := 1.9 + randf() * 1.6
 		var tw := p.create_tween()
@@ -501,7 +502,14 @@ static func _tap(n: Control) -> void:
 
 ## A window open over the screen (anything added after the hub).
 func window_open() -> bool:
-	return get_children().slice(hub.get_index() + 1).any(func(c): return c is Control and not c.is_queued_for_deletion())
+	return get_children().slice(hub.get_index() + 1).any(func(c): return c is Control and not c.is_queued_for_deletion() and not _is_fx(c))
+
+
+## A passing effect over the screen (confetti, a craft's flying cards and
+## sparks, a played card's flight), not a window: nothing waits for it
+## (the user, 2026-11-28: the unlocks waited out the capstone's confetti).
+static func _is_fx(c: Node) -> bool:
+	return c.has_meta("fx") or c.has_meta("craft_fx") or c.has_meta("flying")
 
 
 ## The Periodic Table and the 16 Elements (Tutorial Messages): two
