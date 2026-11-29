@@ -1023,6 +1023,27 @@ func _collections(app: App) -> void:
 	Game.state.mat = mat_was
 	Game._changed()
 	dm = app.panel_node as DisplayMatScreen
+	# A play that breaks the restriction: the challenge window again, its rule bouncing (the user, 2026-11-29).
+	var order_was = Game.state.order
+	var breaker: String = hd.hand[0]
+	Game.state.order = {"id": "closedStation", "p": Catalog.mat_card(breaker).stations[0], "round": order_was.round}
+	Game.state.mat = []
+	Game._changed()
+	dm = app.panel_node as DisplayMatScreen
+	dm.picks = [breaker]
+	dm.hand_play()
+	check(await _until(func(): return not top.call(OrderInfo).is_empty()), "a play that breaks the restriction: the challenge window opens again")
+	for c in top.call(OrderInfo):
+		var rule: Node = c.get_node("Window/Rule")
+		check(not Juice.on() or await _until(func(): return rule.get_children().any(func(r): return r.scale != Vector2.ONE)), "its rule's icons bounce")
+		c.queue_free()
+	await _until(func(): return flying.call() == 0)
+	Game.state.order = order_was
+	Game.state.matPlays = plays_was
+	hd.hand.assign(hand_before)
+	Game.state.mat = mat_was
+	Game._changed()
+	dm = app.panel_node as DisplayMatScreen
 	# Combo cards: those in a live group (a gold border).
 	var by_st := {}
 	for n in Game.state.items:

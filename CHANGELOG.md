@@ -10,6 +10,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 ## 2026-11-29
 - The Display Mat's combo icons stay on one line as they pile up, moving closer together as more are added. They wrap to a second line only when there is truly no room. The capstones along the top of the mat and the challenge icon no longer carry numbers (the challenge window still shows its multiplier).
 - During a challenge, Settings is on the bottom bar where the To-Do List was.
+- When a play makes the challenge's request or breaks its restriction, the challenge window opens again and its icons bounce.
+- A play's own combo window now names each combo like a card hand, with its icon on the left of each line and the list aligned on the left. A station set is a Triplet, Quadruplet, Quintuplet, Hextuple, Septuple, Octuple, Nonuple or Decuple, by how many cards it has. A shared component is "3 of a Kind". A shared suit is a "Flush". A whole recipe shows the item and its name, with its components underneath. A collection shows the star and its name, with its items underneath.
 
 ## 2026-11-28
 - On an iPad (any screen wider than a phone), the challenge hand now takes the lower half of the screen. Its two rows of up to 5 cards span the width, and the Display Mat fits above it. Phones are unchanged.
