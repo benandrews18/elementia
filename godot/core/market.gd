@@ -29,7 +29,9 @@ static func capstone_choices() -> Array:
 
 
 ## drawRowCard(): 3 rows of three tier 3 + one tier 2; given a capstone, the
-## first row is it plus three of its station's items (feeding it first).
+## first row is four of its station's items, the ones feeding it first. The
+## capstone itself isn't on the card (the user, 2026-11-28: only in the
+## Capstones list below the squares).
 static func draw_row_card(capstone: Variant) -> Array:
 	var el := eligible().filter(func(n): return _tier(n) != "CAPSTONE")
 	var home: Dictionary = Data.t("CORE_ITEM_STATION")
@@ -40,10 +42,10 @@ static func draw_row_card(capstone: Variant) -> Array:
 		var feeds := Catalog.component_closure(capstone)
 		var rank := func(n): return (0 if feeds.has(n) else 2) + (0 if _tier(n) == "CREATION" else 1)
 		var mates := Util.stable_sort(shuffle(el.filter(func(n): return home[n] == home[capstone])),
-			func(a, b): return rank.call(a) - rank.call(b)).slice(0, row_len - 1)
-		for n in [capstone] + mates:
+			func(a, b): return rank.call(a) - rank.call(b)).slice(0, row_len)
+		for n in mates:
 			used[n] = true
-		rows.append(shuffle([capstone] + mates))
+		rows.append(shuffle(mates))
 	var t3 := shuffle(el.filter(func(n): return _tier(n) == "CREATION" and not used.has(n)))
 	var t2 := shuffle(el.filter(func(n): return _tier(n) == "COMPONENT" and not used.has(n)))
 	while rows.size() < int(Data.t("MARKET_ROWS")):

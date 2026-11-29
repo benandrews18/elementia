@@ -116,7 +116,11 @@ func _ready() -> void:
 	var home: String = Data.t("CORE_ITEM_STATION")[capstone]
 	var gift := Catalog.sorted_dice(Catalog.station(home))
 	check(int(s.visits) == 1 and Game.ctx.current == home, "run starts at the capstone's station")
-	check(s.bingoCard.size() == 12 and s.bingoCard.has(capstone) and s.bingoCenterChosen, "Market rows drawn around the capstone")
+	var homes: Dictionary = Data.t("CORE_ITEM_STATION")
+	check(s.bingoCard.size() == 12 and not s.bingoCard.has(capstone) and s.bingoCard.slice(0, 4).all(func(n): return homes[n] == home) and s.bingoCenterChosen,
+		"Market rows drawn around the capstone: its station's row, the capstone itself not on the card")
+	var short := Market.capstone_choices().filter(func(c): var card := Market.draw_row_card(c); return card.size() != 12 or card.any(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE"))
+	check(short.is_empty(), "every capstone's Market: 12 squares, no capstones (%s)" % [short])
 	check(Progress.is_pinned(capstone), "capstone pinned")
 	var logged := 0
 	for k in s.visitLog[0].elements:

@@ -56,7 +56,10 @@ func _ready() -> void:
 				step.after = Game.snapshot()
 				changed += 1
 				d = ""
-			if d == "" and Rng.leftover() > 0:
+			if d == "" and Rng.leftover() > 0 and accept:  # a rule now draws fewer: keep the ones it used
+				step.rand = step.rand.slice(0, step.rand.size() - Rng.leftover())
+				changed += 1
+			elif d == "" and Rng.leftover() > 0:
 				d = "%d random numbers left unused" % Rng.leftover()
 			if d == "":
 				passed += 1

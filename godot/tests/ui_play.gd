@@ -169,6 +169,10 @@ func _run(app: App) -> void:
 				r.close()  # Got it: on to the check
 			rules_seen = true
 			if Orders.current(Game.state) != null and not tip_seen:
+				for c in app.get_children().filter(func(c): return c is MatExpand):  # the mat grew this turn too: its window first
+					expansions += 1
+					c.queue_free()
+					c.on_done.call()
 				check(await _until(func(): return app.get_children().any(func(c): return c is ParchDialog and c.tip_id == "orderTip")), "turn %d: the first challenge: its tip first" % turns)
 				for c in app.get_children().filter(func(c): return c is ParchDialog and c.tip_id == "orderTip"):
 					c.close()
