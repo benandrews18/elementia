@@ -117,7 +117,7 @@ func _together_row(names: Array, w: float) -> Control:
 	row.add_theme_stylebox_override("panel", Tok.box(Color(Tok.OK, 0.18), 10, 1.5, Tok.OK))
 	row.custom_minimum_size = Vector2(w, row_px + 12)
 	row.set_meta("cmp", "combo:together")
-	var nm := Tok.label("Played together", 14, Tok.CARD_INK, 900)
+	var nm := Tok.label("Combo From the Hand", 14, Tok.CARD_INK, 900)
 	nm.position = Vector2(10, 6 + (row_px - nm.get_minimum_size().y) / 2)
 	row.add_child(nm)
 	var x := nm.position.x + nm.get_minimum_size().x + 8

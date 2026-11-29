@@ -728,51 +728,34 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	selected = ""
 	var bottom := size.y - _hub_h - 18  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + TAB_H + 8  # under the tabs
-	# Gold-rimmed circles (the user, 2026-11-26): Discard on the left, Goal
-	# (the challenge) left of Pass, Pass in the middle (stop playing and lock in), the deck (a tap: the whole
-	# Inventory, to plan) and Draw on the right.
-	# Six in a row, spread evenly; Discard, Pass and Draw a little bigger (the user, 2026-11-28).
-	var px := [BTN_BIG, BTN_SMALL, BTN_BIG, BTN_SMALL, BTN_SMALL, BTN_BIG]
-	var gap: float = (size.x - 2 * side - px.reduce(func(a, b): return a + b)) / (px.size() - 1)
-	var at := []
-	var bx := side
-	for p in px:
-		at.append(Vector2(bx, row_y + (BTN - p) / 2))
-		bx += p + gap
-	_hand_button("discard", _card_icon("cards_scatter"), "Discard", str(h.tosses), at[0], h.tosses <= 0 or picks.is_empty(), hand_discard, false, px[0])
-	_hand_button("goal", Tok.icon("🎯", 30), "Goal", "", at[1], false,  # the challenge (the user, 2026-11-26: was the hub's Challenge)
-		func(): if App.current: OrderInfo.open(App.current), false, px[1])
+	# Icons only (the user, 2026-11-28): Goal far left, Pass in the middle,
+	# Collections and the deck far right; Discard and Draw are on the hub.
+	var px := BTN_SMALL
+	var y0 := row_y + (BTN - px) / 2
+	_hand_button("goal", Tok.icon("🎯", 30), "Goal", "", Vector2(side, y0), false,  # the challenge (the user, 2026-11-26: was the hub's Challenge)
+		func(): if App.current: OrderInfo.open(App.current), false, px)
 	var o = Orders.current(Game.state)
 	if o != null:  # the challenge's own icon, the button's full size, always in full colour (the user, 2026-11-28)
 		var gb := _find_cmp(_body, "hand:goal")
-		gb.texture = null
+		gb.get_node("Icon").visible = false
 		var chip := _order_chip(o, Mat.score(Mat.on_mat(Game.state), Game.state, Game.ctx))
 		chip.modulate.a = 1.0
-		var k: float = px[1] / 27.0
+		var k: float = px / 27.0
 		chip.scale = Vector2(k, k)
 		chip.position = -Vector2(3, 6) * k
 		chip.mouse_filter = MOUSE_FILTER_IGNORE
 		Juice._ignore_mouse(chip)
 		var circle: Control = chip.get_child(0)
-		for b in circle.get_children():
-			if b is Label:  # its ×1.5 bubble stays on the chip row
-				b.visible = false
+		for c in circle.get_children():
+			if c is Label:  # its ×1.5 bubble stays on the chip row
+				c.visible = false
 		gb.add_child(chip)
 		gb.move_child(chip, 0)
-	_hand_button("pass", Tok.icon("🏁", 30), "Pass", "", at[2], false, hand_pass, pass_hint(h), px[2])
-	_hand_button("collections", Control.new(), "Collections", "", at[3], false,  # the user, 2026-11-28
-		func(): if App.current: CollectionsWindow.show_on(App.current), false, px[3])
-	var draws := Hand.draws_left(h, Game.state)
-	var draw_ic := _card_icon("card")
-	var plus := Tok.label("+", 26, Tok.GOLD, 900)
-	plus.add_theme_color_override("font_outline_color", Color("#3b2412"))
-	plus.add_theme_constant_override("outline_size", 6)
-	plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	plus.size = draw_ic.size
-	plus.mouse_filter = MOUSE_FILTER_IGNORE
-	draw_ic.add_child(plus)
-	_hand_button("draw", draw_ic, "Draw", str(draws), at[5], draws <= 0, _flip_view, view == "elements", px[5])
+	_hand_button("pass", Tok.icon("🏁", 30), "Pass", "", Vector2((size.x - BTN_BIG) / 2, row_y + (BTN - BTN_BIG) / 2), false, hand_pass, pass_hint(h), BTN_BIG)
+	var star := Tok.star(Tok.GOLD, 30)
+	star.size = Vector2(30, 30)
+	_hand_button("collections", star, "Collections", "", Vector2(size.x - side - 2 * px - 14, y0), false,  # the user, 2026-11-28
+		func(): if App.current: CollectionsWindow.show_on(App.current), false, px)
 	var deck_ic := _card_icon("cards_deck")
 	var dn := Tok.label(str(h.deck.size()), 17, Color.WHITE, 900)
 	dn.add_theme_color_override("font_outline_color", Color("#0b2a40"))
@@ -782,10 +765,10 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	dn.size = deck_ic.size - Vector2(0, 6)
 	dn.mouse_filter = MOUSE_FILTER_IGNORE
 	deck_ic.add_child(dn)
-	_hand_button("deck", deck_ic, "Deck", "", at[4], false, func():
+	_hand_button("deck", deck_ic, "Deck", "", Vector2(size.x - side - px, y0), false, func():
 		browsing = true
 		picks = []
-		_redraw())
+		_redraw(), false, px)
 	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
 		_ending = true
 		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.auto_lock_in())  # no node captured: a freed one errors
@@ -861,24 +844,21 @@ static func _card_icon(n: String) -> TextureRect:
 	return t
 
 
-## Discard / Pass / the deck / Draw: a gold-rimmed circle (assets/ui/
-## btn_round.webp, 🔍's rim) with its icon, its name under it and a count
-## badge; dimmed when it can't be used (its tap still says why); lit: Draw
-## while its page shows.
+## Goal / Pass / Collections / the deck: the icon alone, grown to the
+## button's size (the user, 2026-11-28: no tiles), its name under it and a
+## count badge; dimmed when it can't be used (its tap still says why).
 func _hand_button(id: String, ic: Control, label: String, badge: String, at: Vector2, dim: bool, fn: Callable, lit := false, px := BTN) -> void:
-	var b := TextureRect.new()
-	b.texture = load("res://assets/icons/v2/card_%s.png" % id)  # the user's tiles (2026-11-27): the picture is the button
-	if ic is TextureRect:
-		ic.texture = null  # what rides on it stays (the deck's count, Draw's "+")
-	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var b := Control.new()
 	b.position = at
 	b.size = Vector2(px, px)
 	b.mouse_filter = MOUSE_FILTER_STOP
 	b.set_meta("cmp", "hand:" + id)
 	if lit:
 		b.add_child(_lit_ring(px))
-	ic.position = (Vector2(px, px) - ic.size) / 2
+	var k: float = (px - 8) / maxf(ic.size.x, ic.size.y)
+	ic.scale = Vector2(k, k)  # what rides on it grows too (the deck's count)
+	ic.position = (Vector2(px, px) - ic.size * k) / 2
+	ic.name = "Icon"
 	ic.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(ic)
 	var l := Tok.label(label, 11, Color.WHITE, 900)
@@ -927,9 +907,6 @@ func _lift(n: String) -> void:
 		_redraw()
 		return
 	_hand_view.show_hand(Game.state.hand.hand, lifted, picks, starred(Game.state.hand))
-	var dis := _find_cmp(_body, "hand:discard")
-	if dis:
-		dis.modulate = Color(0.6, 0.6, 0.6, 0.75) if picks.is_empty() or Game.state.hand.tosses <= 0 else Color.WHITE
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
@@ -1154,7 +1131,7 @@ func hand_play() -> void:
 	var tg := Mat.together(Mat.on_mat({"mat": played}), {"matPlays": [played]})
 	if not (tg.combos.is_empty() and tg.complete.is_empty() and tg.cols.is_empty()):
 		playing = true  # the reveal: no redraws, no second Play
-		var banner := _together_banner(tg, Hand.together_bonus(Game.state, Game.ctx, played))  # the bonus alone, not the play's whole gain
+		var banner := _together_banner(tg)
 		if is_instance_valid(_hand_view):
 			for c in _hand_view.get_children():
 				if c.has_meta("hand") and played.has(c.get_meta("hand")):
@@ -1186,10 +1163,11 @@ func hand_play() -> void:
 			Juice.fly(ItemCard.make(n, to.opts.duplicate()), from[n], to)
 
 
-## "Played together!": the combos, whole recipes and collections a play
-## makes by itself (each counts once more), and what the play adds, over
-## the top of the hand.
-func _together_banner(tg: Dictionary, gain: float) -> Control:
+## "Combo From the Hand" (the user, 2026-11-28): the combos, whole recipes
+## and collections a play makes by itself (each counts once more), twice
+## their chip size and centred, over the top of the hand; no points.
+const TOGETHER_K := 2.0
+func _together_banner(tg: Dictionary) -> Control:
 	var chips := []
 	for t in tg.combos:
 		var icon: String = Catalog.station(t.name).emoji if t.kind == "station" else "suit:" + t.name if t.kind == "suit" else Data.t("ITEM_EMOJI").get(t.name, "")
@@ -1207,33 +1185,36 @@ func _together_banner(tg: Dictionary, gain: float) -> Control:
 	box.add_theme_stylebox_override("panel", Tok.box(Color("#fff3d6"), 16, 3, Tok.GOLD, 8, 4, Color(0, 0, 0, 0.45)))
 	box.mouse_filter = MOUSE_FILTER_STOP  # nothing under it while it shows
 	box.set_meta("cmp", "hand:together")
-	var title := Tok.label("Played together!", 16, Tok.CARD_INK, 900)
+	var title := Tok.label("Combo From the Hand", 16, Tok.CARD_INK, 900)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var x := 14.0
+	var k := TOGETHER_K
+	var gap := 8.0
+	var row_w := 0.0
 	var ch := 0.0
 	for c in chips:
-		c.position = Vector2(x, 34)
 		c.size = c.custom_minimum_size
+		row_w += c.size.x * k + gap
+		ch = maxf(ch, c.size.y * k)
+	row_w -= gap
+	box.size = Vector2(maxf(220, row_w + 28), 38 + ch + 14)
+	var x := (box.size.x - row_w) / 2  # centred
+	for c in chips:
+		c.scale = Vector2(k, k)
+		c.pivot_offset = c.size / 2  # grows about its middle (the pop too)
+		c.position = Vector2(x, 38 + (ch - c.size.y * k) / 2) + c.size * (k - 1) / 2
 		box.add_child(c)
-		x += c.size.x + 6
-		ch = maxf(ch, c.size.y)
-	var plus := Tok.label("+%d" % roundi(gain), 22, Tok.OK, 900)
-	plus.position = Vector2(x + 4, 34 + (ch - plus.get_minimum_size().y) / 2)
-	box.add_child(plus)
-	box.size = Vector2(maxf(200, x + 8 + plus.get_minimum_size().x + 14), 34 + ch + 12)
+		x += c.size.x * k + gap
 	title.size = Vector2(box.size.x, 30)
 	title.position.y = 6
 	box.position = Vector2((size.x - box.size.x) / 2, (_hand_view.position.y if is_instance_valid(_hand_view) else size.y / 2) - 8)
 	_body.add_child(box)
 	Juice.pop_in(box)
 	if Juice.on():  # the sets pop out one by one, snapping past full size
-		var pops: Array = chips + [plus]
-		for i in pops.size():
-			var c: Control = pops[i]
-			c.pivot_offset = c.size / 2 if c != plus else plus.get_minimum_size() / 2
+		for i in chips.size():
+			var c: Control = chips[i]
 			c.scale = Vector2.ZERO
-			c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12 + i * 0.12)
+			c.create_tween().tween_property(c, "scale", Vector2(k, k), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12 + i * 0.12)
 	return box
 
 

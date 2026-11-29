@@ -17,6 +17,9 @@ const SIDE_H := 75.2
 const HOME := 96.0  # bigger than its room: over its neighbours, past the screen's bottom (the user, 2026-11-26)
 const HOME_ROOM := 76.0  # the gap the side buttons leave it
 const SIDES := [["jobs", "Jobs"], ["inv", "Inv"], ["market", "Market"], ["codex", "Codex"]]  # id, node
+## In a check with cards (hand): Inventory is Discard, Market is Draw (the
+## user, 2026-11-28): id -> [assets/ui icon, label, cmp].
+const HAND := {"inv": ["cards_scatter", "Discard", "hand:discard"], "market": ["card", "Draw", "hand:draw"]}
 
 ## Home's faces: id -> [emoji, label, colour ("" = flat, inert)].
 @export var faces := {
@@ -46,9 +49,14 @@ static func make() -> HubBar:
 	return Tok.make(SCENE)
 
 
+var _own := {}  # id -> [icon, label, cmp] as the scene has them (put back after a check)
+
+
 func _ready() -> void:
 	for s in SIDES:
-		get_node(s[1]).gui_input.connect(_tap.bind(s[0]))
+		var b: Control = get_node(s[1])
+		b.gui_input.connect(_tap.bind(s[0]))
+		_own[s[0]] = [b.get_node("Icon").texture, b.get_node("Label").text, b.get_meta("cmp")]
 	$Home.gui_input.connect(_tap.bind("home"))
 	resized.connect(_build)
 	_build()
@@ -141,6 +149,23 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 	b.size = r.size
 	b.modulate = Color(0.6, 0.6, 0.6, 0.75) if off.get(id) else Color.WHITE
 	var ic: TextureRect = b.get_node("Icon")
+	var swap: bool = hand and HAND.has(id)
+	ic.texture = load("res://assets/ui/%s.png" % HAND[id][0]) if swap else _own[id][0]
+	b.get_node("Label").text = HAND[id][1] if swap else _own[id][1]
+	b.set_meta("cmp", HAND[id][2] if swap else _own[id][2])
+	var plus := ic.get_node_or_null("Plus")
+	if plus:
+		plus.free()
+	if swap and id == "market":  # Draw: a card with a gold "+"
+		plus = Tok.label("+", 26, Tok.GOLD, 900)
+		plus.name = "Plus"
+		plus.add_theme_color_override("font_outline_color", Color("#3b2412"))
+		plus.add_theme_constant_override("outline_size", 6)
+		plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		plus.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		plus.mouse_filter = MOUSE_FILTER_IGNORE
+		ic.add_child(plus)
 	var tex := ic.texture
 	ic.size = Vector2(42.0 * tex.get_width() / tex.get_height(), 42)
 	ic.position = Vector2((r.size.x - ic.size.x) / 2, 9)

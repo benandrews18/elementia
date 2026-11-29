@@ -1053,7 +1053,10 @@ func sync_hub() -> void:
 	if mat:  # a check with cards: Play in the middle (muted until picked cards fit), the Challenge on Jobs
 		hub.greyed = mat.playing
 		hub.muted = not mat.can_play()
-		hub.show_state("play", {"inv": true}, {}, false, true, {"market": true, "inv": true})
+		var h: Dictionary = Game.check_hand()
+		var draws := Hand.draws_left(h, Game.state)  # Discard and Draw on the hub (the user, 2026-11-28), counts on their badges
+		hub.show_state("play", {"market": mat.view == "elements"}, {"inv": str(h.tosses), "market": str(draws)}, false, true,
+			{"inv": h.tosses <= 0 or mat.picks.is_empty(), "market": draws <= 0})
 		return
 	if _check_convert():  # Close goes back to the hand
 		hub.greyed = false
@@ -1097,9 +1100,8 @@ func _check_convert() -> bool:
 func _hand_tap(mat: DisplayMatScreen, id: String) -> bool:
 	match id:
 		"home": mat.hand_play()
-		"market": mat._show_toast("The Market opens after the check.")
-		"inv":  # the Inventory stays open until the challenge is done (the user, 2026-11-28)
-			mat._show_toast("Finish the challenge first.")
+		"market": mat._flip_view()  # Draw (the user, 2026-11-28)
+		"inv": mat.hand_discard()  # Discard
 		_:
 			return false
 	return true

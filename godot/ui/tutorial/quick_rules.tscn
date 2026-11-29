@@ -196,7 +196,7 @@ extra = "cardtools"
 script = ExtResource("2")
 mouse = "props_playing_cards"
 say = "A challenge happens every [b]3 turns[/b] {🕒}. It's like a card game {🃏}! You'll need to use the items you've crafted so far to create a beautiful display {🌈}"
-place = "above:hand:discard"
+place = "above:hand:pass"
 act = PackedStringArray("deal")
 wait = "mat"
 

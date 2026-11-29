@@ -896,9 +896,9 @@ func _collections(app: App) -> void:
 	check(Game.state != real and Game.state != lab and int(Game.state.visits) == 12 and Game.state.order != null, "the test: a copy of the run at check 12, with its challenge")
 	check(hd.get("hand", []).size() == 7 and Game.state.mat.is_empty(), "a hand of 7; the mat cleared for the check")
 	var dm := app.panel_node as DisplayMatScreen
-	check(not dm._scroll.visible and _find_meta(dm, "hand:discard") != null and _find_meta(dm, "hand:lockin") == null and _find_meta(dm, "hand:draw") != null, "the hand in place of the item list; Discard and Draw under the mat, no Lock In")
+	check(not dm._scroll.visible and _find_meta(app.hub, "hand:discard") != null and _find_meta(dm, "hand:lockin") == null and _find_meta(app.hub, "hand:draw") != null, "the hand in place of the item list; Discard and Draw on the hub (Inventory and Market), no Lock In")
 	check(_find_meta(dm, "tab:Elements") != null and app.hub.visible and app.hub.hand and app.hub.face == "play" and app.hub.muted, "the page's tabs show in a check too (the user, 2026-11-28); the hub's middle button is Play, muted with nothing picked")
-	check(app.hub.get_node("Jobs/Label").text == "To-Do List" and app.hub.off.get("market") == true, "the hub's other buttons as usual (the To-Do List too), the Market shut")
+	check(app.hub.get_node("Jobs/Label").text == "To-Do List" and app.hub.get_node("Inv/Label").text == "Discard" and app.hub.get_node("Market/Label").text == "Draw" and app.hub.off.get("inv") == true, "the hub's other buttons as usual (the To-Do List too); Discard greyed with nothing picked")
 	var goal := _find_meta(dm, "hand:goal")
 	check(goal != null and goal.position.x < _find_meta(dm, "hand:pass").position.x, "🎯 Goal above the hand, left of Pass")
 	if goal:
@@ -1016,7 +1016,7 @@ func _collections(app: App) -> void:
 	var tosses: int = hd.tosses
 	var held: Array = hd.hand.duplicate()
 	Tap._down = null
-	_find_meta(dm, "hand:discard").gui_input.emit(_release())
+	_find_meta(app.hub, "hand:discard").gui_input.emit(_release())
 	check(hd.hand.size() == 7 and hd.discards == two and hd.tosses == tosses - 1, "Discard: both cards out for one discard, the hand refilled")
 	check(flying.call() == 2 and hd.hand.filter(func(n): return not held.has(n)).all(func(n): return HandView._arrive.has(n)), "the discards fly off, the refills rise")
 	dm = app.panel_node as DisplayMatScreen
@@ -1075,8 +1075,9 @@ func _collections(app: App) -> void:
 	dm._redraw()
 	dm = app.panel_node as DisplayMatScreen
 	app._on_hub("inv")
-	check(app.panel == "drawer", "the Inventory button can't close the Inventory during a challenge")
-	check(_find_meta(dm, "hand:collections") != null, "Collections beside Pass")
+	check(app.panel == "drawer", "Discard (the Inventory's place) can't close the Inventory during a challenge")
+	var coll := _find_meta(dm, "hand:collections")
+	check(coll != null and coll.position.x > _find_meta(dm, "hand:pass").position.x and coll.position.x < _find_meta(dm, "hand:deck").position.x, "Collections and the deck right of Pass, the deck last")
 	# Element draws on the mat's Elements tab; Convert works as ever.
 	var esym := ""
 	for sym in Data.t("CLASSIC_ELEMENTS"):
@@ -1106,7 +1107,7 @@ func _collections(app: App) -> void:
 	check(app.panel == "drawer" and Game.state.get("hand") == hd, "closing it goes back to the hand")
 	dm = app.panel_node as DisplayMatScreen
 	Tap._down = null
-	_find_meta(dm, "hand:draw").gui_input.emit(_release())
+	_find_meta(app.hub, "hand:draw").gui_input.emit(_release())
 	check(dm.view == "elements" and _find_meta(dm, "el:" + esym) != null, "Draw flips the mat to its Elements page")
 	var suit_cards := Hand.suit_cards(hd, esym)
 	var want_card: String = suit_cards[-1]  # the player's pick, not just the deck's first

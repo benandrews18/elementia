@@ -469,8 +469,8 @@ func _act(a: String) -> void:
 ## mid-air. His pose: the step's, else pointing at its first spot.
 const MOUSE_H := 150.0
 const MOUSE_DIR := {"pointing_point_left": -1}  # which way a pose faces (the rest: right)
-## Poses for a step with a spot and no pose of its own: he turns to it and
-## leans its way, pointing only now and then (the user, 2026-11-27).
+## Poses for a step with a spot and no pose of its own: he turns to it,
+## pointing only now and then (the user, 2026-11-27).
 const MOUSE_TOWARD := ["pointing_present_below", "pointing_call_out", "reacting_thinking", "reacting_excited_clap",
 	"reacting_thumbs_up_wink", "pointing_point_left", "reacting_whisper_secret", "reacting_wave_hello"]
 
@@ -565,11 +565,9 @@ func _place_mouse() -> void:
 	var pose := st.mouse
 	var head := Vector2(size.x * (0.2 if _mouse_side < 0 else 0.8), feet - MOUSE_H * 0.75)
 	var dir := -_mouse_side  # facing the middle
-	var lean := 0.0  # toward the spot, once he's there
 	if spot != null:
 		var d: Vector2 = spot - head
 		dir = 1 if d.x >= 0 else -1  # he faces what's spotlit
-		lean = dir
 	if pose == "" and spot != null:
 		pose = MOUSE_TOWARD[i % MOUSE_TOWARD.size()]
 		if pose == "pointing_point_left":  # the pointing one: which way
@@ -603,16 +601,10 @@ func _place_mouse() -> void:
 	_mouse.visible = true
 	if not Juice.on():
 		return
-	_mouse_glide = _mouse.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_mouse.scale = Vector2(0.85, 0.85)
-	_mouse.modulate.a = 0.0
-	_mouse_glide.tween_property(_mouse, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+	_mouse.scale = Vector2.ONE
+	_mouse.modulate.a = 0.0  # a plain fade in: no hop, lean or bounce (the user, 2026-11-28)
+	_mouse_glide = _mouse.create_tween()
 	_mouse_glide.tween_property(_mouse, "modulate:a", 1.0, 0.15)
-	if lean != 0.0:  # a little hop and lean toward the spot, then back upright
-		_mouse_glide.chain().tween_property(_mouse, "rotation_degrees", 7.0 * lean, 0.18).set_trans(Tween.TRANS_SINE)
-		_mouse_glide.parallel().tween_property(_mouse, "position", to + Vector2(10 * lean, -8), 0.18).set_trans(Tween.TRANS_SINE)
-		_mouse_glide.chain().tween_property(_mouse, "rotation_degrees", 0.0, 0.3).set_trans(Tween.TRANS_BACK)
-		_mouse_glide.parallel().tween_property(_mouse, "position", to, 0.3).set_trans(Tween.TRANS_BOUNCE)
 
 
 ## Arrives at a station (Game.go_station, without its first-visit pin).
