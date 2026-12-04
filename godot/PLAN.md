@@ -46,7 +46,7 @@ B. **Display Mat layout**
 C. **Two capstones** on the mat at most (no combining yet; simulations later).
 D. **Hard Mode and the Item Reference.**
 E. **Zen Mode.**
-F. **Draft & Craft.**
+F. **Draft & Craft: next** (A to E done 2026-12-03). The design is in MECHANICS.md, "F. Draft & Craft".
 G. Missions, then ghosts.
 H. Last, to talk through first: **Mega Projects** and **Adventure Mode**.
 

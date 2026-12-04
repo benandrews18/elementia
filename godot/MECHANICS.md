@@ -166,14 +166,42 @@ of 8 that gives every capstone two). **Names and powers: not confirmed yet.**
 ### E. Zen Mode
 Helicopter travel always, no challenges, always 6 dice, no durability (decided).
 
-### F. Draft & Craft
-- Decided: open 2 packs of 5 (10 cards); after each challenge choose 1 of 3.
-- A tougher challenge every 3rd. Between challenges: a shop (the random
-  Marketplace, or a pick of 3 stations) with cards and packs.
-- Elements are paid by the breakpoint reached, and buy (craft) cards; a card may
-  need its parts in your deck. Card durability trims the deck.
-- Later: a full 3-at-a-time draft; building your own deck from cards crafted at
-  least once (deck minimum and maximum to set).
+### F. Draft & Craft (first version: the user, 2026-12-03)
+Decided:
+- Start: open 2 packs of 5 random cards (10 cards).
+- 12 challenges: 4 groups of 3, like Balatro's blinds, each harder than the last.
+  Missing the first breakpoint ends the run.
+
+| Challenge | Rule | Reward (after the elements) |
+|---|---|---|
+| 1st of a group | None | - |
+| 2nd | A request, a higher breakpoint | Choose 1 of 3 cards |
+| 3rd | A restriction | Choose 1 of 3 random stations to visit |
+
+- Elements after every challenge: 3 + x random ones, x by the breakpoint reached,
+  with the usual Gather button and window.
+- The choice of 3 cards shows on the Display Mat after gathering. At least one is
+  tier 2 or 3; the other two are random, tier 3 slightly rarer.
+- A station visit sells 3 of its tier 1 cards, 3 random tier 2 or 3 cards of its
+  own, always its capstone, and up to 2 packs.
+- Cards cost elements only, not parts, paid in the speech-balloon element picker
+  (`SuitSpend`). The capstone needs all its parts in the deck.
+- A pack is 3 completely random cards for 3 elements of one colour. Each station
+  takes its own 2 colours for packs.
+- No durability in this mode for now.
+
+Defaults to build with, unless the user says otherwise:
+- Pack colours (each suit at 4 stations): Ocean and Forest Organic/Earth;
+  Greenhouse and Bakery Organic/Reactive; Deep Mine and City Metal/Earth; Power
+  Plant and Observatory Metal/Reactive.
+- Prices: tier 1, 1 element of either station colour; tier 2 and 3, the card's
+  suit cost (ITEM_SUIT_COST_TABLE) doubled; a capstone, its suit cost and its
+  parts, which stay in the deck.
+- x = the bonus dice the breakpoint gives (1 to 3); the top breakpoint's Unknown
+  Element too.
+- Breakpoints: LOCKIN_ROUND_ANCHORS rescaled for a small deck, tuned by simulation.
+- Opens from New Game's mode pick.
+- Later: a full 3-at-a-time draft; building a deck from cards crafted before.
 
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
