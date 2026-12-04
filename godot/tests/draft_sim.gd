@@ -57,7 +57,7 @@ func _draw_syms(h: Dictionary, final: bool) -> Array:
 func _buy_all() -> void:
 	var wants: Array = s.draft.shop.cards.duplicate()
 	wants.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
-	for n in wants.filter(func(x): return Catalog.mat_card(x).points >= 8) + ["", ""]:
+	for n in wants.filter(func(x): return Catalog.mat_card(x).points >= 8) + Data.t("DRAFT_PACK_SUITS")[s.draft.shop.station]:
 		if not Draft.can_buy(s, n):
 			continue
 		var p := Draft.price(s, n)

@@ -579,7 +579,7 @@ func _choice(page: Control) -> void:
 	for i in opts.size():
 		var n: String = opts[i].name if phase == "pick" else opts[i]
 		var sz := Vector2(cw, cw * card_ratio)
-		var card: Control = ItemCard.make(n, {"size": true}) if phase == "cards" else _choice_tile(opts[i], sz)
+		var card: Control = ItemCard.make(n, {"size": true}) if phase == "cards" else choice_tile(opts[i], sz)
 		card.size = sz
 		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * CHOICE_GAP) / 2 + i * (cw + CHOICE_GAP), (page.size.y - card.size.y) / 2)
 		Juice._ignore_mouse(card)
@@ -611,22 +611,31 @@ func _choice(page: Control) -> void:
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## A card pack's wrapper, sealed at its ends.
+static func pack_wrap(sz: Vector2) -> Panel:
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Tok.box(Color("#6a3fb5"), 12, 4, Tok.GOLD, 5, 3))
+	p.size = sz
+	for i in 2:
+		var seal := ColorRect.new()
+		seal.color = Color("#4a2a86")
+		seal.size = Vector2(sz.x - 8, 12)
+		seal.position = Vector2(4, 4) if i == 0 else sz - Vector2(4, 4) - seal.size
+		seal.mouse_filter = MOUSE_FILTER_IGNORE
+		p.add_child(seal)
+	return p
+
+
 ## A pack (its icon, what's in it, its tier) or a station, the icon as big as it goes.
-func _choice_tile(o: Variant, sz: Vector2) -> Panel:
+static func choice_tile(o: Variant, sz: Vector2) -> Panel:
 	var pack: bool = o is Dictionary
 	var kind: String = o.kind if pack else "station"
 	var n: String = o.name if pack else o
-	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", Tok.box(Color("#6a3fb5") if pack else Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
-	if pack:  # the wrapper's sealed ends
-		for y in [4.0, sz.y - 16]:
-			var seal := ColorRect.new()
-			seal.color = Color("#4a2a86")
-			seal.position = Vector2(4, y)
-			seal.size = Vector2(sz.x - 8, 12)
-			p.add_child(seal)
+	var p := pack_wrap(sz) if pack else Panel.new()
+	if not pack:
+		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
 	var rival = Util.get_or(Game.state.draft, "rivals", {}).get(n) if not pack else null
-	var px := minf(sz.x - 20, sz.y - (70 if rival == null else 88))
+	var px := minf(sz.x - 20, sz.y - (88 if rival != null else 56 if kind == "suit" else 70))
 	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit" else Data.t("ITEM_EMOJI")[n], px)
 	ic.position = Vector2((sz.x - px) / 2, 19)
 	p.add_child(ic)

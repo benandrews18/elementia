@@ -72,6 +72,7 @@ func _ready() -> void:
 	hints = Hints.make()
 	add_child(hints)
 	tutorial.resume.call_deferred()  # a run saved mid-tutorial
+	_draft_resume.call_deferred()
 	Game.state_changed.connect(_sync)
 	Game.crafted.connect(_on_crafted)
 	resized.connect(_sync_floats)  # they sit on the bottom edge
@@ -119,7 +120,7 @@ func sync_dev() -> void:
 
 ## The screen follows Game.ctx.screen; the hub follows everything.
 func _sync() -> void:
-	var want: String = "draft" if Draft.on(Game.state) else Game.ctx.screen if Game.ctx.get("current") or Game.ctx.screen == "map" else "map"
+	var want: String = ("station" if Draft.phase(Game.state) == "shop" else "draft") if Draft.on(Game.state) else Game.ctx.screen if Game.ctx.get("current") or Game.ctx.screen == "map" else "map"
 	var arrived := false
 	if want != _screen_name:
 		var from := _screen_name
@@ -132,7 +133,7 @@ func _sync() -> void:
 		# Station transitions (step 26): arriving plays in; leaving for the map, a quick fade.
 		if _screen is StationScreen:
 			StationScreen.list_mode = false  # every arrival in the card view (the user, 2026-11-26)
-		if from == "map" and _screen is StationScreen:
+		if from in ["map", "draft"] and _screen is StationScreen:
 			_screen.arrive()
 			arrived = true
 		elif from == "station" and Juice.on():
@@ -470,6 +471,9 @@ func _mission_end() -> void:
 ## A Craft tap: crafts at once, or, for an item with a suit cost, opens the
 ## balloon to choose which elements pay it (pointing at the button).
 func craft_tap(name: String, button: Rect2) -> void:
+	if Draft.on(Game.state):
+		DraftScreen.buy(name, button)
+		return
 	if Game.suit_cost_need(name).is_empty():
 		Game.craft(name)
 		return
@@ -891,7 +895,7 @@ func close_panel(back := true) -> void:
 			return
 		_under.queue_free()
 	_under = null
-	if to_hand:
+	if to_hand or back and _draft_mat():
 		open_panel("drawer")
 		return
 	if Game.state.get("ended"):  # e.g. after "Review my collection": the end screen again (New Game)
@@ -1413,6 +1417,19 @@ func _draft_home() -> void:
 			_draft_next()
 
 
+## Draft & Craft is on the mat all along, but for its first packs and its shops.
+func _draft_mat() -> bool:
+	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and Draft.phase(Game.state) in ["check", "pick", "cards", "stations"]
+
+
+## A saved run: straight back to the mat.
+func _draft_resume() -> void:
+	if Draft.phase(Game.state) == "ready" and not Game.state.get("ended"):
+		Game.start_draft_check()
+	if _draft_mat() and panel == "":
+		open_panel("drawer")
+
+
 ## Straight on to the next challenge when nothing else is to choose (the user, 2026-12-03).
 func _draft_next() -> void:
 	if is_inside_tree() and Draft.phase(Game.state) == "ready":
@@ -1428,8 +1445,8 @@ func _draft_next() -> void:
 
 
 ## A starting pack opened: its cards.
-func draft_pack() -> void:
-	var got: Array = Game.draft_do(Draft.open_start_pack)
+func draft_pack(i := 0) -> void:
+	var got: Array = Game.draft_do(Draft.open_start_pack, [i])
 	if not got.is_empty():
 		Juice.buzz()
 		UnlockReveal.show_on(self, "", got, "Card Pack!").tree_exited.connect(func(): _draft_next.call_deferred())
@@ -1460,7 +1477,7 @@ Are you sure?", _draft_lock_in.bind(true))
 		return
 	_count_then(func():
 		if tier == 0 or int(s.draft.n) >= Draft.LAST:
-			close_panel()
+			close_panel(false)
 			Game.finish_draft_check()
 			return
 		var dlg := LockInReward.make()
@@ -1558,7 +1575,7 @@ func _on_hub(id: String) -> void:
 		return
 	match id:
 		"inv":
-			if panel == "drawer" and Game._in_check():  # a challenge before its hand is dealt: stays open too
+			if panel == "drawer" and (Game._in_check() or _draft_mat()):  # a challenge before its hand is dealt: stays open too
 				return
 			if panel == "drawer":
 				close_panel()

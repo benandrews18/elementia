@@ -45,20 +45,6 @@ static func side_card(name: String, w: float, plain := false, pic := 0.0) -> Car
 	return p
 
 
-## A capstone's card as it opens on the screen, scaled to fit within room.
-static func full_side(name: String, room: Vector2) -> CardPop:
-	var p: CardPop = Tok.make(SCENE)
-	p.side = true
-	for i in 2:  # again with the text at its readable size: the card grows to hold it
-		p.size = Vector2(500, 420)  # wide: its parts on one row
-		for c in p.get_node("Card/Costs").get_children():
-			c.free()
-		p.show_item(name)
-		p.scale = Vector2.ONE * minf(room.x / p.size.x, room.y / p.size.y)
-		Tok.floor_text(p, p.scale.x)
-	return p
-
-
 static func open(on: Control, name: String) -> CardPop:
 	var p: CardPop = Tok.make(SCENE)
 	p.size = on.size
@@ -315,9 +301,7 @@ static func _draft_shop() -> bool:
 func _sold_here() -> bool:
 	if Catalog.owns(Game.state, entry.name) or App.current == null or App.current.panel != "":
 		return false
-	if Draft.on(Game.state):
-		return _draft_shop() and Game.state.draft.shop.cards.has(entry.name)
-	return App.current._screen is StationScreen and StationScreen.shop_entries(str(Game.ctx.get("current", ""))).any(func(e): return e.name == entry.name)
+	return App.current._screen is StationScreen and StationScreen.shop_entries(StationScreen.here()).any(func(e): return e.name == entry.name)
 
 
 ## The Crafting Bench's drawer under the card (the user, 2026-12-03), the hub
@@ -337,11 +321,7 @@ func _put_bench() -> void:
 	_hub_over(not $Actions/Pin.visible)
 	if $Actions/Pin.visible:
 		return
-	var row := ShopRow.make(entry, size.x - 36, func(n, at: Rect2):
-		if Draft.on(Game.state):
-			DraftScreen.buy(n, at)
-		else:
-			App.current.craft_tap(n, at), func(n): App.pin(n))
+	var row := ShopRow.make(entry, size.x - 36, App.current.craft_tap, func(n): App.pin(n))
 	_bench = StationScreen.drawer(row, size)
 	_bench.set_meta("item", entry.name)
 	_bench.size = size

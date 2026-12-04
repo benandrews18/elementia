@@ -50,8 +50,22 @@ static func tiers(round: int) -> Dictionary:
 
 
 static func start(s: Dictionary) -> void:
-	s.draft = {"phase": "packs", "n": 1, "packs": 2, "opts": [], "shop": {}}
+	s.draft = {"phase": "packs", "n": 1, "opts": _start_packs(s), "shop": {}}
 	_round(s)
+
+
+## The deck's first two packs, tier I (the user, 2026-12-04), each with its cards.
+static func _start_packs(s: Dictionary) -> Array:
+	var out := []
+	var own: Array = s.items
+	s.items = own.duplicate()
+	for i in 2:
+		var p: Dictionary = packs(s, 1, PACK).filter(func(x): return out.is_empty() or x.name != out[0].name)[0]
+		p.cards = _draw(s, p, 1, PACK)
+		s.items.append_array(p.cards)  # the second has none of the first's
+		out.append(p)
+	s.items = own
+	return out
 
 
 static func _round(s: Dictionary) -> void:
@@ -108,7 +122,7 @@ static func pack_pool(s: Dictionary, pack: Dictionary, tier: int) -> Array:
 
 
 ## The 3 packs to choose from (fewer, or none, once nearly every card is owned).
-static func packs(s: Dictionary, tier: int) -> Array:
+static func packs(s: Dictionary, tier: int, least := 3) -> Array:
 	var uses := {}
 	for n in Data.t("MAT_CARD_BY_NAME"):
 		for i in Catalog.needs_of(Catalog.entry(n).reqs).items:
@@ -116,10 +130,10 @@ static func packs(s: Dictionary, tier: int) -> Array:
 	var left := {"station": Data.t("STATION_BY_NAME").keys(), "suit": Data.t("ELEMENT_SUIT_LABEL").keys(), "item": uses.keys().filter(func(n): return uses[n] >= ITEM_USES)}
 	for kind in left:
 		left[kind] = Hand._shuffled(left[kind])
-	var draw := func(kind: String) -> Dictionary:  # the next with 3 cards to hold (checking them all was felt on a phone)
+	var draw := func(kind: String) -> Dictionary:  # the next with enough cards to hold (checking them all was felt on a phone)
 		while not left[kind].is_empty():
 			var p := {"kind": kind, "name": left[kind].pop_back()}
-			if pack_pool(s, p, tier).size() >= 3:
+			if pack_pool(s, p, tier).size() >= least:
 				return p
 		return {}
 	var out := []
@@ -137,10 +151,15 @@ static func packs(s: Dictionary, tier: int) -> Array:
 static func choose_pack(s: Dictionary, name: String) -> bool:
 	if phase(s) != "pick" or not s.draft.opts.any(func(p): return p.name == name):
 		return false
-	var tier := int(s.draft.tier)
-	var left := pack_pool(s, s.draft.opts.filter(func(p): return p.name == name)[0], tier)
+	s.draft.opts = _draw(s, s.draft.opts.filter(func(p): return p.name == name)[0], int(s.draft.tier), 3)
+	s.draft.phase = "cards"
+	return true
+
+
+static func _draw(s: Dictionary, pack: Dictionary, tier: int, n: int) -> Array:
+	var left := pack_pool(s, pack, tier)
 	var out := []
-	for i in 3:
+	for i in n:
 		var r := Rng.next()
 		var odds: Array = ODDS[tier - 1]
 		var want: String = PLAIN[0 if r < odds[0] else 1 if r < odds[0] + odds[1] else 2]
@@ -148,25 +167,20 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 		var got: String = Rng.pick(left if of.is_empty() else of)
 		left.erase(got)
 		out.append(got)
-	s.draft.opts = out
-	s.draft.phase = "cards"
-	return true
+	return out
 
 
-## Opens a pack: its cards go into the deck.
-static func open_pack(s: Dictionary, n: int) -> Array:
-	var got := _take(pool(s, PLAIN), n)
-	s.items.append_array(got)
-	return got
-
-
-static func open_start_pack(s: Dictionary) -> Array:
+## Opens one of the first packs: its cards go into the deck.
+static func open_start_pack(s: Dictionary, i := 0) -> Array:
 	if phase(s) != "packs":
 		return []
-	s.draft.packs = int(s.draft.packs) - 1
-	if s.draft.packs <= 0:
+	if s.draft.opts.is_empty():  # a run saved before they had names
+		s.draft.opts = _start_packs(s)
+	var got: Array = s.draft.opts.pop_at(i).cards
+	if s.draft.opts.is_empty():
 		s.draft.phase = "ready"
-	return open_pack(s, PACK)
+	s.items.append_array(got)
+	return got
 
 
 static func choose_card(s: Dictionary, name: String) -> bool:
@@ -279,7 +293,7 @@ static func choose_station(s: Dictionary, station: String) -> bool:
 
 static func _open_shop(s: Dictionary, station: String) -> void:
 	var cap: String = Catalog.station(station).capstone[1]
-	s.draft.shop = {"station": station, "packs": 2,
+	s.draft.shop = {"station": station, "sold": [],
 		"cards": _take(pool(s, ["MATERIAL"], station), 3) + _take(pool(s, ["COMPONENT", "CREATION"], station), 3) + ([] if s.items.has(cap) else [cap])}
 	s.draft.opts = []
 	s.draft.phase = "shop"
@@ -294,18 +308,29 @@ static func leave(s: Dictionary) -> void:
 
 
 ## What something costs here: {need: {suit: n}, either}. either: any one of
-## the suits pays it (tier 1 cards and packs, in the station's 2 colours).
-## name "": a pack.
+## the suits pays it (tier 1 cards, in the station's 2 colours).
+## name a suit: its pack, one for each of those colours (the user, 2026-12-04).
 static func price(s: Dictionary, name: String) -> Dictionary:
-	if name == "" or Data.t("ITEM_TIER").get(name) == "MATERIAL":
+	if is_pack(name):
+		return {"need": {name: 3}, "either": false}
+	if Data.t("ITEM_TIER").get(name) == "MATERIAL":
 		var need := {}
 		for su in Data.t("DRAFT_PACK_SUITS")[s.draft.shop.station]:
-			need[su] = 3 if name == "" else 1
+			need[su] = 1
 		return {"need": need, "either": true}
 	var usual := {}
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
 		usual[su] = usual.get(su, 0) + 1
 	return {"need": usual, "either": false}
+
+
+static func is_pack(name: String) -> bool:
+	return Data.t("ELEMENT_SUIT_LABEL").has(name)
+
+
+## A pack of that colour still for sale.
+static func pack_left(s: Dictionary, su: String) -> bool:
+	return Data.t("DRAFT_PACK_SUITS")[s.draft.shop.station].has(su) and not Util.get_or(s.draft.shop, "sold", []).has(su)
 
 
 ## A capstone's parts the deck still misses ([] for anything else).
@@ -326,11 +351,11 @@ static func can_buy(s: Dictionary, name: String) -> bool:
 	for sym in s.elements:
 		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		have[su] = have.get(su, 0) + int(s.elements[sym])
-	var stocked: bool = phase(s) == "shop" and (int(s.draft.shop.packs) > 0 if name == "" else s.draft.shop.cards.has(name) and not s.items.has(name))
+	var stocked: bool = phase(s) == "shop" and (pack_left(s, name) if is_pack(name) else s.draft.shop.cards.has(name) and not s.items.has(name))
 	return stocked and missing(s, name).is_empty() and _covers(price(s, name), have)
 
 
-## Buys a card (or a pack: "") with these elements, {sym: n}, exactly its
+## Buys a card (or a pack: its suit) with these elements, {sym: n}, exactly its
 ## price. Returns the cards got ([]: nothing changed).
 static func buy(s: Dictionary, name: String, picks: Dictionary) -> Array:
 	if not can_buy(s, name):
@@ -348,8 +373,10 @@ static func buy(s: Dictionary, name: String, picks: Dictionary) -> Array:
 		s.elements[sym] = Catalog.count(s, sym) - int(picks[sym])
 		if s.elements[sym] <= 0:
 			s.elements.erase(sym)
-	if name == "":
-		s.draft.shop.packs = int(s.draft.shop.packs) - 1
-		return open_pack(s, SHOP_PACK)
+	if is_pack(name):  # any of the cards that show its colour
+		s.draft.shop.sold = Util.get_or(s.draft.shop, "sold", []) + [name]
+		var got := _take(pack_pool(s, {"kind": "suit", "name": name}, 4), SHOP_PACK)
+		s.items.append_array(got)
+		return got
 	s.items.append(name)
 	return [name]

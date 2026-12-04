@@ -497,6 +497,7 @@ func _ready() -> void:
 	Game.start_draft()
 	var ds := Game.state
 	var first: Array = Game.draft_do(Draft.open_start_pack) + Game.draft_do(Draft.open_start_pack)
+	check(first.all(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" or Catalog.mat_card(n).points <= 10), "draft: the first packs are tier I")
 	check(first.size() == 10 and ds.items == first and Draft.phase(ds) == "ready" and Draft.open_start_pack(ds).is_empty(), "draft: two packs of 5 different cards")
 	Game.start_draft_check()
 	Game.deal_hand()
@@ -539,8 +540,8 @@ func _ready() -> void:
 	Draft.finish(ds, 1)
 	check(Draft.phase(ds) == "shop" and ds.draft.shop.cards.has("Coral Reef") and Mat.stage(ds) == 1, "draft: beaten, straight to its shop; the mat grows with the next group")
 	ds.elements = {"C": 2.0, "Si": 3.0}
-	check(not Draft.can_buy(ds, "Coral Reef") and Draft.buy(ds, "", {"C": 2, "Si": 1}).is_empty(), "draft: a capstone needs its parts; a pack one colour")
-	check(Draft.buy(ds, "", {"Si": 3}).size() == 3 and not ds.elements.has("Si") and int(ds.draft.shop.packs) == 1, "draft: 3 of one colour buy a pack")
+	check(not Draft.can_buy(ds, "Coral Reef") and Draft.buy(ds, "earth", {"C": 2, "Si": 1}).is_empty(), "draft: a capstone needs its parts; a pack one colour")
+	check(Draft.buy(ds, "earth", {"Si": 3}).size() == 3 and not ds.elements.has("Si") and not Draft.pack_left(ds, "earth") and Draft.pack_left(ds, "organic"), "draft: 3 of a colour buy its pack, once")
 	ds.items = Catalog.needs_of(Catalog.entry("Coral Reef").reqs).items.map(func(i): return i.name)
 	ds.elements = {"C": 2.0, "H": 1.0}
 	check(Draft.buy(ds, "Coral Reef", {"C": 2, "H": 1}) == ["Coral Reef"] and ds.items.size() == 5 and ds.elements.is_empty(), "draft: its usual suit cost, the parts stay")

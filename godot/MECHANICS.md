@@ -172,7 +172,7 @@ Helicopter travel always, no challenges, always 6 dice, no durability (decided).
 
 ### F. Draft & Craft (first version: the user, 2026-12-03)
 Decided:
-- Start: open 2 packs of 5 random cards (10 cards).
+- Start: open 2 tier I packs of 5 cards, each with its icon (10 cards; the user, 2026-12-04).
 - 12 challenges: 4 groups of 3, like Balatro's blinds, each harder than the last.
   Missing the first breakpoint ends the run.
 
@@ -194,11 +194,10 @@ Decided:
   each shows its display's score before the choice, about half the challenge's first
   breakpoint (Draft.RIVAL).
 - A station visit sells 3 of its tier 1 cards, 3 random tier 2 or 3 cards of its
-  own, always its capstone, and up to 2 packs.
+  own, always its capstone, and 2 packs, one of each of its colours.
 - Cards cost elements only, not parts, paid in the speech-balloon element picker
   (`SuitSpend`). The capstone needs all its parts in the deck.
-- A pack is 3 completely random cards for 3 elements of one colour. Each station
-  takes its own 2 colours for packs.
+- A pack there is 3 cards of any tier that show its colour, for 3 elements of it.
 - No durability in this mode for now.
 
 Defaults to build with, unless the user says otherwise:

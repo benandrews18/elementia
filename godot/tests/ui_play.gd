@@ -314,6 +314,15 @@ func _draft(app: App) -> void:
 		var pack: String = Game.state.draft.opts[0].name
 		check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + pack) != null, "draft %d: 3 packs on the mat" % (n + 1))
 		_find_meta(app.panel_node, "choice:" + pack).gui_input.emit(_release())
+		app._on_hub("codex")
+		app._on_hub("codex")
+		app._on_hub("inv")
+		check(app.panel == "drawer", "draft %d: closing a panel is back on the mat" % (n + 1))
+		app.close_panel(false)
+		app._draft_resume()
+		check(app.panel == "drawer" and app.panel_node.choosing(), "draft %d: a saved run opens on the mat" % (n + 1))
+		app.panel_node.choice = pack
+		app.sync_hub()
 		check(app.home_face() == "open" and not app.hub.muted, "draft %d: the hub's middle button opens the pack" % (n + 1))
 		app._on_hub("home")
 		await get_tree().process_frame
@@ -348,18 +357,19 @@ func _draft(app: App) -> void:
 	app.close_panel()
 	await get_tree().process_frame
 	check(_find_meta(app._screen, "draft:collections") != null, "draft 3: Collections in the shop")
-	check(app.home_face() == "next" and _find_meta(app._screen, "buy:") != null, "draft 3: the chosen station's shop")
+	check(app.home_face() == "next" and _find_meta(app._screen, "buy:" + Data.t("DRAFT_PACK_SUITS")[st][0]) != null, "draft 3: the chosen station's shop")
 	var sold: String = Game.state.draft.shop.cards.filter(func(n): return Draft.can_buy(Game.state, n))[0]
-	app.show_card(sold)
+	_find_meta(app._screen, "st:" + sold).gui_input.emit(_release())  # on the Crafting Bench, as in Classic
+	await get_tree().process_frame
 	_find_meta(app, "craft:" + sold).gui_input.emit(_press(Vector2.ZERO))
 	_find_meta(app, "craft:" + sold).gui_input.emit(_release())
 	check(app.get_children().any(func(c): return c is SuitSpend and c.price == Draft.price(Game.state, sold)), "draft 3: a card's Crafting Bench asks for its price")
 	for c in app.get_children().filter(func(c): return c is SuitSpend or c is CardPop):
 		c.free()
-	_find_meta(app._screen, "buy:").gui_input.emit(_release())
+	var su: String = Data.t("DRAFT_PACK_SUITS")[st][1]
+	_find_meta(app._screen, "buy:" + su).gui_input.emit(_release())
 	await get_tree().process_frame
 	var pay: SuitSpend = app.get_children().filter(func(c): return c is SuitSpend)[0]
-	var su: String = Data.t("DRAFT_PACK_SUITS")[st][1]
 	for k in 3:
 		pay._tap(Data.t("SUIT_CORE_ELEMENTS")[su][0], su, 3)
 	check(Game.state.items.size() == 15 and Game.state.elements.size() == 1, "draft 3: a pack for 3 of one colour")

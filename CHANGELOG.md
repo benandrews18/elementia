@@ -11,6 +11,10 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Challenges: the request or restriction shows big under the Display Mat, crossed out when it's something you can't use.
 - Collections: tap its star again to put the window away.
 - Draft & Craft: packs and rival stations show up faster, and rival scores are closer to the challenge.
+- Draft & Craft: station shops look like Classic's. Tap an item to put it on the Crafting Bench.
+- Draft & Craft: card packs are at the top of the shop, one for each of the station's colors, and every card inside matches its color.
+- Draft & Craft: your first two packs are tier I packs that show what's inside. The goals of the first 6 challenges are lower to match.
+- Draft & Craft: no more challenge list. The next challenge starts as soon as you've taken your reward or left the shop.
 
 ## 2026-12-03
 - Inventory: opens as a compact list with the Display Mat minimized. The filter is back in the bottom-right corner, opposite a matching Collections button; the Combo Lab is beside "?".
