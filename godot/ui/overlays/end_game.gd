@@ -28,6 +28,8 @@ static func make() -> EndGame:
 
 static func title_text() -> String:
 	var s := Game.state
+	if Draft.on(s):
+		return "You Won!" if s.draft.get("won") else "Game Over"
 	if s.get("runComplete") and not s.ended:
 		return "Run Complete!"
 	if s.get("craftedEverything"):
@@ -39,6 +41,8 @@ static func title_text() -> String:
 
 static func sub_text() -> String:
 	var s := Game.state
+	if Draft.on(s):
+		return "You beat all %d challenges!" % Draft.LAST if s.draft.get("won") else "Your display missed the first breakpoint on challenge %d of %d." % [int(s.draft.n), Draft.LAST]
 	if s.get("runComplete") and not s.ended:
 		return ""
 	if s.get("craftedEverything"):

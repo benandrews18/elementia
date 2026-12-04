@@ -156,11 +156,15 @@ func _redraw() -> void:
 			_elements(page)
 		elif view == "caps":
 			_caps(page)
+		elif _draft_cards():
+			_choice(page)
 		else:
 			_slots(cards, sc, page, row_h, open)
 		_page_controls(page)
 		_place_caps(page)
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
+		if _draft_cards():
+			y = _choice_bar(y)
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
@@ -508,6 +512,59 @@ func _tool_row(y: float) -> float:
 		_body.add_child(btn)
 		x2 -= 4
 	return y + H
+
+
+## Draft & Craft: 1 of 3 cards to choose, on the mat once the elements are in.
+func _draft_cards() -> bool:
+	return Draft.phase(Game.state) == "cards" and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab") and view == "mat"
+
+
+var choice := ""  # the card picked of the 3
+
+
+func _choice(page: Control) -> void:
+	var opts: Array = Game.state.draft.opts
+	var h := page.size.y - 24
+	var cw := minf(h / card_ratio, (page.size.x - 64) / 3)
+	for i in opts.size():
+		var n: String = opts[i]
+		var card := ItemCard.make(n, {"size": true})
+		card.size = Vector2(cw, cw * card_ratio)
+		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * 16) / 2 + i * (cw + 16), (page.size.y - card.size.y) / 2)
+		Juice._ignore_mouse(card)
+		card.mouse_filter = MOUSE_FILTER_STOP
+		card.set_meta("cmp", "choice:" + n)
+		card.gui_input.connect(func(ev): if Tap.tap(ev):
+			choice = n
+			_redraw())
+		if n == choice:
+			var ring := Panel.new()
+			ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 4, Color("#4fe583")))
+			ring.position = Vector2(-6, -6)
+			ring.size = card.size + Vector2(12, 12)
+			ring.mouse_filter = MOUSE_FILTER_IGNORE
+			card.add_child(ring)
+		page.add_child(card)
+
+
+## Under them: the picked card's row, and the button that takes it.
+func _choice_bar(y: float) -> float:
+	if not Game.state.draft.opts.has(choice):
+		choice = ""
+	last_tap = choice
+	y = _add_viewer(y) + 8
+	var b := _round_button("Choose a card" if choice == "" else "Add %s to your deck" % choice, Vector2(260, 40), 15, Tok.GOLD)
+	b.position = Vector2((size.x - 260) / 2, y)
+	b.disabled = choice == ""
+	b.modulate.a = 0.5 if choice == "" else 1.0
+	b.set_meta("cmp", "choice:take")
+	b.pressed.connect(func():
+		var n := choice
+		if Game.draft_do(Draft.choose_card, [n]) and App.current:
+			App.current.close_panel()
+			App.current.draft_got(n))
+	_body.add_child(b)
+	return y + 50
 
 
 ## The run's mat between checks (card playing, the user 2026-11-23): locked

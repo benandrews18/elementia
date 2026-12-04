@@ -99,12 +99,13 @@ static func key(o: Dictionary) -> String:
 ## preferring ones not used this run. null when none.
 static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 	var last := int(Data.t("RUN_COMPLETE_VISIT"))
-	if round > last:
+	var dn := Draft.number(round)  # Draft & Craft's own: none, a request, a restriction (hard from the 3rd group)
+	if dn == 0 and round > last or dn > 0 and Draft.kind(dn) == "":
 		return null
 	if round == last:
 		return {"id": "grand", "p": null, "round": round}
-	var kind := "request" if round <= int(Data.t("ORDER_LAST_REQUEST")) else "restriction"
-	var level = null if kind == "request" else "hard" if round >= int(Data.t("ORDER_HARD_FROM")) else "easy"
+	var kind := Draft.kind(dn) if dn > 0 else "request" if round <= int(Data.t("ORDER_LAST_REQUEST")) else "restriction"
+	var level = null if kind == "request" else "hard" if (dn > 6 if dn > 0 else round >= int(Data.t("ORDER_HARD_FROM"))) else "easy"
 	var owned: Array = s.items.map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null)
 	var all := []
 	for id in KINDS:
@@ -177,6 +178,8 @@ static func mult_for(cards: Array, s: Dictionary) -> float:
 # ---- breakpoints
 
 static func base_tiers(round: int) -> Dictionary:
+	if Draft.number(round) > 0:
+		return Draft.tiers(round)
 	var a: Array = Data.t("LOCKIN_ROUND_ANCHORS")
 	var row := func(r: Array) -> Dictionary: return {"one": r[1], "two": r[2], "three": r[3], "four": r[4]}
 	if round <= a[0][0]:

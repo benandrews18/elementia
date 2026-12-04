@@ -46,7 +46,7 @@ B. **Display Mat layout**
 C. **Two capstones** on the mat at most (no combining yet; simulations later).
 D. **Hard Mode and the Item Reference.**
 E. **Zen Mode.**
-F. **Draft & Craft: next** (A to E done 2026-12-03). The design is in MECHANICS.md, "F. Draft & Craft".
+F. **Draft & Craft: first version built** (2026-12-03; A to E done too). The design is in MECHANICS.md, "F. Draft & Craft". Next: the user plays it; then G.
 G. Missions, then ghosts.
 H. Last, to talk through first: **Mega Projects** and **Adventure Mode**.
 
@@ -485,3 +485,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-11-29: Grand Exhibition medals (the user): GRAND_MEDALS [10000, 20000, 30000] replaces GRAND_EXHIBITION_TARGET; Orders.medal(total) 0-3, MEDALS/MEDAL_NAMES. LockInReward.medal >= 0: the medal window after the final count (App._final_lock_in), then confirm_final_lock_in. QuarkMeter grand: 3 segments, Noto medals at their ends. OrderInfo grand: the three medals over their scores. Trophies: grand = Bronze, gala = Silver. Sim 200 runs: regular 58% bronze, ~13% silver, 0% gold; planner 81% / ~43% / 12%. Screen states medal_gold, medal_none; 🥉 fetched (Noto). Known: ui_play run+cards+tips together fails 'then New Items Unlocked' before this change too.
 - 2026-11-29: Top breakpoint at 18 -> 9,500, 21 -> 15,500. LockInReward.sc: the mat's combo chips under the meter (DisplayMatScreen.combo_chips, no taps). Station shop tier 1: no_stations. Inventory: the selected card's StationScreen.wide_row (+ ✕) replaces the BenchPanel/ShopRow (its pin is gone from there). Checks: DisplayMatScreen.last_tap's wide_row in a fixed slot under the page (_viewer, _show_viewer; empty: a faint box); HandView row_overlap 0.12 -> 0.3, lift_over 14 caps the lifted card over the labels; top_y +8.
 - 2026-12-03: The batch's A to E built: quick fixes (Market ? paid again after a load: float squares), the Display Mat's top (challenge by the meter, one combo row: row_fit, capstones behind the page), 2 capstones (Mat.caps_on, Game.toggle_capstone), Items screen rows and Hard Mode's My Recipes (Game.recipes, ItemsScreen._book), Zen Mode (mode "zen", ZEN_DICE, Catalog.flies). Next: F, Draft & Craft.
+- 2026-12-03: F built: mode "draft". Rules in core/draft.gd (s.draft.phase; s.visits holds Draft.round_of(n), past any classic round, so Orders works unchanged), its screen ui/screens/draft.gd, the card choice on the mat (DisplayMatScreen._choice), App._draft_*. Breakpoints DRAFT_TIERS: first guesses from tests/draft_sim.tscn (its bot wins about 30%).

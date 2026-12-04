@@ -119,14 +119,14 @@ func sync_dev() -> void:
 
 ## The screen follows Game.ctx.screen; the hub follows everything.
 func _sync() -> void:
-	var want: String = Game.ctx.screen if Game.ctx.get("current") or Game.ctx.screen == "map" else "map"
+	var want: String = "draft" if Draft.on(Game.state) else Game.ctx.screen if Game.ctx.get("current") or Game.ctx.screen == "map" else "map"
 	var arrived := false
 	if want != _screen_name:
 		var from := _screen_name
 		_screen_name = want
 		if is_instance_valid(_screen):
 			_screen.queue_free()
-		_screen = StationScreen.make() if want == "station" else MapScreen.make()
+		_screen = DraftScreen.new() if want == "draft" else StationScreen.make() if want == "station" else MapScreen.make()
 		add_child(_screen)
 		move_child(_screen, 0)
 		# Station transitions (step 26): arriving plays in; leaving for the map, a quick fade.
@@ -256,7 +256,7 @@ func _show_end(party: bool) -> void:
 	var e := EndGame.make()
 	e.size = size
 	add_child(e)
-	if party:
+	if party or Draft.on(Game.state) and Game.state.draft.get("won"):
 		_confetti()
 
 
@@ -397,6 +397,10 @@ func new_game(guided := false) -> void:
 	tw.tween_callback(func():
 		logo.queue_free()
 		var cap := func(mode := "classic"):
+			if mode == "draft":
+				_opening = false
+				Game.start_draft()
+				return
 			var c := CapstoneChoice.make()
 			c.mode = mode
 			c.size = size
@@ -564,6 +568,8 @@ func open_combo_lab(from_run := false) -> void:
 		lab.items = Game.state.items.duplicate()
 		lab.mat = Game.state.mat.duplicate()
 		lab.visits = Game.state.visits
+		if Draft.on(Game.state):
+			lab.demoStage = Game.state.demoStage
 		lab.checkRound = Game.state.get("checkRound")  # the mat's size on a growth check (Mat.stage)
 		lab.matChecked = Game.state.get("matChecked", false)
 	Game.state = lab
@@ -854,6 +860,8 @@ func home_face() -> String:
 		return "gather"  # the roll's chips wait: Gather collects them
 	if hand_mat():
 		return "play"
+	if Draft.on(s):
+		return "close" if panel != "" else {"packs": "open", "cards": "choose", "stations": "choose", "shop": "next"}.get(Draft.phase(s), "play")
 	if c.get("awaitingStart"):  # the opening: Start, even over a tray (the user, 2026-11-26)
 		return "start"
 	if s.get("finalCheckPending") and (panel == "" or panel == "drawer"):
@@ -1078,6 +1086,11 @@ func sync_hub() -> void:
 		var face: String = Game.ctx.qr.face if Game.ctx.qr.face != "" else home_face()
 		hub.show_state("map" if panel == "market" else face, {"market": panel == "market", "inv": panel == "drawer", "jobs": panel == "todo"}, {})
 		return
+	if Draft.on(s):  # no To-Do List or Market
+		hub.muted = home_face() == "choose" and Draft.phase(s) == "stations"
+		_start_lock(false)
+		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"jobs": true, "market": true})
+		return
 	hub.muted = home_face() == "start" and Game.ctx.get("tracked") == null
 	_start_lock(hub.muted)
 	hub.show_state(home_face(), {"inv": panel == "drawer", "market": panel == "market", "jobs": panel == "todo", "codex": panel == "codex"}, badges,
@@ -1125,6 +1138,8 @@ func hand_lock_in() -> void:
 		QuickRules.current.lock_in()
 	elif Game.ctx.get("challengeTest"):
 		challenge_lock_in()
+	elif Draft.on(Game.state):
+		_draft_lock_in()
 	elif Game.state.get("finalCheckPending"):
 		_final_lock_in()
 	else:
@@ -1145,7 +1160,8 @@ func auto_lock_in() -> void:
 	var mat := hand_mat()
 	if mat == null or mat.playing:
 		return  # already counting (Pass came first)
-	if h == null or tutorial.running() or Game.state.get("matChecked") or Game.state.get("finalCheckPending") or Game.ctx.get("challengeTest") 			or not (h.hand.is_empty() and h.deck.is_empty()) or not Util.get_or(Game.state, "items", []).is_empty():  # truly nothing crafted yet (the user, 2026-11-27)
+	if h == null or tutorial.running() or Game.state.get("matChecked") or Game.state.get("finalCheckPending") or Game.ctx.get("challengeTest") or Draft.on(Game.state) \
+			or not (h.hand.is_empty() and h.deck.is_empty()) or not Util.get_or(Game.state, "items", []).is_empty():  # truly nothing crafted yet (the user, 2026-11-27)
 		hand_lock_in()
 		return
 	var block := Control.new()  # the game waits under him
@@ -1326,6 +1342,88 @@ func _final_lock_in() -> void:
 		add_child(dlg))
 
 
+## Draft & Craft's Home, on its own screen.
+func _draft_home() -> void:
+	match Draft.phase(Game.state):
+		"packs": draft_pack()
+		"ready":
+			Game.start_draft_check()
+			Shutter.play(self, "Display Mat Challenge!", OrderInfo.shutter_line(Orders.current(Game.state)), func():
+				HandView.hold()
+				open_panel("drawer")
+				_challenge())
+		"check", "cards": open_panel("drawer")  # back to it (the app was closed in between)
+		"shop": Game.draft_do(Draft.leave)
+
+
+## A starting pack opened: its cards.
+func draft_pack() -> void:
+	var got: Array = Game.draft_do(Draft.open_start_pack)
+	if not got.is_empty():
+		Juice.buzz()
+		UnlockReveal.show_on(self, "", got, "Card Pack!")
+
+
+## A card bought or chosen flies into the deck (a capstone: its card and confetti).
+func draft_got(name: String) -> void:
+	Juice.buzz()
+	if Data.t("ITEM_TIER").get(name) == "CAPSTONE":
+		_celebrate(name)
+	else:
+		_craft_peek(name)
+
+
+## Its Lock In: the count, the reward, then the elements to gather; the card
+## choice follows on the mat, anything else on the Draft screen. A miss (or
+## the last challenge) ends the run; stopping early on a miss asks first.
+func _draft_lock_in(sure := false) -> void:
+	var s := Game.state
+	var total: float = Game.mat_score().total
+	var tier := Orders.reward_for(total, int(s.visits))
+	if tier == 0 and not sure and not Hand.mat_full(s.hand, s):
+		ConfirmDialog.ask(self, "Your mat doesn't have enough points to continue!
+If you lock-in now your run ends here.
+Are you sure?", _draft_lock_in.bind(true))
+		return
+	_count_then(func():
+		if tier == 0 or int(s.draft.n) >= Draft.LAST:
+			close_panel()
+			Game.finish_draft_check()
+			return
+		var dlg := LockInReward.make()
+		dlg.why_dice = "%s Quarks: +%d elements"
+		dlg.dice = Game.reward_of(tier).dice
+		dlg.unknown = Game.reward_of(tier).unknown
+		dlg.quarks = total
+		dlg.tiers = Orders.tiers(int(s.visits))
+		dlg.sc = Game.mat_score()
+		dlg.size = size
+		dlg.on_done = _draft_gather.bind(dlg.dice)
+		add_child(dlg))
+
+
+func _draft_gather(bonus: int) -> void:
+	Game.ctx.gathering = true  # the mat's card choice waits for it
+	if panel_node is DisplayMatScreen:
+		panel_node.playing = false  # counted: the mat stays open here, so it redraws again
+	var pop := RollPopup.make()
+	pop.roll = Game.finish_draft_check()
+	if pop.roll.is_empty():
+		pop.free()
+		return
+	pop.bonus = bonus
+	pop.fly_to = hub.button_center("inv")
+	pop.size = size
+	pop.done.connect(func():
+		Game.ctx.erase("gathering")
+		if Draft.phase(Game.state) != "cards":
+			close_panel()
+		Game.state_changed.emit())
+	add_child(pop)
+	sync_hub()
+	pop.tree_exited.connect(func(): if is_inside_tree(): sync_hub())
+
+
 ## Plays the drawer's Lock-In count with input blocked (and Home can't
 ## score twice), then runs then_do.
 func _count_then(then_do: Callable) -> void:
@@ -1374,6 +1472,10 @@ func _on_hub(id: String) -> void:
 	if _check_convert():
 		if id == "home":
 			close_panel()
+		return
+	if Draft.on(Game.state) and (id in ["jobs", "market"] or id == "home" and not home_face() in ["close", "gather"]):
+		if id == "home":
+			_draft_home()
 		return
 	match id:
 		"inv":

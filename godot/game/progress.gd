@@ -167,7 +167,7 @@ func has_save() -> bool:
 ## earned today; returns them (with "again": n on a repeat). The run counts
 ## toward the across-run totals once (Game.state.lifetimeCounted).
 func award_trophies() -> Array:
-	if Game.state.get("dev") or Game.state.get("mode") == "zen" or (not Game.state.get("runComplete") and not Game.state.get("craftedEverything")):
+	if Game.state.get("dev") or Game.state.get("mode") in ["zen", "draft"] or (not Game.state.get("runComplete") and not Game.state.get("craftedEverything")):
 		return []
 	if not Game.state.get("lifetimeCounted"):
 		if not prefs.get("lifetime") is Dictionary:
@@ -221,7 +221,7 @@ func record_history() -> void:
 	var dev: bool = Game.state.get("dev") == true
 	var list := dev_history if dev else history
 	list.push_front({"mode": Game.state.get("mode"), "date": Time.get_datetime_string_from_system(true) + "Z",
-		"visits": Game.state.visits, "score": Util.js_round(Util.get_or(Game.state, "bestMatScore", 0)), "itemScore": item_score,
+		"visits": int(Game.state.draft.n) if Draft.on(Game.state) else Game.state.visits, "score": Util.js_round(Util.get_or(Game.state, "bestMatScore", 0)), "itemScore": item_score,
 		"checks": Util.get_or(Game.state, "checkLog", []).duplicate(true), "capstones": Trophies.run_caps(Game.state),
 		"visitLog": Util.get_or(Game.state, "visitLog", []).duplicate(true),
 		"bingoCard": Game.state.bingoCard.duplicate() if Game.state.get("bingoCard") != null else null,

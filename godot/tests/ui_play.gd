@@ -32,7 +32,7 @@ func _ready() -> void:
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var only: String = load("res://tests/shot.gd")._args().get("only", "")
-	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "dev"] if only == "" else Array(only.split(","))
+	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "dev"] if only == "" else Array(only.split(","))
 	for part in parts:
 		await call("_" + part, app)
 	for part in parts:
@@ -258,6 +258,95 @@ func _run(app: App) -> void:
 			check(c.mode == "hard", "the capstone choice starts the picked mode")
 			c.queue_free()
 	finished.run = true
+
+
+## Draft & Craft (MECHANICS.md "F"): a group of 3 challenges by its buttons,
+## a station's pack bought, then a miss.
+func _draft(app: App) -> void:
+	var real: Array = Data.t("DRAFT_TIERS")
+	var keep := real.duplicate()  # the first breakpoints within any hand's reach
+	for i in 3:
+		real[i] = [1, 2, 3, 100000]
+	for c in app.get_children().filter(func(c): return c is EndGame or c is CapstoneChoice):
+		c.queue_free()
+	app.close_panel()
+	Game.start_draft()
+	await get_tree().process_frame
+	check(app._screen is DraftScreen and app.home_face() == "open", "draft: its own screen, two packs to open")
+	for k in 2:
+		app._on_hub("home")
+		check(await _until(func(): return app.get_children().any(func(c): return c is UnlockReveal)), "draft: a pack shows its cards")
+		for c in app.get_children().filter(func(c): return c is UnlockReveal):
+			c.free()
+	app._on_hub("jobs")
+	check(app.panel == "" and app.home_face() == "play" and Game.state.items.size() == 10, "draft: 10 cards, Play; no To-Do List")
+	for n in 3:
+		app._on_hub("home")
+		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
+		for k in 2:  # the challenges tip, the challenge
+			for c in app.get_children().filter(func(c): return c is ParchDialog or c is OrderInfo):
+				c.queue_free()
+			await get_tree().process_frame
+			await get_tree().process_frame
+		var h: Dictionary = Game.check_hand()
+		for i in 20:
+			for card in h.hand.duplicate():
+				Hand.play(h, Game.state, [card])
+		Game.state_changed.emit()
+		app.hand_lock_in()
+		for c in app.get_children().filter(func(c): return c is ConfirmDialog):  # a card left that still fits
+			c.queue_free()
+			app._draft_lock_in(true)
+		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
+		for c in app.get_children().filter(func(c): return c is LockInReward):
+			c._done()
+		check(await _until(func(): return app.home_face() == "gather"), "draft %d: Gather" % (n + 1))
+		check(app.panel_node._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
+		for t in get_tree().get_processed_tweens():
+			t.custom_step(10)
+		app._on_hub("home")
+		check(await _until(func(): return not app.get_children().any(func(c): return c is RollPopup)), "draft %d: gathered" % (n + 1))
+		await get_tree().process_frame
+		if n == 1:
+			check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]) != null, "draft 2: 3 cards on the mat")
+			_find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]).gui_input.emit(_release())
+			await get_tree().process_frame
+			_find_meta(app.panel_node, "choice:take").pressed.emit()
+			check(app.panel == "" and Game.state.items.size() == 11, "draft 2: one taken")
+		elif n == 0:
+			check(app.panel == "" and app.home_face() == "play", "draft 1: on to the next")
+	var st: String = Game.state.draft.opts[0]
+	_find_meta(app._screen, "draft:" + st).gui_input.emit(_release())
+	Game.state.elements = {}
+	for su in Data.t("DRAFT_PACK_SUITS")[st]:
+		Game.state.elements[Data.t("SUIT_CORE_ELEMENTS")[su][0]] = 3
+	Game.state_changed.emit()
+	await get_tree().process_frame
+	check(app.home_face() == "next" and _find_meta(app._screen, "buy:") != null, "draft 3: the chosen station's shop")
+	_find_meta(app._screen, "buy:").gui_input.emit(_release())
+	await get_tree().process_frame
+	var pay: SuitSpend = app.get_children().filter(func(c): return c is SuitSpend)[0]
+	var su: String = Data.t("DRAFT_PACK_SUITS")[st][1]
+	for k in 3:
+		pay._tap(Data.t("SUIT_CORE_ELEMENTS")[su][0], su, 3)
+	check(Game.state.items.size() == 14 and Game.state.elements.size() == 1, "draft 3: a pack for 3 of one colour")
+	for c in app.get_children().filter(func(c): return c is UnlockReveal):
+		c.free()
+	app._on_hub("home")
+	check(Draft.phase(Game.state) == "ready" and int(Game.state.draft.n) == 4, "draft: Next leaves the station")
+	real[3] = [100000, 100001, 100002, 100003]
+	app._on_hub("home")
+	check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft 4: the hand")
+	app._draft_lock_in(true)
+	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)), "draft: a miss ends the run")
+	for i in 4:
+		real[i] = keep[i]
+	for c in app.get_children().filter(func(c): return c is EndGame):
+		c.queue_free()
+	app.end_run()
+	await get_tree().process_frame
+	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 4, "draft: in History; the map again after it")
+	finished.draft = true
 
 
 ## The run's last turn (24): leaving the station plays the "Final Score!"

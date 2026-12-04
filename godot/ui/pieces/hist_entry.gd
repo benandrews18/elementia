@@ -22,10 +22,10 @@ static func make() -> HistEntry:
 func fill(h: Dictionary, open: bool) -> void:
 	var row := $Body/Line/Row/Pad/H
 	var v := int(h.get("visits", 0))
-	row.get_node("Visits").text = "%d turn%s" % [v, "" if v == 1 else "s"]
-	if h.get("mode") in ["hard", "zen"]:  # the mode's badge after the turns (MECHANICS.md)
+	row.get_node("Visits").text = "%d / %d" % [v, Draft.LAST] if h.get("mode") == "draft" else "%d turn%s" % [v, "" if v == 1 else "s"]
+	if h.get("mode") in ["hard", "zen", "draft"]:  # the mode's badge after the turns (MECHANICS.md)
 		var badge := Tok.label(String(h.mode).to_upper(), 11, Color("#fff4dc"), 900)
-		var sb := Tok.box(Color("#a3311d") if h.mode == "hard" else Color("#2c7a5c"), 6)
+		var sb := Tok.box({"hard": Color("#a3311d"), "zen": Color("#2c7a5c"), "draft": Color("#6a3fb5")}[h.mode], 6)
 		sb.content_margin_left = 6
 		sb.content_margin_right = 6
 		badge.add_theme_stylebox_override("normal", sb)

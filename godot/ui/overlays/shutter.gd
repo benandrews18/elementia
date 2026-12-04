@@ -80,7 +80,8 @@ func _panel(h: float, bottom: bool) -> Control:
 func _label() -> Control:
 	var box := Control.new()
 	var parts: Array[Label] = []
-	var l1 := Tok.label("ROUND %d / %d" % [Game.state.visits, Data.t("RUN_COMPLETE_VISIT")], 18, Color.WHITE, 900)
+	var dn := Draft.number(int(Game.state.visits))
+	var l1 := Tok.label("CHALLENGE %d / %d" % [dn, Draft.LAST] if dn > 0 else "ROUND %d / %d" % [Game.state.visits, Data.t("RUN_COMPLETE_VISIT")], 18, Color.WHITE, 900)
 	l1.add_theme_constant_override("outline_size", 0)
 	l1.add_theme_stylebox_override("normal", _pad(Tok.box(Color(0, 0, 0, 0.35), 999), 14, 4))
 	parts.append(l1)

@@ -9,15 +9,16 @@ const LOCK := 2.0
 var _ready_at := 0
 
 
-static func show_on(on: Control, cap: String, names: Array) -> UnlockReveal:
+## heading: another title, with no line under it (a pack opened in Draft & Craft).
+static func show_on(on: Control, cap: String, names: Array, heading := "") -> UnlockReveal:
 	var r := UnlockReveal.new()
 	r.size = on.size
 	on.add_child(r)
-	r._build(cap, names)
+	r._build(cap, names, heading)
 	return r
 
 
-func _build(cap: String, names: Array) -> void:
+func _build(cap: String, names: Array, heading := "") -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	_ready_at = Time.get_ticks_msec()
@@ -34,7 +35,7 @@ func _build(cap: String, names: Array) -> void:
 	var rows := ceili(names.size() / float(cols))
 	var grid_h := rows * ch + (rows - 1) * gap
 	var top := (size.y - grid_h) / 2 - 20
-	var title := Tok.label("New Items Unlocked!", 30, Color("#ffe08a"), 900)
+	var title := Tok.label("New Items Unlocked!" if heading == "" else heading, 30, Color("#ffe08a"), 900)
 	title.add_theme_color_override("font_shadow_color", Color.BLACK)
 	title.add_theme_constant_override("shadow_offset_y", 3)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -42,7 +43,7 @@ func _build(cap: String, names: Array) -> void:
 	title.size = Vector2(size.x - 32, 40)
 	add_child(title)
 	var e = Catalog.entry(cap)
-	var line := "%s opened up %s" % [cap, "a new item" if names.size() == 1 else "%d new items" % names.size()]
+	var line := "" if heading != "" else "%s opened up %s" % [cap, "a new item" if names.size() == 1 else "%d new items" % names.size()]
 	var sub := Tok.label(line, 15, Color(1, 1, 1, 0.85), 700)
 	var tw := sub.get_theme_font("font").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	var icon := Tok.icon(e.emoji if e else "", 22)

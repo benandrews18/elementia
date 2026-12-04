@@ -175,7 +175,7 @@ func _build() -> void:
 	var clock: Control = $Window/Clock
 	for c in clock.get_children():
 		c.queue_free()
-	clock.add_child(_clock(int(o.round)))
+	clock.add_child(_clock(Draft.number(int(o.round)) if Draft.number(int(o.round)) > 0 else int(o.round)))
 	# Buttons: the swap (not for the Grand Exhibition) and OK, centred.
 	var ok: Control = $Window/OK
 	var ot: Label = ok.get_node("Text")

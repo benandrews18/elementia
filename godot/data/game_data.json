@@ -2179,6 +2179,30 @@
  "BREAKPOINT_GAME_OVER": false,
  "HARD_MODE_USES": 3,
  "ZEN_DICE": 6,
+ "DRAFT_TIERS": [
+  [40, 120, 200, 300],
+  [50, 140, 220, 330],
+  [60, 160, 240, 360],
+  [120, 240, 380, 540],
+  [140, 290, 450, 630],
+  [160, 330, 510, 720],
+  [260, 500, 740, 1000],
+  [290, 560, 820, 1100],
+  [320, 620, 900, 1250],
+  [800, 1400, 2000, 2600],
+  [900, 1550, 2150, 2800],
+  [1000, 1700, 2300, 3000]
+ ],
+ "DRAFT_PACK_SUITS": {
+  "The Ocean": ["organic", "earth"],
+  "Old Growth Forest": ["organic", "earth"],
+  "Greenhouse": ["organic", "reactive"],
+  "The Bakery": ["organic", "reactive"],
+  "Deep Mine": ["metal", "earth"],
+  "The City": ["metal", "earth"],
+  "The Power Plant": ["metal", "reactive"],
+  "The Observatory": ["metal", "reactive"]
+ },
  "MAT_CHECK_EVERY": 3,
  "MAT_PRE_CHECK_DICE": 4,
  "PIPS": {

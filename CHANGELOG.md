@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- New mode: Draft & Craft. Open two packs of cards, then beat 12 Display Mat challenges. Between them, gather elements, choose new cards and visit stations to buy more.
 - New: Zen Mode. No challenges and no last turn, 6 dice at every station, and you can travel anywhere.
 - Hard Mode: the Items screen starts with My Recipes, everything you've made this run. Items that broke can be crafted again from there, wherever you are.
 - Hard Mode: the To-Do List no longer asks for a broken item when you already have what it was for.

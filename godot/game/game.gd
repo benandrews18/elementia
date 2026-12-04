@@ -339,6 +339,8 @@ func _in_check() -> bool:
 		return true
 	if ctx.get("comboLab"):
 		return false
+	if Draft.on(state):
+		return Draft.phase(state) == "check" and not state.ended
 	return ctx.get("travelPromptFor") != null or bool(state.get("finalCheckPending"))
 
 
@@ -462,6 +464,49 @@ func confirm_final_lock_in() -> float:
 	Progress.grant_stars(int(Data.t("STARS_RUN")))
 	_changed()
 	return total
+
+
+# ---- Draft & Craft (core/draft.gd has the rules)
+
+func start_draft() -> void:
+	state = fresh_state()
+	state.mode = "draft"
+	Progress.prefs.pinnedItems = []
+	ctx = fresh_ctx()
+	Draft.start(state)
+	Progress.record_play_day()
+	_changed()
+
+
+func start_draft_check() -> void:
+	state.draft.phase = "check"
+	start_check_order()
+	_changed()
+
+
+## The challenge's score counted: its rewards, or the run's end. Returns the
+## elements it gives.
+func finish_draft_check() -> Array:
+	if Draft.phase(state) != "check":
+		return []
+	var total: float = mat_score().total
+	var tier := Orders.reward_for(total, int(state.visits))
+	var names: Array = state.mat.duplicate()
+	names.sort()
+	state.bestMatScore = maxf(Util.get_or(state, "bestMatScore", 0), total)
+	state.lastCheck = {"v": int(state.visits), "total": total, "mult": Orders.mult_for(Mat.on_mat(state), state), "mat": names}
+	state.checkLog.append({"v": state.visits, "q": total, "m": names})
+	state.erase("hand")
+	var got := Draft.finish(state, tier)
+	_changed()
+	return got
+
+
+## Any other step of it (a Draft function on this run), then saved.
+func draft_do(step: Callable, args := []) -> Variant:
+	var out = step.callv([state] + args)
+	_changed()
+	return out
 
 
 # ---- starting a run (welcome.js startNewRun(), opening.js)

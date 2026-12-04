@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "hard_book", "hard_station", "hard_card", "hard_inv", "card_pop", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_over", "hard_book", "hard_station", "hard_card", "hard_inv", "card_pop", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -257,6 +257,37 @@ func _ready() -> void:
 				t.custom_step(10)
 		"mode_pick":
 			ModePick.ask(app, func(_m): pass)
+		"draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_over":
+			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
+			Game.start_draft()
+			if state == "draft_open":
+				app.draft_pack()
+			if not state in ["draft_packs", "draft_open"]:
+				for i in 2:
+					Game.draft_do(Draft.open_start_pack)
+			var to: int = {"draft_cards": 2, "draft_stations": 3, "draft_shop": 3, "draft_pay": 3}.get(state, 0)
+			for i in to:
+				Game.start_draft_check()
+				Game.state.hand = null
+				Draft.finish(Game.state, 3)
+				if i < to - 1 and Draft.phase(Game.state) == "cards":
+					Game.draft_do(Draft.choose_card, [Game.state.draft.opts[0]])
+			if state in ["draft_shop", "draft_pay"]:
+				Game.draft_do(Draft.visit, [Game.state.draft.opts[0]])
+			if state == "draft_pay":
+				await get_tree().process_frame  # its buttons drawn
+				app._screen._buy("", app._screen.get_node("Buy"))
+			elif state == "draft_hand":
+				Game.start_draft_check()
+				app.open_panel("drawer")
+			elif state == "draft_cards":
+				app.open_panel("drawer")
+				app.panel_node.choice = Game.state.draft.opts[1]
+				app.panel_node._redraw()
+			elif state == "draft_over":
+				Game.start_draft_check()
+				Game.finish_draft_check()
+			Game.state_changed.emit()
 		"hard_book":  # Hard Mode's My Recipes, broken ones first
 			Game.state.mode = "hard"
 			for n in ["Glass", "Microchip"]:

@@ -456,6 +456,38 @@ func _ready() -> void:
 		"zen: no challenges, no last turn, travel anywhere")
 	Game.go_station("The City")
 	check(Game.do_roll().size() == 6, "zen: 6 dice")
+	Game.start_draft()
+	var ds := Game.state
+	var first: Array = Game.draft_do(Draft.open_start_pack) + Game.draft_do(Draft.open_start_pack)
+	check(first.size() == 10 and ds.items == first and Draft.phase(ds) == "ready" and Draft.open_start_pack(ds).is_empty(), "draft: two packs of 5 different cards")
+	Game.start_draft_check()
+	Game.deal_hand()
+	check(Game.check_hand() != null and ds.hand.hand.size() == 7 and Orders.current(ds) == null and Orders.tiers(int(ds.visits)).one == Data.t("DRAFT_TIERS")[0][0],
+		"draft: challenge 1, its own breakpoint, no rule")
+	var rolled := Draft.finish(ds, 2)
+	check(rolled.size() == 5 and Draft.phase(ds) == "ready" and int(ds.draft.n) == 2, "draft: 3 elements and the breakpoint's 2")
+	Game.start_draft_check()
+	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 2nd is a request")
+	Draft.finish(ds, 4)
+	check(Draft.phase(ds) == "cards" and ds.draft.opts.size() == 3 and ds.draft.opts.any(func(n): return Data.t("ITEM_TIER")[n] != "MATERIAL") and ds.emptyElements == 1,
+		"draft: then 1 of 3 cards, one tier 2 or 3")
+	check(not Draft.choose_card(ds, "Nothing") and Draft.choose_card(ds, ds.draft.opts[0]) and ds.items.size() == 11, "draft: the chosen card joins the deck")
+	Game.start_draft_check()
+	check(Orders.current(ds) != null and Orders.KINDS[Orders.current(ds).id] == ["restriction", "easy"], "draft: the 3rd is a restriction")
+	Draft.finish(ds, 1)
+	ds.draft.opts = ["The Ocean"]
+	check(Draft.visit(ds, "The Ocean") and ds.draft.shop.cards.has("Coral Reef") and Mat.stage(ds) == 1, "draft: then a station; the mat grows with the next group")
+	ds.elements = {"C": 2.0, "Si": 3.0}
+	check(not Draft.can_buy(ds, "Coral Reef") and Draft.buy(ds, "", {"C": 2, "Si": 1}).is_empty(), "draft: a capstone needs its parts; a pack one colour")
+	check(Draft.buy(ds, "", {"Si": 3}).size() == 3 and not ds.elements.has("Si") and int(ds.draft.shop.packs) == 1, "draft: 3 of one colour buy a pack")
+	ds.items = Catalog.needs_of(Catalog.entry("Coral Reef").reqs).items.map(func(i): return i.name)
+	ds.elements = {"C": 2.0, "H": 1.0}
+	check(Draft.buy(ds, "Coral Reef", {"C": 2, "H": 1}) == ["Coral Reef"] and ds.items.size() == 5 and ds.elements.is_empty(), "draft: its usual suit cost, the parts stay")
+	ds = JSON.parse_string(JSON.stringify(ds))  # a save and load
+	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 4, "draft: the same after a save and load")
+	Draft.leave(ds)
+	Draft.finish(ds, 0)
+	check(ds.ended and not ds.draft.won, "draft: a miss ends the run")
 	var keep_hist := Progress.history
 	Progress.history = [{"mode": "hard", "checks": [{"final": true}]}, {"checks": [{"v": 3}]}]
 	var no := Progress.finished_classic()
