@@ -303,34 +303,49 @@ func _shop_list(page: Control, station: String, w: float, y: float) -> float:
 	return y + 6
 
 
-## The list view's row (the user, 2026-11-26): picture, name, suit icons and
-## the parts, all in one line at the same sizes for every item (measured:
-## the widest, Fruit Cake, needs 324 px of the phone's 378; only Planet's 16
-## elements run onto a second line).
-const WIDE_ROW_H := 42.0
+## The list view's row (the user, 2026-12-03: icons half as big again): the
+## picture, then the points (on the round buttons' blue and gold), name and
+## suit icons over the parts. Planet's 16 elements run onto a second line.
+const WIDE_ROW_H := 66.0
+const ROW_ICONS := 1.5  # row_parts' size here
 
 static func wide_row(name: String, lw: float) -> Panel:
 	var row := Panel.new()
 	row.add_theme_stylebox_override("panel", Tok.box(Color("#f3e6c8"), 10, 1.5, Color("#c9a571"), 2, 1, Color(0, 0, 0, 0.25)))
 	row.mouse_filter = MOUSE_FILTER_PASS
-	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), 30)
-	ic.position = Vector2(6, (WIDE_ROW_H - 30) / 2)
+	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), 45)
+	ic.position = Vector2(6, (WIDE_ROW_H - 45) / 2)
 	row.add_child(ic)
-	var x := 42.0
+	var pts := TextureRect.new()
+	pts.texture = preload("res://assets/ui/btn_round.webp")
+	pts.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pts.size = Vector2(28, 28)
+	pts.position = Vector2(57, 1)
+	pts.mouse_filter = MOUSE_FILTER_IGNORE
+	var num := Tok.label(str(int(Data.t("ITEM_POINTS").get(name, 0))), 13, Color("#ffd35a"), 900)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	num.size = pts.size
+	pts.add_child(num)
+	row.add_child(pts)
+	var x := 57.0
 	var nm := Tok.label(name, 13, Tok.CARD_INK, 800)
-	var nw := Tok.font(800).get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	nm.position = Vector2(x, (WIDE_ROW_H - Tok.font(800).get_height(13)) / 2)
+	nm.position = Vector2(x + 32, 15 - Tok.font(800).get_height(13) / 2)
 	row.add_child(nm)
-	x += nw + 6
+	var sx := x + 32 + Tok.font(800).get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 6
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
-		var g := Tok.icon("suitdisc:" + su, 14)
-		g.position = Vector2(x, (WIDE_ROW_H - 14) / 2)
+		var g := Tok.icon("suitdisc:" + su, 21)
+		g.position = Vector2(sx, 4.5)
 		row.add_child(g)
-		x += 15
-	x += 8
-	var parts := DisplayMatScreen.row_parts(name, Vector2(x, (WIDE_ROW_H - 22) / 2), 0, lw - 26 - x)  # clear of the owned tick
+		sx += 22
+	var room := lw - 26 - x  # clear of the owned tick
+	var parts := DisplayMatScreen.row_parts(name, Vector2(x, 28.5), room, 0, ROW_ICONS)
+	row.size = Vector2(lw, WIDE_ROW_H)
+	if parts.get_meta("fit", 1.0) < 0.6:  # Planet
+		parts.free()
+		parts = DisplayMatScreen.row_parts(name, Vector2(x, 30), room, room)
+		row.size.y += parts.size.y - 28
 	row.add_child(parts)
-	row.size = Vector2(lw, WIDE_ROW_H + parts.size.y - 22)
 	return row
 
 

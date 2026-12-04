@@ -865,8 +865,9 @@ func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width:
 ## "+"), at ROW_FIT, shrunk to fit room when wider. Planet's 16 elements
 ## shrink too.
 ## wrap > 0: full size, onto a new line (22 + 4 down) past that width
-## instead of shrinking (the station's one-line rows: only Planet wraps).
-static func row_parts(name: String, at: Vector2, room: float, wrap := 0.0) -> Control:
+## instead of shrinking (the list view's rows: only Planet wraps).
+## u: every part this many times the size.
+static func row_parts(name: String, at: Vector2, room: float, wrap := 0.0, u := 1.0) -> Control:
 	var e = Catalog.entry(name)
 	var holder := Control.new()
 	holder.position = at
@@ -886,16 +887,16 @@ static func row_parts(name: String, at: Vector2, room: float, wrap := 0.0) -> Co
 	for r in toks:
 		var part: Control
 		if r.kind == "element":
-			var l := Tok.label(r.name, 11, Color("#181614"), 800)
+			var l := Tok.label(r.name, 11 * u, Color("#181614"), 800)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			l.add_theme_stylebox_override("normal", Tok.box(Color.WHITE, 6, 1.5, Color.BLACK))
 			l.clip_text = true
-			l.size = Vector2(Tok.font(800).get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10, 22)
+			l.size = Vector2(Tok.font(800).get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(11 * u))).x + 10 * u, 22 * u)
 			part = l
 		else:
-			part = Tok.icon(Data.t("ITEM_EMOJI").get(r.name, ""), 22)
-			part.size = Vector2(22, 22)
+			part = Tok.icon(Data.t("ITEM_EMOJI").get(r.name, ""), 22 * u)
+			part.size = Vector2(22, 22) * u
 		var line := 0
 		if wrap > 0 and x > 0 and x + part.size.x > wrap:
 			x = 0.0
@@ -904,15 +905,15 @@ static func row_parts(name: String, at: Vector2, room: float, wrap := 0.0) -> Co
 		part.position = Vector2(x, 26.0 * holder.get_meta("lines", 1) - 26.0)
 		part.mouse_filter = MOUSE_FILTER_IGNORE
 		holder.add_child(part)
-		x += part.size.x + 4
+		x += part.size.x + 4 * u
 	if wrap > 0:
 		holder.size = Vector2(wrap, 26.0 * holder.get_meta("lines", 1) - 4)
 		return holder
-	var natural := maxf(1, x - 4)
+	var natural := maxf(1, x - 4 * u)
 	var k := minf(ROW_FIT, room / natural)
 	holder.scale = Vector2(k, k)
 	holder.set_meta("fit", k)
-	holder.size = Vector2(natural, 22)
+	holder.size = Vector2(natural, 22 * u)
 	return holder
 
 
