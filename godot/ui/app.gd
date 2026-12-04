@@ -120,7 +120,7 @@ func sync_dev() -> void:
 
 ## The screen follows Game.ctx.screen; the hub follows everything.
 func _sync() -> void:
-	var want: String = ("station" if Draft.phase(Game.state) == "shop" else "draft") if Draft.on(Game.state) else Game.ctx.screen if Game.ctx.get("current") or Game.ctx.screen == "map" else "map"
+	var want: String = ("station" if Game.state.draft.shop.has("station") else "draft") if Draft.on(Game.state) else Game.ctx.screen if Game.ctx.get("current") or Game.ctx.screen == "map" else "map"
 	var arrived := false
 	if want != _screen_name:
 		var from := _screen_name
@@ -916,9 +916,9 @@ func home_face() -> String:
 	if hand_mat():
 		return "play"
 	if Draft.on(s):
-		if panel == "drawer" and Draft.phase(s) in ["pick", "cards", "stations", "ready"] and (panel_node as DisplayMatScreen).choosing():  # the choice on the mat (the user, 2026-12-03)
+		if panel == "drawer" and Draft.phase(s) in ["pick", "cards", "stations", "ready", "shop"] and (panel_node as DisplayMatScreen).choosing():  # the choice on the mat (the user, 2026-12-03)
 			return {"pick": "open", "cards": "add", "stations": "visit"}.get(Draft.phase(s), "next")
-		return "close" if panel != "" else {"packs": "open", "pick": "choose", "cards": "choose", "stations": "choose", "shop": "next"}.get(Draft.phase(s), "play")
+		return "close" if panel != "" else {"packs": "open", "pick": "choose", "cards": "choose", "stations": "choose", "shop": "next" if s.draft.shop.get("rolled") else "roll"}.get(Draft.phase(s), "play")
 	if c.get("awaitingStart"):  # the opening: Start, even over a tray (the user, 2026-11-26)
 		return "start"
 	if s.get("finalCheckPending") and (panel == "" or panel == "drawer"):
@@ -1257,7 +1257,7 @@ func _empty_next(first := false) -> void:
 ## The visit's roll, then the dice pop-up over everything (Collect sends
 ## the elements into the Inventory button).
 func _roll() -> void:
-	var out := Game.do_roll()
+	var out: Array = Game.draft_do(Draft.roll) if Draft.on(Game.state) else Game.do_roll()
 	if out.is_empty():
 		return
 	var pop := RollPopup.make()
@@ -1431,6 +1431,9 @@ func _draft_home() -> void:
 				sh.tree_exited.connect(_station_display)
 		"check", "pick", "cards", "stations": open_panel("drawer")  # back to it (the app was closed in between)
 		"shop":
+			if not Game.state.draft.shop.get("rolled"):
+				_roll()
+				return
 			Game.draft_do(Draft.leave)
 			_draft_next()
 
@@ -1469,8 +1472,8 @@ func _draft_next() -> void:
 		panel_node.playing = false
 		panel_node._redraw()
 		sync_hub()
-	elif Draft.phase(Game.state) == "pick" and panel == "":  # a station left: its challenge's pack
-		open_panel("drawer")
+	elif Draft.phase(Game.state) == "shop" and panel_node is DisplayMatScreen and panel_node.playing:  # its pack's card is in the deck: back to the shop
+		close_panel()
 
 
 ## A starting pack opened: its cards.
@@ -1516,14 +1519,19 @@ Are you sure?", _draft_lock_in.bind(true))
 			Game.finish_draft_check()
 			return
 		var dlg := LockInReward.make()
+		var foe = Draft.rival(s, int(s.visits))
+		if foe != null:
+			dlg.success = "%s\nChallenge Success!" % foe.station
 		dlg.why_dice = "%s Quarks: +%d element" + ("" if Game.reward_of(tier).dice == 1 else "s")
 		dlg.dice = Game.reward_of(tier).dice
-		dlg.unknown = Game.reward_of(tier).unknown
+		dlg.unknown = Game.reward_of(tier).unknown and foe == null
 		dlg.quarks = total
 		dlg.tiers = Orders.tiers(int(s.visits))
 		dlg.sc = Game.mat_score()
 		dlg.size = size
-		dlg.on_done = _draft_gather
+		dlg.on_done = _draft_gather if foe == null else func():  # straight to its shop
+			Game.finish_draft_check()
+			close_panel()
 		add_child(dlg))
 
 
@@ -1540,8 +1548,6 @@ func _draft_gather() -> void:
 	pop.size = size
 	pop.done.connect(func():
 		Game.ctx.erase("gathering")
-		if Draft.phase(Game.state) == "shop":  # the station beaten: straight there (the user, 2026-12-03)
-			close_panel()
 		if Draft.phase(Game.state) == "ready":
 			_draft_next()
 		else:

@@ -73,7 +73,7 @@ static func _start_packs(s: Dictionary) -> Array:
 	s.items = own.duplicate()
 	for i in 2:
 		var p: Dictionary = packs(s, 1, PACK).filter(func(x): return out.is_empty() or x.name != out[0].name)[0]
-		p.cards = _draw(s, p, 1, PACK)
+		p.cards = _draw(s, p, 1, PACK, false)
 		s.items.append_array(p.cards)  # the second has none of the first's
 		out.append(p)
 	s.items = own
@@ -87,13 +87,13 @@ static func _round(s: Dictionary) -> void:
 
 # ---- cards
 
-## Cards the deck doesn't have yet (a capstone's own items only with it), of
-## these tiers, at this station ("": any).
-static func pool(s: Dictionary, tiers_in: Array, station := "") -> Array:
+## Cards the deck doesn't have yet (or all: owned; a capstone's own items only
+## with it), of these tiers, at this station ("": any).
+static func pool(s: Dictionary, tiers_in: Array, station := "", owned := false) -> Array:
 	var out := []
 	for e in Data.t("ENTRIES"):
 		if tiers_in.has(e.tier) and (station == "" or e.station == station) and not out.has(e.name) \
-				and not s.items.has(e.name) and Catalog.mat_card(e.name) != null and Catalog.item_open(s, e.name):
+				and (owned or not s.items.has(e.name)) and Catalog.mat_card(e.name) != null and Catalog.item_open(s, e.name):
 			out.append(e.name)
 	return out
 
@@ -106,40 +106,34 @@ const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
 
 
 # The choice after a challenge (the user, 2026-12-03): 1 of 3 packs, then 1 of
-# the 3 cards in it. A pack is {kind, name}: every card in it shows its icon
-# (a station, an element suit, or rarely an item many others are made with).
+# the 3 cards in it. A pack is {kind, name}: every card in it shows its icon,
+# a station's or an element suit's; a suit's also has the tier 1 cards (they
+# show no suit) of the stations with that colour (the user, 2026-12-04).
 
 ## Chances of a tier 1, 2 and 3 card, by the breakpoint reached.
 const ODDS := [[0.6, 0.4, 0.0], [0.5, 0.4, 0.1], [0.35, 0.4, 0.25], [0.15, 0.45, 0.4]]
 const FIRST_MOST := 10  # points: the most a tier I pack's tier 2 cards have
-const ITEM_PACK := 0.12  # the chance a pack is an item's
-const ITEM_USES := 5  # cards made with it, at least
 
 
 static func shows(name: String, pack: Dictionary) -> bool:
 	var card: Dictionary = Catalog.mat_card(name)
-	var needs := Catalog.needs_of(Catalog.entry(name).reqs)
 	match pack.kind:
 		"station":
 			return card.stations.has(pack.name)
 		"suit":
-			return card.pips.has(pack.name) or needs.els.keys().any(func(sym): return Data.t("ELEMENT_SUIT").get(sym) == pack.name)
-	return needs.items.any(func(i): return i.name == pack.name)
+			return card.pips.has(pack.name) or Data.t("ITEM_TIER")[name] == "MATERIAL" and card.stations.any(func(st): return Data.t("DRAFT_PACK_SUITS")[st].has(pack.name))
+	return Catalog.needs_of(Catalog.entry(name).reqs).items.any(func(i): return i.name == pack.name)  # an item's: only in a run saved when there were some
 
 
 ## What a pack of this tier (1-4) can hold.
-static func pack_pool(s: Dictionary, pack: Dictionary, tier: int) -> Array:
-	return pool(s, PLAIN).filter(func(n): return shows(n, pack) \
+static func pack_pool(s: Dictionary, pack: Dictionary, tier: int, owned := false) -> Array:
+	return pool(s, PLAIN, "", owned).filter(func(n): return shows(n, pack) \
 		and (tier > 1 or Data.t("ITEM_TIER")[n] == "MATERIAL" or Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= FIRST_MOST))
 
 
 ## The 3 packs to choose from (fewer, or none, once nearly every card is owned).
 static func packs(s: Dictionary, tier: int, least := 3) -> Array:
-	var uses := {}
-	for n in Data.t("MAT_CARD_BY_NAME"):
-		for i in Catalog.needs_of(Catalog.entry(n).reqs).items:
-			uses[i.name] = uses.get(i.name, 0) + 1
-	var left := {"station": Data.t("STATION_BY_NAME").keys(), "suit": Data.t("ELEMENT_SUIT_LABEL").keys(), "item": uses.keys().filter(func(n): return uses[n] >= ITEM_USES)}
+	var left := {"station": Data.t("STATION_BY_NAME").keys(), "suit": Data.t("ELEMENT_SUIT_LABEL").keys()}
 	for kind in left:
 		left[kind] = Hand._shuffled(left[kind])
 	var draw := func(kind: String) -> Dictionary:  # the next with enough cards to hold (checking them all was felt on a phone)
@@ -150,8 +144,7 @@ static func packs(s: Dictionary, tier: int, least := 3) -> Array:
 		return {}
 	var out := []
 	for i in 3:
-		var kinds := ["item"] if Rng.next() < ITEM_PACK else Hand._shuffled(["station", "suit"])
-		for kind in kinds + ["station", "suit", "item"]:
+		for kind in Hand._shuffled(left.keys()):
 			var p: Dictionary = draw.call(kind)
 			if not p.is_empty():
 				out.append(p)
@@ -168,14 +161,11 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 	return true
 
 
-static func _draw(s: Dictionary, pack: Dictionary, tier: int, n: int) -> Array:
-	var left := pack_pool(s, pack, tier)
+## owned: cards the deck has can come too (they can't be chosen), but never only those.
+static func _draw(s: Dictionary, pack: Dictionary, tier: int, n: int, owned := true) -> Array:
+	var left := pack_pool(s, pack, tier, owned)
 	var out := []
-	for i in n:
-		if left.is_empty():  # all of its tier owned (Earth has only 6 in tier I): better ones, never a short pack
-			left = pack_pool(s, pack, 4).filter(func(c): return not out.has(c))
-		if left.is_empty():
-			break
+	for i in mini(n, left.size()):
 		var r := Rng.next()
 		var odds: Array = ODDS[tier - 1]
 		var want: String = PLAIN[0 if r < odds[0] else 1 if r < odds[0] + odds[1] else 2]
@@ -183,6 +173,12 @@ static func _draw(s: Dictionary, pack: Dictionary, tier: int, n: int) -> Array:
 		var got: String = Rng.pick(left if of.is_empty() else of)
 		left.erase(got)
 		out.append(got)
+	if out.all(func(c): return s.items.has(c)):
+		var new := pack_pool(s, pack, tier)
+		if new.is_empty():  # its tier all owned: a better one
+			new = pack_pool(s, pack, 4)
+		if not new.is_empty():
+			out[-1] = Rng.pick(new)
 	return out
 
 
@@ -200,7 +196,7 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 
 
 static func choose_card(s: Dictionary, name: String) -> bool:
-	if phase(s) != "cards" or not s.draft.opts.has(name):
+	if phase(s) != "cards" or not s.draft.opts.has(name) or s.items.has(name):
 		return false
 	s.items.append(name)
 	_after_cards(s)
@@ -218,6 +214,12 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.ended = true
 		s.draft.won = n == FINAL
 		return []
+	var foe = rival(s, round_of(n))
+	if foe != null:  # a station beaten gives nothing but its shop (the user, 2026-12-04)
+		s.draft.n = n + 1
+		_round(s)
+		_open_shop(s, foe.station)
+		return []
 	var got := []
 	for i in mini(tier, 3):  # only what the breakpoint earned (the user, 2026-12-03)
 		var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS"))
@@ -228,10 +230,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	s.draft.n = n + 1
 	_round(s)
 	s.draft.tier = tier
-	if rival(s, round_of(n)) != null:  # the station beaten: straight there, its pack after
-		_open_shop(s, s.draft.rival.station)
-	else:
-		_offer_packs(s)
+	_offer_packs(s)
 	return got
 
 
@@ -246,7 +245,9 @@ static func _offer_packs(s: Dictionary) -> void:
 static func _after_cards(s: Dictionary) -> void:
 	s.draft.opts = []
 	s.draft.phase = "ready"
-	if station(int(s.draft.n)):
+	if s.draft.shop.has("station"):  # one of its packs': back to it
+		s.draft.phase = "shop"
+	elif station(int(s.draft.n)):
 		s.draft.phase = "stations"
 		s.draft.opts = _take(Data.t("STATION_BY_NAME").keys(), 3)
 		s.draft.rivals = {}
@@ -320,12 +321,25 @@ static func _open_shop(s: Dictionary, station: String) -> void:
 	s.draft.phase = "shop"
 
 
+## The visit's roll, before it can be left (the user, 2026-12-04): 3 of the
+## station's elements, [{face, sym}] for RollPopup ([]: rolled already).
+static func roll(s: Dictionary) -> Array:
+	if phase(s) != "shop" or s.draft.shop.get("rolled"):
+		return []
+	s.draft.shop.rolled = true
+	var dice := Catalog.sorted_dice(Catalog.station(s.draft.shop.station))
+	var out := []
+	for i in 3:
+		var face := int(floor(Rng.next() * 6))
+		s.elements[dice[face]] = Catalog.count(s, dice[face]) + 1
+		out.append({"face": face + 1, "sym": dice[face]})
+	return out
+
+
 static func leave(s: Dictionary) -> void:
-	if phase(s) == "shop":
+	if phase(s) == "shop" and s.draft.shop.get("rolled"):
 		s.draft.shop = {}
 		s.draft.phase = "ready"
-		if s.draft.has("rival"):  # (a run saved before rivals has had its pack)
-			_offer_packs(s)
 
 
 ## What something costs here: {need: {suit: n}, either}. either: any one of
@@ -354,9 +368,10 @@ static func pack_tier(s: Dictionary, su: String) -> int:
 	return int(p[su]) if p is Dictionary else 2  # a run saved before they had tiers
 
 
-## A pack of that colour still for sale.
+## A pack of that colour still for sale, with a card in it to add.
 static func pack_left(s: Dictionary, su: String) -> bool:
-	return Data.t("DRAFT_PACK_SUITS")[s.draft.shop.station].has(su) and not Util.get_or(s.draft.shop, "sold", []).has(su)
+	return Data.t("DRAFT_PACK_SUITS")[s.draft.shop.station].has(su) and not Util.get_or(s.draft.shop, "sold", []).has(su) \
+		and not pack_pool(s, {"kind": "suit", "name": su}, 4).is_empty()
 
 
 ## A capstone's parts the deck still misses ([] for anything else).
@@ -382,7 +397,8 @@ static func can_buy(s: Dictionary, name: String) -> bool:
 
 
 ## Buys a card (or a pack: its suit) with these elements, {sym: n}, exactly its
-## price. Returns the cards got ([]: nothing changed).
+## price. Returns the cards got ([]: nothing changed); a pack's are the choice
+## now, 1 of 3 (the user, 2026-12-04).
 static func buy(s: Dictionary, name: String, picks: Dictionary) -> Array:
 	if not can_buy(s, name):
 		return []
@@ -400,9 +416,9 @@ static func buy(s: Dictionary, name: String, picks: Dictionary) -> Array:
 		if s.elements[sym] <= 0:
 			s.elements.erase(sym)
 	if is_pack(name):
-		var got := _draw(s, {"kind": "suit", "name": name}, pack_tier(s, name), SHOP_PACK)
+		s.draft.opts = _draw(s, {"kind": "suit", "name": name}, pack_tier(s, name), SHOP_PACK)
+		s.draft.phase = "cards"
 		s.draft.shop.sold = Util.get_or(s.draft.shop, "sold", []) + [name]
-		s.items.append_array(got)
-		return got
+		return s.draft.opts
 	s.items.append(name)
 	return [name]

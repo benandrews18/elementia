@@ -642,7 +642,7 @@ func _draft_cards() -> bool:
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
 func choosing() -> bool:
-	return _draft_cards() or playing and Draft.phase(Game.state) == "ready"
+	return _draft_cards() or playing and Draft.phase(Game.state) in ["ready", "shop"]
 
 
 func chosen() -> bool:
@@ -680,6 +680,18 @@ func _choice(page: Control) -> void:
 		Juice._ignore_mouse(card)
 		card.mouse_filter = MOUSE_FILTER_STOP
 		card.set_meta("cmp", "choice:" + n)
+		if phase == "cards" and Game.state.items.has(n):  # in the deck already: only to look at (the user, 2026-12-04)
+			var grey := Panel.new()
+			grey.add_theme_stylebox_override("panel", Tok.box(Color(0.2, 0.22, 0.25, 0.6), 12))
+			grey.size = sz
+			grey.mouse_filter = MOUSE_FILTER_IGNORE
+			card.add_child(grey)
+			var t := Tok.tick(Color.WHITE, 30, Tok.OK)
+			t.position = Vector2(sz.x - 22, -8)
+			card.add_child(t)
+			page.add_child(card)
+			_jump(card, i)
+			continue
 		card.gui_input.connect(func(ev): if Tap.tap(ev):
 			choice = n
 			_redraw()
@@ -699,12 +711,16 @@ func _choice(page: Control) -> void:
 			add.pressed.connect(take_choice)
 			card.add_child(add)
 		page.add_child(card)
-		var wait := 0.3 + i * 0.14 - (Time.get_ticks_msec() - _jumped_at) / 1000.0
-		if Juice.on() and wait > 0:  # as in New Items Unlocked (UnlockReveal)
-			card.pivot_offset = card.size / 2
-			card.scale = Vector2.ZERO
-			card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_delay(wait) \
-				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_jump(card, i)
+
+
+func _jump(card: Control, i: int) -> void:
+	var wait := 0.3 + i * 0.14 - (Time.get_ticks_msec() - _jumped_at) / 1000.0
+	if Juice.on() and wait > 0:  # as in New Items Unlocked (UnlockReveal)
+		card.pivot_offset = card.size / 2
+		card.scale = Vector2.ZERO
+		card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_delay(wait) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 const TIERS := ["I", "II", "III", "IV"]

@@ -181,26 +181,28 @@ Decided:
 |---|---|---|
 | 1st of a group | None | A pack |
 | 2nd | A request | A pack, then choose 1 of 3 stations to face next |
-| 3rd | Beat the station's own display (at 9 and 12 a restriction too) | That station's shop, then a pack |
+| 3rd | Beat the station's own display (at 9 and 12 a restriction too) | Only that station's shop |
 
 - A station challenge (the user, 2026-12-04): the station's cards come onto the mat and
   are counted as the player's are; then they're swept off and that score is the only
-  breakpoint, worth the top one's reward. The stations' scores are near the challenge's
-  DRAFT_TIERS figure (Draft._display).
+  breakpoint. The stations' scores are near the challenge's DRAFT_TIERS figure
+  (Draft._display), nearer what a 2nd breakpoint would be (the user, 2026-12-04).
 - Elements after every challenge: only the breakpoint's, 1 to 3 (the top one adds
   an Unknown Element), with the usual Gather button and window.
 - Then a pack (the user, 2026-12-03): choose 1 of 3, then 1 of the 3 cards in it, on
-  the Display Mat. Its icon is on every card inside: a station, an element suit, or
-  rarely an item many others are made with. Its tier is the breakpoint reached: I has
+  the Display Mat. Its icon is on every card inside: a station's or an element suit's
+  (a suit's also has tier 1 cards of the stations with that colour). Cards already in
+  the deck can come too, greyed out; never only those. Its tier is the breakpoint reached: I has
   only tier 1 cards and tier 2 cards of 10 points or less; II to IV have more and more
   tier 2 and 3 cards (Draft.ODDS).
 - The stations are chosen on the mat too; then straight on to the next challenge.
+- A station visit starts with a roll: 3 of its elements, before it can be left.
 - A station visit sells 3 of its tier 1 cards, 3 random tier 2 or 3 cards of its
   own, always its capstone, and 2 packs, one of each of its colours, of higher tiers
   at each visit (Draft.PACK_TIERS; the user, 2026-12-04).
 - Cards cost elements only, not parts, paid in the speech-balloon element picker
   (`SuitSpend`). The capstone needs all its parts in the deck.
-- A pack there is 3 cards that show its colour, for 3 elements of it.
+- A pack there is a choice of 1 of 3 cards, for 3 elements of its colour.
 - No durability in this mode for now.
 
 Defaults to build with, unless the user says otherwise:

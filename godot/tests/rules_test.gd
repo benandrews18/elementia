@@ -503,6 +503,7 @@ func _ready() -> void:
 	Game.deal_hand()
 	check(Game.check_hand() != null and ds.hand.hand.size() == 7 and Orders.current(ds) == null and Orders.tiers(int(ds.visits)).one == Data.t("DRAFT_TIERS")[0][0],
 		"draft: challenge 1, its own breakpoint, no rule")
+	var fresh := func() -> String: return ds.draft.opts.filter(func(n): return not ds.items.has(n))[0]
 	var rolled := Draft.finish(ds, 2)
 	check(rolled.size() == 2 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == 3, "draft: the breakpoint's 2 elements, no more; then 3 packs")
 	for pack_tier in [1, 4]:
@@ -511,15 +512,17 @@ func _ready() -> void:
 				ds.draft.merge({"phase": "pick", "tier": pack_tier, "opts": [p]}, true)
 				Draft.choose_pack(ds, p.name)
 				var o: Array = ds.draft.opts
-				if o.size() != 3 or o[0] == o[1] or o[1] == o[2] or o[0] == o[2] or o.any(func(n): return ds.items.has(n) or not Draft.shows(n, p) \
+				if o.size() != 3 or o[0] == o[1] or o[1] == o[2] or o[0] == o[2] or o.all(func(n): return ds.items.has(n)) or o.any(func(n): return not Draft.shows(n, p) \
 						or pack_tier == 1 and Data.t("ITEM_TIER")[n] != "MATERIAL" and (Data.t("ITEM_TIER")[n] != "COMPONENT" or Catalog.mat_card(n).points > 10)):
 					check(false, "draft: a tier %d pack %s holds %s" % [pack_tier, p, o])
-	check(Draft.choose_card(ds, ds.draft.opts[0]) and Draft.phase(ds) == "ready" and ds.items.size() == 11, "draft: one of its cards joins the deck")
+	ds.draft.opts[0] = ds.items[0]
+	check(not Draft.choose_card(ds, ds.items[0]), "draft: a card the deck has can't be chosen")
+	check(Draft.choose_card(ds, fresh.call()) and Draft.phase(ds) == "ready" and ds.items.size() == 11, "draft: one of its cards joins the deck")
 	Game.start_draft_check()
 	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 2nd is a request")
 	Draft.finish(ds, 4)
 	check(not Draft.choose_pack(ds, "Nothing") and Draft.choose_pack(ds, ds.draft.opts[0].name) and ds.emptyElements == 1, "draft: a tier IV pack, an Unknown Element")
-	check(not Draft.choose_card(ds, "Nothing") and Draft.choose_card(ds, ds.draft.opts[0]) and ds.items.size() == 12, "draft: the chosen card joins the deck")
+	check(not Draft.choose_card(ds, "Nothing") and Draft.choose_card(ds, fresh.call()) and ds.items.size() == 12, "draft: the chosen card joins the deck")
 	check(Draft.phase(ds) == "stations" and ds.draft.opts.size() == 3, "draft: before a group's last challenge, 3 stations to choose from")
 	var r_ok := true
 	for n in 4:
@@ -537,32 +540,36 @@ func _ready() -> void:
 		and Orders.reward_for(ds.draft.rival.score, int(ds.visits)) == 4 and Orders.reward_for(ds.draft.rival.score - 1, int(ds.visits)) == 0, "draft: the station's score is the one breakpoint, the top one")
 	Game.start_draft_check()
 	check(Orders.current(ds) == null and Draft.kind(6) == "" and Draft.kind(9) == "restriction" and Draft.kind(12) == "restriction", "draft: a restriction too only at the last two stations")
-	Draft.finish(ds, 1)
+	var had: Dictionary = ds.elements.duplicate()
+	check(Draft.finish(ds, 4).is_empty() and ds.elements == had and ds.emptyElements == 1, "draft: a station beaten gives nothing")
 	check(Draft.phase(ds) == "shop" and ds.draft.shop.cards.has("Coral Reef") and Mat.stage(ds) == 1, "draft: beaten, straight to its shop; the mat grows with the next group")
 	check(ds.draft.shop.packs.values().all(func(t): return t in [1, 2]) and ds.draft.shop.packs.values().has(1), "draft: the first station's packs are tier I, one perhaps II")
 	ds.elements = {"C": 2.0, "Si": 3.0}
 	check(not Draft.can_buy(ds, "Coral Reef") and Draft.buy(ds, "earth", {"C": 2, "Si": 1}).is_empty(), "draft: a capstone needs its parts; a pack one colour")
 	check(Draft.buy(ds, "earth", {"Si": 3}).size() == 3 and not ds.elements.has("Si") and not Draft.pack_left(ds, "earth") and Draft.pack_left(ds, "organic"), "draft: 3 of a colour buy its pack, once")
+	check(Draft.phase(ds) == "cards" and Draft.choose_card(ds, fresh.call()) and ds.items.size() == 13 and Draft.phase(ds) == "shop", "draft: 1 of its 3 cards, then the shop again")
 	ds.items = Catalog.needs_of(Catalog.entry("Coral Reef").reqs).items.map(func(i): return i.name)
 	ds.elements = {"C": 2.0, "H": 1.0}
 	check(Draft.buy(ds, "Coral Reef", {"C": 2, "H": 1}) == ["Coral Reef"] and ds.items.size() == 5 and ds.elements.is_empty(), "draft: its usual suit cost, the parts stay")
+	Draft.leave(ds)
+	check(Draft.phase(ds) == "shop" and Draft.roll(ds).all(func(r): return Catalog.station("The Ocean").dice.has(r.sym)) and Draft.roll(ds).is_empty(), "draft: no leaving before the roll, of the station's elements, once")
 	ds = JSON.parse_string(JSON.stringify(ds))  # a save and load
 	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 4, "draft: the same after a save and load")
 	Draft.leave(ds)
-	check(Draft.phase(ds) == "pick" and ds.draft.opts.size() == 3, "draft: the station left, the challenge's pack")
+	check(Draft.phase(ds) == "ready", "draft: the station left, the next challenge")
 	ds.draft.merge({"n": 12, "phase": "check", "rival": {"station": "The City", "score": 10, "cards": [], "round": Draft.round_of(12)}}, true)
 	Game.state = ds
 	Draft._round(ds)
 	Draft.finish(ds, 4)
 	check(Draft.phase(ds) == "shop" and ds.draft.shop.packs.values().has(3) and not ds.ended, "draft: the 4th station's shop, a tier III pack in it")
+	Draft.roll(ds)
 	Draft.leave(ds)
-	ds.draft.phase = "ready"
 	Game.start_draft_check()
 	var few: Dictionary = ds.duplicate(true)
 	var earth := {"kind": "suit", "name": "earth"}
-	few.items.append_array(Draft.pack_pool(few, earth, 1).slice(1))
+	few.items.append_array(Draft.pack_pool(few, earth, 1))
 	var filled := Draft._draw(few, earth, 1, 3)
-	check(filled.size() == 3 and filled.all(func(n): return not few.items.has(n) and filled.count(n) == 1), "draft: a pack is never short, even with its tier nearly all owned")
+	check(filled.size() == 3 and filled.any(func(n): return not few.items.has(n)), "draft: a pack always has a card to add, even with its tier all owned")
 	check(Orders.current(ds).id == "grand" and Orders.medals() == Data.t("DRAFT_TIERS")[12], "draft: then the Grand Exhibition, its own medals")
 	ds.mat = []
 	Game.finish_draft_check()

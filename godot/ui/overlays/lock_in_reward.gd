@@ -25,6 +25,7 @@ var quarks := 0.0
 var tiers := {}  # this round's breakpoints: the meter at the top shows which were passed
 var on_done: Callable
 var medal := -1  # the final check: 0 no medal, 1 bronze, 2 silver, 3 gold
+var success := ""  # a station beaten (Draft & Craft): only this, no reward (the user, 2026-12-04)
 var sc := {}  # the mat's score: its combo icons under the meter, the reward's why (the user, 2026-11-29)
 
 
@@ -50,6 +51,16 @@ func _ready() -> void:
 		var m: Array = Orders.medals()
 		$Window/Why.text = "%s Quarks
 Bronze %s, Silver %s, Gold %s" % [q, Util.thousands(int(m[0])), Util.thousands(int(m[1])), Util.thousands(int(m[2]))]
+	elif success != "":
+		$Window.title = ""
+		top = 48  # no banner over it
+		$Window/Dice.position.y = top
+		$Window/Help.visible = false
+		$Window/Dice/Plus.visible = false
+		var l: Label = $Window/Dice/None
+		l.text = success
+		l.add_theme_font_size_override("font_size", 22)
+		l.add_theme_color_override("font_color", Color("#3b2412"))
 	else:
 		_dice_row(inner)
 		$Window/Why.text = why_none % q if dice == 0 else why_dice % [q, dice]

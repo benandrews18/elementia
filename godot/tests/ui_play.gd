@@ -263,6 +263,11 @@ func _run(app: App) -> void:
 	finished.run = true
 
 
+## One of the pack's 3 cards the deck doesn't have.
+func _new_card() -> String:
+	return Game.state.draft.opts.filter(func(n): return not Game.state.items.has(n))[0]
+
+
 ## Draft & Craft (MECHANICS.md "F"): a group of 3 challenges by its buttons,
 ## a station's pack bought, then a miss.
 func _draft(app: App) -> void:
@@ -311,6 +316,18 @@ func _draft(app: App) -> void:
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
 			c._done()
+		if n == 2:  # the station beaten: nothing but its shop
+			await get_tree().process_frame
+			check(app.panel == "" and Draft.phase(Game.state) == "shop" and app.home_face() == "roll", "draft 3: straight to the station beaten, a roll first")
+			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
+			app._on_hub("home")
+			check(await _until(func(): return app.home_face() == "gather"), "draft 3: rolled")
+			for t in get_tree().get_processed_tweens():
+				t.custom_step(10)
+			app._on_hub("home")
+			check(await _until(func(): return app.home_face() == "next"), "draft 3: gathered, then Next")
+			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 3, "draft 3: 3 elements")
+			break
 		check(await _until(func(): return app.home_face() == "gather"), "draft %d: Gather" % (n + 1))
 		check(app.panel_node._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
 		for t in get_tree().get_processed_tweens():
@@ -318,9 +335,6 @@ func _draft(app: App) -> void:
 		app._on_hub("home")
 		check(await _until(func(): return not app.get_children().any(func(c): return c is RollPopup)), "draft %d: gathered" % (n + 1))
 		await get_tree().process_frame
-		if n == 2:  # the station beaten: its shop, then the pack
-			check(app.panel == "" and Draft.phase(Game.state) == "shop" and app.home_face() == "next", "draft 3: straight to the station beaten")
-			break
 		var pack: String = Game.state.draft.opts[0].name
 		check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + pack) != null, "draft %d: 3 packs on the mat" % (n + 1))
 		_find_meta(app.panel_node, "choice:" + pack).gui_input.emit(_release())
@@ -338,7 +352,7 @@ func _draft(app: App) -> void:
 		await get_tree().process_frame
 		check(app.home_face() == "add" and app.hub.muted, "draft %d: then Add, muted with no card picked" % (n + 1))
 		check(_find_meta(app.panel_node, "choice:" + str(Game.state.draft.opts[0])) != null, "draft %d: its 3 cards on the mat" % (n + 1))
-		_find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]).gui_input.emit(_release())
+		_find_meta(app.panel_node, "choice:" + _new_card()).gui_input.emit(_release())
 		await get_tree().process_frame
 		_find_meta(app.panel_node, "choice:take").pressed.emit()
 		check(Game.state.items.size() == 11 + n, "draft %d: one taken" % (n + 1))
@@ -382,15 +396,11 @@ func _draft(app: App) -> void:
 	var pay: SuitSpend = app.get_children().filter(func(c): return c is SuitSpend)[0]
 	for k in 3:
 		pay._tap(Data.t("SUIT_CORE_ELEMENTS")[su][0], su, 3)
-	check(Game.state.items.size() == 15 and Game.state.elements.size() == 1, "draft 3: a pack for 3 of one colour (%d cards, %s)" % [Game.state.items.size(), Game.state.elements])
-	for c in app.get_children().filter(func(c): return c is UnlockReveal):
-		c.free()
+	check(Game.state.elements.size() == 1 and app.panel == "drawer" and app.home_face() == "add", "draft 3: a pack for 3 of one colour, its cards on the mat")
+	app.panel_node.choice = _new_card()
 	app._on_hub("home")
-	await get_tree().process_frame
-	check(Draft.phase(Game.state) == "pick" and _find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0].name) != null, "draft: Next leaves the station for the pack")
-	app.panel_node.choice = Game.state.draft.opts[0].name
-	app._on_hub("home")
-	app.panel_node.choice = Game.state.draft.opts[0]
+	check(Game.state.items.size() == 13, "draft 3: one of them in the deck")
+	check(await _until(func(): return app.panel == "" and app.home_face() == "next"), "draft 3: then the shop again")
 	app._on_hub("home")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	real[3] = [100000, 100001, 100002, 100003]

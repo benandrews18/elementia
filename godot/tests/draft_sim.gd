@@ -35,13 +35,15 @@ func _ready() -> void:
 				match Draft.phase(s):
 					"pick": Draft.choose_pack(s, s.draft.opts[0].name)
 					"cards":
-						var best: Array = s.draft.opts.duplicate()
+						var best: Array = s.draft.opts.filter(func(c): return not s.items.has(c))
 						best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
 						Draft.choose_card(s, best[0])
 					"stations": Draft.choose_station(s, s.draft.opts[0])
 					"shop":
+						Draft.roll(s)
 						_buy_all()
-						Draft.leave(s)
+						if Draft.phase(s) == "shop":  # a pack bought: its card, then more
+							Draft.leave(s)
 	for i in Draft.FINAL:
 		scores[i].sort()
 		print("%2d  [%s]  now %s  still in: %d%%" % [i + 1, ", ".join([0.2, 0.5, 0.75, 0.92].map(func(p): return str(int(scores[i][int(p * (runs - 1))])))),
@@ -75,4 +77,5 @@ func _buy_all() -> void:
 				break
 			if not p.either:
 				picks.merge(one)
-		Draft.buy(s, n, picks)
+		if not Draft.buy(s, n, picks).is_empty() and Draft.is_pack(n):
+			return

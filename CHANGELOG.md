@@ -21,8 +21,10 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: the last two station challenges have a restriction too. The first two don't.
 - Draft & Craft: station shops sell better packs the further you get.
 - Draft & Craft: after the 12 challenges comes the Grand Exhibition, with a medal to win.
-- Fixed: a Draft & Craft card pack could hold fewer than 3 cards.
-- Draft & Craft: the station challenges and the second group are a little easier.
+- Draft & Craft: station challenges are harder. Beating one opens its shop, with no other reward.
+- Draft & Craft: roll at every station shop for 3 of its elements. The shop's header shows them, as in Classic.
+- Draft & Craft: card packs are in the shop's header. Buy one to choose 1 of its 3 cards.
+- Draft & Craft: every card in a pack matches the pack's icon. Cards you already have can turn up too, greyed out.
 
 ## 2026-12-03
 - Inventory: opens as a compact list with the Display Mat minimized. The filter is back in the bottom-right corner, opposite a matching Collections button; the Combo Lab is beside "?".

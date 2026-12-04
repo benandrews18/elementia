@@ -81,8 +81,6 @@ func _redraw() -> void:
 	_scroll.size = Vector2(w, size.y - top)
 	var draft := Draft.on(Game.state)
 	var y := _shop_title(_short_header(st, w) if draft else _header(_page, st, w))
-	if draft:
-		y = DraftScreen.pack_sale($Scroll/Page/Shop, w, y + 8)
 	_bench()  # both views: the tapped item on it
 	y = _shop_list(_page, name, w, y) if list_mode else _shop(_page, name, w, y)
 	var room: float = 80.0 if open_card == "" else DRAWER + 16  # what's over the hub: the corner buttons, the drawer
@@ -151,19 +149,7 @@ func _arrive_slide(c: Control, from: Vector2, delay: float) -> void:
 ## The dark header: icon and name, the element chips, the crafted-items bar.
 ## Returns where the shop starts (page coordinates).
 func _header(page: Control, st: Dictionary, w: float) -> float:
-	$Scroll/Page/Icon.texture = Data.icon(st.emoji)
-	title($Scroll/Page/Title, st.name, w)
-	# Six chips in a row, centred, 4px apart (.gather / .gchip).
-	var dice := Catalog.sorted_dice(st)
-	var cw := (w - 44 - 4 * (dice.size() - 1)) / dice.size()
-	for i in dice.size():
-		var chip := element_chip(dice[i], cw)
-		chip.position = Vector2(22 + i * (cw + 4), 98.8)
-		chip.get_child(0).set_meta("cmp", "st:chip%d" % i)
-		var sym: String = dice[i]
-		chip.mouse_filter = MOUSE_FILTER_PASS  # a tap opens the Convert tray on it; a drag still scrolls
-		chip.gui_input.connect(_on_tap.bind(func(): if App.current: App.current.open_convert(sym)))  # the user: convert into it
-		$Scroll/Page/Chips.add_child(chip)
+	_name_and_chips(st, w)
 	# The fold button, the crafted icons in the bar, the list/cards switch.
 	var bar: Control = $Scroll/Page/Bar
 	var row_y := bar.position.y
@@ -186,15 +172,36 @@ func _header(page: Control, st: Dictionary, w: float) -> float:
 	return HEAD_H
 
 
-## Draft & Craft's: the name, then "ITEM SHOP" right under it.
-func _short_header(st: Dictionary, w: float) -> float:
+func _name_and_chips(st: Dictionary, w: float) -> void:
 	$Scroll/Page/Icon.texture = Data.icon(st.emoji)
 	title($Scroll/Page/Title, st.name, w)
-	for part in ["ElementsLabel", "Chips", "CraftedLabel", "Fold", "Bar", "Crafted", "View", "ShopHint"]:
+	# Six chips in a row, centred, 4px apart (.gather / .gchip).
+	var dice := Catalog.sorted_dice(st)
+	var cw := (w - 44 - 4 * (dice.size() - 1)) / dice.size()
+	for i in dice.size():
+		var chip := element_chip(dice[i], cw)
+		chip.position = Vector2(22 + i * (cw + 4), 98.8)
+		chip.get_child(0).set_meta("cmp", "st:chip%d" % i)
+		var sym: String = dice[i]
+		chip.mouse_filter = MOUSE_FILTER_PASS  # a tap opens the Convert tray on it; a drag still scrolls
+		chip.gui_input.connect(_on_tap.bind(func(): if App.current: App.current.open_convert(sym)))  # the user: convert into it
+		$Scroll/Page/Chips.add_child(chip)
+
+
+## Draft & Craft's: the name and elements, its card packs, a line, then "ITEM SHOP" (the user, 2026-12-04).
+func _short_header(st: Dictionary, w: float) -> float:
+	_name_and_chips(st, w)
+	for part in ["CraftedLabel", "Fold", "Bar", "Crafted", "View", "ShopHint"]:
 		_page.get_node(part).visible = false
-	$Scroll/Page/ShopLine.position.y = 66.0
-	$Scroll/Page/ShopLabel.position.y = 71.0
-	return 100.0
+	var line: Control = $Scroll/Page/ShopLine.duplicate()  # under the elements, as in Classic
+	line.set_anchors_preset(PRESET_TOP_LEFT)  # its parent here has no width
+	line.position = Vector2(22, 176)
+	line.size = Vector2(w - 44, 1.5)
+	$Scroll/Page/Shop.add_child(line)
+	var y := DraftScreen.pack_sale($Scroll/Page/Shop, w, 182) + 8
+	$Scroll/Page/ShopLine.position.y = y
+	$Scroll/Page/ShopLabel.position.y = y + 5
+	return y + 34
 
 
 ## The header's name, smaller when it would run under the gear (Old Growth Forest).

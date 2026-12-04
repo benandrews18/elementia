@@ -80,16 +80,23 @@ func _packs() -> void:
 		page.add_child(p)
 
 
-const PACK := Vector2(98, 116)  # a pack for sale
+const PACK := Vector2(98, 106)  # a pack for sale
 const BUY := 26.0  # its price's height; Add's, on the mat
 const OVER := 14.0  # how far that stands over the card's top edge
 
 
-## The two packs under the shop's title, one of each of the station's colours,
-## as on the mat (the user, 2026-12-04), the price where Open is there. A tap
-## pays. Returns their foot.
+## "Card Packs" in the shop's header: one of each of the station's colours, as
+## on the mat, the price under it (the user, 2026-12-04). A tap pays. Returns
+## their foot.
 static func pack_sale(on: Control, w: float, y: float) -> float:
-	y += OVER - 2
+	for line in [["CARD PACKS", 18, 900, Color.WHITE], ["Choose 1 of 3 Cards", 14, 800, Color("#d6e6f0")]]:
+		var l := Tok.label(line[0], line[1], line[3], line[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.position = Vector2(0, y)
+		l.size = Vector2(w, line[1] * 1.3)
+		on.add_child(l)
+		y += line[1] * 1.3
+	y += 14  # its tier stands over the pack
 	var suits: Array = Data.t("DRAFT_PACK_SUITS")[Game.state.draft.shop.station]
 	for i in 2:
 		var su: String = suits[i]
@@ -97,28 +104,33 @@ static func pack_sale(on: Control, w: float, y: float) -> float:
 		p.size = PACK
 		p.position = Vector2(w / 2 + (-PACK.x - 15 if i == 0 else 15.0), y)
 		Juice._ignore_mouse(p)
-		p.set_meta("cmp", "buy:" + su)
 		on.add_child(p)
 		if not Draft.pack_left(Game.state, su):
 			p.modulate = Color(0.5, 0.5, 0.5)
 			var t := Tok.tick(Color.WHITE, 34, Tok.OK)
 			t.position = p.position + PACK / 2 - Vector2(17, 17)
 			on.add_child(t)
+			p.set_meta("cmp", "buy:" + su)
 			continue
 		var can := Draft.can_buy(Game.state, su)
 		var b := Panel.new()
 		b.add_theme_stylebox_override("panel", Tok.box(Tok.OK if can else Color("#59636e"), 10, 2, Color("#f4e3b8") if can else Color("#3a424a"), 3, 2))
 		b.size = Vector2(54, BUY)
-		b.position = Vector2(PACK.x - 54 - 8, -OVER)  # beside its tier
+		b.position = Vector2((PACK.x - 54) / 2, PACK.y + 6)
 		b.mouse_filter = MOUSE_FILTER_IGNORE
 		var n := Tok.label("3", 15, Color.WHITE, 900)
 		n.position = Vector2(10, 2)
 		b.add_child(n)
 		b.add_child(_pic(Data.icon("suitdisc:" + su), 19, Vector2(24, 3.5)))
 		p.add_child(b)
-		p.mouse_filter = MOUSE_FILTER_PASS
-		p.gui_input.connect(func(ev): if Tap.tap(ev): buy(su, p.get_global_rect()))
-	return y + PACK.y
+		var hit := Control.new()  # the pack and its price
+		hit.position = p.position
+		hit.size = PACK + Vector2(0, 6 + BUY)
+		hit.mouse_filter = MOUSE_FILTER_PASS
+		hit.set_meta("cmp", "buy:" + su)
+		hit.gui_input.connect(func(ev): if Tap.tap(ev): buy(su, hit.get_global_rect()))
+		on.add_child(hit)
+	return y + PACK.y + 6 + BUY
 
 
 ## Pays for a card (or a pack: its suit) from a window at that button (global).
@@ -135,7 +147,8 @@ static func buy(n: String, at: Rect2) -> void:
 		if got.is_empty():
 			return
 		if Draft.is_pack(n):
-			UnlockReveal.show_on(app, "", got, "Card Pack!")
+			Juice.buzz()
+			app.open_panel("drawer")  # 1 of its 3 cards
 		else:
 			app.draft_got(n)
 	app.add_child(b)
