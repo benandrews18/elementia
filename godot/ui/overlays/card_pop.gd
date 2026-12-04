@@ -21,7 +21,7 @@ const SCENE := "res://ui/overlays/card_pop.tscn"
 
 var entry: Dictionary
 var _back: Array = []  # the cards drilled in from (Back pops one)
-var _bench: BenchPanel  # under the card, when it's sold where you are
+var _bench: Control  # under the card, when it's sold where you are
 ## The side card (the user, 2026-11-22: the Inventory's list view, the
 ## station shop): the card alone, in place, scaled to its column (no dim,
 ## Close or buttons). What you hold shows: a missing element faded (with the
@@ -273,9 +273,10 @@ func show_item(name: String, keep_back := false) -> void:
 	sb.name = "Size"
 	sb.position = Vector2(0, card.size.y - 60)
 	card.add_child(sb)
-	# Centred in the screen above the hub; the buttons 12px under the card.
-	var total := card.size.y + 12 + 34.9 + (BENCH_H + BENCH_GAP - (34.9 if _back.is_empty() else 0.0) if not side and _sold_here() else 0.0)
-	card.position = Vector2((size.x - card.size.x) / 2, maxf(8, (size.y - HubBar.H - total) / 2))
+	# Centred in the screen above the hub (and the bench); the buttons 12px under the card.
+	var sold := not side and _sold_here()
+	var total := card.size.y + (0.0 if sold and _back.is_empty() else 12 + 34.9)
+	card.position = Vector2((size.x - card.size.x) / 2, maxf(8, (size.y - HubBar.H - (StationScreen.DRAWER + 14 if sold else 0) - total) / 2))
 	if side:
 		card.position = Vector2.ZERO
 		size = card.size
@@ -311,15 +312,13 @@ func _sold_here() -> bool:
 	return App.current._screen is StationScreen and StationScreen.shop_entries(str(Game.ctx.get("current", ""))).any(func(e): return e.name == entry.name)
 
 
-const BENCH_GAP := 24.0
-const BENCH_H := 30 + ShopRow.H + 18
-
-## The Crafting Bench under the card's buttons (the user, 2026-12-03); the
-## card closes once it's made there.
+## The Crafting Bench's drawer under the card (the user, 2026-12-03), the hub
+## over it, dimmed as the rest is; the card closes once it's made there.
 func _put_bench() -> void:
 	if is_queued_for_deletion() or entry.is_empty():
 		return
-	if is_instance_valid(_bench):
+	var fresh := not is_instance_valid(_bench)
+	if not fresh:
 		var was: String = _bench.get_meta("item")
 		_bench.queue_free()
 		_bench = null
@@ -327,21 +326,34 @@ func _put_bench() -> void:
 			queue_free()
 			return
 	$Actions/Pin.visible = not _sold_here()  # the bench has its own, on its corner (the user, 2026-12-03)
+	_hub_over(not $Actions/Pin.visible)
 	if $Actions/Pin.visible:
 		return
-	var w := minf(390, size.x)
-	_bench = BenchPanel.new()
-	_bench.set_meta("item", entry.name)
-	var row := ShopRow.make(entry, w - 36, func(n, at: Rect2):
+	var row := ShopRow.make(entry, size.x - 36, func(n, at: Rect2):
 		if Draft.on(Game.state):
 			DraftScreen.buy(n, at)
 		else:
 			App.current.craft_tap(n, at), func(n): App.pin(n))
-	_bench.add_child(row)
-	_bench.size = Vector2(w, BENCH_H)
-	_bench.position = Vector2((size.x - w) / 2, $Actions.position.y + (0.0 if _back.is_empty() else 34.9) + BENCH_GAP)
+	_bench = StationScreen.drawer(row, size)
+	_bench.set_meta("item", entry.name)
 	add_child(_bench)
 	row.get_node("IconBox").mouse_filter = MOUSE_FILTER_IGNORE  # its card is this one
+	if fresh and not (App.current._screen is StationScreen and App.current._screen.open_card == entry.name):  # out already
+		_bench.position.y = StationScreen.DRAWER + 30.0
+		StationScreen.slide(_bench, true)
+
+
+## The hub drawn over this card's drawer, or back in its place; its taps
+## still close the card.
+static func _hub_over(over: bool) -> void:
+	if App.current and is_instance_valid(App.current.hub):
+		App.current.hub.z_index = 1 if over else 0
+		App.current.hub.modulate = Color(0.4, 0.4, 0.4) if over else Color.WHITE
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_bench):
+		_hub_over(false)
 
 
 func _show_pin() -> void:

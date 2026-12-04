@@ -8,8 +8,9 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- Station shops: the Crafting Bench is a drawer that slides out from behind the bottom buttons.
 - Display Mat: the Capstones tab shows just the cards, so more fit at once.
-- Challenges: the Display Mat is always the full width of the screen, also with capstones; the cards in your hand make the room.
+- Challenges: the Display Mat reaches both edges of the screen, also with capstones; the cards in your hand make the room.
 - 10 new collections to discover, made from early-game cards. Every collection now gives at least 5 bonus points.
 - List view: bigger icons, and each item's points beside its name.
 - Draft & Craft: while you choose a new card, your deck is listed below by points, and the card you add swooshes down into its place.

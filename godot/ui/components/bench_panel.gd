@@ -10,6 +10,7 @@ const PAD_TITLED := 24.0  # the top with the title pill on the edge
 
 
 var title := "Crafting Bench"
+var below := 0.0  # wood under the row: behind the hub (StationScreen.drawer)
 
 
 func _init() -> void:
@@ -47,7 +48,7 @@ func _notification(what: int) -> void:
 				c.position = Vector2((size.x - c.size.x) / 2, -c.size.y / 2 + 3)  # centred on the top edge
 			else:
 				var top: float = PAD_TITLED if title != "" else PAD[1]
-				fit_child_in_rect(c, Rect2(PAD[0], top, size.x - PAD[0] - PAD[2], size.y - top - PAD[3]))
+				fit_child_in_rect(c, Rect2(PAD[0], top, size.x - PAD[0] - PAD[2], size.y - top - PAD[3] - below))
 	elif what == NOTIFICATION_DRAW:
 		# box-shadow 0 6px 12px -4px
 		draw_style_box(Tok.box(Color(0, 0, 0, 0), 4, 0, Color.BLACK, 8, 6, Color(0, 0, 0, 0.5)), Rect2(4, 4, size.x - 8, size.y - 8))

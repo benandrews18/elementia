@@ -309,7 +309,7 @@ wait = "gathered"
 script = ExtResource("2")
 say = "Early items are used in [b]LOTS[/b] of recipes, so let's stock up while we're here.
 {common}"
-place = "bottom"
+place = "above:bench"
 act = PackedStringArray("bench:Sand")
 spot = PackedStringArray("craft:Sand")
 tap = PackedStringArray("craft:Sand")
@@ -325,7 +325,7 @@ wait = "crafted"
 [sub_resource type="Resource" id="q40"]
 script = ExtResource("2")
 say = "We can add it to our [b]To-Do List[/b] by tapping the Pin {📌} button."
-place = "bottom"
+place = "above:bench"
 act = PackedStringArray("bench:Tree")
 spot = PackedStringArray("pin:Tree")
 tap = PackedStringArray("pin:Tree")
@@ -436,7 +436,7 @@ tap = PackedStringArray("hub:home")
 [sub_resource type="Resource" id="q54"]
 script = ExtResource("2")
 say = "Let's do some crafting! {🛠️}"
-place = "bottom"
+place = "above:bench"
 act = PackedStringArray("gather", "bench:Water")
 spot = PackedStringArray("craft:Water")
 wait = "gathered"
@@ -454,7 +454,7 @@ wait = "crafted"
 script = ExtResource("2")
 mouse = "props_hold_flask"
 say = "Let's do some [b]SCIENCE[/b]! {__CONVERT__}"
-place = "below:bench"
+place = "above:bench"
 act = PackedStringArray("bench:Limestone")
 spot = PackedStringArray("need:Ca")
 tap = PackedStringArray("need:Ca")
@@ -462,7 +462,7 @@ tap = PackedStringArray("need:Ca")
 [sub_resource type="Resource" id="q57"]
 script = ExtResource("2")
 say = "Tap on the [b]Convert[/b] button, or just tap on the element you need to start experimenting {🧪}"
-place = "bottom"
+place = "above:bench"
 act = PackedStringArray("convert")
 spot = PackedStringArray("convert", "need:Ca")
 tap = PackedStringArray("convert", "need:Ca")

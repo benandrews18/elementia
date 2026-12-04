@@ -26,6 +26,7 @@ const NAME_PX := 18  # the names under the shop's cards (the user, 2026-11-27: 1
 const NAME_H := 42.0  # room for two lines
 const HEAD_H := 295.0  # the header's dark blue: the shop's title, then the crafted-items bar, to its foot
 static var list_mode := false  # 📋: the shop as compact rows across the screen (the user, 2026-11-26: no side card; card view on every arrival)
+var _seen := ""  # open_card at the last redraw
 var _bulbs := {}  # shop cards whose 💡 has shown this visit (station -> {name: true}): no fade-in again on a redraw
 @onready var _scroll: ScrollContainer = $Scroll
 @onready var _page: Control = $Scroll/Page
@@ -55,7 +56,7 @@ func _redraw() -> void:
 	if open_card != "" and Catalog.owns(Game.state, open_card):
 		open_card = ""  # crafted: off the Crafting Bench
 	var keep := _scroll.scroll_vertical
-	for holder in [$Scroll/Page/Chips, $Scroll/Page/Fold, $Scroll/Page/Crafted, $Scroll/Page/View, $Scroll/Page/Bench, $Scroll/Page/Shop, $Top]:
+	for holder in [$Scroll/Page/Chips, $Scroll/Page/Fold, $Scroll/Page/Crafted, $Scroll/Page/View, $Scroll/Page/Shop, $Top]:
 		for c in holder.get_children():
 			c.queue_free()
 	var name: String = Game.ctx.current
@@ -72,17 +73,23 @@ func _redraw() -> void:
 	_scroll.position = Vector2(0, top)
 	_scroll.size = Vector2(w, size.y - top)
 	var y := _shop_title(_header(_page, st, w))
-	if open_card != "":  # both views: the tapped item on the Crafting Bench
-		y = _bench(_page, w, y)
+	_bench()  # both views: the tapped item on it
 	y = _shop_list(_page, name, w, y) if list_mode else _shop(_page, name, w, y)
-	_page.custom_minimum_size = Vector2(w, y + HubBar.H + 80)
+	_page.custom_minimum_size = Vector2(w, y + HubBar.H + 80 + lift())
+	if open_card != _seen:  # the tapped card stays in sight, over the drawer
+		_seen = open_card
+		var foot: float = $Scroll/Page/Shop.get_children().filter(func(c): return c.get_meta("cmp", "") == "st:" + open_card and not c.is_queued_for_deletion()) \
+			.reduce(func(m, c): return maxf(m, c.position.y + c.size.y), 0.0)
+		keep = maxi(keep, int(foot + 8 - (_scroll.size.y - HubBar.H - 80 - lift())))
+		if App.current:
+			App.current._sync_floats()
 	_scroll.set_deferred("scroll_vertical", keep)
 	if Game.state.get("matChecked"):
 		var qt := QuarkTopBar.make()
 		qt.size = Vector2(w, TOP)
 		$Top.add_child(qt)
 	var qr = Game.ctx.get("qr")  # Quick Rules: no Settings; Convert once its step comes
-	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false))
+	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false), true, lift())
 
 
 ## Arriving from the map (step 26, the user 2026-11-26): the art fades in,
@@ -99,7 +106,6 @@ func arrive() -> void:
 		n.create_tween().tween_property(n, "modulate:a", 1.0, 0.35)
 	for nm in ["Head", "Icon", "Title", "ElementsLabel", "Chips", "CraftedLabel", "Fold", "Bar", "Crafted", "View", "ShopLine", "ShopLabel", "ShopHint"]:  # the shop title falls with the header (the user, 2026-11-26)
 		_arrive_slide(_page.get_node(nm), Vector2(0, -60), 0.0)
-	_arrive_slide(_page.get_node("Bench"), Vector2(size.x * 0.6, 0), 0.08)
 	var shop: Array = $Scroll/Page/Shop.get_children()
 	var top := INF
 	for c in shop:
@@ -186,35 +192,78 @@ func _craft(n: String, at: Rect2) -> void:
 		Game.craft(n, Game.suggest_suit_picks(n))
 
 
-## The Crafting Bench under the header: the tapped card's shop row (craft
-## and pin from it) and the close button. Returns where the shop starts.
-func _bench(page: Control, w: float, y: float) -> float:
-	var e = Catalog.entry(open_card)
+## The Crafting Bench as a drawer (the user, 2026-12-03): a shop row on wood
+## that goes on down behind the hub; DRAWER of it shows over the hub's bar, the
+## row clear of the raised Home button.
+const DRAWER := 24 + ShopRow.H + 34
+
+static func drawer(row: ShopRow, sz: Vector2) -> Control:
+	var d := Control.new()
+	d.mouse_filter = MOUSE_FILTER_IGNORE
+	var b := BenchPanel.new()
+	b.size = Vector2(sz.x, DRAWER + HubBar.H + 20)  # its foot past the screen's
+	b.position = Vector2(0, sz.y - HubBar.H - DRAWER)
+	b.below = b.size.y - 24 - ShopRow.H - 18
+	b.add_child(row)
+	d.add_child(b)
+	return d
+
+
+## The drawer sliding out (up) or back in behind the hub, from where it is.
+static func slide(d: Control, out: bool) -> void:
+	var to := 0.0 if out else DRAWER + 30.0
+	if not Juice.on() or QuickRules.running():  # its messages sit on the drawer: there at once
+		d.position.y = to
+		if not out:
+			d.queue_free()
+		return
+	var tw := d.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if out else Tween.EASE_IN)
+	tw.tween_property(d, "position:y", to, 0.28 if out else 0.18)
+	if not out:
+		tw.tween_callback(d.queue_free)
+
+
+var _drawer: Control  # the one out
+
+
+## The tapped card's shop row (craft and pin from it) and the close button.
+func _bench() -> void:
+	var old: Control = _drawer if is_instance_valid(_drawer) else null
+	_drawer = null
+	var e = Catalog.entry(open_card) if open_card != "" else null
 	if e == null:
-		return y
-	var bench := BenchPanel.new()
-	var craft := func(n, at: Rect2): _craft(n, at)
-	var pin := func(n):
-		App.pin(n)  # saves, then redraws
-	bench.add_child(ShopRow.make(e, w - 36, craft, pin))
-	y += 10  # room for the title pill on its top edge
-	bench.position = Vector2(0, y)
-	bench.size = Vector2(w, 30 + ShopRow.H + 18)
-	page = $Scroll/Page/Bench
-	page.add_child(bench)
+		if old:
+			old.name = "Going"
+			for c in old.find_children("*", "", true, false):
+				c.remove_meta("cmp")
+			Juice._ignore_mouse(old)
+			slide(old, false)
+		return
+	_drawer = drawer(ShopRow.make(e, size.x - 36, _craft, func(n): App.pin(n)), size)
 	var close := TextureRect.new()
 	close.texture = load("res://assets/ui/btn_close.webp")
 	close.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	close.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	close.size = Vector2(38, 38)
-	close.position = Vector2(w - 38 - 2, y - 6)  # the top-right corner (the user, 2026-11-23), all of it on the screen
+	close.position = Vector2(size.x - 38 - 2, size.y - HubBar.H - DRAWER - 6)  # the top-right corner (the user, 2026-11-23), all of it on the screen
 	Tok.grow_hit(close, 12)  # play testers missed it (the user, 2026-11-28)
-	close.mouse_filter = MOUSE_FILTER_PASS
-	close.gui_input.connect(_on_tap.bind(func():
+	close.gui_input.connect(func(ev): if Tap.tap(ev):
 		open_card = ""
-		_redraw()))
-	page.add_child(close)
-	return y + bench.size.y
+		_redraw())
+	_drawer.add_child(close)
+	$Bench.add_child(_drawer)
+	if old:
+		_drawer.position.y = old.position.y
+		old.queue_free()
+	else:
+		_drawer.position.y = DRAWER + 30.0
+	if _drawer.position.y > 0:
+		slide(_drawer, true)
+
+
+## How far the corner buttons stand over their usual place: on the drawer.
+func lift() -> float:
+	return float(DRAWER) if open_card != "" else 0.0
 
 
 ## sortShopItems(): the fundamentals first (FUNDAMENTAL_ITEMS order), then by points.
@@ -542,7 +591,7 @@ static func gear_button(px: float) -> TextureRect:
 
 ## Settings (top right; on the map, under its card) and Convert (bottom
 ## right, once any element is held), on screen `on`.
-static func corner_buttons(on: Control, settings: bool, convert := true, suits := true) -> void:
+static func corner_buttons(on: Control, settings: bool, convert := true, suits := true, up := 0.0) -> void:
 	var w := on.size.x
 	var gear := gear_button(46)
 	gear.position = Vector2(w - 14 - 46, (TOP if Game.state.get("matChecked") else 0.0) + 10)
@@ -550,7 +599,7 @@ static func corner_buttons(on: Control, settings: bool, convert := true, suits :
 		on.add_child(gear)
 	var conv := convert_button(58) if convert else null
 	if conv:
-		conv.position = Vector2(w - App.EDGE - 58, on.size.y - HubBar.H - 14 - 58)
+		conv.position = Vector2(w - App.EDGE - 58, on.size.y - HubBar.H - 14 - 58 - up)
 		if suits:
 			on.add_child(suit_pill(conv.position))
 		on.add_child(conv)
