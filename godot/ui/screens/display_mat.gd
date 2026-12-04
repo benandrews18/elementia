@@ -46,6 +46,7 @@ var slot_rects := {}  # slot index -> its rect on screen (the expansion reveal)
 var stage_override := -1  # the growth reveal draws the mat as it was first (grow())
 var _page: Panel
 var picks: Array = []  # the hand cards picked (up to 5), for Play (the hub's middle button) or Discard
+var _glows: Array = []  # _show_glow's
 var last_tap := ""  # at a check: the last card tapped (hand or mat), its compact row under the mat
 var _viewer: Control  # that row's slot
 var _hand_view: HandView
@@ -170,6 +171,7 @@ func _redraw() -> void:
 			_scroll.visible = true
 			_deck_list(y + 6)
 			_spotlight(page)
+			_corner("collections", 3)  # what to choose for
 			return
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
@@ -226,6 +228,7 @@ func _redraw() -> void:
 func _browse(on: bool) -> void:
 	browsing = on
 	picks = []
+	last_tap = ""
 	_redraw()
 	if App.current:
 		App.current.sync_hub()
@@ -488,9 +491,28 @@ func _tool_row(x: float, y: float) -> void:
 		x2 -= 4
 
 
-## Draft & Craft: 1 of 3 cards to choose, on the mat once the elements are in.
+## Draft & Craft: 1 of 3 packs, cards or stations to choose, on the mat once
+## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) == "cards" and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
+	return Draft.phase(Game.state) in ["pick", "cards", "stations"] and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
+
+
+## The hub's middle button is the choice's too (also while the card taken flies to the deck).
+func choosing() -> bool:
+	return _draft_cards() or playing and Draft.phase(Game.state) == "ready"
+
+
+func chosen() -> bool:
+	return choice != "" and not playing
+
+
+func take_choice() -> void:
+	if not chosen():
+		return
+	if Draft.phase(Game.state) == "cards":
+		_take()
+	else:
+		_chosen()
 
 
 const CHOICE_GAP := 10.0
@@ -505,17 +527,21 @@ func _choice(page: Control) -> void:
 	if _jumped != opts:
 		_jumped = opts.duplicate()
 		_jumped_at = Time.get_ticks_msec()
+	var phase := Draft.phase(Game.state)
 	for i in opts.size():
-		var n: String = opts[i]
-		var card := ItemCard.make(n, {"size": true})
-		card.size = Vector2(cw, cw * card_ratio)
+		var n: String = opts[i].name if phase == "pick" else opts[i]
+		var sz := Vector2(cw, cw * card_ratio)
+		var card: Control = ItemCard.make(n, {"size": true}) if phase == "cards" else _choice_tile(opts[i], sz)
+		card.size = sz
 		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * CHOICE_GAP) / 2 + i * (cw + CHOICE_GAP), (page.size.y - card.size.y) / 2)
 		Juice._ignore_mouse(card)
 		card.mouse_filter = MOUSE_FILTER_STOP
 		card.set_meta("cmp", "choice:" + n)
 		card.gui_input.connect(func(ev): if Tap.tap(ev):
 			choice = n
-			_redraw())
+			_redraw()
+			if App.current:
+				App.current.sync_hub())
 		if n == choice:
 			var ring := Panel.new()
 			ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 4, Color("#4fe583")))
@@ -523,10 +549,10 @@ func _choice(page: Control) -> void:
 			ring.size = card.size + Vector2(12, 12)
 			ring.mouse_filter = MOUSE_FILTER_IGNORE
 			card.add_child(ring)
-			var add := _round_button("Add", Vector2(56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
-			add.position = Vector2((cw - 56) / 2, -DraftScreen.OVER)
+			var add := _round_button({"pick": "Open", "cards": "Add", "stations": "Visit"}[phase], Vector2(62 if phase != "cards" else 56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
+			add.position = Vector2((cw - add.size.x) / 2, -DraftScreen.OVER)
 			add.set_meta("cmp", "choice:take")
-			add.pressed.connect(_take)
+			add.pressed.connect(take_choice)
 			card.add_child(add)
 		page.add_child(card)
 		var wait := 0.3 + i * 0.14 - (Time.get_ticks_msec() - _jumped_at) / 1000.0
@@ -535,6 +561,44 @@ func _choice(page: Control) -> void:
 			card.scale = Vector2.ZERO
 			card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_delay(wait) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A pack (its icon, what's in it, its tier) or a station, the icon as big as it goes.
+func _choice_tile(o: Variant, sz: Vector2) -> Panel:
+	var pack: bool = o is Dictionary
+	var kind: String = o.kind if pack else "station"
+	var n: String = o.name if pack else o
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Tok.box(Color("#6a3fb5") if pack else Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
+	if pack:  # the wrapper's sealed ends
+		for y in [4.0, sz.y - 16]:
+			var seal := ColorRect.new()
+			seal.color = Color("#4a2a86")
+			seal.position = Vector2(4, y)
+			seal.size = Vector2(sz.x - 8, 12)
+			p.add_child(seal)
+	var px := minf(sz.x - 20, sz.y - 70)
+	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit" else Data.t("ITEM_EMOJI")[n], px)
+	ic.position = Vector2((sz.x - px) / 2, 19)
+	p.add_child(ic)
+	var l := Tok.label({"station": n, "suit": n.capitalize()}.get(kind, "Contains
+" + n), 14, Color.WHITE, 900)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", -5)
+	l.position = Vector2(6, 19 + px)
+	l.size = Vector2(sz.x - 12, sz.y - px - 19 - (17 if pack else 6))
+	p.add_child(l)
+	return p
+
+
+## The picked pack opens, its cards in its place; the picked station is visited.
+func _chosen() -> void:
+	var n := choice
+	choice = ""
+	if Game.draft_do(Draft.choose_pack if Draft.phase(Game.state) == "pick" else Draft.visit, [n]) and Draft.phase(Game.state) == "shop":
+		App.current.close_panel()
 
 
 ## While they choose (the user, 2026-12-03): all but the mat
@@ -553,7 +617,7 @@ func _spotlight(page: Control) -> void:
 		spot.draw_rect(Rect2(0, 0, size.x, r.position.y), dark)
 		spot.draw_rect(Rect2(0, r.end.y, size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label("Choose a New Card!", 26, Color("#ffe08a"), 900)
+	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % ["I", "II", "III", "IV"][int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose a New Card!", "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Color("#ffe08a"), 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -593,6 +657,7 @@ func _take() -> void:
 	if playing:  # a second tap on Add
 		return
 	var n := choice
+	choice = ""
 	var card := _find_cmp(_page, "choice:" + n)
 	playing = true  # stays as it is till the next challenge's curtain
 	if card == null or not Game.draft_do(Draft.choose_card, [n]):
@@ -862,6 +927,7 @@ static func row_parts(name: String, at: Vector2, room: float, wrap := 0.0, u := 
 		else:
 			part = Tok.icon(Data.t("ITEM_EMOJI").get(r.name, ""), 22 * u)
 			part.size = Vector2(22, 22) * u
+			part.set_meta("glow", "component:" + r.name)
 		var line := 0
 		if wrap > 0 and x > 0 and x + part.size.x > wrap:
 			x = 0.0
@@ -1007,14 +1073,18 @@ func _add_viewer(y: float) -> float:
 	return y + _viewer.size.y
 
 
-## The viewer's row: the last card tapped at this check (between checks: the
-## one selected), or a faint empty box. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
+## The viewer's row: the hand card picked last; in the deck (and Capstones)
+## the last card tapped; between checks the one selected. Or a faint empty box. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
 func _show_viewer() -> void:
 	if not is_instance_valid(_viewer):
 		return
 	for c in _viewer.get_children():
 		c.queue_free()
-	var n := selected if Game.check_hand() == null else last_tap
+	var n: String = picks.back() if not picks.is_empty() else ""
+	if Game.check_hand() == null:
+		n = selected
+	elif browsing or view == "caps" and Data.t("ITEM_TIER").get(last_tap) == "CAPSTONE":
+		n = last_tap
 	var ok: bool = n != "" and Catalog.entry(n) != null
 	var row: Control
 	if ok:
@@ -1194,9 +1264,8 @@ func _lift(n: String) -> void:
 		picks.erase(n)
 	else:
 		picks.append(n)
-	if n != "":
-		last_tap = n
-		_show_viewer()
+	last_tap = n
+	_show_viewer()
 	if view == "elements" and not picks.is_empty():  # picking to play: the mat again
 		view = "mat"
 		_redraw()
@@ -1218,6 +1287,7 @@ func _blank_tap(ev: InputEvent) -> void:
 ## With cards picked: what playing them would add to the score, in a pill
 ## over the mat's top edge (or that they don't fit).
 func _show_preview() -> void:
+	_show_glow()
 	if is_instance_valid(_preview):
 		_preview.queue_free()
 	_preview = null
@@ -1288,6 +1358,52 @@ func _show_preview() -> void:
 			lit.set_meta("cmp", "hand:landing")
 			layer.add_child(lit)
 	layer.add_child(shown)
+
+
+## With cards picked (the user, 2026-12-03): the mat's live combos they share
+## glow: the combo's icon over the mat, and the same icon on the picked cards
+## and in the row above the hand.
+func _show_glow() -> void:
+	for g in _glows:
+		if is_instance_valid(g):
+			g.queue_free()
+	_glows.clear()
+	if picks.is_empty() or not is_instance_valid(_hand_view):
+		return
+	var live := {}
+	for kind in ["station", "suit", "component"]:
+		for g in _sc.combos[kind]:
+			live[kind + ":" + g.name] = true
+	for card in _hand_view.get_children():
+		if not picks.has(card.get_meta("hand")) or not card is ItemCard:
+			continue
+		var c: Dictionary = Catalog.mat_card(card.item)
+		for key in ["component:" + c.name] + Mat.direct_items(c).map(func(n): return "component:" + n) + c.stations.map(func(n): return "station:" + n) + c.pips.map(func(n): return "suit:" + n):
+			if live.has(key):
+				_glow(_chip_nodes.get(key))
+		for i in c.pips.size():
+			if live.has("suit:" + c.pips[i]):
+				_glow(card._pips[i])
+		for i in c.stations.size():
+			if live.has("station:" + c.stations[i]):
+				_glow(card._stations.get_child(i))
+	if is_instance_valid(_viewer):
+		for n in _viewer.find_children("*", "Control", true, false):
+			if live.has(n.get_meta("glow", "")):
+				_glow(n)
+
+
+func _glow(on: Control) -> void:
+	if on == null or _glows.any(func(g): return is_instance_valid(g) and g.get_parent() == on):
+		return
+	var g := Panel.new()
+	g.add_theme_stylebox_override("panel", Tok.box(Color("#ffd35a"), 30, 0, Color.BLACK, 7, 0, Color("#ffc21a", 0.9)))
+	g.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, -2)
+	g.show_behind_parent = true
+	g.mouse_filter = MOUSE_FILTER_IGNORE
+	g.set_meta("cmp", "glow")
+	on.add_child(g)
+	_glows.append(g)
 
 
 ## Each combo's count as its chip shows it (combo_chips()).

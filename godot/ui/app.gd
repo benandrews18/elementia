@@ -909,7 +909,9 @@ func home_face() -> String:
 	if hand_mat():
 		return "play"
 	if Draft.on(s):
-		return "close" if panel != "" else {"packs": "open", "cards": "choose", "stations": "choose", "shop": "next"}.get(Draft.phase(s), "play")
+		if panel == "drawer" and Draft.phase(s) in ["pick", "cards", "stations", "ready"] and (panel_node as DisplayMatScreen).choosing():  # the choice on the mat (the user, 2026-12-03)
+			return {"pick": "open", "cards": "add", "stations": "visit"}.get(Draft.phase(s), "next")
+		return "close" if panel != "" else {"packs": "open", "pick": "choose", "cards": "choose", "stations": "choose", "shop": "next"}.get(Draft.phase(s), "play")
 	if c.get("awaitingStart"):  # the opening: Start, even over a tray (the user, 2026-11-26)
 		return "start"
 	if s.get("finalCheckPending") and (panel == "" or panel == "drawer"):
@@ -1136,7 +1138,7 @@ func sync_hub() -> void:
 		hub.show_state("map" if panel == "market" else face, {"market": panel == "market", "inv": panel == "drawer", "jobs": panel == "todo"}, {})
 		return
 	if Draft.on(s):  # no To-Do List or Market
-		hub.muted = home_face() == "choose" and Draft.phase(s) == "stations"
+		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).choosing() and not panel_node.chosen()
 		_start_lock(false)
 		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"jobs": true, "market": true})
 		return
@@ -1405,7 +1407,7 @@ func _draft_home() -> void:
 				HandView.hold()
 				open_panel("drawer")
 				_challenge())
-		"check", "cards": open_panel("drawer")  # back to it (the app was closed in between)
+		"check", "pick", "cards", "stations": open_panel("drawer")  # back to it (the app was closed in between)
 		"shop":
 			Game.draft_do(Draft.leave)
 			_draft_next()
@@ -1417,6 +1419,10 @@ func _draft_next() -> void:
 		if panel_node is DisplayMatScreen:
 			panel_node.playing = true  # as it is until the curtain covers it
 		_draft_home()
+	elif Draft.phase(Game.state) == "stations" and panel_node is DisplayMatScreen:  # the card's in the deck: now a station
+		panel_node.playing = false
+		panel_node._redraw()
+		sync_hub()
 
 
 ## A starting pack opened: its cards.
@@ -1438,8 +1444,8 @@ func draft_got(name: String, flies := true) -> void:
 	create_tween().tween_callback(_draft_next).set_delay(1.8)  # a chosen card: once it's in the deck (a shop's: nothing)
 
 
-## Its Lock In: the count, the reward, then the elements to gather; the card
-## choice follows on the mat, anything else on the Draft screen. A miss (or
+## Its Lock In: the count, the reward, then the elements to gather; the
+## choices follow on the mat. A miss (or
 ## the last challenge) ends the run; stopping early on a miss asks first.
 func _draft_lock_in(sure := false) -> void:
 	var s := Game.state
@@ -1468,7 +1474,7 @@ Are you sure?", _draft_lock_in.bind(true))
 
 
 func _draft_gather() -> void:
-	Game.ctx.gathering = true  # the mat's card choice waits for it
+	Game.ctx.gathering = true  # the mat's choices wait for it
 	if panel_node is DisplayMatScreen:
 		panel_node.playing = false  # counted: the mat stays open here, so it redraws again
 	var pop := RollPopup.make()
@@ -1480,8 +1486,6 @@ func _draft_gather() -> void:
 	pop.size = size
 	pop.done.connect(func():
 		Game.ctx.erase("gathering")
-		if Draft.phase(Game.state) == "stations":
-			close_panel()
 		if Draft.phase(Game.state) == "ready":
 			_draft_next()
 		else:
@@ -1541,7 +1545,9 @@ func _on_hub(id: String) -> void:
 			close_panel()
 		return
 	if Draft.on(Game.state) and (id in ["jobs", "market"] or id == "home" and not home_face() in ["close", "gather"]):
-		if id == "home":
+		if id == "home" and panel == "drawer" and (panel_node as DisplayMatScreen).choosing():
+			panel_node.take_choice()
+		elif id == "home":
 			_draft_home()
 		return
 	if id == "market" and Game.state.get("mode") == "mission":

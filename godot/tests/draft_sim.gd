@@ -31,11 +31,13 @@ func _ready() -> void:
 			alive[i] += int(ok)
 			s.erase("hand")
 			Draft.finish(s, maxi(1, tier))
+			if Draft.phase(s) == "pick":
+				Draft.choose_pack(s, s.draft.opts[0].name)
 			if Draft.phase(s) == "cards":
 				var best: Array = s.draft.opts.duplicate()
 				best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
 				Draft.choose_card(s, best[0])
-			elif Draft.phase(s) == "stations":
+			if Draft.phase(s) == "stations":
 				Draft.visit(s, s.draft.opts[0])
 				_buy_all()
 				Draft.leave(s)

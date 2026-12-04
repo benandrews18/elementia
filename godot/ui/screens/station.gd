@@ -361,6 +361,7 @@ static func wide_row(name: String, lw: float) -> Panel:
 	row.mouse_filter = MOUSE_FILTER_PASS
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), 45)
 	ic.position = Vector2(6, (WIDE_ROW_H - 45) / 2)
+	ic.set_meta("glow", "component:" + name)  # DisplayMatScreen._show_glow
 	row.add_child(ic)
 	var pts := TextureRect.new()
 	pts.texture = preload("res://assets/ui/btn_round.webp")
@@ -382,6 +383,7 @@ static func wide_row(name: String, lw: float) -> Panel:
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
 		var g := Tok.icon("suitdisc:" + su, 21)
 		g.position = Vector2(sx, 4.5)
+		g.set_meta("glow", "suit:" + su)
 		row.add_child(g)
 		sx += 22
 	var room := lw - 26 - x  # clear of the owned tick

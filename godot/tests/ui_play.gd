@@ -305,19 +305,31 @@ func _draft(app: App) -> void:
 		app._on_hub("home")
 		check(await _until(func(): return not app.get_children().any(func(c): return c is RollPopup)), "draft %d: gathered" % (n + 1))
 		await get_tree().process_frame
-		if n == 1:
-			check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]) != null, "draft 2: 3 cards on the mat")
-			_find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]).gui_input.emit(_release())
-			await get_tree().process_frame
-			_find_meta(app.panel_node, "choice:take").pressed.emit()
-			check(Game.state.items.size() == 11, "draft 2: one taken")
-			var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Data.t("ITEM_POINTS")[x])
-			var sorted := rows.duplicate()
-			sorted.sort()
-			check(rows.size() == 11 and rows == sorted, "draft 2: it's in the deck's list, lowest points first")
-			await get_tree().create_timer(2.1).timeout  # it flies into the deck, then the next one starts
+		var pack: String = Game.state.draft.opts[0].name
+		check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + pack) != null, "draft %d: 3 packs on the mat" % (n + 1))
+		_find_meta(app.panel_node, "choice:" + pack).gui_input.emit(_release())
+		check(app.home_face() == "open" and not app.hub.muted, "draft %d: the hub's middle button opens the pack" % (n + 1))
+		app._on_hub("home")
+		await get_tree().process_frame
+		check(app.home_face() == "add" and app.hub.muted, "draft %d: then Add, muted with no card picked" % (n + 1))
+		check(_find_meta(app.panel_node, "choice:" + str(Game.state.draft.opts[0])) != null, "draft %d: its 3 cards on the mat" % (n + 1))
+		_find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]).gui_input.emit(_release())
+		await get_tree().process_frame
+		_find_meta(app.panel_node, "choice:take").pressed.emit()
+		check(Game.state.items.size() == 11 + n, "draft %d: one taken" % (n + 1))
+		var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Data.t("ITEM_POINTS")[x])
+		var sorted := rows.duplicate()
+		sorted.sort()
+		check(rows.size() == 11 + n and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
+		await get_tree().create_timer(2.1).timeout  # it flies into the deck, then the next one starts
 	var st: String = Game.state.draft.opts[0]
-	_find_meta(app._screen, "draft:" + st).gui_input.emit(_release())
+	check(_find_meta(app.panel_node, "choice:" + st) != null, "draft 3: 3 stations on the mat")
+	_find_meta(app.panel_node, "choice:" + st).gui_input.emit(_release())
+	await get_tree().process_frame
+	check(app.hub.face == "visit" and not app.hub.muted, "draft 3: the hub's middle button visits it")
+	app._on_hub("home")
+	await get_tree().process_frame
+	check(app.panel == "", "draft 3: the station's own screen")
 	Game.state.elements = {}
 	for su in Data.t("DRAFT_PACK_SUITS")[st]:
 		Game.state.elements[Data.t("SUIT_CORE_ELEMENTS")[su][0]] = 3
@@ -342,7 +354,7 @@ func _draft(app: App) -> void:
 	var su: String = Data.t("DRAFT_PACK_SUITS")[st][1]
 	for k in 3:
 		pay._tap(Data.t("SUIT_CORE_ELEMENTS")[su][0], su, 3)
-	check(Game.state.items.size() == 14 and Game.state.elements.size() == 1, "draft 3: a pack for 3 of one colour")
+	check(Game.state.items.size() == 16 and Game.state.elements.size() == 1, "draft 3: a pack for 3 of one colour")
 	for c in app.get_children().filter(func(c): return c is UnlockReveal):
 		c.free()
 	app._on_hub("home")
@@ -1236,6 +1248,14 @@ func _collections(app: App) -> void:
 	dm._lift(hd.hand[0])
 	dm._blank_tap(_release())
 	check(dm.picks.is_empty(), "a tap on a blank space lets go of the picks")
+	var sc_was: Dictionary = dm._sc
+	dm._sc = sc_was.duplicate(true)
+	dm._sc.combos.station = [{"name": Catalog.mat_card(hd.hand[0]).stations[0], "k": 3, "bonus": 1.0}]
+	dm._lift(hd.hand[0])
+	var glowing := dm._glows.size()
+	dm._lift(hd.hand[0])
+	dm._sc = sc_was
+	check(glowing > 0 and dm._glows.is_empty() and not dm._viewer.get_child(-1).has_meta("cmp"), "a live combo's icon glows on the picked card; put back, no glow and nothing in the row")
 	dm._on_card_input(_press(Vector2.ZERO), first)
 	dm._on_card_input(_release(), first)
 	var big := _find_meta(app, "mat:big")

@@ -503,16 +503,28 @@ func _ready() -> void:
 	check(Game.check_hand() != null and ds.hand.hand.size() == 7 and Orders.current(ds) == null and Orders.tiers(int(ds.visits)).one == Data.t("DRAFT_TIERS")[0][0],
 		"draft: challenge 1, its own breakpoint, no rule")
 	var rolled := Draft.finish(ds, 2)
-	check(rolled.size() == 2 and Draft.phase(ds) == "ready" and int(ds.draft.n) == 2, "draft: the breakpoint's 2 elements, no more")
+	check(rolled.size() == 2 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == 3, "draft: the breakpoint's 2 elements, no more; then 3 packs")
+	for pack_tier in [1, 4]:
+		for t in 30:
+			for p in Draft.packs(ds, pack_tier):
+				ds.draft.merge({"phase": "pick", "tier": pack_tier, "opts": [p]}, true)
+				Draft.choose_pack(ds, p.name)
+				var o: Array = ds.draft.opts
+				if o.size() != 3 or o[0] == o[1] or o[1] == o[2] or o[0] == o[2] or o.any(func(n): return ds.items.has(n) or not Draft.shows(n, p) \
+						or pack_tier == 1 and Data.t("ITEM_TIER")[n] != "MATERIAL" and (Data.t("ITEM_TIER")[n] != "COMPONENT" or Catalog.mat_card(n).points > 10)):
+					check(false, "draft: a tier %d pack %s holds %s" % [pack_tier, p, o])
+	check(Draft.choose_card(ds, ds.draft.opts[0]) and Draft.phase(ds) == "ready" and ds.items.size() == 11, "draft: one of its cards joins the deck")
 	Game.start_draft_check()
 	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 2nd is a request")
 	Draft.finish(ds, 4)
-	check(Draft.phase(ds) == "cards" and ds.draft.opts.size() == 3 and ds.draft.opts.any(func(n): return Data.t("ITEM_TIER")[n] != "MATERIAL") and ds.emptyElements == 1,
-		"draft: then 1 of 3 cards, one tier 2 or 3")
-	check(not Draft.choose_card(ds, "Nothing") and Draft.choose_card(ds, ds.draft.opts[0]) and ds.items.size() == 11, "draft: the chosen card joins the deck")
+	check(not Draft.choose_pack(ds, "Nothing") and Draft.choose_pack(ds, ds.draft.opts[0].name) and ds.emptyElements == 1, "draft: a tier IV pack, an Unknown Element")
+	check(not Draft.choose_card(ds, "Nothing") and Draft.choose_card(ds, ds.draft.opts[0]) and ds.items.size() == 12, "draft: the chosen card joins the deck")
 	Game.start_draft_check()
 	check(Orders.current(ds) != null and Orders.KINDS[Orders.current(ds).id] == ["restriction", "easy"], "draft: the 3rd is a restriction")
 	Draft.finish(ds, 1)
+	Draft.choose_pack(ds, ds.draft.opts[0].name)
+	Draft.choose_card(ds, ds.draft.opts[0])
+	check(Draft.phase(ds) == "stations" and ds.draft.opts.size() == 3, "draft: a group's last challenge, its card, then 3 stations")
 	ds.draft.opts = ["The Ocean"]
 	check(Draft.visit(ds, "The Ocean") and ds.draft.shop.cards.has("Coral Reef") and Mat.stage(ds) == 1, "draft: then a station; the mat grows with the next group")
 	ds.elements = {"C": 2.0, "Si": 3.0}

@@ -1,7 +1,7 @@
 ## Draft & Craft's own screen (MECHANICS.md "F"), in place of the map and the
-## stations: the two packs, then the 12 challenges in their 4 groups; the 3
-## stations to choose from; the station visited and what it sells. The
-## challenges and the choice of 3 cards are on the Display Mat. The hub's
+## stations: the two packs, then the 12 challenges in their 4 groups; the
+## station visited and what it sells. The challenges and the choices (packs,
+## cards, stations) are on the Display Mat. The hub's
 ## middle button does each step (App._draft_home()).
 class_name DraftScreen
 extends Control
@@ -34,11 +34,10 @@ func _redraw() -> void:
 	add_child(bg)
 	match Draft.phase(Game.state):
 		"packs": _packs()
-		"stations": _stations()
 		"shop": _shop()
 		_: _ladder()
 	StationScreen.corner_buttons(self, true)
-	if Draft.phase(Game.state) in ["stations", "shop"]:  # what to buy for (the user, 2026-12-03)
+	if Draft.phase(Game.state) == "shop":  # what to buy for (the user, 2026-12-03)
 		var b := Panel.new()
 		b.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 14, 2, Tok.GOLD))
 		b.position = Vector2(App.EDGE, size.y - HubBar.H - 14 - 58)
@@ -121,8 +120,8 @@ func _ladder() -> void:
 			l.size = Vector2(cw, row[1] * 1.4)
 			p.add_child(l)
 			y += row[1] * 1.4 + 4
-		if kind != "":  # its reward: a card, or a station
-			p.add_child(_pic(load("res://assets/ui/" + ("card.png" if kind == "request" else "icon_map.webp")), 22, Vector2(cw - 27, 5)))
+		if kind == "restriction" and k < Draft.LAST:  # then a station
+			p.add_child(_pic(load("res://assets/ui/icon_map.webp"), 22, Vector2(cw - 27, 5)))
 		if k < n:
 			p.modulate = Color(0.65, 0.65, 0.65)
 			var t := Tok.tick(Color.WHITE, 20, Tok.OK)
@@ -145,41 +144,6 @@ func _art(on: Control, station: String, r: Rect2) -> void:
 	dark.size = r.size
 	dark.mouse_filter = MOUSE_FILTER_IGNORE
 	on.add_child(dark)
-
-
-func _stations() -> void:
-	_text("Choose a station", 26, 40)
-	_text("It sells its own cards and packs", 15, 80, Tok.INK2, 700)
-	var h := minf(150, (size.y - 125 - HubBar.H - 100 - 2 * GAP) / 3)
-	var w := size.x - 2 * PAD
-	for i in Game.state.draft.opts.size():
-		var name: String = Game.state.draft.opts[i]
-		var st := Catalog.station(name)
-		var p := Panel.new()
-		p.clip_contents = true
-		p.position = Vector2(PAD, 125 + i * (h + GAP))
-		p.size = Vector2(w, h)
-		p.set_meta("cmp", "draft:" + name)
-		add_child(p)
-		_art(p, name, Rect2(Vector2.ZERO, p.size))
-		var edge := Panel.new()
-		edge.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 0, 3, Tok.GOLD))
-		edge.size = p.size
-		edge.mouse_filter = MOUSE_FILTER_IGNORE
-		p.add_child(edge)
-		var ic := Tok.icon(st.emoji, 60)
-		ic.position = Vector2(20, (h - 60) / 2)
-		p.add_child(ic)
-		var l := Tok.label(name, 21, Color.WHITE, 900)
-		l.position = Vector2(96, h / 2 - 32)
-		p.add_child(l)
-		var cap := Tok.icon(Data.t("ITEM_EMOJI")[st.capstone[1]], 30)
-		cap.position = Vector2(96, h / 2 + 2)
-		p.add_child(cap)
-		var cl := Tok.label(st.capstone[1], 14, Color.WHITE, 700)
-		cl.position = Vector2(132, h / 2 + 7)
-		p.add_child(cl)
-		p.gui_input.connect(func(ev): if Tap.tap(ev): Game.draft_do(Draft.visit, [name]))
 
 
 ## The Classic station's header: its own nodes, the line and "ITEM SHOP" moved

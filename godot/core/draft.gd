@@ -2,8 +2,8 @@
 ## map. The run's own part is s.draft:
 ##   {phase, n, packs, opts, shop}
 ## phase: "packs" (2 to open), "ready" (the next challenge waits), "check"
-## (it's being played), "cards" (choose 1 of 3), "stations" (choose 1 of 3),
-## "shop" (visiting one). n: the challenge faced, 1 to 12.
+## (it's being played), "pick" (choose 1 of 3 packs), "cards" (1 of its 3
+## cards), "stations" (choose 1 of 3), "shop" (visiting one). n: the challenge faced, 1 to 12.
 ## s.visits holds round_of(n), past any classic round, so the challenge and
 ## breakpoint code (Orders) works on it unchanged.
 class_name Draft
@@ -76,18 +76,73 @@ static func _take(from: Array, n: int) -> Array:
 const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
 
 
-## The choice of 3: one tier 2 or 3 at least; tier 3 a little rarer.
-static func offer(s: Dictionary) -> Array:
+# The choice after a challenge (the user, 2026-12-03): 1 of 3 packs, then 1 of
+# the 3 cards in it. A pack is {kind, name}: every card in it shows its icon
+# (a station, an element suit, or rarely an item many others are made with).
+
+## Chances of a tier 1, 2 and 3 card, by the breakpoint reached.
+const ODDS := [[0.6, 0.4, 0.0], [0.5, 0.4, 0.1], [0.35, 0.4, 0.25], [0.15, 0.45, 0.4]]
+const FIRST_MOST := 10  # points: the most a tier I pack's tier 2 cards have
+const ITEM_PACK := 0.12  # the chance a pack is an item's
+const ITEM_USES := 5  # cards made with it, at least
+
+
+static func shows(name: String, pack: Dictionary) -> bool:
+	var card: Dictionary = Catalog.mat_card(name)
+	var needs := Catalog.needs_of(Catalog.entry(name).reqs)
+	match pack.kind:
+		"station":
+			return card.stations.has(pack.name)
+		"suit":
+			return card.pips.has(pack.name) or needs.els.keys().any(func(sym): return Data.t("ELEMENT_SUIT").get(sym) == pack.name)
+	return needs.items.any(func(i): return i.name == pack.name)
+
+
+## What a pack of this tier (1-4) can hold.
+static func pack_pool(s: Dictionary, pack: Dictionary, tier: int) -> Array:
+	return pool(s, PLAIN).filter(func(n): return shows(n, pack) \
+		and (tier > 1 or Data.t("ITEM_TIER")[n] == "MATERIAL" or Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= FIRST_MOST))
+
+
+## The 3 packs to choose from (fewer, or none, once nearly every card is owned).
+static func packs(s: Dictionary, tier: int) -> Array:
+	var uses := {}
+	for n in Data.t("MAT_CARD_BY_NAME"):
+		for i in Catalog.needs_of(Catalog.entry(n).reqs).items:
+			uses[i.name] = uses.get(i.name, 0) + 1
+	var left := {"station": Data.t("STATION_BY_NAME").keys(), "suit": Data.t("ELEMENT_SUIT_LABEL").keys(), "item": uses.keys().filter(func(n): return uses[n] >= ITEM_USES)}
+	for kind in left:
+		left[kind] = left[kind].filter(func(n): return pack_pool(s, {"kind": kind, "name": n}, tier).size() >= 3)
 	var out := []
 	for i in 3:
-		var high: Array = ["CREATION"] if Rng.next() < 0.4 else ["COMPONENT"]
-		var want: Array = high if i == 0 else ["CREATION"] if Rng.next() < 0.25 else ["MATERIAL", "COMPONENT"]
-		for tiers_in in [want, PLAIN]:  # that tier all owned: any card
-			var left := pool(s, tiers_in).filter(func(n): return not out.has(n))
-			if not left.is_empty():
-				out.append(Rng.pick(left))
+		var kinds := ["item"] if Rng.next() < ITEM_PACK else Hand._shuffled(["station", "suit"])
+		for kind in kinds + ["station", "suit", "item"]:
+			if not left[kind].is_empty():
+				var name: String = Rng.pick(left[kind])
+				left[kind].erase(name)
+				out.append({"kind": kind, "name": name})
 				break
-	return Hand._shuffled(out)
+	return out
+
+
+## One of the packs opened: its 3 cards are the choice now.
+static func choose_pack(s: Dictionary, name: String) -> bool:
+	if phase(s) != "pick" or not s.draft.opts.any(func(p): return p.name == name):
+		return false
+	var tier := int(s.draft.tier)
+	var left := pack_pool(s, s.draft.opts.filter(func(p): return p.name == name)[0], tier)
+	var out := []
+	for i in 3:
+		var r := Rng.next()
+		var odds: Array = ODDS[tier - 1]
+		var want: String = PLAIN[0 if r < odds[0] else 1 if r < odds[0] + odds[1] else 2]
+		var of := left.filter(func(n): return Data.t("ITEM_TIER")[n] == want)
+		var got: String = Rng.pick(left if of.is_empty() else of)
+		left.erase(got)
+		out.append(got)
+	s.draft.opts = out
+	s.draft.phase = "cards"
+	return true
 
 
 ## Opens a pack: its cards go into the deck.
@@ -110,8 +165,7 @@ static func choose_card(s: Dictionary, name: String) -> bool:
 	if phase(s) != "cards" or not s.draft.opts.has(name):
 		return false
 	s.items.append(name)
-	s.draft.opts = []
-	s.draft.phase = "ready"
+	_after_cards(s)
 	return true
 
 
@@ -133,20 +187,21 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		got.append({"face": 1 + int(floor(Rng.next() * 6)), "sym": sym})
 	if tier >= 4:
 		s.emptyElements = int(Util.get_or(s, "emptyElements", 0)) + 1
-	match kind(n):
-		"request":
-			s.draft.opts = offer(s)
-			s.draft.phase = "cards"
-		"restriction":
-			s.draft.opts = _take(Data.t("STATION_BY_NAME").keys(), 3)
-			s.draft.phase = "stations"
-		_:
-			s.draft.phase = "ready"
-	if s.draft.phase == "cards" and s.draft.opts.is_empty():  # every card owned
-		s.draft.phase = "ready"
 	s.draft.n = n + 1
 	_round(s)
+	s.draft.tier = tier
+	s.draft.opts = packs(s, tier)
+	s.draft.phase = "pick"
+	if s.draft.opts.is_empty():
+		_after_cards(s)
 	return got
+
+
+## The card chosen: on, or after a group's last challenge a station first.
+static func _after_cards(s: Dictionary) -> void:
+	var visits := kind(int(s.draft.n) - 1) == "restriction"
+	s.draft.opts = _take(Data.t("STATION_BY_NAME").keys(), 3) if visits else []
+	s.draft.phase = "stations" if visits else "ready"
 
 
 # ---- a station visit

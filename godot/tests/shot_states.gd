@@ -10,12 +10,12 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_picks", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_card", "draft_over", "hard_book", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_card", "draft_over", "hard_book", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
 	"mouse_bl", "mouse_tl", "mouse_c", "mouse_br", "hint_badge", "hint_open", "tut_intro", "tut_elements", "tut_coach",
-	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "mat_big", "coll_focus", "mat_grand", "chips_full",
+	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "coll_focus", "mat_grand", "chips_full",
 	"dev_tools", "dev_jump", "dev_inv", "dev_snaps", "history_dev"]
 
 
@@ -282,7 +282,7 @@ func _ready() -> void:
 			busy = true
 			await get_tree().create_timer(2.5).timeout
 			busy = false
-		"draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_picks", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_card", "draft_over":
+		"draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_card", "draft_over":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()
 			if state == "draft_open":
@@ -290,12 +290,14 @@ func _ready() -> void:
 			if not state in ["draft_packs", "draft_open"]:
 				for i in 2:
 					Game.draft_do(Draft.open_start_pack)
-			var to: int = {"draft_cards": 2, "draft_stations": 3, "draft_shop": 3, "draft_pay": 3, "draft_card": 3}.get(state, 0)
+			var to: int = {"draft_boosters": 2, "draft_cards": 2, "draft_stations": 3, "draft_shop": 3, "draft_pay": 3, "draft_card": 3}.get(state, 0)
 			for i in to:
 				Game.start_draft_check()
 				Game.state.hand = null
 				Draft.finish(Game.state, 3)
-				if i < to - 1 and Draft.phase(Game.state) == "cards":
+				if state != "draft_boosters" or i < to - 1:
+					Game.draft_do(Draft.choose_pack, [Game.state.draft.opts[0].name])
+				if (i < to - 1 or to == 3) and Draft.phase(Game.state) == "cards":
 					Game.draft_do(Draft.choose_card, [Game.state.draft.opts[0]])
 			if state in ["draft_shop", "draft_pay", "draft_card"]:
 				Game.draft_do(Draft.visit, [Game.state.draft.opts[0]])
@@ -314,9 +316,10 @@ func _ready() -> void:
 				big.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
 				app.panel_node.picks = big.slice(0, 3)
 				app.panel_node._redraw()
-			elif state == "draft_cards":
+			elif state in ["draft_boosters", "draft_cards", "draft_stations"]:
 				app.open_panel("drawer")
-				app.panel_node.choice = Game.state.draft.opts[1]
+				app.panel_node.choice = Game.state.draft.opts[1] if state != "draft_boosters" else Game.state.draft.opts[1].name
+				app.sync_hub()
 				app.panel_node._redraw()
 			elif state == "draft_over":
 				Game.start_draft_check()
@@ -575,7 +578,7 @@ func _ready() -> void:
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
-		"hand_combo", "mat_big", "coll_focus":  # a check: a station combo on the mat (gold borders), a known collection the hand can finish (⭐), one card picked (big, in the fan)
+		"hand_combo", "hand_glow", "mat_big", "coll_focus":  # a check: a station combo on the mat (gold borders), a known collection the hand can finish (⭐), one card picked (big, in the fan)
 			app.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
 			app.start_challenge_test(12)
@@ -610,6 +613,15 @@ func _ready() -> void:
 			var mat6 := app.panel_node as DisplayMatScreen
 			mat6.picks = [hd.hand[0]]
 			mat6._redraw()
+			if state == "hand_glow":  # picked cards that share the mat's live combos: their icons glow
+				Game.state.mat = ["Car", "Bicycle", "Battery", "Light Bulb", "Clock", "Wire"]
+				Game.state.items = Game.state.mat + ["Computer", "Microchip", "Tree", "Cloud", "Solar Panel"]
+				Game.state.matPlays = []
+				hd.hand = ["Computer", "Tree", "Solar Panel", "Cloud", "Microchip"]
+				mat6.picks = []
+				mat6._redraw()
+				mat6._lift("Computer")
+				mat6._lift("Solar Panel")
 			if state == "mat_big":  # a mat card tapped: big over its place
 				mat6.picks = []
 				mat6._redraw()

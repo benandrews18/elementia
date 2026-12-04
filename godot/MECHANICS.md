@@ -178,15 +178,18 @@ Decided:
 
 | Challenge | Rule | Reward (after the elements) |
 |---|---|---|
-| 1st of a group | None | - |
-| 2nd | A request, a higher breakpoint | Choose 1 of 3 cards |
-| 3rd | A restriction | Choose 1 of 3 random stations to visit |
+| 1st of a group | None | A pack |
+| 2nd | A request, a higher breakpoint | A pack |
+| 3rd | A restriction | A pack, then 1 of 3 random stations to visit |
 
 - Elements after every challenge: only the breakpoint's, 1 to 3 (the top one adds
   an Unknown Element), with the usual Gather button and window.
-- Then straight on to the next challenge, unless there's a card or a station to choose.
-- The choice of 3 cards shows on the Display Mat after gathering. At least one is
-  tier 2 or 3; the other two are random, tier 3 slightly rarer.
+- Then a pack (the user, 2026-12-03): choose 1 of 3, then 1 of the 3 cards in it, on
+  the Display Mat. Its icon is on every card inside: a station, an element suit, or
+  rarely an item many others are made with. Its tier is the breakpoint reached: I has
+  only tier 1 cards and tier 2 cards of 10 points or less; II to IV have more and more
+  tier 2 and 3 cards (Draft.ODDS).
+- The stations are chosen on the mat too; then straight on to the next challenge.
 - A station visit sells 3 of its tier 1 cards, 3 random tier 2 or 3 cards of its
   own, always its capstone, and up to 2 packs.
 - Cards cost elements only, not parts, paid in the speech-balloon element picker

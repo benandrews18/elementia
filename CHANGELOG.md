@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- Draft & Craft: after every challenge, choose 1 of 3 card packs, then 1 of the 3 cards inside. A better score gives a better pack. Packs and stations are chosen on the Display Mat.
+- Challenges: pick a card and the icons it shares with the mat's combos glow.
 - Challenges: a tapped hand card no longer opens into a big card that hides the others; it comes to the front, just big enough for its name.
 - Inventory: laid out like the challenge screen, with Collections and the Combo Lab in the bottom corners. While you look through your deck at a challenge, the Play button is Back to Hand.
 - Full card view: the button back to the previous card shows that card as a small list row. Challenges: gold borders on Collections and the deck.
