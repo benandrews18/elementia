@@ -269,10 +269,10 @@ func _run(app: App) -> void:
 
 
 ## One of the pack's 3 cards the deck doesn't have.
-func _new_card() -> String:
-	var new: Array = Game.state.draft.opts.filter(func(n): return not Game.state.items.has(n))
+func _new_card(but := "") -> String:
+	var new: Array = Game.state.draft.opts.filter(func(n): return n != but and not Game.state.items.has(n))
 	if new.is_empty():  # all to upgrade: one that's new in its place
-		Game.state.draft.opts[0] = Draft.pool(Game.state, ["MATERIAL"])[0]
+		Game.state.draft.opts[0] = Draft.pool(Game.state, ["MATERIAL"]).filter(func(n): return n != but)[0]
 		new = [Game.state.draft.opts[0]]
 		Game.state_changed.emit()
 	return new[0]
@@ -413,7 +413,7 @@ func _draft(app: App) -> void:
 	for k in 3:
 		pay._tap(Data.t("SUIT_CORE_ELEMENTS")[su][0], su, 3)
 	check(Game.state.elements.size() == 1 and app.panel == "drawer" and app.home_face() == "add", "draft 3: a pack for 3 of one colour, its cards on the mat")
-	app.panel_node.choice = _new_card()
+	app.panel_node.choice = _new_card(sold)  # getting the card on the bench would clear it
 	app._on_hub("home")
 	check(Game.state.items.size() == 9, "draft 3: one of them in the deck")
 	check(await _until(func(): return app.panel == "" and app.home_face() == "next"), "draft 3: then the shop again")
