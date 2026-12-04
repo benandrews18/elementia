@@ -150,7 +150,7 @@ func node(parent: Control, name: String, kind: String, path: String, seen: Dicti
 	var e = Catalog.entry(name)
 	if e == null:
 		return at.y - 8
-	var has := Catalog.owns(s, name)
+	var has := Catalog.owns(s, name) or _covered(seen)
 	var open := TodoTray.expanded.has(path)
 	var x0 := at.x + (24.0 if has else 0.0)
 	if has:
@@ -226,7 +226,7 @@ func _flat(parent: Control, name: String, kind: String, path: String, seen: Dict
 		hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(hl)
 	if kind == "element":
-		var have := Catalog.count(s, name) >= 1
+		var have := Catalog.count(s, name) >= 1 or _covered(seen)
 		var chip := StationScreen.element_chip(name, 22)
 		chip.get_child(chip.get_child_count() - 1).visible = false  # no caption
 		# just the symbol in its coloured border, a thinner one (the user, 2026-11-26)
@@ -246,7 +246,7 @@ func _flat(parent: Control, name: String, kind: String, path: String, seen: Dict
 	var e = Catalog.entry(name)
 	if e == null:
 		return at.y
-	var has := Catalog.owns(s, name)
+	var has := Catalog.owns(s, name) or _covered(seen)
 	var open := TodoTray.expanded.has(path)
 	row.set_meta("cmp", "todo:row:" + name)
 	row.gui_input.connect(func(ev): if Tap.tap(ev):
@@ -296,6 +296,12 @@ func _flat(parent: Control, name: String, kind: String, path: String, seen: Dict
 		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		parent.add_child(rule)
 	return y
+
+
+## Under an item already owned, nothing more is needed (the user, 2026-12-03:
+## Hard Mode's broken parts): the To-Do List shows it all as done.
+func _covered(seen: Dictionary) -> bool:
+	return look.get("track", false) and seen.keys().any(func(n): return Catalog.owns(Game.state, n))
 
 
 ## The guide line down a branch (solid on parchment, dashed on dark).

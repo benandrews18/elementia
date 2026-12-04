@@ -443,8 +443,19 @@ func _ready() -> void:
 		"hard: an item breaks on its 3rd use, off the mat too")
 	Game._wear(["Tree"], "Water")
 	check(Game.uses_left("Tree") == 2 and not Game.state.itemUses.has("Water"), "hard: a part wears once; a re-crafted item starts fresh")
+	Game.state.visitLog = [{"station": "The Ocean", "items": ["Water", "Seaweed"], "elements": {}}]
+	Game.state.items = ["Water"]
+	check(Game.recipes() == ["Seaweed", "Water"], "hard: My Recipes lists what was made this run, the broken ones first")
 	Game.state.mode = "classic"
-	check(Game.uses_left("Tree") == -1, "classic: no uses")
+	check(Game.uses_left("Tree") == -1 and Game.recipes().is_empty(), "classic: no uses, no My Recipes")
+	Game.state.mode = "zen"
+	Game.state.visits = 24
+	Game.state.lastStation = "The Ocean"
+	Game.go_map()
+	check(not Game.state.finalCheckPending and not Game.state.ended and not Catalog.is_mat_check_visit(Game.state) and Catalog.flies(Game.state),
+		"zen: no challenges, no last turn, travel anywhere")
+	Game.go_station("The City")
+	check(Game.do_roll().size() == 6, "zen: 6 dice")
 	var keep_hist := Progress.history
 	Progress.history = [{"mode": "hard", "checks": [{"final": true}]}, {"checks": [{"v": 3}]}]
 	var no := Progress.finished_classic()

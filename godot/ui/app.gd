@@ -951,7 +951,7 @@ func _start_lock(on: bool) -> void:
 func can_travel_to(name) -> bool:
 	var s := Game.state
 	return name != null and name != s.get("lastStation") and not s.get("ended") \
-		and (Catalog.owns(s, "Helicopter") or Catalog.is_map_connected(s.get("lastStation"), name))
+		and (Catalog.flies(s) or Catalog.is_map_connected(s.get("lastStation"), name))
 
 
 ## The 🔍 button (#pinsBtn: opens the pins tray) once anything is pinned,

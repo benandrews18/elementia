@@ -1,5 +1,5 @@
 ## New Game's mode pick (MECHANICS.md "Game modes", the user 2026-11-28):
-## a card per mode (Classic, Hard); a tap starts the capstone choice in that
+## a card per mode (Classic, Hard, Zen); a tap starts the capstone choice in that
 ## mode. Shown only once a normal game has been finished (Progress.finished_classic).
 class_name ModePick
 extends Control
@@ -11,6 +11,7 @@ const INK2 := Color("#5e4026")
 const MODES := [
 	["classic", "⚗️", "Classic", ""],
 	["hard", "💥", "Hard Mode", "Items break after 3 crafts!"],
+	["zen", "🧘", "Zen Mode", "No challenges. Fly anywhere!"],
 ]
 
 var on_pick: Callable  # on_pick(mode)
@@ -45,23 +46,23 @@ func _card(m: Array, cw: float) -> Control:
 	card.custom_minimum_size = Vector2(cw, cw)  # squares
 	card.set_meta("cmp", "mode:" + m[0])
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 4)
 	box.mouse_filter = MOUSE_FILTER_IGNORE
 	box.alignment = BoxContainer.ALIGNMENT_CENTER  # icon and title in the middle of the square
 	card.add_child(box)
-	var ic := Tok.icon(m[1], 44)
+	var ic := Tok.icon(m[1], 40)
 	ic.size_flags_horizontal = SIZE_SHRINK_CENTER
 	box.add_child(ic)
-	var t := Tok.label(m[2], 17, INK, 900)
+	var t := Tok.label(m[2], 15, INK, 900)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
 	card.gui_input.connect(func(ev): if Tap.tap(ev): _pick(m[0]))
 	if m[3] == "":
 		return card
-	var b := Tok.label(m[3], 13, INK2, 600)
+	var b := Tok.label(m[3], 12, INK2, 700)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.custom_minimum_size = Vector2(cw - 28, 0)
+	b.custom_minimum_size = Vector2(cw - 12, 0)
 	box.add_child(b)
 	return card
 

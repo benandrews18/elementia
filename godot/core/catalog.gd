@@ -116,7 +116,7 @@ static func is_map_connected(a: Variant, b: Variant) -> bool:
 ## anywhere). `left`: only the neighbours of these count (null: all visited).
 static func found_stations(s: Dictionary, left: Variant = null) -> Dictionary:
 	var out := {}
-	if s.get("items") != null and owns(s, "Helicopter"):  # (no run yet: no items)
+	if flies(s):
 		for st in Data.t("MAP_NODE_POS").keys():
 			out[st] = true
 		return out
@@ -132,12 +132,17 @@ static func found_stations(s: Dictionary, left: Variant = null) -> Dictionary:
 	return out
 
 
-## isMatCheckVisit() / isSunsetVisit()
+## Can travel anywhere: a Helicopter, or Zen Mode (the user, 2026-12-03).
+static func flies(s: Dictionary) -> bool:
+	return s.get("mode") == "zen" or Util.get_or(s, "items", []).has("Helicopter")  # (no run yet: no items)
+
+
+## isMatCheckVisit() / isSunsetVisit(): never in Zen Mode (no challenges).
 static func is_mat_check_visit(s: Dictionary) -> bool:
 	var v := int(s.visits)
-	return v >= int(Data.t("MAT_CHECK_EVERY")) and v % int(Data.t("MAT_CHECK_EVERY")) == 0
+	return s.get("mode") != "zen" and v >= int(Data.t("MAT_CHECK_EVERY")) and v % int(Data.t("MAT_CHECK_EVERY")) == 0
 
 
 static func is_sunset_visit(s: Dictionary) -> bool:
 	var v := int(s.visits)
-	return v > 0 and v % int(Data.t("MAT_CHECK_EVERY")) == 0
+	return s.get("mode") != "zen" and v > 0 and v % int(Data.t("MAT_CHECK_EVERY")) == 0

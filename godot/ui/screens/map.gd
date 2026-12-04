@@ -177,7 +177,7 @@ func _redraw() -> void:
 		var qt := QuarkTopBar.make()
 		qt.size = Vector2(size.x, QuarkTopBar.H)
 		$Dynamic.add_child(qt)
-	if s.get("lastStation") != null:  # the turn clock, top-left (not on the first pick)
+	if s.get("lastStation") != null and s.get("mode") != "zen":  # the turn clock, top-left (not on the first pick)
 		_clock(top)
 	StationScreen.corner_buttons($Dynamic, true)  # Settings from every screen (the user, 2026-11-26)
 	if ctx.get("selectedMapStation"):  # over the Quark bar, as in the HTML game

@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"hard_station", "hard_card", "hard_inv", "card_pop", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "hard_book", "hard_station", "hard_card", "hard_inv", "card_pop", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -255,6 +255,14 @@ func _ready() -> void:
 			app.sync_hub()  # Home reads Gather
 			for t in get_tree().get_processed_tweens():
 				t.custom_step(10)
+		"mode_pick":
+			ModePick.ask(app, func(_m): pass)
+		"hard_book":  # Hard Mode's My Recipes, broken ones first
+			Game.state.mode = "hard"
+			for n in ["Glass", "Microchip"]:
+				Game.state.items.erase(n)
+				Game.state.visitLog[0].items.append(n)
+			app.open_items()
 		"hard_station", "hard_card", "hard_inv":  # Hard Mode: the uses left in a shield (2 left; the last one red)
 			Game.state.mode = "hard"
 			var owned: Array = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null)

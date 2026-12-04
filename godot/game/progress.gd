@@ -167,7 +167,7 @@ func has_save() -> bool:
 ## earned today; returns them (with "again": n on a repeat). The run counts
 ## toward the across-run totals once (Game.state.lifetimeCounted).
 func award_trophies() -> Array:
-	if Game.state.get("dev") or (not Game.state.get("runComplete") and not Game.state.get("craftedEverything")):
+	if Game.state.get("dev") or Game.state.get("mode") == "zen" or (not Game.state.get("runComplete") and not Game.state.get("craftedEverything")):
 		return []
 	if not Game.state.get("lifetimeCounted"):
 		if not prefs.get("lifetime") is Dictionary:

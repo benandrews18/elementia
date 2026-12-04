@@ -1,7 +1,7 @@
-## One item on the Items screen (.refrow): its icon with its suit costs
-## under it, the name (✓ when owned), its points, the stations that make it,
-## "▸ Full breakdown", and 📌. A tap on the row opens or closes its
-## breakdown (RefTree, dark) under it. The look is ui/pieces/ref_row.tscn.
+## One item on the Items screen (the user, 2026-12-03): its picture with 📌 on
+## the corner, the name (✓ when owned) and suit costs, its points, its parts,
+## "▸ Full breakdown" and the stations that make it. A tap on the row opens or
+## closes its breakdown (RefTree, dark) under it. The look is ui/pieces/ref_row.tscn.
 class_name RefRow
 extends Panel
 
@@ -12,6 +12,8 @@ const SCENE := "res://ui/pieces/ref_row.tscn"
 @export var pin_off: StyleBox
 
 var item := ""
+const H := 98.0
+
 
 
 static func make() -> RefRow:
@@ -27,28 +29,26 @@ func fill(e: Dictionary, w: float, open: bool, tree: RefTree) -> float:
 	if owned:
 		add_theme_stylebox_override("panel", owned_style)
 	$Icon.texture = Data.icon(e.emoji)
+	$Icon.material = Tok.outline(62)
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(e.name, []):  # the suit discs (the user, 2026-11-28)
-		var g := Tok.icon("suitdisc:" + su, 14)
+		var g := Tok.icon("suitdisc:" + su, 20)
 		$Suits.add_child(g)
 	var name_l: Label = $Name
 	name_l.text = e.name
+	var nx: float = name_l.position.x + name_l.get_theme_font("font").get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_l.get_theme_font_size("font_size")).x + 8
 	if owned:  # .reftop .tick: a green ✓ after the name
-		var nw := name_l.get_theme_font("font").get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_l.get_theme_font_size("font_size")).x
-		var t := Tok.tick(Tok.OK, 14)
-		t.position = Vector2(name_l.position.x + nw + 9, name_l.position.y + 4.5)
+		var t := Tok.tick(Color("#8ff0ae"), 16)
+		t.position = Vector2(nx, name_l.position.y + 4)
 		add_child(t)
+		nx += 22
+	$Suits.position.x = nx
+	var parts := DisplayMatScreen.row_parts(e.name, Vector2(92, 41), w - 92 - 18)
+	add_child(parts)
 	$Pts/Row/Num.text = str(int(e.points))
 	for st in _homes(e.name):
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 4)
-		h.mouse_filter = MOUSE_FILTER_IGNORE
-		var ic := Tok.icon(Catalog.station(st).emoji, 13)
-		ic.size_flags_vertical = SIZE_SHRINK_CENTER
-		h.add_child(ic)
-		h.add_child(Tok.label(st, 13, Tok.INK2, 600))
-		$Where.add_child(h)
+		$Where.add_child(Tok.icon(Catalog.station(st).emoji, 20))
 	$Expand/Label.text = "Hide full breakdown" if open else "Full breakdown"
-	var arrow := RefTree.arrow(open, Tok.GOLD)
+	var arrow := RefTree.arrow(open, Color("#ffebb3"))
 	arrow.scale = Vector2(0.7, 0.7)
 	arrow.position = Vector2(0, 6.5)
 	$Expand/Arrow.add_child(arrow)
@@ -58,7 +58,7 @@ func fill(e: Dictionary, w: float, open: bool, tree: RefTree) -> float:
 	$Pin/Icon.material = null if pinned else Tok.grey()
 	$Pin.gui_input.connect(func(ev): if Tap.tap(ev):
 		App.pin(e.name))
-	var h := 103.7
+	var h := H
 	if open:  # .ref-tree: the full row's width, under the body
 		var tr: Control = $Tree
 		tr.size.x = w - 32

@@ -138,7 +138,9 @@ func go_map() -> void:
 	Progress.prefs.atStation = null
 	state.lastRoll = null
 	ctx.selectedMapStation = null
-	if int(state.visits) >= int(Data.t("MAX_VISITS")) and not state.ended:
+	if state.get("mode") == "zen":  # no last turn
+		pass
+	elif int(state.visits) >= int(Data.t("MAX_VISITS")) and not state.ended:
 		state.ended = true
 		state.reachedHardLimit = true
 	elif int(state.visits) >= int(Data.t("RUN_COMPLETE_VISIT")) and not state.get("runComplete") and not state.ended:
@@ -156,6 +158,8 @@ func do_roll(roll_count: Variant = null) -> Array:
 	var base: int = Data.t("TAKE") if roll_count == null else int(roll_count)
 	var bonus: float = state.tripDice if state.get("tripDice") != null else Util.get_or(state, "matBonusDice", 0)
 	var n := int(base + bonus) if state.get("matChecked") else maxi(int(Data.t("MAT_PRE_CHECK_DICE")), base)
+	if state.get("mode") == "zen":
+		n = int(Data.t("ZEN_DICE"))
 	var dev_dice := int(Util.get_or(Dev.opts(), "devDice", 0))  # the Dev Panel's guaranteed dice
 	if dev_dice > n:
 		Dev.touch()
@@ -241,6 +245,20 @@ func _wear(parts: Array, made: String) -> void:
 			broke.append(p)
 	state.itemUses = uses
 	ctx.broken = broke
+
+
+## Hard Mode's My Recipes (the Items screen; the user, 2026-12-03): everything
+## made so far this run, the broken ones first. Those can be made again
+## anywhere but in a challenge, never a spare.
+func recipes() -> Array:
+	var out := []
+	if state.get("mode") != "hard" or state.get("ended") or check_hand() != null:
+		return out
+	for v in Util.get_or(state, "visitLog", []):
+		for n in v.items:
+			if not out.has(n):
+				out.append(n)
+	return Util.stable_sort(out, func(a, b): return int(Catalog.owns(state, a)) - int(Catalog.owns(state, b)))
 
 
 ## Hard Mode: how many uses an item has left (-1: not Hard Mode, or not owned).

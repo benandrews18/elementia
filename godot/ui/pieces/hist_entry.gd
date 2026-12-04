@@ -23,14 +23,14 @@ func fill(h: Dictionary, open: bool) -> void:
 	var row := $Body/Line/Row/Pad/H
 	var v := int(h.get("visits", 0))
 	row.get_node("Visits").text = "%d turn%s" % [v, "" if v == 1 else "s"]
-	if h.get("mode") == "hard":  # a Hard Mode run: its badge after the turns (MECHANICS.md)
-		var badge := Tok.label("HARD", 11, Color("#fff4dc"), 900)
-		var sb := Tok.box(Color("#a3311d"), 6)
+	if h.get("mode") in ["hard", "zen"]:  # the mode's badge after the turns (MECHANICS.md)
+		var badge := Tok.label(String(h.mode).to_upper(), 11, Color("#fff4dc"), 900)
+		var sb := Tok.box(Color("#a3311d") if h.mode == "hard" else Color("#2c7a5c"), 6)
 		sb.content_margin_left = 6
 		sb.content_margin_right = 6
 		badge.add_theme_stylebox_override("normal", sb)
 		badge.size_flags_vertical = SIZE_SHRINK_CENTER
-		badge.set_meta("cmp", "hist:hard")
+		badge.set_meta("cmp", "hist:" + h.mode)
 		row.add_child(badge)
 		row.move_child(badge, row.get_node("Visits").get_index() + 1)
 	var new_kind: bool = h.get("itemScore") != null  # older runs kept only item points as score

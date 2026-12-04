@@ -8,6 +8,10 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- New: Zen Mode. No challenges and no last turn, 6 dice at every station, and you can travel anywhere.
+- Hard Mode: the Items screen starts with My Recipes, everything you've made this run. Items that broke can be crafted again from there, wherever you are.
+- Hard Mode: the To-Do List no longer asks for a broken item when you already have what it was for.
+- Items screen: each row shows its parts, the pin sits on the picture, and stations are bigger icons without names.
 - Only 2 capstones count on your Display Mat now. Pick which on its Capstones tab (the trophy), any time before a challenge's first play.
 - Display Mat: the challenge's icon sits beside the Quark meter, combo icons always stay on one row, and your capstones peek out from behind the mat.
 - Looking through your deck during a challenge, a tapped card shows in the same compact row as on the hand's screen.

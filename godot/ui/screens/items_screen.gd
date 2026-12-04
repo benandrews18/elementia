@@ -4,7 +4,8 @@
 ## Search filters by name, tier, station or recipe; sort by name or points.
 ## The search bar sticks under the Quark bar as the list scrolls. A row opens
 ## its breakdown (RefTree, dark). Item Info on a card jumps here (jump_to).
-## The layout is ui/screens/items_screen.tscn.
+## Hard Mode: My Recipes first (_book()). The layout is
+## ui/screens/items_screen.tscn.
 class_name ItemsScreen
 extends Control
 
@@ -19,6 +20,8 @@ static var query := ""  # the search (refFilterQuery)
 var _rows: Array[RefRow] = []
 var _kept := {}  # item -> [its row, what it was filled with]: unchanged rows are kept
 var _jump := ""
+static var folded := false  # My Recipes folded away
+var _made: Control  # My Recipes (Hard Mode)
 @onready var _scroll: ScrollContainer = $Scroll
 @onready var _page: Control = $Scroll/Page
 
@@ -121,6 +124,7 @@ func _redraw() -> void:
 	for left in _kept.values():  # rows no longer shown, or made again
 		left[0].queue_free()
 	_kept = kept
+	_book()
 	_layout()
 	var i := 0
 	for t in [$Scroll/Page/PinTable, $Scroll/Page/Table]:  # tagged (meta cmp) in page order
@@ -137,11 +141,69 @@ func _redraw() -> void:
 	_stick.call_deferred()
 
 
+## Hard Mode's My Recipes (the user, 2026-12-03): what was made this run, the
+## broken ones first, each on its own small Crafting Bench with Craft as in the
+## shops. A tap on the heading folds them away. Kept while nothing they show changed.
+func _book() -> void:
+	var names := Game.recipes()
+	var g := Game.state
+	var sig := str([names, folded, size.x, g.items, g.elements, g.get("itemUses"), Progress.prefs.pinnedItems, Game.ctx.get("tracked")])
+	if is_instance_valid(_made):
+		if _made.get_meta("sig") == sig:
+			return
+		_made.queue_free()
+	_made = null
+	if names.is_empty():
+		return
+	_made = Control.new()
+	_made.set_meta("sig", sig)
+	_made.mouse_filter = MOUSE_FILTER_PASS
+	_page.add_child(_made)
+	var w := size.x - 24
+	var head := Control.new()
+	head.size = Vector2(w, 30)
+	head.mouse_filter = MOUSE_FILTER_PASS
+	head.set_meta("cmp", "recipes:head")
+	var arrow := RefTree.arrow(not folded, Tok.GOLD)
+	arrow.position = Vector2(2, 10)
+	head.add_child(arrow)
+	var l := Tok.label("My Recipes", 16, Tok.GOLD, 900)
+	l.position = Vector2(20, 3)
+	head.add_child(l)
+	head.gui_input.connect(func(ev): if Tap.tap(ev):
+		folded = not folded
+		_redraw())
+	_made.add_child(head)
+	var y := 36.0
+	for n in [] if folded else names:
+		var wood := Control.new()
+		wood.position = Vector2(0, y)
+		wood.size = Vector2(w, 106)
+		wood.mouse_filter = MOUSE_FILTER_PASS
+		wood.set_meta("cmp", "recipe:" + n)
+		wood.draw.connect(func(): Frame9.draw_frame(wood, Rect2(Vector2.ZERO, wood.size), preload("res://assets/ui/hub_frame.webp")))
+		var row := ShopRow.make(Catalog.entry(n), w - 28,
+			func(m, at: Rect2): if App.current: App.current.craft_tap(m, at), func(m): App.pin(m))
+		row.position = Vector2(14, 9)
+		row.mouse_filter = MOUSE_FILTER_PASS
+		wood.add_child(row)
+		var pin: Control = row.get_node("Pin")  # on the picture's top-left corner
+		pin.scale = Vector2(0.75, 0.75)
+		pin.position = Vector2(-8, -4)
+		_made.add_child(wood)
+		y += 112
+	_made.size = Vector2(w, y + 10)
+
+
 ## Stacks the rows the search keeps, in their tables, and sizes the page.
 func _layout() -> void:
 	var q := query.strip_edges().to_lower()
 	var title_h := 40.5
 	var y: float = 4.0 + title_h + 6 + $Bar.size.y + table_gap
+	if is_instance_valid(_made):
+		_made.visible = q == ""
+		_made.position = Vector2(12, y)
+		y += _made.size.y if q == "" else 0.0
 	var pin_head: Control = $Scroll/Page/PinHead
 	for t: Control in [$Scroll/Page/PinTable, $Scroll/Page/Table]:
 		var ty := 1.0
