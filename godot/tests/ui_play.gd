@@ -721,6 +721,12 @@ func _cards(app: App) -> void:
 	await get_tree().process_frame
 	var eh = Game.check_hand()
 	check(eh != null and eh.hand.is_empty() and eh.deck.is_empty(), "an empty first check: no cards to deal")
+	for p in ["codex", "todo", "market", "convert", "drawer"]:
+		app.open_panel(p)
+		if p != "drawer" and p != "convert":
+			check(app.home_face() in ["close", "map"], "a challenge: the hub's middle button closes %s" % p)
+		app._on_hub("home") if p != "drawer" else app.close_panel()
+		check(app.panel == "drawer" and app.hand_mat() != null, "a challenge: Back from %s is the challenge, never the map" % p)
 	var next_turn := Orders.check_round(Game.state) + int(Data.t("MAT_CHECK_EVERY"))
 	app.auto_lock_in()
 	await get_tree().process_frame

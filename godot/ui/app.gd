@@ -673,7 +673,8 @@ func close_combo_lab() -> void:
 	if bar:
 		bar.name = "LabBarGone"  # a lab opened again this frame gets the name (its Test button is found by it)
 		bar.queue_free()
-	close_panel()
+	close_panel(false)  # the lab's mat
+	close_panel()  # a run left in a challenge: its hand again
 	if is_instance_valid(_screen):
 		_screen.visible = true
 	Game.state_changed.emit()
@@ -878,10 +879,12 @@ func open_panel(name: String) -> void:
 	_sync()
 
 
-## In a check with cards, closing the Convert tray goes back to the hand
-## (unless another panel is opening: back = false).
+## While a challenge is played, whatever closes is back on its hand, never the
+## map (the user, 2026-12-04), unless another panel is opening or it's over: back = false.
 func close_panel(back := true) -> void:
-	var to_hand := back and _check_convert() and not is_instance_valid(_under)
+	var stay := back and (Game.check_hand() != null or _draft_mat())
+	if stay and panel == "drawer":
+		return
 	if is_instance_valid(panel_node):
 		panel_node.queue_free()
 	panel_node = null
@@ -895,7 +898,7 @@ func close_panel(back := true) -> void:
 			return
 		_under.queue_free()
 	_under = null
-	if to_hand or back and _draft_mat():
+	if stay:
 		open_panel("drawer")
 		return
 	if Game.state.get("ended"):  # e.g. after "Review my collection": the end screen again (New Game)
@@ -1303,7 +1306,7 @@ func _lock_in() -> void:
 		ConfirmDialog.ask(self, "Your mat doesn't have enough points to continue!
 If you lock-in now your run ends here.
 Are you sure?", func():
-			close_panel()
+			close_panel(false)
 			Game.confirm_lock_in())
 		return
 	var reward := Game.reward_of(Orders.reward_for(Game.mat_score().total, Orders.check_round(Game.state)))
@@ -1317,7 +1320,7 @@ Are you sure?", func():
 		dlg.sc = Game.mat_score()
 		dlg.size = size
 		dlg.on_done = func(): fade_through_black(func():
-			close_panel()
+			close_panel(false)
 			Game.confirm_lock_in())
 		add_child(dlg))
 

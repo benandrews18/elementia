@@ -15,6 +15,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: card packs are at the top of the shop, one for each of the station's colors, and every card inside matches its color.
 - Draft & Craft: your first two packs are tier I packs that show what's inside. The goals of the first 6 challenges are lower to match.
 - Draft & Craft: no more challenge list. The next challenge starts as soon as you've taken your reward or left the shop.
+- Fixed: closing Items (or any other window) during a challenge took you to the map. It goes back to the challenge now.
 
 ## 2026-12-03
 - Inventory: opens as a compact list with the Display Mat minimized. The filter is back in the bottom-right corner, opposite a matching Collections button; the Combo Lab is beside "?".

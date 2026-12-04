@@ -510,3 +510,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-04: A challenge's rule big mid-row under the mat (_check_row; Pass beside "?"), restrictions crossed out on both chips (_order_chip). Collections' star stays over its window to close it (CollectionsWindow.from_button).
 - 2026-12-04: Review of 706830b..d144706: Draft.packs checks only the packs it draws (80 ms to 8), _display steps its card count toward the score (146 ms to 28 at challenge 3, nearer half the goal).
 - 2026-12-04: Draft & Craft: a station visited is StationScreen itself (here(), _short_header, a pack per colour on top: DraftScreen.pack_sale); the first two packs tier I, named (Draft._start_packs); the challenge ladder gone, the mat stays open (App._draft_mat). DRAFT_TIERS 1 to 6 lowered to match, by 40-run sims; the full tuning still waits on the user's 100 runs.
+- 2026-12-04: App.close_panel: while a challenge is played, every closed panel is back on its hand, never the map.
