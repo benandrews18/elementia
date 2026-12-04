@@ -75,21 +75,20 @@ func _redraw() -> void:
 	var y := _shop_title(_header(_page, st, w))
 	_bench()  # both views: the tapped item on it
 	y = _shop_list(_page, name, w, y) if list_mode else _shop(_page, name, w, y)
-	_page.custom_minimum_size = Vector2(w, y + HubBar.H + 80 + lift())
+	var room: float = 80.0 if open_card == "" else DRAWER + 16  # what's over the hub: the corner buttons, the drawer
+	_page.custom_minimum_size = Vector2(w, y + HubBar.H + room)
 	if open_card != _seen:  # the tapped card stays in sight, over the drawer
 		_seen = open_card
 		var foot: float = $Scroll/Page/Shop.get_children().filter(func(c): return c.get_meta("cmp", "") == "st:" + open_card and not c.is_queued_for_deletion()) \
 			.reduce(func(m, c): return maxf(m, c.position.y + c.size.y), 0.0)
-		keep = maxi(keep, int(foot + 8 - (_scroll.size.y - HubBar.H - 80 - lift())))
-		if App.current:
-			App.current._sync_floats()
+		keep = maxi(keep, int(foot + 8 - (_scroll.size.y - HubBar.H - room)))
 	_scroll.set_deferred("scroll_vertical", keep)
 	if Game.state.get("matChecked"):
 		var qt := QuarkTopBar.make()
 		qt.size = Vector2(w, TOP)
 		$Top.add_child(qt)
 	var qr = Game.ctx.get("qr")  # Quick Rules: no Settings; Convert once its step comes
-	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false), true, lift())
+	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false))
 
 
 ## Arriving from the map (step 26, the user 2026-11-26): the art fades in,
@@ -193,9 +192,9 @@ func _craft(n: String, at: Rect2) -> void:
 
 
 ## The Crafting Bench as a drawer (the user, 2026-12-03): a shop row on wood
-## that goes on down behind the hub; DRAWER of it shows over the hub's bar, the
-## row clear of the raised Home button.
-const DRAWER := 24 + ShopRow.H + 34
+## that goes on down behind the hub; DRAWER of it shows over the hub's bar:
+## the row, then the corner buttons (Convert, the suits held) in their place.
+const DRAWER := 24 + ShopRow.H + 4 + 72
 
 static func drawer(row: ShopRow, sz: Vector2) -> Control:
 	var d := Control.new()
@@ -204,6 +203,7 @@ static func drawer(row: ShopRow, sz: Vector2) -> Control:
 	b.size = Vector2(sz.x, DRAWER + HubBar.H + 20)  # its foot past the screen's
 	b.position = Vector2(0, sz.y - HubBar.H - DRAWER)
 	b.below = b.size.y - 24 - ShopRow.H - 18
+	b.behind = HubBar.H + 20
 	b.add_child(row)
 	d.add_child(b)
 	return d
@@ -259,11 +259,6 @@ func _bench() -> void:
 		_drawer.position.y = DRAWER + 30.0
 	if _drawer.position.y > 0:
 		slide(_drawer, true)
-
-
-## How far the corner buttons stand over their usual place: on the drawer.
-func lift() -> float:
-	return float(DRAWER) if open_card != "" else 0.0
 
 
 ## sortShopItems(): the fundamentals first (FUNDAMENTAL_ITEMS order), then by points.
@@ -591,7 +586,7 @@ static func gear_button(px: float) -> TextureRect:
 
 ## Settings (top right; on the map, under its card) and Convert (bottom
 ## right, once any element is held), on screen `on`.
-static func corner_buttons(on: Control, settings: bool, convert := true, suits := true, up := 0.0) -> void:
+static func corner_buttons(on: Control, settings: bool, convert := true, suits := true) -> void:
 	var w := on.size.x
 	var gear := gear_button(46)
 	gear.position = Vector2(w - 14 - 46, (TOP if Game.state.get("matChecked") else 0.0) + 10)
@@ -599,7 +594,7 @@ static func corner_buttons(on: Control, settings: bool, convert := true, suits :
 		on.add_child(gear)
 	var conv := convert_button(58) if convert else null
 	if conv:
-		conv.position = Vector2(w - App.EDGE - 58, on.size.y - HubBar.H - 14 - 58 - up)
+		conv.position = Vector2(w - App.EDGE - 58, on.size.y - HubBar.H - 14 - 58)
 		if suits:
 			on.add_child(suit_pill(conv.position))
 		on.add_child(conv)

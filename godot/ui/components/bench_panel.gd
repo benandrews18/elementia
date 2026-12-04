@@ -11,6 +11,7 @@ const PAD_TITLED := 24.0  # the top with the title pill on the edge
 
 var title := "Crafting Bench"
 var below := 0.0  # wood under the row: behind the hub (StationScreen.drawer)
+var behind := 0.0  # how much of its foot is behind the hub: the hub's taps
 
 
 func _init() -> void:
@@ -53,6 +54,10 @@ func _notification(what: int) -> void:
 		# box-shadow 0 6px 12px -4px
 		draw_style_box(Tok.box(Color(0, 0, 0, 0), 4, 0, Color.BLACK, 8, 6, Color(0, 0, 0, 0.5)), Rect2(4, 4, size.x - 8, size.y - 8))
 		Frame9.draw_frame(self, Rect2(Vector2.ZERO, size), preload("res://assets/ui/hub_frame.webp"))
+
+
+func _has_point(p: Vector2) -> bool:
+	return Rect2(0, 0, size.x, size.y - behind).has_point(p)
 
 
 func _get_minimum_size() -> Vector2:

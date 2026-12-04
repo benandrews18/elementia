@@ -1017,7 +1017,7 @@ func _sync_floats() -> void:
 		return
 	if Progress.prefs.pinnedItems.is_empty() or Draft.on(Game.state) or not panel in ["", "pins"] or Game.ctx.get("comboLab") or (Game.ctx.get("qr") != null and not Game.ctx.qr.get("floats")):
 		return
-	var y: float = size.y - HubBar.H - 14 - 58 - (_screen.lift() if _screen is StationScreen else 0.0)
+	var y := size.y - HubBar.H - 14 - 58
 	var t = Game.ctx.get("tracked")
 	var e = Catalog.entry(t) if t else null
 	if e != null:

@@ -498,4 +498,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-03: 10 early-game collections (77 in all), every collection's bonus at least 5 (Mat.collections).
 - 2026-12-03: A challenge's mat spans the screen; capstones' edge now comes out of the hand, not the mat.
 - 2026-12-03: The mat's Capstones tab: no effect text.
-- 2026-12-03: The shop's Crafting Bench is a drawer behind the hub (StationScreen.drawer; the corner buttons ride on it, lift()), also under a shop item's full card. The mat is edge to edge; small hand cards leave out their names.
+- 2026-12-03: The shop's Crafting Bench is a drawer behind the hub (StationScreen.drawer; the corner buttons sit on its wood; the hub stays lit and working over a full card's), also under a shop item's full card. The mat is edge to edge; small hand cards leave out their names.

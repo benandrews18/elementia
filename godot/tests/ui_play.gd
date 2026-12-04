@@ -827,6 +827,12 @@ func _cards(app: App) -> void:
 		app.show_card(craftable[0].name)
 		var full: CardPop = app.get_children().filter(func(c): return c is CardPop).back()
 		check(_find_meta(full, "craft:" + craftable[0].name) != null, "a shop item's full card has a Crafting Bench below")
+		app.hub.pressed.emit("codex")
+		await get_tree().process_frame
+		check(app.panel == "codex" and not is_instance_valid(full) and app.hub.z_index == 0, "the hub works under it, and closes the card")
+		app.close_panel()
+		app.show_card(craftable[0].name)
+		full = app.get_children().filter(func(c): return c is CardPop).back()
 		if not Game.state.items.is_empty():
 			full.show_item(Game.state.items[0], true)
 			check(not full.is_queued_for_deletion() and full._bench == null, "a crafted part opened from it: no bench, still open")

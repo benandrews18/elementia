@@ -313,7 +313,7 @@ func _sold_here() -> bool:
 
 
 ## The Crafting Bench's drawer under the card (the user, 2026-12-03), the hub
-## over it, dimmed as the rest is; the card closes once it's made there.
+## over it, lit and working; the card closes once it's made there.
 func _put_bench() -> void:
 	if is_queued_for_deletion() or entry.is_empty():
 		return
@@ -336,6 +336,8 @@ func _put_bench() -> void:
 			App.current.craft_tap(n, at), func(n): App.pin(n))
 	_bench = StationScreen.drawer(row, size)
 	_bench.set_meta("item", entry.name)
+	_bench.size = size
+	StationScreen.corner_buttons(_bench, false)
 	add_child(_bench)
 	row.get_node("IconBox").mouse_filter = MOUSE_FILTER_IGNORE  # its card is this one
 	if fresh and not (App.current._screen is StationScreen and App.current._screen.open_card == entry.name):  # out already
@@ -343,12 +345,20 @@ func _put_bench() -> void:
 		StationScreen.slide(_bench, true)
 
 
-## The hub drawn over this card's drawer, or back in its place; its taps
-## still close the card.
-static func _hub_over(over: bool) -> void:
-	if App.current and is_instance_valid(App.current.hub):
-		App.current.hub.z_index = 1 if over else 0
-		App.current.hub.modulate = Color(0.4, 0.4, 0.4) if over else Color.WHITE
+## The hub over this card's drawer, its taps its own (they close the card
+## too), or back in its place.
+func _hub_over(over: bool) -> void:
+	if App.current == null or not is_instance_valid(App.current.hub):
+		return
+	App.current.hub.z_index = 1 if over else 0
+	mouse_filter = MOUSE_FILTER_IGNORE if over else MOUSE_FILTER_STOP
+	$Dim.offset_bottom = -HubBar.H if over else 0.0
+	if over and not App.current.hub.pressed.is_connected(_close):
+		App.current.hub.pressed.connect(_close)
+
+
+func _close(_id := "") -> void:
+	queue_free()
 
 
 func _exit_tree() -> void:
