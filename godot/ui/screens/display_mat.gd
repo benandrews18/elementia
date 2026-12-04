@@ -139,10 +139,10 @@ func _redraw() -> void:
 	if Game.check_hand() != null:
 		# The mat spans the screen, the hand takes what's left (the user,
 		# 2026-12-03); the combo icons keep to their one row.
-		# Wider than a phone (an iPad): the hand has the screen's lower half at
+		# Wider than a phone (an iPad; a 9:16 phone is 0.56): the hand has the screen's lower half at
 		# least, its two rows of 5 spanning the width (the user, 2026-11-28); the
 		# mat takes what's above. A phone keeps its own split.
-		var most := size.y * 0.5 - BTN - 38 - 14 - y if size.x / size.y > 0.5 else INF
+		var most := size.y * 0.5 - UNDER - 14 - y if size.x / size.y > 0.6 else INF
 		mat_h = minf(mat_h, most)
 		row_h = (mat_h - rows_b) / rows_k
 		pw = row_h / card_ratio * open + 14 + (open - 1) * cols_gap
@@ -167,7 +167,6 @@ func _redraw() -> void:
 			_choice(page)
 		else:
 			_slots(cards, sc, page, row_h, open)
-		_page_controls(page)
 		_place_caps(page)
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
@@ -187,7 +186,8 @@ func _redraw() -> void:
 	if h == null:
 		last_tap = ""
 	else:  # the deck, at a check: the same row for the card tapped, in the same place (the user, 2026-12-03)
-		y = _add_viewer(_page.position.y + _page.size.y + 8) + 4
+		_check_row(_page.position.y + _page.size.y + 6)
+		y = _add_viewer(_page.position.y + _page.size.y + 6 + ROW + 6) + 4
 	# The gold line between the mat and the item list, with the fold button.
 	var line := ColorRect.new()
 	line.color = line_color
@@ -366,13 +366,12 @@ func _beat_pop(on: Control, b: Dictionary) -> void:
 	tw.chain().tween_callback(l.queue_free)
 
 
-## The view buttons under the page's lower-left corner; Last / Clear /
-## Layouts and the rules "?" riding its lower-right edge (renderMatTop()).
-func _page_controls(page: Control) -> void:
-	if Game.check_hand() == null:  # between checks: the row under the line (_tool_row)
-		return
-	var help := _help_button()  # a check: on the mat's bottom-right corner (the user, 2026-11-28)
-	help.position = page.position + page.size - Vector2(36, 38)
+## A challenge's row right under the mat (the user, 2026-12-03): the page's
+## views on the left, "?" on the right, all its size (Pass is put between).
+func _check_row(y: float) -> void:
+	_view_buttons(Vector2(side, y), ROW)
+	var help := _help_button()
+	help.position = Vector2(size.x - side - ROW, y)
 	_body.add_child(help)
 
 
@@ -626,6 +625,8 @@ func _deck_list(y: float) -> void:
 ## The picked card taken: it swooshes down to its place in the deck's list,
 ## and is a row there.
 func _take() -> void:
+	if playing:  # a second tap on Add
+		return
 	var n := choice
 	var card := _find_cmp(_page, "choice:" + n)
 	playing = true  # stays as it is till the next challenge's curtain
@@ -998,63 +999,36 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	lifted = lifted if picks.has(lifted) else ""  # the last tapped shows its full card, components and all (the user, 2026-11-28)
 	selected = ""
 	var bottom := size.y - _hub_h - 18  # clear of the hub's raised buttons
-	var row_y := page.position.y + page.size.y + 8  # right under the page (no tabs: the mat's room)
-	row_y = _add_viewer(row_y) + 6
-	# The square tiles (the user, 2026-11-28): the page's three views far left,
-	# Pass in the middle, Collections and the deck far right; Discard and Draw
-	# are on the hub, the challenge on its chip above the mat.
-	var px := BTN_SMALL
-	var y0 := row_y + (BTN - px) / 2
-	var views_top := row_y + 1  # up a little: room for the tree under them
-	var views_end := _view_buttons(Vector2(side, views_top), VIEW_PX) - 4
-	var vl := _button_label("Display")  # under the three, as Pass's (the user, 2026-11-28)
-	vl.position = Vector2(side, row_y + BTN - 1)
-	vl.size = Vector2(views_end - side, 14)
-	vl.set_meta("cmp", "hand:views")
-	_body.add_child(vl)
-	# An org chart's lines from "Display" up to each of the three (the user, 2026-11-28).
-	var tree := Control.new()
-	tree.mouse_filter = MOUSE_FILTER_IGNORE
-	tree.set_meta("cmp", "hand:viewtree")
-	var foot := views_top + VIEW_PX + 2  # just under the buttons' shadow
-	var bar := foot + 4
-	var top_of_word := row_y + BTN + 1
-	var mids: Array = range(3).map(func(k): return side + VIEW_PX / 2 + k * (VIEW_PX + 4))
-	var mid_x := side + (views_end - side) / 2
-	tree.draw.connect(func():
-		var c := Color("#c9a66b")
-		tree.draw_line(Vector2(mid_x, top_of_word), Vector2(mid_x, bar), c, 2)
-		tree.draw_line(Vector2(mids[0], bar), Vector2(mids[2], bar), c, 2)
-		for x in mids:
-			tree.draw_line(Vector2(x, bar), Vector2(x, foot), c, 2))
-	_body.add_child(tree)
-	_hand_button("pass", Tok.icon("🏁", 30), "Pass", "", Vector2((size.x - BTN_BIG) / 2, row_y + (BTN - BTN_BIG) / 2), false, hand_pass, pass_hint(h), BTN_BIG)
-	_hand_button("collections", Control.new(), "Collections", "", Vector2(size.x - side - 2 * px - 14, y0), false,  # the user, 2026-11-28
-		func(): if App.current: CollectionsWindow.show_on(App.current), false, px)
-	var deck_ic := _card_icon("cards_deck")
+	var row_y := page.position.y + page.size.y + 6  # right under the page
+	_check_row(row_y)
+	_hand_button("pass", null, Vector2((size.x - ROW) / 2, row_y), ROW, hand_pass, pass_hint(h))
+	row_y = _add_viewer(row_y + ROW + 6)
+	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
+		_ending = true
+		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.auto_lock_in())  # no node captured: a freed one errors
+	var top_y := row_y + PICKS
+	_hand_view = keep if keep else HandView.new()
+	if not keep:
+		_hand_view.lift.connect(_lift)
+	_hand_view.card_w = maxf(112.0, (size.x - 16 - 24) / 5)  # wide screens: bigger cards, 5 spanning a row (the height still caps them)
+	_hand_view.foot_side = CORNER  # the front row between the corner buttons
+	_hand_view.position = Vector2(0, top_y)
+	_hand_view.size = Vector2(size.x, bottom - top_y)
+	_body.add_child(_hand_view)
+	# In the corners, as 🔍 and Convert elsewhere (the user, 2026-12-03): Collections and the deck.
+	var corner_y := size.y - _hub_h - 6 - CORNER
+	_hand_button("collections", null, Vector2(3, corner_y), CORNER, func(): if App.current: CollectionsWindow.show_on(App.current))
 	var dn := Tok.label(str(h.deck.size()), 17, Color.WHITE, 900)
 	dn.add_theme_color_override("font_outline_color", Color("#0b2a40"))
 	dn.add_theme_constant_override("outline_size", 6)
 	dn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dn.size = deck_ic.size - Vector2(0, 6)
+	dn.size = Vector2(CORNER, CORNER - 6)
 	dn.mouse_filter = MOUSE_FILTER_IGNORE
-	deck_ic.add_child(dn)
-	_hand_button("deck", deck_ic, "Deck", "", Vector2(size.x - side - px, y0), false, func():
+	_hand_button("deck", dn, Vector2(size.x - 3 - CORNER, corner_y), CORNER, func():
 		browsing = true
 		picks = []
-		_redraw(), false, px)
-	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
-		_ending = true
-		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.auto_lock_in())  # no node captured: a freed one errors
-	var top_y := row_y + BTN + 38  # the labels, and room for raised picks (clear of the labels)
-	_hand_view = keep if keep else HandView.new()
-	if not keep:
-		_hand_view.lift.connect(_lift)
-	_hand_view.card_w = maxf(112.0, (size.x - 16 - 24) / 5)  # wide screens: bigger cards, 5 spanning a row (the height still caps them)
-	_hand_view.position = Vector2(0, top_y)
-	_hand_view.size = Vector2(size.x, bottom - top_y)
-	_body.add_child(_hand_view)
+		_redraw())
 	_hand_view.show_hand(h.hand, lifted, picks, starred(h))
 	_show_preview()
 	if App.current:
@@ -1179,10 +1153,10 @@ func _flip_view() -> void:
 	_redraw()
 
 
-const BTN := 58.0  # the check's round buttons: the size of 🔍 and Convert (the row's height)
-const BTN_BIG := 64.0  # Discard, Pass, Draw
-const BTN_SMALL := 54.0  # Collections, the deck
-const VIEW_PX := 44.0  # the page's view buttons in a check (three left of Pass)
+const ROW := 34.0  # a check's buttons under the mat: the "?"'s size
+const PICKS := 24.0  # room over the hand for raised picks
+const UNDER := 6 + ROW + 6 + StationScreen.WIDE_ROW_H + PICKS  # from the mat's foot to the hand
+const CORNER := 50.0  # Collections and the deck, in the corners
 
 
 ## A white card icon (images/playing_card_icons.png, cut by hand into
@@ -1197,50 +1171,28 @@ static func _card_icon(n: String) -> TextureRect:
 	return t
 
 
-## A name under a button of the check's row.
-static func _button_label(text: String) -> Label:
-	var l := Tok.label(text, 11, Color.WHITE, 900)
-	l.add_theme_color_override("font_outline_color", Color("#0b1a2a"))
-	l.add_theme_constant_override("outline_size", 4)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
-
-
-## Goal / Pass / Collections / the deck: the user's square tile (assets/
-## icons/v2/card_<id>.png, the picture is the button; the user, 2026-11-28:
-## kept above the hand), its name under it and a count badge; dimmed when
-## it can't be used (its tap still says why).
-func _hand_button(id: String, ic: Control, label: String, badge: String, at: Vector2, dim: bool, fn: Callable, lit := false, px := BTN) -> void:
+## Pass / Collections / the deck: the user's square tile (assets/icons/v2/
+## card_<id>.png, the picture is the button), what rides on it (the deck's count).
+func _hand_button(id: String, rides: Control, at: Vector2, px: float, fn: Callable, lit := false) -> void:
 	var b := TextureRect.new()
 	b.texture = load("res://assets/icons/v2/card_%s.png" % id)
-	if ic is TextureRect:
-		ic.texture = null  # what rides on it stays (the deck's count)
 	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	b.position = at
 	b.size = Vector2(px, px)
 	b.mouse_filter = MOUSE_FILTER_STOP
+	Tok.grow_hit(b, 5)
 	b.set_meta("cmp", "hand:" + id)
 	if lit:
 		b.add_child(_lit_ring(px))
-	ic.position = (Vector2(px, px) - ic.size) / 2
-	ic.mouse_filter = MOUSE_FILTER_IGNORE
-	b.add_child(ic)
-	var l := _button_label(label)
-	l.position = Vector2(-10, (BTN + px) / 2 - 1)  # every label on one line, whatever the button's size
-	l.size = Vector2(px + 20, 14)
-	l.mouse_filter = MOUSE_FILTER_IGNORE
-	b.add_child(l)
-	if badge != "":
-		b.add_child(HubBar._badge(badge, Vector2(px - 16, -6)))
-	if dim:
-		b.modulate = Color(0.6, 0.6, 0.6, 0.75)
+	if rides:
+		b.add_child(rides)
 	b.gui_input.connect(func(ev): if Tap.tap(ev): fn.call())
 	_body.add_child(b)
 
 
 ## Draw while its page shows: a pale gold ring round the button.
-static func _lit_ring(px := BTN) -> Panel:
+static func _lit_ring(px: float) -> Panel:
 	var r := Panel.new()
 	r.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 3, Color("#ffe08a")))  # round the square tile
 	r.position = Vector2(-3, -3)

@@ -26,6 +26,7 @@ signal lift(name: String)  # a card tapped (pick or put back); "": a blank tap, 
 @export var deal_stagger := 0.09  # entering a check: one card after another,
 @export var deal_time := 0.32  # each flying up from below into its place
 
+var foot_side := 0.0  # kept clear at each end of the front row
 var lifted := ""
 var picks: Array = []  # picked: raised (two or more: ticked)
 var starred := {}  # card name -> its collection's id: its ⭐
@@ -79,7 +80,7 @@ func show_hand(names: Array, lifted_name: String, picked: Array = [], stars := {
 	var n := names.size()
 	if n == 0:
 		return
-	var rows: Array = [names] if n <= per_row else [names.slice(0, n - n / 2), names.slice(n - n / 2)]
+	var rows: Array = [names] if n <= per_row and n * (card_w + 6) <= size.x - 16 - 2 * foot_side else [names.slice(0, n - n / 2), names.slice(n - n / 2)]
 	var cw := minf(card_w, (size.y - 8) / (rows.size() * (1.0 - row_overlap) + row_overlap) / 1.4)
 	_cw = cw
 	var ch := cw * 1.4
@@ -88,7 +89,7 @@ func show_hand(names: Array, lifted_name: String, picked: Array = [], stars := {
 	var lift_foot := size.y - 4
 	for r in rows.size():  # the back row first: the front one over it
 		var foot := size.y - 6 - (rows.size() - 1 - r) * gap
-		var x = _fan(rows[r], cw, foot, 0 if r == 0 else rows[0].size())
+		var x = _fan(rows[r], cw, foot, 0 if r == 0 else rows[0].size(), foot_side if r == rows.size() - 1 else 0.0)
 		if x >= 0:
 			lift_x = x
 			lift_foot = foot
@@ -98,10 +99,10 @@ func show_hand(names: Array, lifted_name: String, picked: Array = [], stars := {
 
 ## One row, its cards' feet on `foot`. Returns the lifted card's centre x
 ## if it's in this row, else -1.
-func _fan(names: Array, cw: float, foot: float, first := 0) -> float:
+func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> float:
 	var n := names.size()
 	var ch := cw * 1.4
-	var step := minf(cw + 6, (size.x - 16 - cw) / (n - 1)) if n > 1 else 0.0
+	var step := minf(cw + 6, (size.x - 16 - 2 * ends - cw) / (n - 1)) if n > 1 else 0.0
 	var x0 := (size.x - (cw + step * (n - 1))) / 2
 	var mid := (n - 1) / 2.0
 	var lift_x := -1.0

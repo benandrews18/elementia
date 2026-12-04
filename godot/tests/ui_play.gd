@@ -833,6 +833,10 @@ func _cards(app: App) -> void:
 		app.close_panel()
 		app.show_card(craftable[0].name)
 		full = app.get_children().filter(func(c): return c is CardPop).back()
+		app.show_card("Water")
+		check(full.entry.name == "Water" and app.get_children().filter(func(c): return c is CardPop and not c.is_queued_for_deletion()).size() == 1, "a part tapped on its bench opens in the same card")
+		full.show_item(craftable[0].name)
+		full = app.get_children().filter(func(c): return c is CardPop).back()
 		if not Game.state.items.is_empty():
 			full.show_item(Game.state.items[0], true)
 			check(not full.is_queued_for_deletion() and full._bench == null, "a crafted part opened from it: no bench, still open")
@@ -844,6 +848,8 @@ func _cards(app: App) -> void:
 		Game.craft(craftable[0].name, Game.suggest_suit_picks(craftable[0].name))
 		check(app._screen.open_card == "", "a crafted card leaves the Crafting Bench")
 		check(full.is_queued_for_deletion(), "and its full card closes")
+		await get_tree().process_frame
+		check(app.hub.z_index == 0, "the hub back in its place")
 	# The shop cards' bottom-left circle: the tracked item's icon on what it
 	# still needs (a tap: the To-Do List, lit there), else the pin.
 	var top_item = shop.filter(func(e): return not Catalog.owns(Game.state, e.name) and not Catalog.still_needed(Game.state, e.name).is_empty())
@@ -1102,7 +1108,7 @@ func _collections(app: App) -> void:
 	var vb := _find_meta(dm, "tab:Display Mat")
 	check(_find_meta(dm, "hand:goal") == null and vb != null and vb.position.x < _find_meta(dm, "hand:pass").position.x and vb.modulate != Color.WHITE,
 		"no Goal button; the page's view buttons left of Pass, the one showing greyed")
-	check(_find_meta(dm, "hand:deck") != null, "the deck's count in the middle")
+	check(_find_meta(dm, "hand:deck") != null, "the deck's button")
 	_find_meta(dm, "hand:deck").gui_input.emit(_release())
 	check(dm.browsing and dm._scroll.visible and _find_meta(dm, "hand") == null, "the deck tapped: the whole Inventory, no hand")
 	check(_find_meta(dm, "mat:add") == null, "browsing: no Add / Remove (the mat changes only by playing)")
@@ -1275,7 +1281,7 @@ func _collections(app: App) -> void:
 	app._on_hub("inv")
 	check(app.panel == "drawer", "Discard (the Inventory's place) can't close the Inventory during a challenge")
 	var coll := _find_meta(dm, "hand:collections")
-	check(coll != null and coll.position.x > _find_meta(dm, "hand:pass").position.x and coll.position.x < _find_meta(dm, "hand:deck").position.x, "Collections and the deck right of Pass, the deck last")
+	check(coll != null and coll.position.x < 20 and coll.position.y == _find_meta(dm, "hand:deck").position.y and coll.position.y > _find_meta(dm, "hand:pass").position.y, "Collections and the deck in the bottom corners")
 	# Element draws on the mat's Elements tab; Convert works as ever.
 	var esym := ""
 	for sym in Data.t("CLASSIC_ELEMENTS"):
