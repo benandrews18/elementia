@@ -38,7 +38,8 @@ func _ready() -> void:
 	var s := Game.state
 	var e := entry
 	var owned := Catalog.owns(s, e.name)
-	var can := not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
+	var draft := Draft.on(s)  # Draft & Craft: bought for element colours, no recipe
+	var can := Draft.can_buy(s, e.name) if draft else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
 	set_meta("cmp", "row:" + e.name)
 	if owned:
 		$IconBox.modulate.a = 0.62
@@ -49,9 +50,15 @@ func _ready() -> void:
 	name_l.text = e.name
 	# Suit-cost badges after the name: lit while the surplus covers them.
 	var x := name_l.position.x + name_l.get_theme_font("font").get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_l.get_theme_font_size("font_size")).x + 12
-	var reserved: Dictionary = Catalog.needs_of(e.reqs).els
+	var reserved: Dictionary = {} if draft else Catalog.needs_of(e.reqs).els
 	var seen := {}
-	for su in Data.t("ITEM_SUIT_COST_TABLE").get(e.name, []):
+	var either: bool = draft and Draft.price(s, e.name).either
+	for su in Draft.price(s, e.name).need if either else Data.t("ITEM_SUIT_COST_TABLE").get(e.name, []):
+		if either and not seen.is_empty():  # one colour or the other
+			var o := Tok.label("or", 13, Color.WHITE, 900)
+			o.position = Vector2(x, 11)
+			$Badges.add_child(o)
+			x += 20
 		var k: int = seen.get(su, 0)
 		seen[su] = k + 1
 		var lit: bool = owned or Game.suit_surplus(su, reserved) > k
@@ -177,6 +184,8 @@ func _recipe(at: Vector2) -> void:
 	var seen := {}
 	var toks := []
 	for r in e.reqs:
+		if Draft.on(s) and (r.kind == "element" or e.tier != "CAPSTONE"):
+			continue  # only a capstone's parts count there
 		var k: String = r.kind + ":" + r.name
 		if not seen.has(k):
 			seen[k] = true

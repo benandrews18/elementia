@@ -17,11 +17,11 @@ const SCENE := "res://ui/overlays/card_pop.tscn"
 ## The card: portrait (an item) and landscape (a capstone), at most this wide.
 @export var portrait := Vector2(300, 420)
 @export var landscape_max := 560.0
-var no_rule := false  # leaves out a capstone's special effect
 @export var part_gap := 6.0
 
 var entry: Dictionary
 var _back: Array = []  # the cards drilled in from (Back pops one)
+var _bench: BenchPanel  # under the card, when it's sold where you are
 ## The side card (the user, 2026-11-22: the Inventory's list view, the
 ## station shop): the card alone, in place, scaled to its column (no dim,
 ## Close or buttons). What you hold shows: a missing element faded (with the
@@ -45,11 +45,10 @@ static func side_card(name: String, w: float, plain := false, pic := 0.0) -> Car
 	return p
 
 
-## A capstone's card as it opens on the screen (its rule left out), scaled to fit within room.
+## A capstone's card as it opens on the screen, scaled to fit within room.
 static func full_side(name: String, room: Vector2) -> CardPop:
 	var p: CardPop = Tok.make(SCENE)
 	p.side = true
-	p.no_rule = true  # the user, 2026-12-03
 	for i in 2:  # again with the text at its readable size: the card grows to hold it
 		p.size = Vector2(500, 420)  # wide: its parts on one row
 		for c in p.get_node("Card/Costs").get_children():
@@ -76,6 +75,7 @@ func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		return
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	Game.state_changed.connect(_put_bench)
 	for n in [$Dim, $Card, $Close]:
 		n.gui_input.connect(func(ev): if Tap.tap(ev): queue_free())
 	$Actions/Pin.gui_input.connect(func(ev): if Tap.tap(ev):
@@ -209,7 +209,7 @@ func show_item(name: String, keep_back := false) -> void:
 	var parts_w := inner_w - (32.0 if cap else 0.0)  # a capstone's clear of the suit-cost column
 	var parts_h := _parts(parts_w, cap)
 	var sig: Label = $Card/Sig
-	sig.visible = not no_rule and Data.t("CAPSTONE_SIGNATURES").has(name)  # Cruise Ship too (a tier 3 card with one)
+	sig.visible = Data.t("CAPSTONE_SIGNATURES").has(name) and not _draft_shop()  # Cruise Ship too (a tier 3 card with one)
 	var sig_h := 0.0
 	if sig.visible:
 		sig.text = Data.t("CAPSTONE_SIGNATURES")[name]
@@ -278,8 +278,8 @@ func show_item(name: String, keep_back := false) -> void:
 	sb.position = Vector2(0, card.size.y - 60)
 	card.add_child(sb)
 	# Centred in the screen above the hub; the buttons 12px under the card.
-	var total := card.size.y + 12 + 34.9
-	card.position = Vector2((size.x - card.size.x) / 2, maxf(20, (size.y - HubBar.H - total) / 2))
+	var total := card.size.y + 12 + 34.9 + (BENCH_GAP + BENCH_H if not side and _sold_here() else 0.0)
+	card.position = Vector2((size.x - card.size.x) / 2, maxf(8, (size.y - HubBar.H - total) / 2))
 	if side:
 		card.position = Vector2.ZERO
 		size = card.size
@@ -288,6 +288,7 @@ func show_item(name: String, keep_back := false) -> void:
 	acts.position = Vector2(0, card.position.y + card.size.y + 12)
 	acts.size.x = size.x
 	_show_pin()
+	_put_bench()
 	$Actions/Back.visible = not _back.is_empty()
 	if not _back.is_empty():
 		var prev: Panel = $Actions/Back/Prev
@@ -297,6 +298,54 @@ func show_item(name: String, keep_back := false) -> void:
 		var pi := Tok.icon(_back.back().emoji, 21)
 		pi.position = Vector2(6.5, 6.5)
 		prev.add_child(pi)
+
+
+## In Draft & Craft's shop: no special effects (the user, 2026-12-03).
+static func _draft_shop() -> bool:
+	return Draft.on(Game.state) and Draft.phase(Game.state) == "shop"
+
+
+## Can it be made right here, at the station you're in? Not from a panel
+## over it: the Inventory, a challenge's hand, the Items screen.
+func _sold_here() -> bool:
+	if Catalog.owns(Game.state, entry.name) or App.current == null or App.current.panel != "":
+		return false
+	if Draft.on(Game.state):
+		return _draft_shop() and Game.state.draft.shop.cards.has(entry.name)
+	return App.current._screen is StationScreen and StationScreen.shop_entries(str(Game.ctx.get("current", ""))).any(func(e): return e.name == entry.name)
+
+
+const BENCH_GAP := 24.0
+const BENCH_H := 30 + ShopRow.H + 18
+
+## The Crafting Bench under the card's buttons (the user, 2026-12-03); the
+## card closes once it's made there.
+func _put_bench() -> void:
+	if is_queued_for_deletion() or entry.is_empty():
+		return
+	if is_instance_valid(_bench):
+		var was: String = _bench.get_meta("item")
+		_bench.queue_free()
+		_bench = null
+		if was == entry.name and Catalog.owns(Game.state, was):  # not a part drilled into
+			queue_free()
+			return
+	if not _sold_here():
+		return
+	var w := minf(390, size.x)
+	_bench = BenchPanel.new()
+	_bench.set_meta("item", entry.name)
+	var row := ShopRow.make(entry, w - 36, func(n, at: Rect2):
+		if Draft.on(Game.state):
+			DraftScreen.buy(n, at)
+		else:
+			App.current.craft_tap(n, at), func(n): App.pin(n))
+	_bench.add_child(row)
+	_bench.size = Vector2(w, BENCH_H)
+	_bench.position = Vector2((size.x - w) / 2, $Actions.position.y + 34.9 + BENCH_GAP)
+	add_child(_bench)
+	row.get_node("IconBox").mouse_filter = MOUSE_FILTER_IGNORE  # its card is this one
+	row.get_node("Pin").visible = false  # the card has its own
 
 
 func _show_pin() -> void:

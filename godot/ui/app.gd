@@ -857,6 +857,9 @@ func open_panel(name: String) -> void:
 		panel = ""
 	else:
 		close_panel(false)
+	if name in ["convert", "todo"]:  # from a full card's Crafting Bench: not under that card
+		for c in get_children().filter(func(n): return n is CardPop):
+			c.queue_free()
 	if name == "drawer":
 		Game.deal_hand()  # a check's mat: its hand, the first time
 	panel = name

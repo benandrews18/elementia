@@ -325,6 +325,13 @@ func _draft(app: App) -> void:
 	await get_tree().process_frame
 	check(_find_meta(app._screen, "draft:collections") != null, "draft 3: Collections in the shop")
 	check(app.home_face() == "next" and _find_meta(app._screen, "buy:") != null, "draft 3: the chosen station's shop")
+	var sold: String = Game.state.draft.shop.cards.filter(func(n): return Draft.can_buy(Game.state, n))[0]
+	app.show_card(sold)
+	_find_meta(app, "craft:" + sold).gui_input.emit(_press(Vector2.ZERO))
+	_find_meta(app, "craft:" + sold).gui_input.emit(_release())
+	check(app.get_children().any(func(c): return c is SuitSpend and c.price == Draft.price(Game.state, sold)), "draft 3: a card's Crafting Bench asks for its price")
+	for c in app.get_children().filter(func(c): return c is SuitSpend or c is CardPop):
+		c.free()
 	_find_meta(app._screen, "buy:").gui_input.emit(_release())
 	await get_tree().process_frame
 	var pay: SuitSpend = app.get_children().filter(func(c): return c is SuitSpend)[0]
@@ -813,8 +820,20 @@ func _cards(app: App) -> void:
 	var craftable = shop.filter(func(e): return Catalog.can_craft(Game.state, e) and Game.suit_cost_payable(e.name) and not Catalog.owns(Game.state, e.name))
 	if not craftable.is_empty():
 		app.open_card(craftable[0].name)
+		app.show_card(craftable[0].name)
+		var full: CardPop = app.get_children().filter(func(c): return c is CardPop).back()
+		check(_find_meta(full, "craft:" + craftable[0].name) != null, "a shop item's full card has a Crafting Bench below")
+		if not Game.state.items.is_empty():
+			full.show_item(Game.state.items[0], true)
+			check(not full.is_queued_for_deletion() and full._bench == null, "a crafted part opened from it: no bench, still open")
+		app.panel = "drawer"
+		full.show_item(craftable[0].name)
+		check(full._bench == null, "none over the Display Mat")
+		app.panel = ""
+		full.show_item(craftable[0].name)
 		Game.craft(craftable[0].name, Game.suggest_suit_picks(craftable[0].name))
 		check(app._screen.open_card == "", "a crafted card leaves the Crafting Bench")
+		check(full.is_queued_for_deletion(), "and its full card closes")
 	# The shop cards' bottom-left circle: the tracked item's icon on what it
 	# still needs (a tap: the To-Do List, lit there), else the pin.
 	var top_item = shop.filter(func(e): return not Catalog.owns(Game.state, e.name) and not Catalog.still_needed(Game.state, e.name).is_empty())

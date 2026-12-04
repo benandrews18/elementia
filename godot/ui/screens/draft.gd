@@ -202,36 +202,37 @@ func _header(station: String) -> float:
 	return foot
 
 
-const BUY := 30.0  # the Craft button's height, over each card
+const BUY := 26.0  # the Craft button's height
+const OVER := 14.0  # how far it stands over its card's top edge
 
 
 ## What the visited station sells: 3 tier 1 cards, 3 of tier 2 or 3, its
 ## capstone's full card (parts and all) and the packs; a Craft button on each
-## card's top right corner.
+## card's top edge, between its points and its price.
 func _shop() -> void:
 	var shop: Dictionary = Game.state.draft.shop
 	_art(self, shop.station, Rect2(Vector2.ZERO, size))
 	var tier := func(n): return Data.t("ITEM_TIER")[n]
 	var rows := [shop.cards.filter(func(n): return tier.call(n) == "MATERIAL"), shop.cards.filter(func(n): return tier.call(n) in ["COMPONENT", "CREATION"])]
 	var top := _header(shop.station) + 8
-	var room := size.y - top - HubBar.H - 80 - 3 * BUY - 2 * GAP
+	var room := size.y - top - HubBar.H - 80 - 3 * OVER - 2 * GAP
 	var cap: CardPop = null
 	var last := Vector2.ZERO  # the capstone's size
 	for n in shop.cards.filter(func(x): return tier.call(x) == "CAPSTONE"):
 		cap = CardPop.full_side(n, Vector2(size.x - 2 * 16, room * 0.43))
 		last = cap.size * cap.scale
-	var h := minf(minf((room - last.y) / 2, 150), (size.x - 2 * 8 - 2 * 24) / 3 * 1.4)  # 3 cards fit a narrow phone
+	var h := minf(minf((room - last.y) / 2, 165), (size.x - 2 * 8 - 2 * 16) / 3 * 1.4)  # 3 cards fit a narrow phone
 	var w := h / 1.4
-	var y := top + BUY
+	var y := top + OVER
 	for row in rows:
-		var x: float = (size.x - row.size() * w - (row.size() - 1) * 24) / 2
+		var x: float = (size.x - row.size() * w - (row.size() - 1) * 16) / 2
 		for n in row:
 			var card := ItemCard.make(n, {"size": true})
 			card.size = Vector2(w, h)
 			Juice._ignore_mouse(card)
 			_sale(n, card, Vector2(x, y), card.size)
-			x += w + 24
-		y += h + GAP + BUY
+			x += w + 16
+		y += h + GAP + OVER
 	if cap:
 		Juice._ignore_mouse(cap)
 		_sale(cap.entry.name, cap, Vector2((size.x - last.x) / 2, y), last)
@@ -256,14 +257,11 @@ func _sale(n: String, c: Control, at: Vector2, sz: Vector2) -> void:
 	var b := Panel.new()
 	b.add_theme_stylebox_override("panel", Tok.box(Tok.OK if can else Color("#59636e"), 10, 2, Color("#f4e3b8") if can else Color("#3a424a"), 3, 2))
 	b.set_meta("cmp", "buy:" + n)
-	b.size = Vector2(62, BUY)
-	b.position = at + Vector2(sz.x - b.size.x + 3, -BUY + 2)
-	var l := Tok.label("Craft", 15, Color.WHITE, 900)
+	var l := Tok.label("Craft", 13, Color.WHITE, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.size = b.size
 	b.add_child(l)
-	b.gui_input.connect(func(ev): if Tap.tap(ev): _buy(n, b))
+	b.gui_input.connect(func(ev): if Tap.tap(ev): buy(n, b.get_global_rect()))
 	add_child(b)
 	var p := Draft.price(s, n)
 	# The Crafting Bench's wood behind the button and the suits under it: over
@@ -272,7 +270,12 @@ func _sale(n: String, c: Control, at: Vector2, sz: Vector2) -> void:
 	var k := c.scale.x
 	var icons := Vector2(26, 62) if p.either else Vector2(60 * k, suits.get_combined_minimum_size().y * k) if c is CardPop \
 		else Vector2(c._pips[0].size.x, c._pips.size() * (c._pips[0].size.y + 2))
-	for r in [Rect2(sz.x - icons.x - 6, -4, icons.x + 10, icons.y + 14), Rect2(b.position - at - Vector2(5, 5), b.size + Vector2(9, 10))]:
+	var from := 60 * k if c is CardPop else 30.0  # clear of the points
+	var to := sz.x - icons.x - 6
+	b.size = Vector2(minf(62, to - from - 5), BUY)
+	b.position = at + Vector2(to - b.size.x, -OVER)
+	l.size = b.size
+	for r in [Rect2(to, -4, icons.x + 10, icons.y + 14), Rect2(b.position - at - Vector2(4, 4), b.size + Vector2(8, 8))]:
 		var wood := Frame9.new()
 		wood.position = r.position / k
 		wood.size = r.size
@@ -296,7 +299,7 @@ func _pack_sale(at: Vector2) -> void:
 	b.set_meta("cmp", "buy:")
 	b.modulate = Color.WHITE if Draft.can_buy(Game.state, "") else Color(0.55, 0.55, 0.55)
 	b.add_child(HubBar._badge(str(int(Game.state.draft.shop.packs)), Vector2(40, -8)))
-	b.gui_input.connect(func(ev): if Tap.tap(ev): _buy("", b))
+	b.gui_input.connect(func(ev): if Tap.tap(ev): buy("", b.get_global_rect()))
 	add_child(b)
 	if Game.state.draft.shop.packs <= 0:
 		return
@@ -325,13 +328,14 @@ func _mark(t: String, at: Vector2, px: int) -> void:
 	l.position = Vector2(at.x - l.size.x / 2, at.y)
 
 
-func _buy(n: String, at: Control) -> void:
+## Pays for a card ("": a pack) from a window at that button (global).
+static func buy(n: String, at: Rect2) -> void:
 	if not Draft.can_buy(Game.state, n) or App.current == null:
 		return
 	var app := App.current
 	var b := SuitSpend.make()
 	b.price = Draft.price(Game.state, n)
-	b.anchor = app.local_rect(at.get_global_rect())
+	b.anchor = app.local_rect(at)
 	b.size = app.size
 	b.on_pay = func(picks):
 		var got: Array = Game.draft_do(Draft.buy, [n, picks])
