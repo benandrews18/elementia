@@ -171,7 +171,11 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 static func _draw(s: Dictionary, pack: Dictionary, tier: int, n: int) -> Array:
 	var left := pack_pool(s, pack, tier)
 	var out := []
-	for i in mini(n, left.size()):
+	for i in n:
+		if left.is_empty():  # all of its tier owned (Earth has only 6 in tier I): better ones, never a short pack
+			left = pack_pool(s, pack, 4).filter(func(c): return not out.has(c))
+		if left.is_empty():
+			break
 		var r := Rng.next()
 		var odds: Array = ODDS[tier - 1]
 		var want: String = PLAIN[0 if r < odds[0] else 1 if r < odds[0] + odds[1] else 2]

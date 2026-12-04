@@ -21,6 +21,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: the last two station challenges have a restriction too. The first two don't.
 - Draft & Craft: station shops sell better packs the further you get.
 - Draft & Craft: after the 12 challenges comes the Grand Exhibition, with a medal to win.
+- Fixed: a Draft & Craft card pack could hold fewer than 3 cards.
 - Draft & Craft: the station challenges and the second group are a little easier.
 
 ## 2026-12-03

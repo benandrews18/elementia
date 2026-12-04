@@ -558,6 +558,11 @@ func _ready() -> void:
 	Draft.leave(ds)
 	ds.draft.phase = "ready"
 	Game.start_draft_check()
+	var few: Dictionary = ds.duplicate(true)
+	var earth := {"kind": "suit", "name": "earth"}
+	few.items.append_array(Draft.pack_pool(few, earth, 1).slice(1))
+	var filled := Draft._draw(few, earth, 1, 3)
+	check(filled.size() == 3 and filled.all(func(n): return not few.items.has(n) and filled.count(n) == 1), "draft: a pack is never short, even with its tier nearly all owned")
 	check(Orders.current(ds).id == "grand" and Orders.medals() == Data.t("DRAFT_TIERS")[12], "draft: then the Grand Exhibition, its own medals")
 	ds.mat = []
 	Game.finish_draft_check()

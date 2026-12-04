@@ -382,7 +382,7 @@ func _draft(app: App) -> void:
 	var pay: SuitSpend = app.get_children().filter(func(c): return c is SuitSpend)[0]
 	for k in 3:
 		pay._tap(Data.t("SUIT_CORE_ELEMENTS")[su][0], su, 3)
-	check(Game.state.items.size() == 15 and Game.state.elements.size() == 1, "draft 3: a pack for 3 of one colour")
+	check(Game.state.items.size() == 15 and Game.state.elements.size() == 1, "draft 3: a pack for 3 of one colour (%d cards, %s)" % [Game.state.items.size(), Game.state.elements])
 	for c in app.get_children().filter(func(c): return c is UnlockReveal):
 		c.free()
 	app._on_hub("home")
