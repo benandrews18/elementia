@@ -129,7 +129,7 @@ func _arrive_slide(c: Control, from: Vector2, delay: float) -> void:
 ## Returns where the shop starts (page coordinates).
 func _header(page: Control, st: Dictionary, w: float) -> float:
 	$Scroll/Page/Icon.texture = Data.icon(st.emoji)
-	$Scroll/Page/Title.text = st.name
+	title($Scroll/Page/Title, st.name, w)
 	# Six chips in a row, centred, 4px apart (.gather / .gchip).
 	var dice := Catalog.sorted_dice(st)
 	var cw := (w - 44 - 4 * (dice.size() - 1)) / dice.size()
@@ -161,6 +161,12 @@ func _header(page: Control, st: Dictionary, w: float) -> float:
 				x += 29
 	$Scroll/Page/View.add_child(_round_btn(Vector2.ZERO, false))
 	return HEAD_H
+
+
+## The header's name, smaller when it would run under the gear (Old Growth Forest).
+static func title(l: Label, text: String, w: float) -> void:
+	l.text = text
+	l.add_theme_font_size_override("font_size", Tok.fit_px(text, l.get_theme_font("font"), 31, w - l.position.x - 66))
 
 
 ## A white line, "ITEM SHOP", the crafted-items bar, then "TAP ON ITEMS TO

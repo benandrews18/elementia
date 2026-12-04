@@ -563,8 +563,8 @@ func _choice_bar(y: float) -> float:
 	b.set_meta("cmp", "choice:take")
 	b.pressed.connect(func():
 		var n := choice
+		playing = true  # stays as it is while the card flies into the deck
 		if Game.draft_do(Draft.choose_card, [n]) and App.current:
-			App.current.close_panel()
 			App.current.draft_got(n))
 	_body.add_child(b)
 	return y + 50

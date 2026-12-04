@@ -12,7 +12,6 @@ const BASE := 300
 const LAST := 12
 const PACK := 5  # cards in a starting pack
 const SHOP_PACK := 3  # in a station's
-const BASE_DICE := 3  # elements after every challenge, before the breakpoint's
 
 
 static func on(s: Dictionary) -> bool:
@@ -128,7 +127,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.draft.won = tier > 0
 		return []
 	var got := []
-	for i in BASE_DICE + mini(tier, 3):
+	for i in mini(tier, 3):  # only what the breakpoint earned (the user, 2026-12-03)
 		var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS"))
 		s.elements[sym] = Catalog.count(s, sym) + 1
 		got.append({"face": 1 + int(floor(Rng.next() * 6)), "sym": sym})

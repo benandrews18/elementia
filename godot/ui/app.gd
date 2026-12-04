@@ -1401,7 +1401,17 @@ func _draft_home() -> void:
 				open_panel("drawer")
 				_challenge())
 		"check", "cards": open_panel("drawer")  # back to it (the app was closed in between)
-		"shop": Game.draft_do(Draft.leave)
+		"shop":
+			Game.draft_do(Draft.leave)
+			_draft_next()
+
+
+## Straight on to the next challenge when nothing else is to choose (the user, 2026-12-03).
+func _draft_next() -> void:
+	if is_inside_tree() and Draft.phase(Game.state) == "ready":
+		if panel_node is DisplayMatScreen:
+			panel_node.playing = true  # as it is until the curtain covers it
+		_draft_home()
 
 
 ## A starting pack opened: its cards.
@@ -1409,7 +1419,7 @@ func draft_pack() -> void:
 	var got: Array = Game.draft_do(Draft.open_start_pack)
 	if not got.is_empty():
 		Juice.buzz()
-		UnlockReveal.show_on(self, "", got, "Card Pack!")
+		UnlockReveal.show_on(self, "", got, "Card Pack!").tree_exited.connect(func(): _draft_next.call_deferred())
 
 
 ## A card bought or chosen flies into the deck (a capstone: its card and confetti).
@@ -1419,6 +1429,7 @@ func draft_got(name: String) -> void:
 		_celebrate(name)
 	else:
 		_craft_peek(name)
+	create_tween().tween_callback(_draft_next).set_delay(1.2)  # a chosen card: once it's in the deck (a shop's: nothing)
 
 
 ## Its Lock In: the count, the reward, then the elements to gather; the card
@@ -1439,18 +1450,18 @@ Are you sure?", _draft_lock_in.bind(true))
 			Game.finish_draft_check()
 			return
 		var dlg := LockInReward.make()
-		dlg.why_dice = "%s Quarks: +%d elements"
+		dlg.why_dice = "%s Quarks: +%d element" + ("" if Game.reward_of(tier).dice == 1 else "s")
 		dlg.dice = Game.reward_of(tier).dice
 		dlg.unknown = Game.reward_of(tier).unknown
 		dlg.quarks = total
 		dlg.tiers = Orders.tiers(int(s.visits))
 		dlg.sc = Game.mat_score()
 		dlg.size = size
-		dlg.on_done = _draft_gather.bind(dlg.dice)
+		dlg.on_done = _draft_gather
 		add_child(dlg))
 
 
-func _draft_gather(bonus: int) -> void:
+func _draft_gather() -> void:
 	Game.ctx.gathering = true  # the mat's card choice waits for it
 	if panel_node is DisplayMatScreen:
 		panel_node.playing = false  # counted: the mat stays open here, so it redraws again
@@ -1459,14 +1470,16 @@ func _draft_gather(bonus: int) -> void:
 	if pop.roll.is_empty():
 		pop.free()
 		return
-	pop.bonus = bonus
 	pop.fly_to = hub.button_center("inv")
 	pop.size = size
 	pop.done.connect(func():
 		Game.ctx.erase("gathering")
-		if Draft.phase(Game.state) != "cards":
+		if Draft.phase(Game.state) == "stations":
 			close_panel()
-		Game.state_changed.emit())
+		if Draft.phase(Game.state) == "ready":
+			_draft_next()
+		else:
+			Game.state_changed.emit())
 	add_child(pop)
 	sync_hub()
 	pop.tree_exited.connect(func(): if is_inside_tree(): sync_hub())

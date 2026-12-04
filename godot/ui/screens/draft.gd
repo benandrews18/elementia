@@ -38,6 +38,17 @@ func _redraw() -> void:
 		"shop": _shop()
 		_: _ladder()
 	StationScreen.corner_buttons(self, true)
+	if Draft.phase(Game.state) in ["stations", "shop"]:  # what to buy for (the user, 2026-12-03)
+		var b := Panel.new()
+		b.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 14, 2, Tok.GOLD))
+		b.position = Vector2(App.EDGE, size.y - HubBar.H - 14 - 58)
+		b.size = Vector2(58, 58)
+		b.set_meta("cmp", "draft:collections")
+		var star := Tok.star(Tok.GOLD, 36)
+		star.position = Vector2(11, 10)
+		b.add_child(star)
+		b.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: CollectionsWindow.show_on(App.current))
+		add_child(b)
 
 
 func _text(t: String, px: float, y: float, color := Color.WHITE, weight := 900) -> Label:
@@ -171,17 +182,36 @@ func _stations() -> void:
 		p.gui_input.connect(func(ev): if Tap.tap(ev): Game.draft_do(Draft.visit, [name]))
 
 
+## The Classic station's header: its own nodes, the line and "ITEM SHOP" moved
+## up to where its elements are. Returns its foot.
+func _header(station: String) -> float:
+	var from := StationScreen.make()
+	var foot := 100.0
+	for part in ["Head", "Icon", "Title", "ShopLine", "ShopLabel"]:
+		var n: Control = from.get_node("Scroll/Page/" + part)
+		n.get_parent().remove_child(n)
+		n.owner = null
+		add_child(n)
+		match part:
+			"Head": n.offset_bottom = foot
+			"Icon": n.texture = Data.icon(Catalog.station(station).emoji)
+			"Title": StationScreen.title(n, station, size.x)
+			"ShopLine": n.position.y = 66.0
+			"ShopLabel": n.position.y = 71.0
+	from.free()
+	return foot
+
+
 ## What the visited station sells: 3 tier 1 cards, 3 of tier 2 or 3, its
 ## capstone and the packs; a price button under each.
 func _shop() -> void:
 	var shop: Dictionary = Game.state.draft.shop
 	_art(self, shop.station, Rect2(Vector2.ZERO, size))
-	_text(shop.station, 24, 14)
 	var plain: Array = shop.cards.filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE")
 	var t1: Array = plain.filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL")
 	var rows := [t1, plain.filter(func(n): return not t1.has(n)), shop.cards.filter(func(n): return not plain.has(n)) + [""]]
 	const BUY := 34.0
-	var top := 68.0
+	var top := _header(shop.station) + 10
 	var row_h := (size.y - top - HubBar.H - 92 - 2 * GAP) / 3
 	var h := minf(minf(row_h - BUY - 6, 150), (size.x - 2 * 8 - 2 * 24) / 3 * 1.4)  # 3 cards fit a narrow phone
 	for r in 3:

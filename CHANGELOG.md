@@ -8,6 +8,9 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- Draft & Craft: you go straight from one challenge to the next. Challenges now give only the elements their breakpoint earns, 1 to 3. Shops have the same header as Classic stations, and you can open Collections while choosing a station or shopping.
+- Chicken now needs Grain too.
+- Old Growth Forest's name no longer runs under the Settings button.
 - New mode: Missions. 8 short puzzles that start partway through a run: craft the items or reach the score before you run out of turns, and earn up to 3 stars on each.
 - Zen Mode only has end-game cards you've already unlocked in Classic or Hard Mode.
 - New mode: Draft & Craft. Open two packs of cards, then beat 12 Display Mat challenges. Between them, gather elements, choose new cards and visit stations to buy more.

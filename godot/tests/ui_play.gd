@@ -278,10 +278,8 @@ func _draft(app: App) -> void:
 		check(await _until(func(): return app.get_children().any(func(c): return c is UnlockReveal)), "draft: a pack shows its cards")
 		for c in app.get_children().filter(func(c): return c is UnlockReveal):
 			c.free()
-	app._on_hub("jobs")
-	check(app.panel == "" and app.home_face() == "play" and Game.state.items.size() == 10, "draft: 10 cards, Play; no To-Do List")
+	check(Game.state.items.size() == 10, "draft: 10 cards, then straight to the first challenge")
 	for n in 3:
-		app._on_hub("home")
 		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
 		for k in 2:  # the challenges tip, the challenge
 			for c in app.get_children().filter(func(c): return c is ParchDialog or c is OrderInfo):
@@ -312,9 +310,8 @@ func _draft(app: App) -> void:
 			_find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]).gui_input.emit(_release())
 			await get_tree().process_frame
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
-			check(app.panel == "" and Game.state.items.size() == 11, "draft 2: one taken")
-		elif n == 0:
-			check(app.panel == "" and app.home_face() == "play", "draft 1: on to the next")
+			check(Game.state.items.size() == 11, "draft 2: one taken")
+			await get_tree().create_timer(1.5).timeout  # it flies into the deck, then the next one starts
 	var st: String = Game.state.draft.opts[0]
 	_find_meta(app._screen, "draft:" + st).gui_input.emit(_release())
 	Game.state.elements = {}
@@ -326,6 +323,7 @@ func _draft(app: App) -> void:
 	check(_find_meta(app.panel_node, "row:Water") == null, "draft: Convert has no Crafting Bench")
 	app.close_panel()
 	await get_tree().process_frame
+	check(_find_meta(app._screen, "draft:collections") != null, "draft 3: Collections in the shop")
 	check(app.home_face() == "next" and _find_meta(app._screen, "buy:") != null, "draft 3: the chosen station's shop")
 	_find_meta(app._screen, "buy:").gui_input.emit(_release())
 	await get_tree().process_frame
@@ -337,9 +335,8 @@ func _draft(app: App) -> void:
 	for c in app.get_children().filter(func(c): return c is UnlockReveal):
 		c.free()
 	app._on_hub("home")
-	check(Draft.phase(Game.state) == "ready" and int(Game.state.draft.n) == 4, "draft: Next leaves the station")
+	check(Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4, "draft: Next leaves the station for the next challenge")
 	real[3] = [100000, 100001, 100002, 100003]
-	app._on_hub("home")
 	check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft 4: the hand")
 	app._draft_lock_in(true)
 	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)), "draft: a miss ends the run")

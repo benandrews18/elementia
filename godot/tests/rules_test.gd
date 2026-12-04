@@ -503,7 +503,7 @@ func _ready() -> void:
 	check(Game.check_hand() != null and ds.hand.hand.size() == 7 and Orders.current(ds) == null and Orders.tiers(int(ds.visits)).one == Data.t("DRAFT_TIERS")[0][0],
 		"draft: challenge 1, its own breakpoint, no rule")
 	var rolled := Draft.finish(ds, 2)
-	check(rolled.size() == 5 and Draft.phase(ds) == "ready" and int(ds.draft.n) == 2, "draft: 3 elements and the breakpoint's 2")
+	check(rolled.size() == 2 and Draft.phase(ds) == "ready" and int(ds.draft.n) == 2, "draft: the breakpoint's 2 elements, no more")
 	Game.start_draft_check()
 	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 2nd is a request")
 	Draft.finish(ds, 4)
