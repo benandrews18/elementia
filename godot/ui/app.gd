@@ -496,8 +496,7 @@ func craft_tap(name: String, button: Rect2) -> void:
 ## Puts a shop card's row on the station's Crafting Bench (screenshots, tests).
 func open_card(name: String) -> void:
 	if _screen is StationScreen:
-		_screen.open_card = name
-		_screen._redraw()
+		_screen.select(name)
 
 
 ## maybeShowCollectionFound(): a named collection complete on the mat that

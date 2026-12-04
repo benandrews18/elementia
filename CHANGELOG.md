@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-04
+- Station shops: tapping an item opens the Crafting Bench much faster on phones and tablets.
 - Run Complete: the trophies you won show as they do in the Trophies window. Tap one to see what it's for.
 - Fixed: a finished run gave its trophies and Stars again each day you opened the game.
 - Fixed: continuing in Overtime made you play turn 24's challenge a second time.

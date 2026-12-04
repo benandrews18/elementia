@@ -28,6 +28,7 @@ const HEAD_H := 295.0  # the header's dark blue: the shop's title, then the craf
 static var list_mode := false  # 📋: the shop as compact rows across the screen (the user, 2026-11-26: no side card; card view on every arrival)
 var _down := 0.0  # how far the header's lower part sits under its place in the scene
 var _seen := ""  # open_card at the last redraw
+var _foot_y := 0.0  # where the shop ends on the page
 var _bulbs := {}  # shop cards whose 💡 has shown this visit (station -> {name: true}): no fade-in again on a redraw
 @onready var _scroll: ScrollContainer = $Scroll
 @onready var _page: Control = $Scroll/Page
@@ -82,10 +83,35 @@ func _redraw() -> void:
 	_scroll.size = Vector2(w, size.y - top)
 	var draft := Draft.on(Game.state)
 	var y := _shop_title(_short_header(st, w) if draft else _header(_page, st, w))
+	_foot_y = _shop_list(_page, name, w, y) if list_mode else _shop(_page, name, w, y)
+	_picked(keep)
+	if Game.state.get("matChecked"):
+		var qt := QuarkTopBar.make()
+		qt.size = Vector2(w, TOP)
+		$Top.add_child(qt)
+	var qr = Game.ctx.get("qr")  # Quick Rules: no Settings; Convert once its step comes
+	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false))
+	_sell_button()
+
+
+## A shop card tapped ("": none): its row on the Crafting Bench. The cards stay
+## as they are (a whole redraw takes 0.1 s on a phone); the list's rows redraw.
+func select(name: String) -> void:
+	open_card = "" if Draft.got(Game.state, name) else name
+	if list_mode:
+		_redraw()
+		return
+	_picked(_scroll.scroll_vertical)
+	_sell_button()
+
+
+## What follows the picked card: its gold ring, the bench, room for that under the shop.
+func _picked(keep: int) -> void:
 	_bench()  # both views: the tapped item on it
-	y = _shop_list(_page, name, w, y) if list_mode else _shop(_page, name, w, y)
+	if not list_mode:
+		_ring()
 	var room: float = 80.0 if open_card == "" else DRAWER + 16  # what's over the hub: the corner buttons, the drawer
-	_page.custom_minimum_size = Vector2(w, y + HubBar.H + room)
+	_page.custom_minimum_size = Vector2(size.x, _foot_y + HubBar.H + room)
 	if open_card != _seen:  # the tapped card stays in sight, over the drawer
 		_seen = open_card
 		var foot: float = $Scroll/Page/Shop.get_children().filter(func(c): return c.get_meta("cmp", "") == "st:" + open_card and not c.is_queued_for_deletion()) \
@@ -94,13 +120,42 @@ func _redraw() -> void:
 		if down > keep:
 			get_tree().process_frame.connect(func(): _scroll.scroll_vertical = down, CONNECT_ONE_SHOT)  # once the page has grown
 	_scroll.set_deferred("scroll_vertical", keep)
-	if Game.state.get("matChecked"):
-		var qt := QuarkTopBar.make()
-		qt.size = Vector2(w, TOP)
-		$Top.add_child(qt)
-	var qr = Game.ctx.get("qr")  # Quick Rules: no Settings; Convert once its step comes
-	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false))
-	if draft and open_card == "":  # the bench covers its corner
+
+
+var _sel: Panel  # the picked card's ring
+
+## .selected: a 4px gold outline, 2px out, behind the card and its name.
+func _ring() -> void:
+	if is_instance_valid(_sel):
+		_sel.queue_free()
+	_sel = null
+	var shop: Control = $Scroll/Page/Shop
+	var name_l: Control
+	for c in shop.get_children():
+		if open_card == "" or c.is_queued_for_deletion():
+			continue
+		if c.get_meta("cmp", "") == "st:name:" + open_card:
+			name_l = c
+		elif c is ItemCard and c.item == open_card:
+			_sel = Panel.new()
+			_sel.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 15 if c.opts.mini else 17, 4, Color("#d9a441")))
+			_sel.position = c.position - Vector2(6, 6)
+			_sel.size = c.size + Vector2(12, 12)
+			_sel.mouse_filter = MOUSE_FILTER_IGNORE
+			shop.add_child(_sel)
+			shop.move_child(_sel, name_l.get_index())
+			return
+
+
+## Draft & Craft's Sell, but not over the bench: that covers its corner.
+var _sell: Control
+
+func _sell_button() -> void:
+	if is_instance_valid(_sell):
+		_sell.queue_free()
+		_sell.remove_meta("cmp")
+	_sell = null
+	if Draft.on(Game.state) and open_card == "":
 		var sell: NineSlice = Tok.make("res://ui/pieces/pill_button.tscn")
 		sell.size = Vector2(96, 57)
 		sell.position = Vector2(App.EDGE, size.y - HubBar.H - 14 - 57)
@@ -110,6 +165,7 @@ func _redraw() -> void:
 		sell.set_meta("cmp", "draft:sell")
 		sell.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: CardSell.open(App.current, CardSell.SELL))
 		$Top.add_child(sell)
+		_sell = sell
 
 
 ## Arriving from the map (step 26, the user 2026-11-26): the art fades in,
@@ -307,9 +363,7 @@ func _bench() -> void:
 	close.size = Vector2(38, 38)
 	close.position = Vector2(size.x - 38 - 2, size.y - HubBar.H - DRAWER - 6)  # the top-right corner (the user, 2026-11-23), all of it on the screen
 	Tok.grow_hit(close, 12)  # play testers missed it (the user, 2026-11-28)
-	close.gui_input.connect(func(ev): if Tap.tap(ev):
-		open_card = ""
-		_redraw())
+	close.gui_input.connect(func(ev): if Tap.tap(ev): select(""))
 	_drawer.add_child(close)
 	$Bench.add_child(_drawer)
 	if old:
@@ -495,13 +549,6 @@ func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: b
 	var s := Game.state
 	var owned := Draft.got(s, e.name)
 	var can := Draft.can_buy(s, e.name) if Draft.on(s) else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
-	if e.name == open_card:  # .selected: 4px gold outline, 2px out
-		var sel := Panel.new()
-		sel.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 17 if not t1 else 15, 4, Color("#d9a441")))
-		sel.position = pos - Vector2(6, 6)
-		sel.size = card_size + Vector2(12, 12)
-		sel.mouse_filter = MOUSE_FILTER_IGNORE
-		page.add_child(sel)
 	# You are at its station: no station badges, tier 1 too (its others: on its full card; the user, 2026-11-29).
 	var card := ItemCard.make(e.name, {"mini": t1, "wide": e.tier == "CAPSTONE", "tag": "st:" + e.name, "no_stations": true,
 		"shop": not t1, "fade_suits": not owned, "no_name": true, "k": Tok.up(1.5), "up": not owned and s.items.has(e.name),
@@ -523,9 +570,7 @@ func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: b
 	page.add_child(n)
 	card.position = pos
 	card.size = card_size
-	card.gui_input.connect(_on_tap.bind(func():  # the card's row on the Crafting Bench
-		open_card = "" if open_card == e.name else e.name
-		_redraw()))
+	card.gui_input.connect(_on_tap.bind(func(): select("" if open_card == e.name else e.name)))  # its row on the Crafting Bench
 	if owned:
 		card.modulate = Color(0.7, 0.7, 0.7)
 	if can:  # the walkthrough's "Tap a green card" points here

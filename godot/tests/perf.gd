@@ -6,6 +6,7 @@
 extends Node
 
 const TAP_MS := 30.0  # a check's hand: picking a card
+const CARD_MS := 10.0  # a station's shop: a card onto the Crafting Bench
 const BUDGET_MS := {"map": 20.0, "station": 40.0, "drawer": 30.0, "market": 35.0, "todo": 20.0, "codex": 35.0}
 
 
@@ -36,6 +37,18 @@ func _ready() -> void:
 		var ok: bool = best <= BUDGET_MS[where]
 		failed += 0 if ok else 1
 		print("%s  %s %.1f ms (budget %.0f, %d nodes)" % ["ok  " if ok else "FAIL", where, best, BUDGET_MS[where], get_tree().get_node_count()])
+	# A shop card tapped, then put back: only its ring and the bench change.
+	app.open_card(StationScreen.shop_entries(StationScreen.here())[0].name)
+	await get_tree().process_frame
+	var best_card := 1e9
+	for i in 5:
+		var t := Time.get_ticks_usec()
+		app.open_card(StationScreen.shop_entries(StationScreen.here())[i % 2].name)
+		best_card = minf(best_card, (Time.get_ticks_usec() - t) / 1000.0)
+		await get_tree().process_frame
+	failed += 0 if best_card <= CARD_MS else 1
+	print("%s  shop card tap %.1f ms (budget %.0f)" % ["ok  " if best_card <= CARD_MS else "FAIL", best_card, CARD_MS])
+	app.open_card("")
 	# A check's hand: a tap picking a card (review 10, the user 2026-11-28: the
 	# hand's cards are kept between taps, not rebuilt).
 	Game.ctx.challengeTest = true

@@ -488,6 +488,7 @@ func _missions(app: App) -> void:
 ## The run's last turn (24): leaving the station plays the "Final Score!"
 ## shutter and opens the mat; Home counts it and the run is complete.
 func _final_score(app: App) -> void:
+	Progress.trophies = {}  # an earlier section may have won them today
 	Game.start_run("Coral Reef")
 	await get_tree().process_frame
 	Game.state.visits = int(Data.t("RUN_COMPLETE_VISIT"))
