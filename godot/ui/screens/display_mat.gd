@@ -1199,6 +1199,8 @@ func _show_preview() -> void:
 	_preview = null
 	var after = Hand.score_after(Game.state, Game.ctx, picks) if not picks.is_empty() else null
 	_fits = after != null
+	if is_instance_valid(_qm) and Game.check_hand() != null:
+		_qm.show_potential(after.total if after != null else 0.0)
 	if picks.is_empty() or not is_instance_valid(_page) or view != "mat":
 		return
 	var before: Dictionary = _sc  # the mat's score as drawn (picks don't change it)

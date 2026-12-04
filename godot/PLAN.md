@@ -450,6 +450,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-03: the Quark Meter on one line (scores on the bar, 24px dice, QuarkMeter.show_potential() for the picked cards); Draft & Craft's Craft buttons on the cards' corners.
 - 2026-12-03: Draft & Craft goes straight to the next challenge, gives only the breakpoint's elements, has Classic's header and Collections in its shops; Chicken needs Grain (rules lock re-recorded).
 - 2026-12-03: Missions (core/missions.gd, MISSIONS in game_data.json, MissionsWindow; tests/missions_sim finds each one's fewest turns); Zen Mode hides end-game cards never seen in Classic.
 - 2026-11-28 (the user, later): the Inventory's '?' asks first (ConfirmDialog); DisplayMatScreen view 'caps' (_caps: Mat.on_mat capstones, 2/3/4 columns by count, 2 rows; mat-card look) with a third tab, the fold button clear of the tabs (_tabs_end); App._hand_tap('inv') keeps the Inventory open through a challenge (a toast), and before the deal too; the check's row is six tiles spread evenly (BTN_BIG 64: Discard, Pass, Draw; BTN_SMALL 54: Goal, Collections, the deck), Collections' tile from tools/star_tile.py. Screens mat_caps, mat_caps5.

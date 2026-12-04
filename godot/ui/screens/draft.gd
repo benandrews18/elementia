@@ -203,15 +203,15 @@ func _header(station: String) -> float:
 
 
 ## What the visited station sells: 3 tier 1 cards, 3 of tier 2 or 3, its
-## capstone and the packs; a price button under each.
+## capstone and the packs; a Craft button on each one's top right corner.
 func _shop() -> void:
 	var shop: Dictionary = Game.state.draft.shop
 	_art(self, shop.station, Rect2(Vector2.ZERO, size))
 	var plain: Array = shop.cards.filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE")
 	var t1: Array = plain.filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL")
 	var rows := [t1, plain.filter(func(n): return not t1.has(n)), shop.cards.filter(func(n): return not plain.has(n)) + [""]]
-	const BUY := 34.0
-	var top := _header(shop.station) + 10
+	const BUY := 28.0
+	var top := _header(shop.station) + 8
 	var row_h := (size.y - top - HubBar.H - 92 - 2 * GAP) / 3
 	var h := minf(minf(row_h - BUY - 6, 150), (size.x - 2 * 8 - 2 * 24) / 3 * 1.4)  # 3 cards fit a narrow phone
 	for r in 3:
@@ -222,7 +222,7 @@ func _shop() -> void:
 			total += wide.call(n) + 24
 		var x: float = (size.x - total) / 2
 		for n in rows[r]:
-			var at := Rect2(x, top + r * (row_h + GAP), wide.call(n), h)
+			var at := Rect2(x, top + BUY + r * (row_h + GAP), wide.call(n), h)
 			_sale(n, at, BUY)
 			x += at.size.x + 24
 
@@ -253,36 +253,45 @@ func _sale(n: String, r: Rect2, buy_h: float) -> void:
 		add_child(t)
 		return
 	var can := Draft.can_buy(s, n)
-	var b := Panel.new()  # the price: "1 or" for either colour, then the suits
-	b.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD if can else Color("#59636e"), buy_h / 2, 2, Color("#3b2412")))
+	# Craft, over the card's own suit icons: they are its price (the user, 2026-12-03).
+	var b := Panel.new()
+	b.add_theme_stylebox_override("panel", Tok.box(Tok.OK if can else Color("#59636e"), 10, 2, Color("#f4e3b8") if can else Color("#3a424a"), 3, 2))
 	b.set_meta("cmp", "buy:" + n)
-	var p := Draft.price(s, n)
-	var bits := []
-	for su in p.need:
-		if not bits.is_empty() and p.either:
-			bits.append(Tok.label("/", 15, Tok.CARD_INK, 900))
-		if p.either and int(p.need[su]) > 1 and bits.is_empty():
-			bits.append(Tok.label(str(int(p.need[su])), 16, Tok.CARD_INK, 900))
-		for k in 1 if p.either else int(p.need[su]):
-			bits.append(Tok.icon("suitdisc:" + su, 22))
-	var x := 12.0
-	for bit in bits:
-		if bit is Label:
-			var lw := Tok.font(900).get_string_size(bit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, bit.get_theme_font_size("font_size")).x
-			bit.position = Vector2(x, (buy_h - Tok.font(900).get_height(bit.get_theme_font_size("font_size"))) / 2)
-			x += lw + 3
-		else:
-			bit.position = Vector2(x, (buy_h - 22) / 2)
-			x += 25
-		b.add_child(bit)
-	b.size = Vector2(x + 9, buy_h)
-	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y + 6)
+	b.size = Vector2(62, buy_h)
+	b.position = Vector2(r.end.x - b.size.x + 8, r.position.y - buy_h + 4)
+	var l := Tok.label("Craft" if n != "" else "Open", 15, Color.WHITE, 900)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = b.size
+	b.add_child(l)
 	b.gui_input.connect(func(ev): if Tap.tap(ev): _buy(n, b))
 	add_child(b)
+	var p := Draft.price(s, n)
+	if p.either:  # no suits on the card itself: either colour pays, one "or" the other
+		var y := r.position.y + 7
+		for su in p.need:
+			if su != p.need.keys()[0]:
+				y += _mark("or", Vector2(r.end.x - 13, y), 12)
+			add_child(_pic(Data.icon("suitdisc:" + su), 22, Vector2(r.end.x - 24, y)))
+			if int(p.need[su]) > 1:
+				_mark(str(int(p.need[su])), Vector2(r.end.x - 32, y + 1), 16)
+			y += 22
 	var miss := Draft.missing(s, n)
 	var step := minf(27, r.size.y / maxi(1, miss.size()))
 	for i in miss.size():  # a capstone: the parts the deck still needs, at its side
 		add_child(_pic(Data.icon(Data.t("ITEM_EMOJI")[miss[i]]), step - 3, Vector2(r.position.x - 30, r.position.y + i * step)))
+
+
+## A white outlined word centred on at.x. Returns its height.
+func _mark(t: String, at: Vector2, px: int) -> float:
+	var l := Tok.label(t, px, Color.WHITE, 900)
+	l.add_theme_color_override("font_outline_color", Color("#1b2430"))
+	l.add_theme_constant_override("outline_size", 5)
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(l)
+	l.size = l.get_minimum_size()
+	l.position = Vector2(at.x - l.size.x / 2, at.y)
+	return l.size.y - 3
 
 
 func _buy(n: String, at: Control) -> void:

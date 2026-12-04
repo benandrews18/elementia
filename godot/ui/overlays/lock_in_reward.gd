@@ -91,7 +91,7 @@ func _meter(w: float) -> void:
 	bar.name = "MeterBar"
 	bar.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), 14, 2, Color(0, 0, 0, 0.5)))
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
-	bar.size = Vector2(w, QuarkMeter.LABELS_H + QuarkMeter.ROW_GAP + QuarkMeter.SEG_H + 24)
+	bar.size = Vector2(w, QuarkMeter.H + 20)
 	var qm := QuarkMeter.new()
 	qm.name = "Meter"
 	qm.set_meta("cmp", "reward:meter")

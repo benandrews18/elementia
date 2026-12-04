@@ -194,6 +194,18 @@ static func outline(icon_px: float) -> ShaderMaterial:
 	return _outlines[icon_px]
 
 
+static var _glow: ShaderMaterial
+
+
+## A thick green outline: something about to be earned (the Quark Meter's dice).
+static func glow(icon_px: float) -> ShaderMaterial:
+	if _glow == null:
+		_glow = outline(icon_px).duplicate()
+		_glow.set_shader_parameter("width", 2.5 / icon_px)
+		_glow.set_shader_parameter("tint", Color("#3fff8a"))
+	return _glow
+
+
 ## A five-point star, drawn (Nunito has no ★, and the web has no fallback font).
 static func star(color: Color, px: float) -> Control:
 	var c := Control.new()
