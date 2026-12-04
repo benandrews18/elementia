@@ -70,7 +70,7 @@ func _packs() -> void:
 	t.position.x = 0
 	t.size.x = size.x
 	for i in left.size():
-		var p := DisplayMatScreen.choice_tile(left[i], sz)
+		var p := DisplayMatScreen.choice_tile(left[i], sz, 1)
 		p.size = sz
 		p.position = Vector2((page.size.x - left.size() * sz.x - (left.size() - 1) * 24) / 2 + i * (sz.x + 24), 18)
 		Juice._ignore_mouse(p)

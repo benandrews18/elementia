@@ -307,9 +307,11 @@ func _ready() -> void:
 				app.open_panel("drawer")
 				OrderInfo.open(app)
 			if state == "draft_pay":
+				for su in Data.t("DRAFT_PACK_SUITS")[Game.state.draft.shop.station]:
+					Game.state.elements[Data.t("SUIT_CORE_ELEMENTS")[su][0]] = 3
 				Game.state_changed.emit()
 				await get_tree().process_frame  # its buttons drawn
-				var su0: String = Data.t("DRAFT_PACK_SUITS")[Game.state.draft.shop.station].filter(func(su): return Draft.can_buy(Game.state, su))[0]
+				var su0: String = Data.t("DRAFT_PACK_SUITS")[Game.state.draft.shop.station][0]
 				DraftScreen.buy(su0, app._screen.get_node("Scroll/Page/Shop").get_children().filter(func(c): return c.get_meta("cmp", "") == "buy:" + su0)[0].get_global_rect())
 			elif state == "draft_bench":  # an item tapped: on the Crafting Bench
 				Game.state_changed.emit()

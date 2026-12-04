@@ -349,7 +349,7 @@ func _in_check() -> bool:
 		return false
 	if Draft.on(state):
 		return Draft.phase(state) == "check" and not state.ended
-	return ctx.get("travelPromptFor") != null or bool(state.get("finalCheckPending"))
+	return ctx.get("travelPromptFor") != null or state.get("finalCheckPending") == true  # null in some saves: bool() would fail
 
 
 ## Deals the check's hand if it has none yet (App.open_panel: the check's

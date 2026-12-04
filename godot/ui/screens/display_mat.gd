@@ -579,7 +579,7 @@ func _choice(page: Control) -> void:
 	for i in opts.size():
 		var n: String = opts[i].name if phase == "pick" else opts[i]
 		var sz := Vector2(cw, cw * card_ratio)
-		var card: Control = ItemCard.make(n, {"size": true}) if phase == "cards" else choice_tile(opts[i], sz)
+		var card: Control = ItemCard.make(n, {"size": true}) if phase == "cards" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
 		card.size = sz
 		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * CHOICE_GAP) / 2 + i * (cw + CHOICE_GAP), (page.size.y - card.size.y) / 2)
 		Juice._ignore_mouse(card)
@@ -597,6 +597,7 @@ func _choice(page: Control) -> void:
 			ring.size = card.size + Vector2(12, 12)
 			ring.mouse_filter = MOUSE_FILTER_IGNORE
 			card.add_child(ring)
+			card.move_child(ring, 0)  # under a pack's tier
 			var add := _round_button({"pick": "Open", "cards": "Add", "stations": "Go"}[phase], Vector2(62 if phase != "cards" else 56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
 			add.position = Vector2((cw - add.size.x) / 2, -DraftScreen.OVER)
 			add.set_meta("cmp", "choice:take")
@@ -609,6 +610,9 @@ func _choice(page: Control) -> void:
 			card.scale = Vector2.ZERO
 			card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_delay(wait) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+const TIERS := ["I", "II", "III", "IV"]
 
 
 ## A card pack's wrapper, sealed at its ends.
@@ -627,7 +631,7 @@ static func pack_wrap(sz: Vector2) -> Panel:
 
 
 ## A pack (its icon, what's in it, its tier) or a station, the icon as big as it goes.
-static func choice_tile(o: Variant, sz: Vector2) -> Panel:
+static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	var pack: bool = o is Dictionary
 	var kind: String = o.kind if pack else "station"
 	var n: String = o.name if pack else o
@@ -648,6 +652,15 @@ static func choice_tile(o: Variant, sz: Vector2) -> Panel:
 	l.position = Vector2(6, 19 + px)
 	l.size = Vector2(sz.x - 12, sz.y - px - 19 - (17 if pack else 6))
 	p.add_child(l)
+	if pack and tier > 0:  # on its corner, where a card's points are (the user, 2026-12-04)
+		var rim := ItemCard.round_rim(38)
+		rim.position = Vector2(-9, -11)
+		var t := Tok.label(TIERS[tier - 1], 16, Color("#ffd166"), 900)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		t.size = rim.size
+		rim.add_child(t)
+		p.add_child(rim)
 	if rival != null:  # the score its display adds to the next breakpoint
 		l.size.y -= 24
 		var sc := Tok.label("+%s" % Util.thousands(roundi(rival.score)), 17, Color("#ffe08a"), 900)
@@ -689,7 +702,7 @@ func _spotlight(page: Control) -> void:
 		spot.draw_rect(Rect2(0, 0, size.x, r.position.y), dark)
 		spot.draw_rect(Rect2(0, r.end.y, size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % ["I", "II", "III", "IV"][int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose a New Card!", "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Color("#ffe08a"), 900)
+	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose a New Card!", "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Color("#ffe08a"), 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

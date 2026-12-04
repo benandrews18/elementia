@@ -229,15 +229,21 @@ static func star_button(px: float, col_id: String) -> Control:
 
 ## The star in the round rim alone: the Collections buttons too.
 static func round_star(px: float) -> TextureRect:
+	var b := round_rim(px)
+	var st := Tok.star(Color("#ffd166"), px * 0.56)
+	st.position = (b.size - st.size) / 2
+	b.add_child(st)
+	return b
+
+
+## The rim alone (🔍's): the standard round button.
+static func round_rim(px: float) -> TextureRect:
 	var b := TextureRect.new()
 	b.texture = ROUND
 	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	b.size = Vector2(px, px)
 	b.mouse_filter = MOUSE_FILTER_STOP  # its tap isn't the card's
-	var st := Tok.star(Color("#ffd166"), px * 0.56)
-	st.position = (b.size - st.size) / 2
-	b.add_child(st)
 	return b
 
 
