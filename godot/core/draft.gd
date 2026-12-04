@@ -115,15 +115,20 @@ static func packs(s: Dictionary, tier: int) -> Array:
 			uses[i.name] = uses.get(i.name, 0) + 1
 	var left := {"station": Data.t("STATION_BY_NAME").keys(), "suit": Data.t("ELEMENT_SUIT_LABEL").keys(), "item": uses.keys().filter(func(n): return uses[n] >= ITEM_USES)}
 	for kind in left:
-		left[kind] = left[kind].filter(func(n): return pack_pool(s, {"kind": kind, "name": n}, tier).size() >= 3)
+		left[kind] = Hand._shuffled(left[kind])
+	var draw := func(kind: String) -> Dictionary:  # the next with 3 cards to hold (checking them all was felt on a phone)
+		while not left[kind].is_empty():
+			var p := {"kind": kind, "name": left[kind].pop_back()}
+			if pack_pool(s, p, tier).size() >= 3:
+				return p
+		return {}
 	var out := []
 	for i in 3:
 		var kinds := ["item"] if Rng.next() < ITEM_PACK else Hand._shuffled(["station", "suit"])
 		for kind in kinds + ["station", "suit", "item"]:
-			if not left[kind].is_empty():
-				var name: String = Rng.pick(left[kind])
-				left[kind].erase(name)
-				out.append({"kind": kind, "name": name})
+			var p: Dictionary = draw.call(kind)
+			if not p.is_empty():
+				out.append(p)
 				break
 	return out
 
@@ -237,17 +242,20 @@ static func _display(s: Dictionary, station: String) -> Dictionary:
 	var all: Array = Data.t("ENTRIES").filter(func(e): return PLAIN.has(e.tier) and Catalog.mat_card(e.name) != null and Catalog.mat_card(e.name).stations.has(station)) \
 		.map(func(e): return e.name)
 	var best := {}
-	for i in 40:
-		if not best.is_empty() and absf(best.score - want) < want * 0.2:  # near enough (all 40 would be felt on a phone)
+	var size := 5  # cards: one fewer after a score too high, one more after one too low
+	for i in 20:
+		if not best.is_empty() and absf(best.score - want) < want * 0.2:  # near enough (every try is felt on a phone)
 			break
 		var cards := []
-		for n in _take(all, 3 + i % 6):
+		for n in _take(all, size):
 			var c: Dictionary = Catalog.mat_card(n)
 			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s)):
 				cards.append(c)
-		if cards.size() < 3:
+		if cards.size() < 3:  # too big to fit: more to pick from
+			size = mini(size + 1, 8)
 			continue
 		var sc: float = Mat.score(cards, {"visits": s.visits}, {}).total
+		size = clampi(size + (1 if sc < want else -1), 3, 8)
 		if best.is_empty() or absf(sc - want) < absf(best.score - want):
 			best = {"cards": cards.map(func(c): return c.name), "score": sc}
 	return best

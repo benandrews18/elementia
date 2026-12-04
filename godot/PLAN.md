@@ -508,3 +508,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-03: A play's combos window (_together_banner): mid-screen, a line's own icons before its name, fewest on top, one after another. The deck's way back reads Hand.
 - 2026-12-03: The Inventory opens as the list with the mat minimised (list_mode, collapsed; _folded: never at a challenge, in a lab or a tutorial); the filter in the corner, Combo Lab beside "?", the fold mid-row. Hard Mode's uses in the lists of what's owned (wide_row's uses).
 - 2026-12-04: A challenge's rule big mid-row under the mat (_check_row; Pass beside "?"), restrictions crossed out on both chips (_order_chip). Collections' star stays over its window to close it (CollectionsWindow.from_button).
+- 2026-12-04: Review of 706830b..d144706: Draft.packs checks only the packs it draws (80 ms to 8), _display steps its card count toward the score (146 ms to 28 at challenge 3, nearer half the goal).

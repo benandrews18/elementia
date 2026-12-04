@@ -10,6 +10,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 ## 2026-12-04
 - Challenges: the request or restriction shows big under the Display Mat, crossed out when it's something you can't use.
 - Collections: tap its star again to put the window away.
+- Draft & Craft: packs and rival stations show up faster, and rival scores are closer to the challenge.
 
 ## 2026-12-03
 - Inventory: opens as a compact list with the Display Mat minimized. The filter is back in the bottom-right corner, opposite a matching Collections button; the Combo Lab is beside "?".
