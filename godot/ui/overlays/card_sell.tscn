@@ -10,4 +10,4 @@ script = ExtResource("2")
 title = "Sell Cards"
 
 [node name="Message" parent="Window/Content" index="0"]
-text = "Fewer cards in your deck means you draw your best ones more often."
+text = "Tap a card to sell it"

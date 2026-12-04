@@ -396,7 +396,7 @@ func _draft(app: App) -> void:
 	check(_find_meta(app.panel_node, "row:Water") == null, "draft: Convert has no Crafting Bench")
 	app.close_panel()
 	await get_tree().process_frame
-	check(_find_meta(app._screen, "draft:collections") != null, "draft 3: Collections in the shop")
+	check(_find_meta(app._screen, "draft:sell") != null and _find_meta(app._screen, "st:chip0") == null, "draft 3: Sell in the shop, no elements: they show at the roll")
 	check(app.home_face() == "next" and _find_meta(app._screen, "buy:" + Data.t("DRAFT_PACK_SUITS")[st][0]) != null, "draft 3: the chosen station's shop")
 	var sold: String = Game.state.draft.shop.cards.filter(func(n): return Draft.can_buy(Game.state, n))[0]
 	_find_meta(app._screen, "st:" + sold).gui_input.emit(_release())  # on the Crafting Bench, as in Classic
@@ -421,7 +421,7 @@ func _draft(app: App) -> void:
 	var cs: CardSell = app.get_children().filter(func(c): return c is CardSell)[0]
 	var weak: String = Game.state.items.filter(func(x): return Data.t("ITEM_TIER")[x] == "MATERIAL")[0]
 	_find_meta(cs, "pick:" + weak).gui_input.emit(_release())
-	_find_meta(cs, "sell:").gui_input.emit(_release())
+	_find_meta(cs, "sell:go").gui_input.emit(_release())
 	await get_tree().process_frame
 	check(Game.state.items.size() == 8 and not Game.state.items.has(weak), "draft 3: a card sold")
 	cs.close()

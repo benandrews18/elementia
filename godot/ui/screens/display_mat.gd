@@ -602,7 +602,7 @@ func _tool_row(y: float) -> void:
 		x2 -= ROW
 		var lab := _tile(ROW)
 		lab.position = Vector2(x2, y)
-		var pic := _card_icon("btn_close") if out else Tok.icon("🧪", 24)
+		var pic := _card_icon("btn_close.webp") if out else Tok.icon("🧪", 24)
 		pic.size = Vector2(24, 24)
 		pic.position = Vector2(5, 5)
 		lab.add_child(pic)
@@ -818,7 +818,7 @@ func _spotlight(page: Control) -> void:
 		spot.draw_rect(Rect2(0, 0, size.x, r.position.y), dark)
 		spot.draw_rect(Rect2(0, r.end.y, size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose a Card!", "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Color("#ffe08a"), 900)
+	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Color("#ffe08a"), 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1421,7 +1421,7 @@ const WIDE_RATIO := 1.15  # the squarest its mat's cards get
 ## assets/ui), 32px on its long side.
 static func _card_icon(n: String) -> TextureRect:
 	var t := TextureRect.new()
-	t.texture = load("res://assets/ui/%s.png" % n)
+	t.texture = load("res://assets/ui/" + (n if n.contains(".") else n + ".png"))
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.size = Vector2(32, 32)

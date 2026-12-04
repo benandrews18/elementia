@@ -504,19 +504,19 @@ static func can_sell(s: Dictionary, name: String) -> bool:
 		and s.items.filter(func(n): return PLAIN.has(Data.t("ITEM_TIER")[n])).size() > LEAST
 
 
-## Sells a card: a tier 1 one for nothing, a tier 2 one for a random element, a
-## tier 3 one for a random element of the colour picked, one of its own.
-## Returns [the element] or [], null when it can't be.
-static func sell(s: Dictionary, name: String, suit := "") -> Variant:
+## What a card sells for: an element of each suit on it, a tier 1 card nothing.
+static func pays(name: String) -> Array:
+	return [] if Data.t("ITEM_TIER")[name] == "MATERIAL" else Catalog.mat_card(name).pips
+
+
+## Sells a card. Returns the elements, null when it can't be.
+static func sell(s: Dictionary, name: String) -> Variant:
 	if not can_sell(s, name):
-		return null
-	var tier: String = Data.t("ITEM_TIER")[name]
-	if tier == "CREATION" and not Catalog.mat_card(name).pips.has(suit):
 		return null
 	s.items.erase(name)
 	Util.get_or(s, "ups", {}).erase(name)
-	if tier == "MATERIAL":
-		return []
-	var sym: String = Rng.pick(Data.t("SUIT_CORE_ELEMENTS")[suit] if tier == "CREATION" else Data.t("CORE_ELEMENT_SYMS"))
-	s.elements[sym] = Catalog.count(s, sym) + 1
-	return [sym]
+	var got := []
+	for su in pays(name):
+		got.append(Rng.pick(Data.t("SUIT_CORE_ELEMENTS")[su]))
+		s.elements[got[-1]] = Catalog.count(s, got[-1]) + 1
+	return got

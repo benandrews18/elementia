@@ -57,6 +57,8 @@ func _ready() -> void:
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var g2 := GridContainer.new()
 		g2.columns = grid.columns
+		for g in [grid, g2]:
+			g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER  # a tablet's window is wider than its cards
 		for k in ["h_separation", "v_separation"]:
 			g2.add_theme_constant_override(k, grid.get_theme_constant(k))
 		for n in small:

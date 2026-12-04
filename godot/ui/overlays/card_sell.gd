@@ -1,22 +1,22 @@
 ## Selling cards at a Draft & Craft station's shop (the user, 2026-12-04): the
-## whole deck as CardPick shows it; a tapped card's price and its button (a
-## tier 3 card: one per colour it can pay in) are under it.
+## whole deck as CardPick shows it; under it the tapped card, what it sells for
+## and Sell.
 class_name CardSell
 extends CardPick
 
 const SELL := "res://ui/overlays/card_sell.tscn"
+const BAR := 52.0
 
 var picked := ""
-var _bar: VBoxContainer
+var _bar: Control
 
 
 func _ready() -> void:
-	_bar = VBoxContainer.new()
-	_bar.custom_minimum_size = Vector2(0, 78)
-	_bar.add_theme_constant_override("separation", 6)
+	$Window/Content/Scroll.custom_minimum_size.y = minf(500, size.y - HubBar.H - 265)  # all but the window's other parts
+	_bar = Control.new()
+	_bar.custom_minimum_size = Vector2(0, BAR)
 	$Window/Content.add_child(_bar)
 	super()
-	_show("Tap a card to sell it.")
 
 
 func _names(_h: Variant) -> Array:
@@ -30,44 +30,41 @@ func _take(name: String) -> void:
 		if c.has_meta("card"):
 			c.modulate = Color.WHITE if c.get_meta("card") == name else Color(0.55, 0.55, 0.55)
 	if not Draft.can_sell(Game.state, name):
-		_show("Your deck needs at least %d cards." % Draft.LEAST)
+		_show(name, "Your deck needs %d cards" % Draft.LEAST, [])
 		return
-	match Data.t("ITEM_TIER")[name]:
-		"MATERIAL": _show("%s sells for nothing." % name, [""])
-		"COMPONENT": _show("%s sells for 1 random element." % name, [""])
-		_: _show("%s sells for 1 element. Pick its color:" % name, Catalog.mat_card(name).pips)
+	var pays := Draft.pays(name)
+	_show(name, "" if not pays.is_empty() else "Nothing", pays.map(func(su): return Tok.icon("suitdisc:" + su, 24)))
+	var b: Control = Tok.make("res://ui/pieces/pill_button.tscn")
+	b.get_node("Text").text = "Sell"
+	b.size = Vector2(90, 42)
+	b.position = Vector2($Window/Content.size.x - 90, (BAR - 42) / 2)
+	b.set_meta("cmp", "sell:go")
+	b.gui_input.connect(func(ev): if Tap.tap(ev): _sell.call_deferred())  # it's freed with its row
+	_bar.add_child(b)
 
 
-## The line under the cards, and a button per way to be paid ("": just Sell).
-func _show(text: String, ways := []) -> void:
+## The card's picture and name, under it what it pays (icons, else the text).
+func _show(name: String, text: String, pays: Array) -> void:
 	for c in _bar.get_children():
 		_bar.remove_child(c)
 		c.queue_free()
-	var l := Tok.label(text, 15, Color("#5e4026"), 800)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = $Window/Content.size.x
+	var ic := Tok.icon(Data.t("ITEM_EMOJI")[name], 46)
+	ic.position = Vector2(0, (BAR - 46) / 2)
+	_bar.add_child(ic)
+	var room: float = $Window/Content.size.x - 56 - 96
+	var l := Tok.label(name, Tok.fit_px(name, Tok.font(900), 17, room), Color("#3b2412"), 900)
+	l.position = Vector2(56, 0)
 	_bar.add_child(l)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	_bar.add_child(row)
-	for su in ways:
-		var b: Control
-		if su == "":
-			b = Tok.make("res://ui/pieces/pill_button.tscn")
-			b.get_node("Text").text = "Sell"
-			b.custom_minimum_size = Vector2(90, 42)
-		else:
-			b = Tok.icon("suitdisc:" + su, 42)
-			b.mouse_filter = MOUSE_FILTER_STOP
-		b.set_meta("cmp", "sell:" + su)
-		b.gui_input.connect(func(ev): if Tap.tap(ev): _sell.call_deferred(su))  # it's freed with its row
-		row.add_child(b)
+	var t := Tok.label(text, 14, Color("#5e4026"), 800)
+	t.position = Vector2(56, 27)
+	_bar.add_child(t)
+	for i in pays.size():
+		pays[i].position = Vector2(56 + i * 28, 26)
+		_bar.add_child(pays[i])
 
 
-func _sell(suit: String) -> void:
-	var got = Game.draft_do(Draft.sell, [picked, suit])
+func _sell() -> void:
+	var got = Game.draft_do(Draft.sell, [picked])
 	if got == null:
 		return
 	Juice.buzz()
@@ -77,5 +74,12 @@ func _sell(suit: String) -> void:
 			if c.get_meta("card") == picked:
 				_empty.erase(c)
 				c.queue_free()
-	_show("%s sold!" % picked if got.is_empty() else "%s sold! You got 1 %s." % [picked, Data.t("ELEMENT_NAMES").get(got[0], got[0])])
+	_show(picked, "Sold!" if got.is_empty() else "", got.map(func(sym):  # the elements it brought
+		var chip := StationScreen.element_chip(sym, 24)
+		for part in ["Name", "Num", "Badge"]:
+			chip.get_node(part).visible = false
+		var sb: StyleBoxFlat = chip.get_node("Chip").get_theme_stylebox("panel")
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(6)
+		return chip))
 	picked = ""

@@ -137,14 +137,12 @@ const OVER := 14.0  # how far that stands over the card's top edge
 ## on the mat, the price under it (the user, 2026-12-04). A tap pays. Returns
 ## their foot.
 static func pack_sale(on: Control, w: float, y: float) -> float:
-	for line in [["CARD PACKS", 18, 900, Color.WHITE], ["Choose 1 of 3 Cards", 14, 800, Color("#d6e6f0")]]:
-		var l := Tok.label(line[0], line[1], line[3], line[2])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.position = Vector2(0, y)
-		l.size = Vector2(w, line[1] * 1.3)
-		on.add_child(l)
-		y += line[1] * 1.3
-	y += 14  # its tier stands over the pack
+	var l := Tok.label("CARD PACKS", 18, Color.WHITE, 900)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = Vector2(0, y)
+	l.size = Vector2(w, 24)
+	on.add_child(l)
+	y += 24 + 14  # its tier stands over the pack
 	var suits: Array = Data.t("DRAFT_PACK_SUITS")[Game.state.draft.shop.station]
 	for i in 2:
 		var su: String = suits[i]

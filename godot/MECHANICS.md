@@ -199,7 +199,7 @@ Decided:
   only tier 1 cards and tier 2 cards of 10 points or less; II to IV have more and more
   tier 2 and 3 cards (Draft.ODDS).
 - The stations are chosen on the mat too; then straight on to the next challenge.
-- A station visit starts with a roll: 3 of its elements, before it can be left.
+- A station visit starts with a roll: 3 of its elements (all six shown over the dice), before it can be left.
 - The 3 stations are Easy, Medium and Hard (Draft.HARD; the user, 2026-12-04): a harder
   display scores more and has better cards.
 - A station visit sells the cards of the display just beaten (owned ones as upgrades), more
@@ -207,8 +207,8 @@ Decided:
   at each visit (Draft.PACK_TIERS; the user, 2026-12-04).
 - Cards cost elements only, not parts, paid in the speech-balloon element picker
   (`SuitSpend`). The capstone needs all its parts in the deck.
-- Cards can be sold there only (the user, 2026-12-04): tier 1 for nothing, tier 2 for 1
-  random element, tier 3 for 1 random element of one of its own colours, picked. A deck keeps 6.
+- Cards can be sold there only (the user, 2026-12-04): tier 1 for nothing, tier 2
+  and 3 for an element of each suit on the card. A deck keeps 6.
 - A pack there is a choice of 1 of 3 cards, for 3 elements of its colour.
 - No durability in this mode for now.
 

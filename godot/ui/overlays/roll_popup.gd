@@ -23,6 +23,7 @@ const SCENE := "res://ui/overlays/roll_popup.tscn"
 const SPOT := preload("res://ui/theme/spotlight.gdshader")
 
 var roll: Array  # [{face, sym}]
+var pool := ""  # the station whose elements show over the dice (Draft & Craft; the user, 2026-12-04)
 var bonus := 0  # the last this many dice are the bonus earned at the last check: a row of their own in one frame
 var fly_to := Vector2.ZERO  # the Inventory button's centre
 var _chips: Array[Control] = []
@@ -53,6 +54,9 @@ func _ready() -> void:
 	var row_h := row * ch + (row - 1) * GAP + frame_gap
 	var bw := minf(size.x - 32, maxf(3 * cw + 2 * GAP + 2 * 34, 250))  # fits the dice (the user, 2026-11-23: smaller)
 	var top := 18 + 19 + 16 + (8.0 if bonus > 0 and plain == 0 else 0.0)
+	if pool != "":
+		bw = size.x - 16
+		top += _pool(bw)
 	var bh := top + row_h + 20  # no Collect button: the hub's Gather (the user, 2026-11-26)
 	_box.size = Vector2(bw, bh)
 	_box.position = (size - _box.size) / 2
@@ -95,6 +99,29 @@ func _ready() -> void:
 	var show := create_tween()
 	show.tween_interval(last)
 	show.tween_callback(func(): _rolled = true)
+
+
+## The station's elements, as a station's header shows them, at the window's
+## top; the title goes under them. Returns their height.
+func _pool(bw: float) -> float:
+	var l := Tok.label("ELEMENTS FOUND HERE:", 12, Color.WHITE, 800)
+	l.add_theme_font_override("font", Tok.font(800, 2))
+	l.position = Vector2(18, 14)
+	_box.add_child(l)
+	var h := 0.0
+	for chip: Control in StationScreen.element_row(Catalog.station(pool), size.x):
+		chip.position += Vector2((bw - size.x) / 2, 40)  # where they'd be on the screen
+		Juice._ignore_mouse(chip)
+		_box.add_child(chip)
+		h = chip.size.y
+	var line := ColorRect.new()
+	line.color = Tok.LINE
+	line.position = Vector2(14, 40 + h + 12)
+	line.size = Vector2(bw - 28, 1.5)
+	line.mouse_filter = MOUSE_FILTER_IGNORE
+	_box.add_child(line)
+	$Box/Title.position.y += 40 + h + 12
+	return 40 + h + 12
 
 
 ## A rolled element: the white chip (suit border, number, badge, name),

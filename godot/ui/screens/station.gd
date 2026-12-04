@@ -100,16 +100,13 @@ func _redraw() -> void:
 		$Top.add_child(qt)
 	var qr = Game.ctx.get("qr")  # Quick Rules: no Settings; Convert once its step comes
 	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false))
-	if draft:  # what to buy for (the user, 2026-12-03)
-		var b := ItemCard.round_star(58)
-		b.position = Vector2(App.EDGE, size.y - HubBar.H - 14 - 58)
-		b.set_meta("cmp", "draft:collections")
-		b.gui_input.connect(func(ev): if Tap.tap(ev): CollectionsWindow.from_button(b.get_global_rect()))
-		$Top.add_child(b)
+	if draft:
 		var sell: NineSlice = Tok.make("res://ui/pieces/pill_button.tscn")
-		sell.size = Vector2(64, 38)
-		sell.position = b.position + Vector2(62, 10)
-		sell.get_node("Text").text = "Sell"
+		sell.size = Vector2(96, 57)
+		sell.position = Vector2(App.EDGE, size.y - HubBar.H - 14 - 57)
+		var text: Label = sell.get_node("Text")
+		text.text = "Sell"
+		text.add_theme_font_size_override("font_size", roundi(text.get_theme_font_size("font_size") * 1.5))
 		sell.set_meta("cmp", "draft:sell")
 		sell.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: CardSell.open(App.current, CardSell.SELL))
 		$Top.add_child(sell)
@@ -157,7 +154,8 @@ func _arrive_slide(c: Control, from: Vector2, delay: float) -> void:
 ## The dark header: icon and name, the element chips, the crafted-items bar.
 ## Returns where the shop starts (page coordinates).
 func _header(page: Control, st: Dictionary, w: float) -> float:
-	_name_and_chips(st, w)
+	_name(st, w)
+	_elements(st, w)
 	# The fold button, the crafted icons in the bar, the list/cards switch.
 	var bar: Control = $Scroll/Page/Bar
 	var row_y := bar.position.y
@@ -180,23 +178,33 @@ func _header(page: Control, st: Dictionary, w: float) -> float:
 	return HEAD_H + _down
 
 
-func _name_and_chips(st: Dictionary, w: float) -> void:
+func _name(st: Dictionary, w: float) -> void:
 	$Scroll/Page/Icon.texture = Data.icon(st.emoji)
 	title($Scroll/Page/Title, st.name, w)
-	var big := Tok.wide()
-	# Six chips in a row, centred, 4px apart (.gather / .gchip).
+
+
+## The station's six elements in a row w wide, 4px apart (.gather / .gchip).
+static func element_row(st: Dictionary, w: float) -> Array:
 	var dice := Catalog.sorted_dice(st)
 	var cw := (w - 44 - 4 * (dice.size() - 1)) / dice.size()
-	for i in dice.size():
-		var chip := element_chip(dice[i], cw, big)
-		chip.position = Vector2(22 + i * (cw + 4), 98.8)
+	return range(dice.size()).map(func(i):
+		var chip := element_chip(dice[i], cw, Tok.wide())
+		chip.position.x = 22 + i * (cw + 4)
+		return chip)
+
+
+func _elements(st: Dictionary, w: float) -> void:
+	var row := element_row(st, w)
+	for i in row.size():
+		var chip: Control = row[i]
+		chip.position.y = 98.8
 		chip.get_child(0).set_meta("cmp", "st:chip%d" % i)
-		var sym: String = dice[i]
+		var sym: String = Catalog.sorted_dice(st)[i]
 		chip.mouse_filter = MOUSE_FILTER_PASS  # a tap opens the Convert tray on it; a drag still scrolls
 		chip.gui_input.connect(_on_tap.bind(func(): if App.current: App.current.open_convert(sym)))  # the user: convert into it
 		$Scroll/Page/Chips.add_child(chip)
 	# Taller squares than the scene's (a wide screen): the rest of the header moves down.
-	var down := maxf(0, 98.8 + (cw if big else cw + 13.8) + 9 - 176)
+	var down := maxf(0, 98.8 + row[0].size.y + 9 - 176)
 	for part in ["CraftedLabel", "Fold", "Bar", "View", "ShopLine", "ShopLabel", "ShopHint"]:
 		var n: Control = _page.get_node(part)
 		n.offset_top += down - _down
@@ -204,17 +212,17 @@ func _name_and_chips(st: Dictionary, w: float) -> void:
 	_down = down
 
 
-## Draft & Craft's: the name and elements, its card packs, a line, then "ITEM SHOP" (the user, 2026-12-04).
+## Draft & Craft's: the name, its card packs, a line, then "ITEM SHOP"; its elements show at the roll (the user, 2026-12-04).
 func _short_header(st: Dictionary, w: float) -> float:
-	_name_and_chips(st, w)
-	for part in ["CraftedLabel", "Fold", "Bar", "Crafted", "View", "ShopHint"]:
+	_name(st, w)
+	for part in ["ElementsLabel", "CraftedLabel", "Fold", "Bar", "Crafted", "View", "ShopHint"]:
 		_page.get_node(part).visible = false
-	var line: Control = $Scroll/Page/ShopLine.duplicate()  # under the elements, as in Classic
+	var line: Control = $Scroll/Page/ShopLine.duplicate()  # under the name
 	line.set_anchors_preset(PRESET_TOP_LEFT)  # its parent here has no width
-	line.position = Vector2(22, 176 + _down)
+	line.position = Vector2(22, 70)
 	line.size = Vector2(w - 44, 1.5)
 	$Scroll/Page/Shop.add_child(line)
-	var y := DraftScreen.pack_sale($Scroll/Page/Shop, w, 182 + _down) + 8
+	var y := DraftScreen.pack_sale($Scroll/Page/Shop, w, 76) + 8
 	$Scroll/Page/ShopLine.position.y = y
 	$Scroll/Page/ShopLabel.position.y = y + 5
 	return y + 34
@@ -522,6 +530,7 @@ func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: b
 		card.modulate = Color(0.7, 0.7, 0.7)
 	if can:  # the walkthrough's "Tap a green card" points here
 		card.set_meta("tip", "st:craft:" + e.name)
+	if can and not Draft.on(s):
 		# A soft 💡 on every card you can craft (the user, 2026-11-24), faded
 		# in once a visit, not again each time a tap redraws the shop.
 		var st := here()

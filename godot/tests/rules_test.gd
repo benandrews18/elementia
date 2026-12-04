@@ -570,9 +570,10 @@ func _ready() -> void:
 	ds.elements = {}
 	ds.ups = {"Water": 1}
 	check(Draft.sell(ds, "Water") == [] and ds.elements.is_empty() and Mat.level(ds, "Water") == 0, "draft: a tier 1 card sells for nothing")
-	check(Draft.sell(ds, "Egg").size() == 1 and ds.elements.size() == 1, "draft: a tier 2 card for a random element")
-	var pie: String = Catalog.mat_card("Apple Pie").pips[0]
-	check(Draft.sell(ds, "Apple Pie", "metal") == null and Data.t("SUIT_CORE_ELEMENTS")[pie].has(Draft.sell(ds, "Apple Pie", pie)[0]), "draft: a tier 3 card for an element of a colour of its own")
+	check(Data.t("SUIT_CORE_ELEMENTS").organic.has(Draft.sell(ds, "Egg")[0]) and ds.elements.size() == 1, "draft: a tier 2 card for an element of its suit")
+	var pie: Array = Catalog.mat_card("Apple Pie").pips
+	var got: Array = Draft.sell(ds, "Apple Pie")
+	check(got.map(func(sym): return Data.t("ELEMENT_SUIT")[sym]) == pie, "draft: a tier 3 card for an element of each suit on it")
 	check(ds.items.size() == 6 and Draft.sell(ds, "Sand") == null, "draft: a deck keeps 6 cards")
 	ds.items = Catalog.needs_of(Catalog.entry("Coral Reef").reqs).items.map(func(i): return i.name)
 	ds.elements = {"C": 2.0, "H": 1.0}
