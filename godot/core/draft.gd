@@ -308,8 +308,7 @@ const LEVELS := ["Easy", "Medium", "Hard"]
 
 ## How hard that station is, of the ones to choose from: 0 to 2.
 static func hardness(s: Dictionary, station: String) -> int:
-	var all: Dictionary = s.draft.rivals
-	return all.values().filter(func(r): return r.score < all[station].score).size()
+	return s.draft.opts.find(station)  # sorted by score; a tie still has an order
 
 
 ## The station faced in that round's challenge: {station, cards, score, round}, or null.

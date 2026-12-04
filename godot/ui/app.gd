@@ -16,16 +16,16 @@ var _screen: Control
 var _screen_name := ""
 var panel_node: Control
 var _under: Control  # the Display Mat kept open under the Convert tray (back to it on close)
-var hub: HubBar
-var _floats: Control  # the 🔍 button and the tracked pill, under the hub, over the panels
-var mouse: MouseTip  # Professor Mouse, on a layer above everything
-var tutorial: Tutorial  # the first-play tutorial (its steps: ui/tutorial/tutorial.tscn)
-var hints: Hints  # later plays' 💡 hints (ui/tutorial/hints.tscn)
+@onready var hub: HubBar = $Hub
+@onready var _floats: Control = $Floats  # the 🔍 button and the tracked pill, under the hub, over the panels
+@onready var mouse: MouseTip = $MouseLayer/Mouse  # Professor Mouse, on a layer above everything
+@onready var tutorial: Tutorial = $Tutorial  # the first-play tutorial (its steps: ui/tutorial/tutorial.tscn)
+@onready var hints: Hints = $Hints  # later plays' 💡 hints (ui/tutorial/hints.tscn)
 ## A new game's opening (until its first visit) and Quick Rules: a Settings
 ## gear on a layer over everything, always tappable (the user, 2026-11-28);
 ## Settings opened over Quick Rules goes on that layer too (_top).
 var _opening := false
-var _top: Control
+@onready var _top: Control = $TopLayer/Top
 var _gear: Control
 const LAB_BAR := 40.0  # Combo Lab's exit bar
 const LAB_TOP := 52.0  # where the lab's mat starts, under it
@@ -35,41 +35,26 @@ var _lab: Array = []  # a Challenge Test: the lab's run and context, put back wh
 static var current: App  # the running app, for screens that need it (crafting)
 
 
-func _ready() -> void:
+## The layers are ui/app.tscn: the corner buttons, the hub, Professor Mouse (over
+## the windows), the top layer (over Quick Rules). The screens and windows are
+## added to them while playing.
+static func make() -> App:
+	return Tok.make("res://ui/app.tscn")
+
+
+func _enter_tree() -> void:
 	current = self
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(Juice.make())  # UI feedback on everything added from here on (its numbers: ui/theme/juice.tscn)
-	add_child(DragScroll.new())  # every list follows the finger; a drag never taps
-	_floats = Control.new()
-	_floats.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_floats.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_floats)
-	hub = HubBar.make()
-	hub.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(hub)
+
+
+func _ready() -> void:
 	hub.pressed.connect(_on_hub)
-	var layer := CanvasLayer.new()
-	layer.layer = 2
-	add_child(layer)
-	mouse = MouseTip.make()
-	layer.add_child(mouse)
-	var top := CanvasLayer.new()
-	top.layer = 3  # over Quick Rules (2)
-	add_child(top)
-	_top = Control.new()
-	_top.mouse_filter = MOUSE_FILTER_IGNORE
-	top.add_child(_top)
 	_gear = StationScreen.gear_button(46)
 	_gear.set_meta("cmp", "settings:top")
 	_gear.visible = false
 	_top.add_child(_gear)
-	tutorial = Tutorial.make()
-	add_child(tutorial)
 	# Input reaches the last child first: the tutorial stays last, so it sees
 	# every tap before a window that closes on "the next press anywhere".
 	child_entered_tree.connect(func(n): if n != tutorial and is_instance_valid(tutorial): move_child.call_deferred(tutorial, -1))
-	hints = Hints.make()
-	add_child(hints)
 	tutorial.resume.call_deferred()  # a run saved mid-tutorial
 	_draft_resume.call_deferred()
 	Game.state_changed.connect(_sync)

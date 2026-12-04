@@ -32,7 +32,7 @@ func _ready() -> void:
 	DisplayMatScreen.collapsed = false
 	seed(7)
 	get_window().size = Vector2i(390, 844)  # a phone: headless has no shape of its own
-	var app := App.new()
+	var app := App.make()
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var only: String = load("res://tests/shot.gd")._args().get("only", "")

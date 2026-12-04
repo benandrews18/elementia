@@ -29,7 +29,7 @@ func _ready() -> void:
 	Progress.prefs.pinnedItems = ["Metropolis", "Plastic"]
 	Progress.prefs.hiddenTips = []
 	Progress.prefs.hints = false  # no 💡 hints (the hint_* states show one)
-	var app := App.new()
+	var app := App.make()
 	add_child(app)
 	app.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	await get_tree().process_frame

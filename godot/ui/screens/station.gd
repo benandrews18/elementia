@@ -62,7 +62,7 @@ func _redraw() -> void:
 		stale = true
 		return
 	stale = false
-	if open_card != "" and Draft.got(Game.state, open_card):
+	if open_card != "" and Draft.got(Game.state, open_card) and not (Draft.on(Game.state) and Draft.phase(Game.state) != "shop"):  # a pack open: the shop's stock doesn't count
 		open_card = ""  # crafted: off the Crafting Bench
 	var keep := _scroll.scroll_vertical
 	for holder in [$Scroll/Page/Chips, $Scroll/Page/Fold, $Scroll/Page/Crafted, $Scroll/Page/View, $Scroll/Page/Shop, $Top]:

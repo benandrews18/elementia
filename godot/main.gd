@@ -4,10 +4,10 @@
 ## and the gesture bar), the strips around it in dark wood.
 extends Control
 
-var _app: App
+@onready var _app: App = $App
 
 
-func _ready() -> void:
+func _enter_tree() -> void:  # before the App's _ready
 	if OS.get_cmdline_user_args().has("--fixed"):  # tools/view.py's window
 		var px := get_window().size
 		get_window().unresizable = true
@@ -20,13 +20,9 @@ func _ready() -> void:
 		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 		RenderingServer.set_default_clear_color(Color("#1a120b"))
 	Progress.load_all()
-	var strip := ColorRect.new()
-	strip.color = Color("#1a120b")
-	strip.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	strip.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(strip)
-	_app = App.new()
-	add_child(_app)
+
+
+func _ready() -> void:
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
 	_app.show_welcome.call_deferred()  # after the app's own deferred end screen, so it's on top

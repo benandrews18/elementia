@@ -14,7 +14,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Progress.autosave = false
 	Game.load_snapshot(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/late_run.json")))
-	var app := App.new()
+	var app := App.make()
 	app.size = Vector2(390, 844)
 	add_child(app)
 	await get_tree().process_frame
