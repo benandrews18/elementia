@@ -20,6 +20,7 @@ static var query := ""  # the search (refFilterQuery)
 var _rows: Array[RefRow] = []
 var _kept := {}  # item -> [its row, what it was filled with]: unchanged rows are kept
 static var folded := false  # My Recipes folded away
+static var crafted := false  # its Crafted Items unfolded
 var _made: Control  # My Recipes (Hard Mode)
 @onready var _scroll: ScrollContainer = $Scroll
 @onready var _page: Control = $Scroll/Page
@@ -126,13 +127,14 @@ func _redraw() -> void:
 	_stick.call_deferred()
 
 
-## Hard Mode's My Recipes (the user, 2026-12-03): what was made this run, the
-## broken ones first, each on its own small Crafting Bench with Craft as in the
-## shops. A tap on the heading folds them away. Kept while nothing they show changed.
+## Hard Mode's My Recipes (the user, 2026-12-03): what was made this run and
+## broke, each on its own small Crafting Bench with Craft as in the shops; under
+## them Crafted Items, those still owned, as the Inventory's list view has them.
+## A tap on a heading folds its part. Kept while nothing they show changed.
 func _book() -> void:
 	var names := Game.recipes()
 	var g := Game.state
-	var sig := str([names, folded, size.x, g.items, g.elements, g.get("itemUses"), Progress.prefs.pinnedItems, Game.ctx.get("tracked")])
+	var sig := str([names, folded, crafted, size.x, g.items, g.elements, g.get("itemUses"), Progress.prefs.pinnedItems, Game.ctx.get("tracked")])
 	if is_instance_valid(_made):
 		if _made.get_meta("sig") == sig:
 			return
@@ -145,22 +147,9 @@ func _book() -> void:
 	_made.mouse_filter = MOUSE_FILTER_PASS
 	_page.add_child(_made)
 	var w := size.x - 24
-	var head := Control.new()
-	head.size = Vector2(w, 30)
-	head.mouse_filter = MOUSE_FILTER_PASS
-	head.set_meta("cmp", "recipes:head")
-	var arrow := RefTree.arrow(not folded, Tok.GOLD)
-	arrow.position = Vector2(2, 10)
-	head.add_child(arrow)
-	var l := Tok.label("My Recipes", 16, Tok.GOLD, 900)
-	l.position = Vector2(20, 3)
-	head.add_child(l)
-	head.gui_input.connect(func(ev): if Tap.tap(ev):
-		folded = not folded
-		_redraw())
-	_made.add_child(head)
+	_heading("My Recipes", "recipes:head", 0, not folded, func(): folded = not folded)
 	var y := 36.0
-	for n in [] if folded else names:
+	for n in [] if folded else names.filter(func(n): return not Catalog.owns(g, n)):
 		var wood := Control.new()
 		wood.position = Vector2(0, y)
 		wood.size = Vector2(w, 106)
@@ -177,7 +166,36 @@ func _book() -> void:
 		pin.position = Vector2(-8, -4)
 		_made.add_child(wood)
 		y += 112
+	var owned := names.filter(func(n): return Catalog.owns(g, n))
+	if not folded and not owned.is_empty():
+		_heading("Crafted Items (%d)" % owned.size(), "recipes:crafted", y, crafted, func(): crafted = not crafted)
+		y += 36
+		for n in owned if crafted else []:
+			var row := StationScreen.wide_row(n, w)
+			row.position = Vector2(0, y)
+			row.set_meta("cmp", "crafted:" + n)
+			row.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(n))
+			_made.add_child(row)
+			y += row.size.y + 6
 	_made.size = Vector2(w, y + 10)
+
+
+func _heading(text: String, tag: String, y: float, open: bool, flip: Callable) -> void:
+	var head := Control.new()
+	head.position.y = y
+	head.size = Vector2(size.x - 24, 30)
+	head.mouse_filter = MOUSE_FILTER_PASS
+	head.set_meta("cmp", tag)
+	var arrow := RefTree.arrow(open, Tok.GOLD)
+	arrow.position = Vector2(2, 10)
+	head.add_child(arrow)
+	var l := Tok.label(text, 16, Tok.GOLD, 900)
+	l.position = Vector2(20, 3)
+	head.add_child(l)
+	head.gui_input.connect(func(ev): if Tap.tap(ev):
+		flip.call()
+		_redraw())
+	_made.add_child(head)
 
 
 ## Stacks the rows the search keeps, in their tables, and sizes the page.

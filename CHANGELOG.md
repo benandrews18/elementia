@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- Hard Mode: My Recipes shows only broken items on Crafting Benches. The ones you still have are in a Crafted Items list under them.
 - Draft & Craft: before every third challenge, choose a station to face. Its own display raises the first breakpoint. Beat it and you visit its shop.
 - Draft & Craft: after every challenge, choose 1 of 3 card packs, then 1 of the 3 cards inside. A better score gives a better pack. Packs and stations are chosen on the Display Mat.
 - Challenges: pick a card and the icons it shares with the mat's combos glow.
