@@ -7,7 +7,8 @@
 
 The game stretches to the window (canvas_items, expand), so the window's
 shape decides the layout; it is shrunk to fit the screen, keeping that
-shape. The window can be resized while it runs.
+shape. The window can be resized while it runs, unless --fixed is added (the
+desktop shortcut: pythonw view.py ipad --fixed).
 """
 import ctypes
 import subprocess
@@ -29,7 +30,7 @@ def main():
     k = min(1.0, (screen_h - 120) / h)  # room for the title bar and the taskbar
     size = f"{round(w * k)}x{round(h * k)}"
     print(f"{name}: {w}x{h}, shown at {size}")
-    subprocess.Popen([GODOT, "--path", str(ROOT), "--resolution", size])
+    subprocess.Popen([GODOT, "--path", str(ROOT), "--resolution", size] + (["--", "--fixed"] if "--fixed" in sys.argv else []))
 
 
 if __name__ == "__main__":

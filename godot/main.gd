@@ -8,6 +8,11 @@ var _app: App
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--fixed"):  # tools/view.py's window
+		var px := get_window().size
+		get_window().unresizable = true
+		get_window().size = px  # the new border had grown it
+		get_window().move_to_center()
 	# A desktop browser (the user, 2026-11-27): the phone's shape, scaled to
 	# the window's height, wood bars at the sides, never stretched wide.
 	# Phones and tablets (touch) fill their screen as before.
