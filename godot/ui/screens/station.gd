@@ -100,7 +100,7 @@ func _redraw() -> void:
 		$Top.add_child(qt)
 	var qr = Game.ctx.get("qr")  # Quick Rules: no Settings; Convert once its step comes
 	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false))
-	if draft:
+	if draft and open_card == "":  # the bench covers its corner
 		var sell: NineSlice = Tok.make("res://ui/pieces/pill_button.tscn")
 		sell.size = Vector2(96, 57)
 		sell.position = Vector2(App.EDGE, size.y - HubBar.H - 14 - 57)

@@ -9,7 +9,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 
 ## 2026-12-04
 - Draft & Craft: a station's elements show above the dice when you roll, not in its shop.
-- Draft & Craft: tier 2 and 3 cards sell for an element of each color on the card. The Sell window has more room for your deck.
+- Draft & Craft: tier 2 and 3 cards sell for an element of each color on the card. The Sell window has more room for your deck. The card you tap shows on wood, like the Crafting Bench.
 - Draft & Craft: station shops have a bigger Sell button, and no light bulbs or Collections button.
 - iPad: a layout of its own for wider screens. Station previews show bigger titles, element squares with the name inside, and every item on one line.
 - iPad: at a challenge, your whole hand sits in one row and the Display Mat fills the screen's width.

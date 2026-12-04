@@ -5,14 +5,15 @@ class_name CardSell
 extends CardPick
 
 const SELL := "res://ui/overlays/card_sell.tscn"
-const BAR := 52.0
+const BAR := 76.0
+const PAD := 14.0
 
 var picked := ""
 var _bar: Control
 
 
 func _ready() -> void:
-	$Window/Content/Scroll.custom_minimum_size.y = minf(500, size.y - HubBar.H - 265)  # all but the window's other parts
+	$Window/Content/Scroll.custom_minimum_size.y = minf(500, size.y - HubBar.H - 289)  # all but the window's other parts
 	_bar = Control.new()
 	_bar.custom_minimum_size = Vector2(0, BAR)
 	$Window/Content.add_child(_bar)
@@ -37,29 +38,34 @@ func _take(name: String) -> void:
 	var b: Control = Tok.make("res://ui/pieces/pill_button.tscn")
 	b.get_node("Text").text = "Sell"
 	b.size = Vector2(90, 42)
-	b.position = Vector2($Window/Content.size.x - 90, (BAR - 42) / 2)
+	b.position = Vector2($Window/Content.size.x - 90 - PAD, (BAR - 42) / 2)
 	b.set_meta("cmp", "sell:go")
 	b.gui_input.connect(func(ev): if Tap.tap(ev): _sell.call_deferred())  # it's freed with its row
 	_bar.add_child(b)
 
 
-## The card's picture and name, under it what it pays (icons, else the text).
+## The card's picture and name, under it what it pays (icons, else the text),
+## on the Crafting Bench's wood (the user, 2026-12-04).
 func _show(name: String, text: String, pays: Array) -> void:
 	for c in _bar.get_children():
 		_bar.remove_child(c)
 		c.queue_free()
+	var wood := Frame9.new()
+	wood.size = Vector2($Window/Content.size.x, BAR)
+	_bar.add_child(wood)
 	var ic := Tok.icon(Data.t("ITEM_EMOJI")[name], 46)
-	ic.position = Vector2(0, (BAR - 46) / 2)
+	ic.position = Vector2(PAD, (BAR - 46) / 2)
 	_bar.add_child(ic)
-	var room: float = $Window/Content.size.x - 56 - 96
-	var l := Tok.label(name, Tok.fit_px(name, Tok.font(900), 17, room), Color("#3b2412"), 900)
-	l.position = Vector2(56, 0)
+	var x := PAD + 54
+	var room: float = $Window/Content.size.x - x - 96 - PAD
+	var l := Tok.label(name, Tok.fit_px(name, Tok.font(900), 17, room), Color.WHITE, 900)
+	l.position = Vector2(x, 12)
 	_bar.add_child(l)
-	var t := Tok.label(text, 14, Color("#5e4026"), 800)
-	t.position = Vector2(56, 27)
+	var t := Tok.label(text, 14, Color("#ffe9bf"), 800)
+	t.position = Vector2(x, 39)
 	_bar.add_child(t)
 	for i in pays.size():
-		pays[i].position = Vector2(56 + i * 28, 26)
+		pays[i].position = Vector2(x + i * 28, 38)
 		_bar.add_child(pays[i])
 
 
