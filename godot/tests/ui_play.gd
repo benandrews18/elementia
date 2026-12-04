@@ -417,6 +417,9 @@ func _draft(app: App) -> void:
 	app._on_hub("home")
 	check(Game.state.items.size() == 9, "draft 3: one of them in the deck")
 	check(await _until(func(): return app.panel == "" and app.home_face() == "next"), "draft 3: then the shop again")
+	check(_find_meta(app._screen, "draft:sell") == null, "draft 3: no Sell over the Crafting Bench")
+	_find_meta(app._screen, "st:" + sold).gui_input.emit(_release())  # closes it
+	await get_tree().process_frame
 	_find_meta(app._screen, "draft:sell").gui_input.emit(_release())
 	var cs: CardSell = app.get_children().filter(func(c): return c is CardSell)[0]
 	var weak: String = Game.state.items.filter(func(x): return Data.t("ITEM_TIER")[x] == "MATERIAL")[0]
