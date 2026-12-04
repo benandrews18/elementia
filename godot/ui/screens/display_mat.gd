@@ -1686,7 +1686,7 @@ func _lab_bench(y: float) -> float:
 	return y + bench.size.y
 
 
-## The Capstones tab: every capstone owned, two to a row with its power,
+## The Capstones tab: every capstone owned, two to a row,
 ## scrolling; a tap puts it on the mat or takes it off (2 at most: the user,
 ## 2026-12-03).
 func _caps(page: Control) -> void:
@@ -1714,12 +1714,11 @@ func _caps(page: Control) -> void:
 	scroll.add_child(list)
 	var gap := 8.0
 	var cell := Vector2((scroll.size.x - 8 - gap) / 2, 84)
-	var text_h := 46.0
 	for k in owned.size():
 		var nm: String = owned[k]
 		var card := ItemCard.make(nm, {"in_grid": false, "no_name": true})  # as on the mat: no names
 		card.size = cell
-		card.position = Vector2(4 + (k % 2) * (cell.x + gap), 5 + floorf(k / 2.0) * (cell.y + text_h + gap))
+		card.position = Vector2(4 + (k % 2) * (cell.x + gap), 5 + floorf(k / 2.0) * (cell.y + gap))
 		card.set_meta("cmp", "caps:" + nm)
 		card.mouse_filter = MOUSE_FILTER_PASS
 		card.gui_input.connect(func(ev): if Tap.tap(ev):
@@ -1735,15 +1734,7 @@ func _caps(page: Control) -> void:
 			var t := Tok.tick(Color.WHITE, 24, Tok.OK, Tok.CARD)
 			t.position = Vector2(cell.x - 22, cell.y - 22)
 			card.add_child(t)
-		var power := Tok.label(Data.t("CAPSTONE_SIGNATURES").get(nm, ""), 11, Tok.CARD_INK, 700)
-		power.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		power.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		power.add_theme_constant_override("line_spacing", -3)
-		power.position = card.position + Vector2(0, cell.y + 3)
-		power.size = Vector2(cell.x, text_h)
-		power.mouse_filter = MOUSE_FILTER_IGNORE
-		list.add_child(power)
-	list.custom_minimum_size = Vector2(scroll.size.x, 5 + ceilf(owned.size() / 2.0) * (cell.y + text_h + gap))
+	list.custom_minimum_size = Vector2(scroll.size.x, 5 + ceilf(owned.size() / 2.0) * (cell.y + gap))
 	scroll.set_deferred("scroll_vertical", _caps_at)
 
 
