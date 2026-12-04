@@ -146,6 +146,8 @@ func _ready() -> void:
 	check(Progress.prefs.lifetime.runs == 1 and Game.state.lifetimeCounted, "run counted toward totals")
 	check(Progress.award_trophies().is_empty() and Progress.prefs.lifetime.runs == 1, "same day: nothing again, not counted twice")
 	Progress.trophies["first-run"].last = "2000-01-01"
+	check(Progress.award_trophies().is_empty(), "a new day, the same run: nothing again")
+	Game.state.erase("trophiesWon")  # another run
 	var again := Progress.award_trophies()
 	check(again.size() == 1 and again[0].again == 2 and Progress.trophies["first-run"].n == 2, "a new day earns it again (x2)")
 
@@ -157,6 +159,13 @@ func _ready() -> void:
 	var back: Dictionary = Progress._read("user://_rules_test.json", {})
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://_rules_test.json"))
 	check(parity_diff(back, Game.state) == "", "save round trip: " + parity_diff(back, Game.state))
+
+	# The last turn's final score is in: leaving it isn't a challenge again
+	s = fresh()
+	s.visits = int(Data.t("RUN_COMPLETE_VISIT"))
+	check(Catalog.is_mat_check_visit(s), "turn 24 is a challenge")
+	s.runComplete = true
+	check(not Catalog.is_mat_check_visit(s), "Overtime starts without playing turn 24's again")
 
 	# Overtime: every Lock-In risks the run; visit 40 ends it
 	s = fresh()
@@ -503,6 +512,7 @@ func _ready() -> void:
 			if sp.size() != 2 or sp.any(func(p): return p.cards.size() != 3 or p.cards.any(func(n): return not Draft.shows(n, p)) or p.kind == "item" and not p.cards.has(p.name)):
 				check(false, "draft: %s's starting packs: %s" % [st, sp])
 	check(not Draft.begin(ds, "Nowhere") and Draft.begin(ds, "The Ocean") and ds.items.is_empty(), "draft: the station chosen, its packs to open")
+	check(Draft.price(ds, "Planet").need.size() == 4, "draft: Planet costs an element of each suit")
 	var first: Array = Game.draft_do(Draft.open_start_pack) + Game.draft_do(Draft.open_start_pack)
 	check(first.all(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" or Catalog.mat_card(n).points <= 12), "draft: the first packs are tier I")
 	check(first.size() == 6 and ds.items == first and Draft.phase(ds) == "ready" and Draft.open_start_pack(ds).is_empty(), "draft: two packs of 3 different cards")

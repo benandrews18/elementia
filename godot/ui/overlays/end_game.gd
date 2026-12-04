@@ -93,7 +93,7 @@ func _ready() -> void:
 	$Window/Scroll/Body/MostVisited.visible = not top.is_empty()
 	if not top.is_empty():
 		_station_line($Window/Scroll/Body/MostVisited/Line, top.name, "%d×" % top.count)
-	_trophy_section(won, int(Util.get_or(s, "starsEarned", 0)) if _completing else 0, inner)
+	_trophy_section(won, int(Util.get_or(s, "starsEarned", 0)) if _completing else 0)
 	# Laid out at full height first; sized to its content a frame later
 	# (wrapped text only knows its height then), up to the screen's.
 	var foot := _foot(inner)
@@ -128,9 +128,9 @@ func _stats() -> void:
 	get_node(row + "Capstones/Value").text = "%d/%d" % [Trophies.run_caps(s).size(), Data.t("CAPSTONES").size()]
 
 
-## New Trophies (the tiles, 4 to a row), with the run's Stars as a pill at
+## New Trophies (the tiles, 5 to a row), with the run's Stars as a pill at
 ## the right of the title; just the Stars when no trophy was won.
-func _trophy_section(won: Array, stars: int, inner: float) -> void:
+func _trophy_section(won: Array, stars: int) -> void:
 	var sec := $Window/Scroll/Body/Trophies
 	sec.visible = not won.is_empty() or stars > 0
 	var pill: Control = $Window/Scroll/Body/Trophies/Head/Stars
@@ -146,23 +146,12 @@ func _trophy_section(won: Array, stars: int, inner: float) -> void:
 		$Window/Scroll/Body/Trophies/Grid.visible = false
 	elif won.size() == 1:
 		title.text = one_trophy_title.to_upper()
-	var tw := (inner - 18) / 4
-	for t in won:  # trophyTileHTML(), earned
-		var p := PanelContainer.new()
-		p.add_theme_stylebox_override("panel", Shutter._pad(Tok.box(GOLD_SOFT, 12, 1.5, Tok.GOLD), 4, 6))
-		p.custom_minimum_size.x = tw
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 2)
-		var ic := Tok.icon(t.icon, 26)
-		ic.size_flags_horizontal = SIZE_SHRINK_CENTER
-		v.add_child(ic)
-		var n := Tok.label(t.name + (" ×%d" % t.again if t.has("again") else ""), 10.5, INK, 800)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		n.custom_minimum_size.x = tw - 8
-		v.add_child(n)
-		p.add_child(v)
-		$Window/Scroll/Body/Trophies/Grid.add_child(p)
+	for t in won:  # as in the Trophies window: a tap says more
+		var tile := TrophyTile.make()
+		tile.fill(t, Progress.trophies[t.id])
+		var tid: String = t.id
+		tile.gui_input.connect(func(ev): if Tap.tap(ev): TrophyDetail.show_on(get_parent(), tid))
+		$Window/Scroll/Body/Trophies/Grid.add_child(tile)
 
 
 func _cap_pill(n: String) -> Control:

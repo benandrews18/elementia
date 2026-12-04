@@ -440,9 +440,10 @@ text = "+0"
 
 [node name="Grid" type="GridContainer" parent="Window/Scroll/Body/Trophies"]
 layout_mode = 2
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-columns = 4
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 7
+theme_override_constants/v_separation = 7
+columns = 5
 
 [node name="Foot" type="Control" parent="Window"]
 layout_mode = 1

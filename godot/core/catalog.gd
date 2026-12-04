@@ -143,9 +143,12 @@ static func flies(s: Dictionary) -> bool:
 	return s.get("mode") == "zen" or Util.get_or(s, "items", []).has("Helicopter")  # (no run yet: no items)
 
 
-## isMatCheckVisit() / isSunsetVisit(): never in Zen Mode or a mission (no challenges).
+## isMatCheckVisit() / isSunsetVisit(): never in Zen Mode or a mission (no
+## challenges), nor again on the last turn once its final score is in (Overtime starts).
 static func is_mat_check_visit(s: Dictionary) -> bool:
 	var v := int(s.visits)
+	if s.get("runComplete") and v == int(Data.t("RUN_COMPLETE_VISIT")):
+		return false
 	return not s.get("mode") in ["zen", "mission"] and v >= int(Data.t("MAT_CHECK_EVERY")) and v % int(Data.t("MAT_CHECK_EVERY")) == 0
 
 

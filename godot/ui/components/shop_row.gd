@@ -54,7 +54,7 @@ func _ready() -> void:
 	var reserved: Dictionary = {} if draft else Catalog.needs_of(e.reqs).els
 	var seen := {}
 	var either: bool = draft and Draft.price(s, e.name).either
-	for su in Draft.price(s, e.name).need if either else Data.t("ITEM_SUIT_COST_TABLE").get(e.name, []):
+	for su in Draft.price(s, e.name).need if either else Catalog.mat_card(e.name).pips if draft else Data.t("ITEM_SUIT_COST_TABLE").get(e.name, []):
 		if either and not seen.is_empty():  # one colour or the other
 			var o := Tok.label("or", 13, Color.WHITE, 900)
 			o.position = Vector2(x, 11)

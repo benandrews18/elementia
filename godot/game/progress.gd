@@ -93,8 +93,14 @@ static func _write(path: String, value: Variant) -> void:
 	if f == null:
 		push_error("Can't save %s: %s" % [path, error_string(FileAccess.get_open_error())])
 		return
-	f.store_string(JSON.stringify(value))
+	var ok := f.store_string(JSON.stringify(value))
+	f.flush()
+	ok = ok and f.get_error() == OK
 	f.close()
+	if not ok:  # e.g. a full phone: the last good save stays
+		push_error("Can't write %s" % tmp)
+		DirAccess.remove_absolute(tmp)
+		return
 	var err := DirAccess.rename_absolute(tmp, path)
 	if err != OK:
 		push_error("Can't save %s: %s" % [path, error_string(err)])
@@ -164,7 +170,8 @@ func has_save() -> bool:
 
 
 ## Awards every trophy this completed run qualifies for that wasn't already
-## earned today; returns them (with "again": n on a repeat). The run counts
+## earned today, once a run (its end screen is back at every launch); returns
+## them (with "again": n on a repeat). The run counts
 ## toward the across-run totals once (Game.state.lifetimeCounted).
 func award_trophies() -> Array:
 	if Game.state.get("dev") or Game.state.get("mode") in ["zen", "draft", "mission"] or (not Game.state.get("runComplete") and not Game.state.get("craftedEverything")):
@@ -183,9 +190,10 @@ func award_trophies() -> Array:
 	var day := Trophies.local_day(0)
 	var won := []
 	var stars := 0
+	var had: Array = Util.get_or(Game.state, "trophiesWon", [])
 	for t in Trophies.all():
 		var g = trophies.get(t.id)
-		if (g != null and Util.get_or(g, "last", g.at) == day) or not t.test.call(Game.state, prefs):
+		if had.has(t.id) or (g != null and Util.get_or(g, "last", g.at) == day) or not t.test.call(Game.state, prefs):
 			continue
 		var w: Dictionary = t.duplicate()
 		if g != null:
@@ -197,6 +205,8 @@ func award_trophies() -> Array:
 			trophies[t.id] = {"at": day, "last": day, "n": 1}
 			stars += int(Data.t("STARS_TROPHY"))
 		won.append(w)
+		had.append(t.id)
+	Game.state.trophiesWon = had
 	if autosave:
 		_write(TROPHY_PATH, trophies)
 	grant_stars(stars)

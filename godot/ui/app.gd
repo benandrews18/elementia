@@ -241,7 +241,7 @@ func _maybe_end() -> void:
 	var s := Game.state
 	if market_playing:  # the end waits for the Market's own moment
 		return
-	var key := "ended" if s.get("ended") or s.get("craftedEverything") else ("complete" if s.get("runComplete") else "")
+	var key := "ended" if s.get("ended") or s.get("craftedEverything") else ("complete" if s.get("runComplete") and int(s.visits) <= int(Data.t("RUN_COMPLETE_VISIT")) else "")  # on in Overtime: no second one after a relaunch
 	if key == "" or key == Game.ctx.get("endShown", ""):
 		return
 	Game.ctx.endShown = key

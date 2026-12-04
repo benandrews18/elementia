@@ -427,7 +427,7 @@ static func price(s: Dictionary, name: String) -> Dictionary:
 			need[su] = 1
 		return {"need": need, "either": true}
 	var usual := {}
-	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
+	for su in Catalog.mat_card(name).pips:  # Planet's too, which costs no suits in Classic
 		usual[su] = usual.get(su, 0) + 1
 	return {"need": usual, "either": false}
 

@@ -508,6 +508,13 @@ func _final_score(app: App) -> void:
 	await _medal(app)
 	check(await _until(func(): return Game.state.get("runComplete") == true), "turn 24: the count completes the run")
 	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame and c._completing)), "turn 24: Run Complete shows")
+	var eg: EndGame = app.get_children().filter(func(c): return c is EndGame)[0]
+	var tiles := eg.find_children("*", "TrophyTile", true, false)
+	check(not tiles.is_empty(), "Run Complete: the trophies won, as tiles")
+	tiles[0].gui_input.emit(_release())
+	var about: Array = app.get_children().filter(func(c): return c is TrophyDetail)
+	check(about.size() == 1 and about[0].id == tiles[0].id, "a tap on one says what it's for")
+	about[0].close()
 	finished.final_score = true
 
 
