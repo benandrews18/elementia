@@ -111,7 +111,7 @@ func _sync() -> void:
 		_screen_name = want
 		if is_instance_valid(_screen):
 			_screen.queue_free()
-		_screen = DraftScreen.new() if want == "draft" else StationScreen.make() if want == "station" else MapScreen.make()
+		_screen = DraftScreen.make() if want == "draft" else StationScreen.make() if want == "station" else MapScreen.make()
 		add_child(_screen)
 		move_child(_screen, 0)
 		# Station transitions (step 26): arriving plays in; leaving for the map, a quick fade.

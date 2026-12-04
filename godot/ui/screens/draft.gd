@@ -3,16 +3,22 @@
 ## the challenges and the choices (packs, cards, stations), one straight after
 ## the other (the user, 2026-12-04). A station visited is StationScreen, with a
 ## shorter header. The hub's middle button does each step (App._draft_home()).
+## The titles, the wood and the background are ui/screens/draft.tscn.
 class_name DraftScreen
 extends Control
 
-const PAD := 14.0
+const SCENE := "res://ui/screens/draft.tscn"
+
+const PAD := 14.0  # the tiles' gap to the screen's sides
 
 var stale := false  # a redraw skipped under an open panel (App._sync)
 
 
+static func make() -> DraftScreen:
+	return Tok.make(SCENE)
+
+
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	Game.state_changed.connect(_redraw)
 	resized.connect(_redraw)
 	_redraw()
@@ -25,28 +31,17 @@ func _redraw() -> void:
 		stale = true
 		return
 	stale = false
-	for c in get_children():
-		c.queue_free()
-	var bg := ColorRect.new()
-	bg.color = Tok.BG
-	bg.size = size
-	add_child(bg)
-	if Draft.phase(Game.state) == "start":
+	for holder in [$Stations/Tiles, $Packs/Wood, $Corners]:
+		for c in holder.get_children():
+			c.queue_free()
+	var phase := Draft.phase(Game.state)
+	$Stations.visible = phase == "start"
+	$Packs.visible = phase == "packs"
+	if phase == "start":
 		_stations()
-		StationScreen.corner_buttons(self, true, false)
-		return
-	if Draft.phase(Game.state) == "packs":
+	elif phase == "packs":
 		_packs()
-	StationScreen.corner_buttons(self, true)
-
-
-func _text(t: String, px: float, y: float, color := Color.WHITE, weight := 900) -> Label:
-	var l := Tok.label(t, px, color, weight)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.position = Vector2(PAD + 46, y)
-	l.size = Vector2(size.x - 2 * (PAD + 46), px * 1.4)
-	add_child(l)
-	return l
+	StationScreen.corner_buttons($Corners, true, phase != "start")
 
 
 static func _pic(tex: Texture2D, px: float, at: Vector2) -> TextureRect:
@@ -68,9 +63,6 @@ var choice := ""  # the starting station picked
 func _stations() -> void:
 	const TOP := 66.0
 	const DISC := 30.0
-	var t := _text("Choose Your First Station!", 21, 18, Color("#ffe08a"))
-	t.position.x = PAD
-	t.size.x = size.x - 2 * PAD - 52  # clear of the gear
 	var names: Array = Data.t("STATION_BY_NAME").keys()
 	var cell := Vector2((size.x - 2 * PAD) / 2, (size.y - HubBar.H - 34 - TOP) / 4)  # 34: the hub's middle button stands over its bar
 	for i in names.size():
@@ -85,7 +77,7 @@ func _stations() -> void:
 			_redraw()
 			if App.current:
 				App.current.sync_hub())
-		add_child(p)
+		$Stations/Tiles.add_child(p)
 		var px := minf(p.size.x - 20, p.size.y - DISC / 2 - 28)
 		p.add_child(_pic(Data.icon(Catalog.station(n).emoji), px, Vector2((p.size.x - px) / 2, DISC / 2 + 2)))
 		var l := Tok.label(n, 15, Color.WHITE, 900)
@@ -108,15 +100,7 @@ func begin() -> void:
 func _packs() -> void:
 	var left: Array = Game.state.draft.opts
 	var sz := Vector2(130, 182)
-	var page := Panel.new()
-	var wood := Tok.box(Color("#cda874"), 14, 4, Color("#ffe08a"), 12, 0, Color("#ffd35a", 0.6))
-	page.add_theme_stylebox_override("panel", wood)
-	page.size = Vector2(size.x - 8, sz.y + 36)
-	page.position = Vector2(4, (size.y - HubBar.H - page.size.y) / 2)
-	add_child(page)
-	var t := _text("Open Your Tier I Packs!", 26, page.position.y - 50, Color("#ffe08a"))
-	t.position.x = 0
-	t.size.x = size.x
+	var page: Panel = $Packs/Wood
 	for i in left.size():
 		var p := DisplayMatScreen.choice_tile(left[i], sz, 1)
 		p.size = sz
