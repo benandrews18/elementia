@@ -171,7 +171,7 @@ func _book() -> void:
 		_heading("Crafted Items (%d)" % owned.size(), "recipes:crafted", y, crafted, func(): crafted = not crafted)
 		y += 36
 		for n in owned if crafted else []:
-			var row := StationScreen.wide_row(n, w)
+			var row := StationScreen.wide_row(n, w, true)
 			row.position = Vector2(0, y)
 			row.set_meta("cmp", "crafted:" + n)
 			row.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(n))

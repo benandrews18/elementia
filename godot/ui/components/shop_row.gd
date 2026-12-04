@@ -264,7 +264,7 @@ func _recipe(at: Vector2) -> void:
 			var left := Game.uses_left(r.name)
 			if left >= 0:  # Hard Mode: uses left under the part (the user, 2026-11-29), no owned tick (most important here)
 				var ut := Tok.uses_tag(left, 18)
-				ut.position = Vector2(x + (26 - ut.size.x) / 2, at.y + 26 - 3)
+				ut.position = Vector2(x + (26 - ut.size.x) / 2, at.y + 26 - 6)
 				$Recipe.add_child(ut)
 				have = false
 		if have and not plain:

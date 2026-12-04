@@ -355,7 +355,7 @@ func _shop_list(page: Control, station: String, w: float, y: float) -> float:
 const WIDE_ROW_H := 66.0
 const ROW_ICONS := 1.5  # row_parts' size here
 
-static func wide_row(name: String, lw: float) -> Panel:
+static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	var row := Panel.new()
 	row.add_theme_stylebox_override("panel", Tok.box(Color("#f3e6c8"), 10, 1.5, Color("#c9a571"), 2, 1, Color(0, 0, 0, 0.25)))
 	row.mouse_filter = MOUSE_FILTER_PASS
@@ -363,6 +363,10 @@ static func wide_row(name: String, lw: float) -> Panel:
 	ic.position = Vector2(6, (WIDE_ROW_H - 45) / 2)
 	ic.set_meta("glow", "component:" + name)  # DisplayMatScreen._show_glow
 	row.add_child(ic)
+	if uses and Game.uses_left(name) >= 0:  # Hard Mode, in lists of what's owned
+		var ut := Tok.uses_tag(Game.uses_left(name), 22)
+		ut.position = Vector2(6 + (45 - ut.size.x) / 2, WIDE_ROW_H - ut.size.y - 3)
+		row.add_child(ut)
 	var pts := TextureRect.new()
 	pts.texture = preload("res://assets/ui/btn_round.webp")
 	pts.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

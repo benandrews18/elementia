@@ -34,8 +34,9 @@ var _big: Control  # a mat card shown big at a check (enlarge())
 static var filt_st := {}  # the Inventory's filter (the user, 2026-11-28: it's back; cleared on leaving): stations shown (none: all)
 static var filt_su := {}  # and suits; ORed within each, ANDed across (matFilt)
 static var filter_open := false  # its tray showing
-static var collapsed := false  # the fold button: the mat minimised to a row of its icons (setMatCollapsed())
-static var list_mode := false  # the 📋 view: a compact list on the left, the selected card on the right
+static var collapsed := true  # the fold button: the mat minimised to a row of its icons, out of challenges (the user, 2026-12-03)
+static var lab_folded := false  # the same where the mat can be changed
+static var list_mode := true  # the 📋 view: a compact list on the left, the selected card on the right
 var playing := false  # the Lock-In count is running: no redraws under it
 var _qm: QuarkMeter
 var _hub_h := HUB_H
@@ -144,7 +145,7 @@ func _redraw() -> void:
 		mat_h = minf(mat_h, most)
 		row_h = (mat_h - rows_b) / rows_k
 		pw = row_h / card_ratio * open + 14 + (open - 1) * cols_gap
-	if collapsed and Game.check_hand() == null and not choosing:  # minimised: the mat's icons in a row, how full it is
+	if _folded() and not choosing:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
 	else:
 		var page := Panel.new()
@@ -187,15 +188,17 @@ func _redraw() -> void:
 		selected = ""
 	# As at a challenge (the user, 2026-12-03): the buttons under the mat, then the last card tapped.
 	var row_y := y
-	var x := _check_row(row_y)
+	_check_row(row_y)
 	if h == null:
-		_tool_row(x, row_y)
-	y = _add_viewer(row_y + ROW + 6)
-	y = maxf(y, _viewer.position.y + _viewer.get_child(0).size.y) + 4  # Planet's row is taller
+		_tool_row(row_y)
+	y = row_y + ROW + 4
+	if not _plain_list():
+		y = _add_viewer(row_y + ROW + 6)
+		y = maxf(y, _viewer.position.y + _viewer.get_child(0).size.y) + 4  # Planet's row is taller
 	# The item list: search bar, then the owned cards by tier.
 	_scroll.position = Vector2(0, y)
 	_scroll.size = Vector2(size.x, size.y - _hub_h - y)
-	var key := "%d|%d|%s|%s|%s" % [s.items.size(), int(size.x), list_mode, filt_st.keys(), filt_su.keys()]
+	var key := "%d|%d|%s|%s|%s" % [s.items.size(), int(size.x), _list_on(), filt_st.keys(), filt_su.keys()]
 	if key != _inv_key:
 		_inv_key = key
 		for c in _scroll.get_children():
@@ -213,15 +216,31 @@ func _redraw() -> void:
 			_inv_ring.position = c.position - Vector2(6, 6)
 			_inv_ring.size = c.size + Vector2(12, 12)
 	_corner("collections", 3)
-	if Game.ctx.get("labFromRun"):  # a run's Combo Lab: back to the Inventory
-		var out := _card_icon("btn_close")
-		out.position = Vector2(9, 8)
-		_corner("exit", size.x - 3 - CORNER, out, func(): if App.current: App.current.exit_run_lab())
-	elif h == null and locked() and not Game._in_check():  # the Combo Lab is where combos are tried, with this run's items; never during a check, even before its hand is dealt (the user, 2026-11-26)
-		var flask := Tok.icon("🧪", 30)
-		flask.position = Vector2(10, 9)
-		_corner("lab", size.x - 3 - CORNER, flask, func(): if App.current: App.current.open_combo_lab(true))
-	_filter_button(Vector2(size.x - side - 2 * ROW - 6, row_y))
+	_filter_button()
+
+
+## The mat minimised: never while it's played on, shown in a tutorial or changed at will.
+func _folded() -> bool:
+	if not locked():
+		return lab_folded and Game.check_hand() == null
+	return collapsed and Game.check_hand() == null and not Game._in_check() and not Game.ctx.get("gathering") and Game.ctx.get("qr") == null \
+		and not (App.current and App.current.tutorial.running())
+
+
+func _fold(on: bool) -> void:
+	if locked():
+		collapsed = on
+	else:
+		lab_folded = on
+
+
+func _list_on() -> bool:
+	return list_mode and Game.ctx.get("qr") == null
+
+
+## The list alone: its rows say all the last-tapped row would, a tap opens the full card.
+func _plain_list() -> bool:
+	return _folded() and _list_on() and locked()
 
 
 ## The deck at a challenge, or back to the hand (the hub's middle button).
@@ -358,15 +377,14 @@ func _beat_pop(on: Control, b: Dictionary) -> void:
 
 ## The row right under the mat (the user, 2026-12-03): the page's views on
 ## the left, "?" on the right, all its size; a challenge's Pass between.
-## Returns the views' right end.
-func _check_row(y: float) -> float:
+func _check_row(y: float) -> void:
 	var h = Game.check_hand()
 	if h != null:
 		_hand_button("pass", null, Vector2((size.x - ROW) / 2, y), ROW, hand_pass, pass_hint(h))
 	var help := _help_button()
 	help.position = Vector2(size.x - side - ROW, y)
 	_body.add_child(help)
-	return _view_buttons(Vector2(side, y), ROW)
+	_view_buttons(Vector2(side, y), ROW)
 
 
 ## The rules "?" (the Inventory & Display tutorial, App.inventory_rules).
@@ -381,21 +399,21 @@ func _help_button() -> TextureRect:
 	return help
 
 
-## The Inventory's filter, beside "?": its tray under it toggles stations
+## The Inventory's filter, in the bottom-right corner: its tray over it toggles stations
 ## and suits (lit: shown; none lit: everything). The button glows gold while
 ## a filter is on.
-func _filter_button(at: Vector2) -> void:
+func _filter_button() -> void:
+	var at := Vector2(size.x - 3 - CORNER, size.y - _hub_h - 6 - CORNER)
 	var on := not (filt_st.is_empty() and filt_su.is_empty())
 	var b := TextureRect.new()
 	b.texture = load("res://assets/ui/btn_filter.webp")
 	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	b.size = Vector2(ROW, ROW)
+	b.size = Vector2(CORNER, CORNER)
 	b.position = at
-	Tok.grow_hit(b, 3)
 	b.set_meta("cmp", "inv:filter")
 	if on:
-		b.add_child(_lit_ring(ROW))
+		b.add_child(_lit_ring(CORNER))
 	b.gui_input.connect(func(ev): if Tap.tap(ev):
 		filter_open = not filter_open
 		_redraw())
@@ -416,7 +434,7 @@ func _filter_button(at: Vector2) -> void:
 	var tray := Panel.new()
 	tray.add_theme_stylebox_override("panel", Tok.box(Color("#14263a"), 12, 2, Tok.GOLD, 6, 3))
 	tray.size = Vector2(tw, 38 + 3 * (CELL + 6) + 8)
-	tray.position = Vector2(size.x - 10 - tray.size.x, at.y + ROW + 8)
+	tray.position = Vector2(size.x - 10 - tray.size.x, at.y - 8 - tray.size.y)
 	tray.set_meta("cmp", "inv:filtertray")
 	_body.add_child(tray)
 	var title := Tok.label("Filter", 14, Color.WHITE, 900)
@@ -458,21 +476,40 @@ func _filter_button(at: Vector2) -> void:
 		tray.add_child(cell)
 
 
-## Between checks, in the row under the mat: the fold after the views (x),
-## and where the mat can be changed, 💾 and Clear left of the filter.
-func _tool_row(x: float, y: float) -> void:
+## Between checks, in the row under the mat: the fold in the middle, the Combo
+## Lab (or a run's lab's way out) beside "?", and where the mat can be changed
+## 💾 and Clear left of it.
+func _tool_row(y: float) -> void:
 	var fold := _tile(ROW)
-	fold.position = Vector2(x, y)
+	fold.position = Vector2((size.x - ROW) / 2, y)
 	fold.add_child(_chevron())
 	fold.set_meta("cmp", "mat:fold")
 	Tok.grow_hit(fold, 3)
 	fold.gui_input.connect(func(ev): if Tap.tap(ev):
-		collapsed = not collapsed
+		_fold(not _folded())
 		_redraw())
 	_body.add_child(fold)
+	var x2 := size.x - side - ROW - 6
+	var out: bool = Game.ctx.get("labFromRun", false)
+	if out or locked() and not Game._in_check():  # the lab is where combos are tried, with this run's items; never during a check, even before its hand is dealt (the user, 2026-11-26)
+		x2 -= ROW
+		var lab := _tile(ROW)
+		lab.position = Vector2(x2, y)
+		var pic := _card_icon("btn_close") if out else Tok.icon("🧪", 24)
+		pic.size = Vector2(24, 24)
+		pic.position = Vector2(5, 5)
+		lab.add_child(pic)
+		lab.set_meta("cmp", "hand:exit" if out else "hand:lab")
+		Tok.grow_hit(lab, 3)
+		lab.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:
+			if out:
+				App.current.exit_run_lab()
+			else:
+				App.current.open_combo_lab(true))
+		_body.add_child(lab)
+		x2 -= 6
 	if locked() or view != "mat":
 		return
-	var x2 := size.x - side - 2 * ROW - 6 - 8
 	for b in [["Clear", 0.0, Game.clear_mat], ["💾", 30.0, func(): if App.current: LayoutsWindow.show_on(App.current)]]:
 		var text: String = b[0]
 		var is_text: bool = b[1] == 0.0
@@ -488,7 +525,7 @@ func _tool_row(x: float, y: float) -> void:
 		btn.pressed.connect(b[2])
 		btn.set_meta("cmp", "btn:" + text)
 		_body.add_child(btn)
-		x2 -= 4
+		x2 -= 3
 
 
 ## Draft & Craft: 1 of 3 packs, cards or stations to choose, on the mat once
@@ -765,7 +802,7 @@ func _mini_row(cards: Array, L: Dictionary, at: Vector2, w: float) -> float:
 	room.position = Vector2(w - 8 - rw, (h - room.get_minimum_size().y) / 2)
 	row.add_child(room)
 	row.gui_input.connect(func(ev): if Tap.tap(ev):
-		collapsed = false
+		_fold(false)
 		_redraw())
 	_body.add_child(row)
 	return at.y + h
@@ -778,7 +815,7 @@ func _chevron() -> Control:
 	c.size = Vector2(38, 20)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
-		var pts := PackedVector2Array([Vector2(13, 7), Vector2(19, 13), Vector2(25, 7)]) if collapsed \
+		var pts := PackedVector2Array([Vector2(13, 7), Vector2(19, 13), Vector2(25, 7)]) if _folded() \
 			else PackedVector2Array([Vector2(13, 13), Vector2(19, 7), Vector2(25, 13)])  # down when minimised
 		c.draw_polyline(pts, GOLD_LINE, 2.5, true))
 	return c
@@ -833,7 +870,7 @@ func _inventory(width: float) -> Control:
 		list.custom_minimum_size = Vector2(width, y + 200)
 		return list
 	inv = Util.stable_sort(inv, func(a, b): return b.points - a.points if b.points != a.points else a.name.nocasecmp_to(b.name))
-	if list_mode:
+	if _list_on():
 		return _inv_list(list, inv, pad, w, y, width)
 	var col_w := (w - 3 * 8) / 4
 	var row_h := col_w * card_ratio
@@ -891,9 +928,11 @@ const ROW_FIT := 0.99  # row_parts' shared size: every row fits at it but Car, F
 
 func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width: float) -> Control:
 	for c in inv:
-		var row := StationScreen.wide_row(c.name, w)
+		var row := StationScreen.wide_row(c.name, w, true)
 		row.position = Vector2(pad, y)
 		row.set_meta("cmp", "inv:" + c.name)
+		if _spent(c.name):
+			row.modulate = Color(0.6, 0.6, 0.6)
 		_inv_cards[c.name] = row
 		row.gui_input.connect(_on_card_input.bind(c.name))
 		list.add_child(row)
@@ -974,7 +1013,7 @@ func _on_card_input(ev: InputEvent, name: String) -> void:
 		_show_viewer()
 		enlarge(name)
 		return
-	if _draft_cards():
+	if _draft_cards() or _plain_list():
 		App.current.show_card(name)
 		return
 	if not locked():
@@ -1152,12 +1191,14 @@ func _view_buttons(at: Vector2, px: float) -> float:
 		ic.mouse_filter = MOUSE_FILTER_IGNORE
 		b.add_child(ic)
 		var to: String = t[1]
-		if view == to:
+		if view == to and not _folded():
 			b.modulate = Color(0.55, 0.55, 0.55, 0.85)  # showing: greyed
 		b.set_meta("cmp", "tab:" + t[0])
 		Tok.grow_hit(b, 3)
-		b.gui_input.connect(func(ev): if Tap.tap(ev) and view != to:
+		b.gui_input.connect(func(ev): if Tap.tap(ev) and (view != to or _folded()):
 			view = to
+			if _folded():
+				_fold(false)
 			_redraw())
 		_body.add_child(b)
 		x += px + 4
@@ -1183,6 +1224,8 @@ static func pass_hint(h: Dictionary) -> bool:
 ## Faded in the Inventory: on the mat, or (browsing mid-check) discarded:
 ## what's left shows what can still be drawn (the user, 2026-11-24).
 func _spent(n: String) -> bool:
+	if _plain_list() or _draft_cards():  # just what's owned
+		return false
 	var h = Game.check_hand()
 	if Data.t("ITEM_TIER").get(n, "") == "CAPSTONE":
 		return Mat.caps_on(Game.state).has(n)
@@ -1223,17 +1266,19 @@ static func _card_icon(n: String) -> TextureRect:
 
 
 ## In a bottom corner, as 🔍 and Convert elsewhere (the user, 2026-12-03):
-## Collections left; right the deck, the Combo Lab or its exit.
+## Collections left; right the deck (or the Inventory's filter).
 func _corner(id: String, x: float, rides: Control = null, fn := func(): if App.current: CollectionsWindow.show_on(App.current)) -> void:
+	if id == "collections":
+		rides = Tok.star(Color("#ffd166"), CORNER * 0.56)
+		rides.position = Vector2(CORNER, CORNER) * 0.22
 	_hand_button(id, rides, Vector2(x, size.y - _hub_h - 6 - CORNER), CORNER, fn)
 
 
 ## Pass / Collections / the deck: the user's square tile (assets/icons/v2/
-## card_<id>.png, the picture is the button; without one, a plain tile), what rides on it (the deck's count).
+## card_<id>.png, the picture is the button; Collections: the filter's round one), what rides on it (the deck's count).
 func _hand_button(id: String, rides: Control, at: Vector2, px: float, fn: Callable, lit := false) -> void:
 	var b := TextureRect.new()
-	var pic := "res://assets/icons/v2/card_%s.png" % id
-	b.texture = load(pic) if ResourceLoader.exists(pic) else null
+	b.texture = load("res://assets/ui/btn_round.webp" if id == "collections" else "res://assets/icons/v2/card_%s.png" % id)
 	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	b.position = at
@@ -1243,9 +1288,9 @@ func _hand_button(id: String, rides: Control, at: Vector2, px: float, fn: Callab
 	b.set_meta("cmp", "hand:" + id)
 	if lit:
 		b.add_child(_lit_ring(px))
-	if px == CORNER:  # a gold border on the tile, which fills this part of its square picture
+	if id == "deck":  # a gold border on the tile, which fills this part of its square picture
 		var gold := Panel.new()
-		gold.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT if b.texture else Color("#17334e"), 8, 2.5, Tok.GOLD))
+		gold.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 8, 2.5, Tok.GOLD))
 		gold.position = Vector2(0.025, 0.1) * px
 		gold.size = Vector2(0.97, 0.775) * px
 		gold.mouse_filter = MOUSE_FILTER_IGNORE
@@ -1838,7 +1883,7 @@ func _order_spot(c: Control) -> void:
 func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
 	var chips := combo_chips(sc)
 	_cap_chips = []
-	if not (collapsed and Game.check_hand() == null):  # the capstones go on the page's top edge (_place_caps)
+	if not _folded():  # the capstones go on the page's top edge (_place_caps)
 		_cap_chips = chips.filter(func(c): return c.has_meta("cap"))
 		chips = chips.filter(func(c): return not c.has_meta("cap"))
 	if not chips.is_empty() and chips[0].get_meta("combo", "") == "order":

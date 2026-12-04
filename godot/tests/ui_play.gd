@@ -27,6 +27,9 @@ func _ready() -> void:
 	Progress.prefs.tutorialSeen = true  # New Game skips the first-play tutorial (its own section plays it)
 	Progress.prefs.pinAsked = true  # a 📌 doesn't ask "Track it?" (the todo section asks)
 	Engine.time_scale = 20.0  # the Lock-In count and fades, fast
+	check(DisplayMatScreen.list_mode and DisplayMatScreen.collapsed, "the Inventory opens as a list, the mat minimised")
+	DisplayMatScreen.list_mode = false  # the sections below are on the cards and the mat
+	DisplayMatScreen.collapsed = false
 	seed(7)
 	var app := App.new()
 	add_child(app)
@@ -821,8 +824,8 @@ func _cards(app: App) -> void:
 	# As at a challenge (the user, 2026-12-03): the view buttons, the filter and
 	# "?" in a row under the mat; Collections in the bottom-left corner.
 	var dmi := app.panel_node as DisplayMatScreen
-	check(_find_meta(dmi, "tab:Elements").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "inv:filter").position.y == _find_meta(dmi, "btn:rules").position.y and trophy.position.x < 20 and trophy.position.y > dmi._scroll.position.y,
-		"as at a challenge: the views, the filter and ? in a row under the mat, Collections in the corner")
+	check(_find_meta(dmi, "tab:Elements").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "hand:lab").position.y == _find_meta(dmi, "btn:rules").position.y and trophy.position.x < 20 and trophy.position.y > dmi._scroll.position.y and _find_meta(dmi, "inv:filter").position.y == trophy.position.y,
+		"as at a challenge: the views, the Combo Lab and ? in a row under the mat, Collections and the filter in the corners")
 	var shown_n: int = dmi._inv_cards.size()
 	_find_meta(dmi, "inv:filter").gui_input.emit(_release())
 	var names0: Array = dmi._inv_cards.keys()

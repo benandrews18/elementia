@@ -506,3 +506,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-03: Draft & Craft's rival stations, a first test of station leaders and ghosts (Draft._display, choose_station, rival; OrderInfo._rival): chosen after the 2nd challenge of a group, its score on the 3rd's first breakpoint, its shop once beaten, then the pack. Restrictions kept. To tune: RIVAL, DRAFT_TIERS.
 - 2026-12-03: My Recipes: benches only for broken items, Crafted Items (folded) under them in the list view's rows (ItemsScreen._book).
 - 2026-12-03: A play's combos window (_together_banner): mid-screen, a line's own icons before its name, fewest on top, one after another. The deck's way back reads Hand.
+- 2026-12-03: The Inventory opens as the list with the mat minimised (list_mode, collapsed; _folded: never at a challenge, in a lab or a tutorial); the filter in the corner, Combo Lab beside "?", the fold mid-row. Hard Mode's uses in the lists of what's owned (wide_row's uses).

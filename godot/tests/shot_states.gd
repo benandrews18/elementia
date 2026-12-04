@@ -65,6 +65,7 @@ func _ready() -> void:
 			app._screen._redraw()
 		"drawer_mini":  # the mat minimised (the fold button): its icons in a row, how full it is
 			DisplayMatScreen.collapsed = true
+			DisplayMatScreen.list_mode = true
 			app.open_panel("drawer")
 		"drawer_list":  # the 📋 view: the compact list, the selected card on the right
 			DisplayMatScreen.list_mode = true
@@ -345,6 +346,8 @@ func _ready() -> void:
 			if state == "hard_card":  # the last use: a big red 1 (the user, 2026-11-29)
 				app.show_card(owned[1])
 			elif state == "hard_inv":
+				DisplayMatScreen.list_mode = true  # the Inventory as it opens
+				DisplayMatScreen.collapsed = true
 				app.open_panel("drawer")
 			else:  # a Crafting Bench whose parts are worn: the shields under them
 				for e in Data.t("ENTRIES"):
