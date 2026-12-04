@@ -15,6 +15,39 @@ mechanics. The 2026-11-27 whole-game review is in `REVIEW.md`.
 
 One step at a time, in this order unless the user says otherwise.
 
+**First: the 2026-12-03 batch** (the user's ideas; the sub-plans for C to G are
+in `MECHANICS.md`, "The 2026-12-03 batch"). A and B wait for the user's go.
+
+A. **Quick fixes**
+   - Bug: "?" paid again for every owned Market square after a reload
+     (`Market.check_lines`: `marketSquaresPaid` loads as floats, so `has(i)`
+     misses; compare as ints, like `bingoLinesCompleted`). A rules test.
+   - Clock: Battery + Glass + Wire (was Tools). Clock added to Banana Bread,
+     Apple Pie, Fruit Cake, Eclair, Pretzel (not Fish Cakes); their points up
+     a little.
+   - Plastic: tier 1, 9 points.
+   - Sunflower and Telescope cards: back to their Noto art; the new icons stay
+     as station icons.
+   - Station shops: the tracked-item mark uses the "tracked item" magnifier icon.
+   - Marketplace: only tier 2 and 3 items; no tier 1 (the capstone's own row
+     lets them in now), no capstones (the list below the squares goes too).
+   - The mat's Elements tab: squares as in the Convert tray, no names below.
+   - Inventory: Hard Mode shields centred on the card, same height.
+   - A collection first completed by a play: its "unlocked" window opens right
+     after the play; other windows, and the final count, wait for it.
+B. **Display Mat layout**
+   - The Challenge icon takes the Quark icon's place beside the meter.
+   - Combo icons always on one row, using the space Settings left at the right.
+     The reward window's row copies the mat's (2 rows if the mat had 2).
+   - Capstone icons slightly larger (8 touch across the mat's top edge), behind
+     the mat with their lower quarter hidden.
+   - The deck view at a challenge: a tapped card shows in the same compact row.
+C. **Two capstones, Mega Projects** (simulations later, the user).
+D. **Hard Mode and the Item Reference.**
+E. **Zen Mode.**
+F. **Draft & Craft.**
+G. **Adventure Mode** (station leaders), then Missions, then ghosts.
+
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
 2. **Sound effects** (no music: the user brings their own later). Kenney CC0

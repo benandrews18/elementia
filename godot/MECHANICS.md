@@ -130,3 +130,66 @@ title screen and in History.
 ### Open / deferred
 - Missions: their list, how they're picked, and how "seen end-game cards" is stored: a later grill.
 - Other modes to weigh: Stakes, Catalysts, Station events, a weekly seeded Mission, Zen (no turn limit).
+
+## The 2026-12-03 batch: sub-plans (with the user)
+
+### C. Two capstones and Mega Projects
+Decided: at most 2 capstones count on the mat, picked any time before a
+challenge's first play, in a picker on the mat's Capstones tab (scroll your
+capstone cards). Only the picked ones peek out from behind the mat. The right
+pair makes a Mega Project, a new card seen only on the mat; players discover the
+pairs. Each capstone is in exactly 2. New simulations later.
+
+Proposed pairs: stations on far sides of the map (2+ moves apart; the only set
+of 8 that gives every capstone two). **Names and powers: not confirmed yet.**
+
+| Pair | Mega Project | Power |
+|---|---|---|
+| Coral Reef + Robot | Atlantis | Sunken Treasure: every card you discard gives +1 multiplier |
+| Coral Reef + Homestead | The Ark | Two by Two: each station with exactly 2 cards gives +3 multiplier |
+| Space Station + Robot | Mars Colony | Room to Grow: each empty slot gives +1 multiplier |
+| Space Station + Homestead | Moon Garden | Low Gravity: you hold 2 more cards |
+| Maglev Train + Fruit Cake | Sweet Express | Full Steam: each play gives more than the last (+1, +2, +3...) |
+| Maglev Train + Metropolis | Grand Central | Interchange: cards with 2 or more stations score x3 |
+| Ecosystem + Fruit Cake | Gingerbread Forest | Fairy Tale: your lowest card scores as much as your highest |
+| Ecosystem + Metropolis | Garden City | Evergreen: cards that were on your last challenge's mat score x2 |
+
+### D. Hard Mode and the Item Reference
+- Classic stays without durability; Hard Mode is durability (decided).
+- A broken item isn't "needed" when everything it feeds is already owned.
+- Item Reference: the crafting bench's layout, slightly smaller, no "Crafting
+  Bench" text; Pin at the picture's top left; station icons x1.5, no names; a
+  "Full breakdown" button. Both modes.
+- Hard Mode only: Craft, for an item made at a station before and now broken.
+  Never a spare copy. Broken items still show in shops.
+
+### E. Zen Mode
+Helicopter travel always, no challenges, always 6 dice, no durability (decided).
+
+### F. Draft & Craft
+- Decided: open 2 packs of 5 (10 cards); after each challenge choose 1 of 3.
+- A tougher challenge every 3rd. Between challenges: a shop (the random
+  Marketplace, or a pick of 3 stations) with cards and packs.
+- Elements are paid by the breakpoint reached, and buy (craft) cards; a card may
+  need its parts in your deck. Card durability trims the deck.
+- Later: a full 3-at-a-time draft; building your own deck from cards crafted at
+  least once (deck minimum and maximum to set).
+
+### G. Adventure Mode: station leaders
+- Decided: its own mode; no game over; leaders replace the normal challenges.
+- A leader's mat holds only its station's items, scaled to the round. Beat its
+  score for the station's badge.
+- Proposed weaknesses, in two loops. Cards from the stronger station lower the
+  leader's score:
+  - Ocean floods the Mine; the Mine undermines the City; City lights blind the
+    Observatory; the Observatory predicts the Ocean's tides.
+  - The Forest shades the Greenhouse; its fresh fruit beats the Bakery; the
+    Bakery's ovens overload the Power Plant; the Power Plant's smoke chokes the
+    Forest.
+- Proposed: the player picks which leader to face; a badge also gives a power for
+  the rest of the run (the Catalysts above); 8 badges open a final champion.
+
+### Missions and ghosts
+- Missions and set pieces are one thing: a starting point, a goal, a move limit.
+- Ghosts: a rival mat from your past runs or a share code, no server. Live
+  head-to-head last.
