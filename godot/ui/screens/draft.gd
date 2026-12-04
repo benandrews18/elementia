@@ -202,64 +202,63 @@ func _header(station: String) -> float:
 	return foot
 
 
+const BUY := 30.0  # the Craft button's height, over each card
+
+
 ## What the visited station sells: 3 tier 1 cards, 3 of tier 2 or 3, its
-## capstone and the packs; a Craft button on each one's top right corner.
+## capstone's full card (parts and all) and the packs; a Craft button on each
+## card's top right corner.
 func _shop() -> void:
 	var shop: Dictionary = Game.state.draft.shop
 	_art(self, shop.station, Rect2(Vector2.ZERO, size))
-	var plain: Array = shop.cards.filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE")
-	var t1: Array = plain.filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL")
-	var rows := [t1, plain.filter(func(n): return not t1.has(n)), shop.cards.filter(func(n): return not plain.has(n)) + [""]]
-	const BUY := 30.0
+	var tier := func(n): return Data.t("ITEM_TIER")[n]
+	var rows := [shop.cards.filter(func(n): return tier.call(n) == "MATERIAL"), shop.cards.filter(func(n): return tier.call(n) in ["COMPONENT", "CREATION"])]
 	var top := _header(shop.station) + 8
-	var row_h := (size.y - top - HubBar.H - 92 - 2 * GAP) / 3
-	var h := minf(minf(row_h - BUY - 6, 150), (size.x - 2 * 8 - 2 * 24) / 3 * 1.4)  # 3 cards fit a narrow phone
-	for r in 3:
-		var w := h / 1.4
-		var wide := func(n): return w * 1.5 if n != "" and r == 2 else w
-		var total := -24.0
-		for n in rows[r]:
-			total += wide.call(n) + 24
-		var x: float = (size.x - total) / 2
-		for n in rows[r]:
-			var at := Rect2(x, top + BUY + r * (row_h + GAP), wide.call(n), h)
-			_sale(n, at, BUY)
-			x += at.size.x + 24
+	var room := size.y - top - HubBar.H - 80 - 3 * BUY - 2 * GAP
+	var cap: CardPop = null
+	var last := Vector2.ZERO  # the capstone's size
+	for n in shop.cards.filter(func(x): return tier.call(x) == "CAPSTONE"):
+		cap = CardPop.full_side(n, Vector2(size.x - 2 * 16, room * 0.43))
+		last = cap.size * cap.scale
+	var h := minf(minf((room - last.y) / 2, 150), (size.x - 2 * 8 - 2 * 24) / 3 * 1.4)  # 3 cards fit a narrow phone
+	var w := h / 1.4
+	var y := top + BUY
+	for row in rows:
+		var x: float = (size.x - row.size() * w - (row.size() - 1) * 24) / 2
+		for n in row:
+			var card := ItemCard.make(n, {"size": true})
+			card.size = Vector2(w, h)
+			Juice._ignore_mouse(card)
+			_sale(n, card, Vector2(x, y), card.size)
+			x += w + 24
+		y += h + GAP + BUY
+	if cap:
+		Juice._ignore_mouse(cap)
+		_sale(cap.entry.name, cap, Vector2((size.x - last.x) / 2, y), last)
+	_pack_sale(Vector2(App.EDGE + 58 + 6, size.y - HubBar.H - 14 - 58))
 
 
-func _sale(n: String, r: Rect2, buy_h: float) -> void:
+## A card for sale, sz on screen, with its Craft button.
+func _sale(n: String, c: Control, at: Vector2, sz: Vector2) -> void:
 	var s := Game.state
-	var sold: bool = s.items.has(n) if n != "" else int(s.draft.shop.packs) <= 0
-	var c: Control
-	if n == "":
-		c = _pack(r)
-		var left := Tok.label("%d cards  ×%d" % [Draft.SHOP_PACK, int(s.draft.shop.packs)], 12, Color.WHITE, 900)
-		left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		left.position = Vector2(0, r.size.y - 24)
-		left.size = Vector2(r.size.x, 18)
-		c.add_child(left)
-	else:
-		c = ItemCard.make(n, {"size": true, "wide": Data.t("ITEM_TIER")[n] == "CAPSTONE"})
-		c.size = r.size
-		c.position = r.position
-		Juice._ignore_mouse(c)
-		c.mouse_filter = MOUSE_FILTER_STOP
-		c.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(n))
-	c.modulate = Color(0.5, 0.5, 0.5) if sold else Color.WHITE
+	c.position = at
+	c.mouse_filter = MOUSE_FILTER_STOP
+	c.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(n))
 	add_child(c)
-	if sold:
+	if s.items.has(n):
+		c.modulate = Color(0.5, 0.5, 0.5)
 		var t := Tok.tick(Color.WHITE, 34, Tok.OK)
-		t.position = r.get_center() - Vector2(17, 17)
+		t.position = at + sz / 2 - Vector2(17, 17)
 		add_child(t)
 		return
-	var can := Draft.can_buy(s, n)
 	# Craft, over the card's own suit icons: they are its price (the user, 2026-12-03).
+	var can := Draft.can_buy(s, n)
 	var b := Panel.new()
 	b.add_theme_stylebox_override("panel", Tok.box(Tok.OK if can else Color("#59636e"), 10, 2, Color("#f4e3b8") if can else Color("#3a424a"), 3, 2))
 	b.set_meta("cmp", "buy:" + n)
-	b.size = Vector2(62, buy_h)
-	b.position = Vector2(r.end.x - b.size.x + 3, r.position.y - buy_h + 2)
-	var l := Tok.label("Craft" if n != "" else "Open", 15, Color.WHITE, 900)
+	b.size = Vector2(62, BUY)
+	b.position = at + Vector2(sz.x - b.size.x + 3, -BUY + 2)
+	var l := Tok.label("Craft", 15, Color.WHITE, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size = b.size
@@ -269,36 +268,54 @@ func _sale(n: String, r: Rect2, buy_h: float) -> void:
 	var p := Draft.price(s, n)
 	# The Crafting Bench's wood behind the button and the suits under it: over
 	# the card, under both (the user, 2026-12-03).
-	var icons := Vector2(40 if n == "" else 26, 62) if p.either else Vector2(c._pips[0].size.x, c._pips.size() * (c._pips[0].size.y + 2))
-	var plank := Frame9.new()
-	plank.position = Vector2(r.size.x + 4 - icons.x - 10, -4)
-	plank.size = icons + Vector2(10, 14)
-	var plate := Frame9.new()
-	plate.position = b.position - r.position - Vector2(5, 5)
-	plate.size = b.size + Vector2(9, 10)
-	var pips := c.get_node_or_null("Pips")
-	for w in [plank, plate]:
-		w.mouse_filter = MOUSE_FILTER_IGNORE
-		c.add_child(w)
-		if pips:
-			c.move_child(w, pips.get_index())
+	var suits: Control = c.get_node("Card/Costs" if c is CardPop else "Pips")
+	var k := c.scale.x
+	var icons := Vector2(26, 62) if p.either else Vector2(60 * k, suits.get_combined_minimum_size().y * k) if c is CardPop \
+		else Vector2(c._pips[0].size.x, c._pips.size() * (c._pips[0].size.y + 2))
+	for r in [Rect2(sz.x - icons.x - 6, -4, icons.x + 10, icons.y + 14), Rect2(b.position - at - Vector2(5, 5), b.size + Vector2(9, 10))]:
+		var wood := Frame9.new()
+		wood.position = r.position / k
+		wood.size = r.size
+		wood.scale = Vector2.ONE / k
+		wood.mouse_filter = MOUSE_FILTER_IGNORE
+		suits.get_parent().add_child(wood)
+		suits.get_parent().move_child(wood, suits.get_index())
 	if p.either:  # no suits on the card itself: either colour pays, one "or" the other
-		var y := r.position.y + 7
-		for su in p.need:
-			if su != p.need.keys()[0]:
-				y += _mark("or", Vector2(r.end.x - 13, y), 12)
-			add_child(_pic(Data.icon("suitdisc:" + su), 22, Vector2(r.end.x - 24, y)))
-			if int(p.need[su]) > 1:
-				_mark(str(int(p.need[su])), Vector2(r.end.x - 32, y + 1), 16)
-			y += 22
-	var miss := Draft.missing(s, n)
-	var step := minf(27, r.size.y / maxi(1, miss.size()))
-	for i in miss.size():  # a capstone: the parts the deck still needs, at its side
-		add_child(_pic(Data.icon(Data.t("ITEM_EMOJI")[miss[i]]), step - 3, Vector2(r.position.x - 30, r.position.y + i * step)))
+		var su: Array = p.need.keys()
+		var mid := at.x + sz.x - 13
+		add_child(_pic(Data.icon("suitdisc:" + su[0]), 22, Vector2(mid - 11, at.y + 7)))
+		_mark("or", Vector2(mid, at.y + 29), 12)
+		add_child(_pic(Data.icon("suitdisc:" + su[1]), 22, Vector2(mid - 11, at.y + 43)))
 
 
-## A white outlined word centred on at.x. Returns its height.
-func _mark(t: String, at: Vector2, px: int) -> float:
+## The packs, on the bottom row beside the Collections star: the hand's Deck
+## button and, on wood, 3 of one colour or the other.
+func _pack_sale(at: Vector2) -> void:
+	var b := _pic(load("res://assets/icons/v2/card_deck.png"), 58, at)
+	b.mouse_filter = MOUSE_FILTER_STOP
+	b.set_meta("cmp", "buy:")
+	b.modulate = Color.WHITE if Draft.can_buy(Game.state, "") else Color(0.55, 0.55, 0.55)
+	b.add_child(HubBar._badge(str(int(Game.state.draft.shop.packs)), Vector2(40, -8)))
+	b.gui_input.connect(func(ev): if Tap.tap(ev): _buy("", b))
+	add_child(b)
+	if Game.state.draft.shop.packs <= 0:
+		return
+	var wood := Frame9.new()
+	wood.position = at + Vector2(59, -5)
+	wood.size = Vector2(44, 68)
+	wood.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(wood)
+	var p := Draft.price(Game.state, "")
+	var su: Array = p.need.keys()
+	for i in 2:
+		var y := at.y + 2 + i * 34
+		_mark(str(int(p.need[su[i]])), Vector2(at.x + 71, y - 1), 14)
+		add_child(_pic(Data.icon("suitdisc:" + su[i]), 19, Vector2(at.x + 77, y)))
+	_mark("or", at + Vector2(81, 20), 12)
+
+
+## A white outlined word centred on at.x.
+func _mark(t: String, at: Vector2, px: int) -> void:
 	var l := Tok.label(t, px, Color.WHITE, 900)
 	l.add_theme_color_override("font_outline_color", Color("#1b2430"))
 	l.add_theme_constant_override("outline_size", 5)
@@ -306,7 +323,6 @@ func _mark(t: String, at: Vector2, px: int) -> float:
 	add_child(l)
 	l.size = l.get_minimum_size()
 	l.position = Vector2(at.x - l.size.x / 2, at.y)
-	return l.size.y - 3
 
 
 func _buy(n: String, at: Control) -> void:

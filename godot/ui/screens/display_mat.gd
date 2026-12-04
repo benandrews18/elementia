@@ -130,6 +130,8 @@ func _redraw() -> void:
 	var rows_b: float = 0.0 if st < 2 else (4.0 if st == 2 else cols_gap)
 	var mat_h: float = row_h * rows_k + rows_b
 	var pw := w
+	if _draft_cards():  # the 3 cards span the mat (the user, 2026-12-03)
+		mat_h = minf((w - 4 * CHOICE_GAP) / 3 * card_ratio, size.y * 0.4) + 2 * CHOICE_GAP - 14
 	if Game.check_hand() != null:
 		# The hand never moves mid-check (the user, 2026-11-28): the capstones'
 		# edge comes out of the mat, which shrinks (narrower, centred) instead.
@@ -522,18 +524,18 @@ func _draft_cards() -> bool:
 	return Draft.phase(Game.state) == "cards" and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab") and view == "mat"
 
 
+const CHOICE_GAP := 10.0
 var choice := ""  # the card picked of the 3
 
 
 func _choice(page: Control) -> void:
 	var opts: Array = Game.state.draft.opts
-	var h := page.size.y - 24
-	var cw := minf(h / card_ratio, (page.size.x - 64) / 3)
+	var cw := (page.size.y - 2 * CHOICE_GAP) / card_ratio
 	for i in opts.size():
 		var n: String = opts[i]
 		var card := ItemCard.make(n, {"size": true})
 		card.size = Vector2(cw, cw * card_ratio)
-		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * 16) / 2 + i * (cw + 16), (page.size.y - card.size.y) / 2)
+		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * CHOICE_GAP) / 2 + i * (cw + CHOICE_GAP), (page.size.y - card.size.y) / 2)
 		Juice._ignore_mouse(card)
 		card.mouse_filter = MOUSE_FILTER_STOP
 		card.set_meta("cmp", "choice:" + n)

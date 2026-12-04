@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- Draft & Craft shops: the end-game card shows in full with its components, and packs are a small deck button at the bottom.
+- Draft & Craft: the 3 cards to choose from after a challenge are bigger and fill the mat.
 - Apple and Banana are now worth 10 points.
 - Draft & Craft shops: the Craft button and the elements it costs sit on a small wooden sign.
 - Quark meter: bigger dice, with the points each one needs on the bar beside it. Pick cards and the meter lights up the points they'd add and the dice they'd earn.

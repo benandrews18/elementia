@@ -17,6 +17,7 @@ const SCENE := "res://ui/overlays/card_pop.tscn"
 ## The card: portrait (an item) and landscape (a capstone), at most this wide.
 @export var portrait := Vector2(300, 420)
 @export var landscape_max := 560.0
+var no_rule := false  # leaves out a capstone's special effect
 @export var part_gap := 6.0
 
 var entry: Dictionary
@@ -41,6 +42,21 @@ static func side_card(name: String, w: float, plain := false, pic := 0.0) -> Car
 	p.show_item(name)
 	p.scale = Vector2.ONE * w / p.size.x
 	Tok.floor_text(p, p.scale.x)
+	return p
+
+
+## A capstone's card as it opens on the screen (its rule left out), scaled to fit within room.
+static func full_side(name: String, room: Vector2) -> CardPop:
+	var p: CardPop = Tok.make(SCENE)
+	p.side = true
+	p.no_rule = true  # the user, 2026-12-03
+	for i in 2:  # again with the text at its readable size: the card grows to hold it
+		p.size = Vector2(500, 420)  # wide: its parts on one row
+		for c in p.get_node("Card/Costs").get_children():
+			c.free()
+		p.show_item(name)
+		p.scale = Vector2.ONE * minf(room.x / p.size.x, room.y / p.size.y)
+		Tok.floor_text(p, p.scale.x)
 	return p
 
 
@@ -193,7 +209,7 @@ func show_item(name: String, keep_back := false) -> void:
 	var parts_w := inner_w - (32.0 if cap else 0.0)  # a capstone's clear of the suit-cost column
 	var parts_h := _parts(parts_w, cap)
 	var sig: Label = $Card/Sig
-	sig.visible = Data.t("CAPSTONE_SIGNATURES").has(name)  # Cruise Ship too (a tier 3 card with one)
+	sig.visible = not no_rule and Data.t("CAPSTONE_SIGNATURES").has(name)  # Cruise Ship too (a tier 3 card with one)
 	var sig_h := 0.0
 	if sig.visible:
 		sig.text = Data.t("CAPSTONE_SIGNATURES")[name]
