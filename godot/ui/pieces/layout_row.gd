@@ -33,7 +33,7 @@ func fill(layout: Dictionary, w: float) -> float:
 	var chips: Control = $Chips
 	chips.position.y = y
 	var x := 0.0
-	for c: Control in DisplayMatScreen.combo_chips(sc, false):
+	for c: Control in MatChips.combo_chips(sc, false):
 		c.mouse_filter = MOUSE_FILTER_IGNORE
 		for n in c.get_child(0).get_children():  # no counts here (.ml-body .mm-ccount)
 			if n is Label:

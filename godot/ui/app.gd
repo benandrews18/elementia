@@ -188,7 +188,7 @@ func _market_sequence(fresh: Array, lines: Array) -> void:
 	# would otherwise stay, freezing taps).
 	for i in fresh:
 		if is_instance_valid(tray):
-			DisplayMatScreen.bounce(tray.cells.get(i))
+			MatCount.bounce(tray.cells.get(i))
 		await get_tree().create_timer(0.32).timeout
 	block.queue_free()
 	if not lines.is_empty():
@@ -910,7 +910,7 @@ func home_face() -> String:
 	if hand_mat():
 		return "play"
 	if Draft.on(s):
-		if panel == "drawer" and Draft.phase(s) in ["pick", "cards", "stations", "ready", "shop"] and (panel_node as DisplayMatScreen).choosing():  # the choice on the mat (the user, 2026-12-03)
+		if panel == "drawer" and Draft.phase(s) in ["pick", "cards", "stations", "ready", "shop"] and (panel_node as DisplayMatScreen).draft.choosing():  # the choice on the mat (the user, 2026-12-03)
 			return {"pick": "open", "cards": "add", "stations": "visit"}.get(Draft.phase(s), "next")
 		return "close" if panel != "" else {"start": "visit", "packs": "open", "pick": "choose", "cards": "choose", "stations": "choose", "shop": "next" if s.draft.shop.get("rolled") else "roll"}.get(Draft.phase(s), "play")
 	if c.get("awaitingStart"):  # the opening: Start, even over a tray (the user, 2026-11-26)
@@ -1120,7 +1120,7 @@ func sync_hub() -> void:
 	hub.muted = false
 	if mat:  # a check with cards: Play in the middle (muted until picked cards fit), the Challenge on Jobs
 		hub.greyed = mat.playing
-		hub.muted = not mat.browsing and not mat.can_play()
+		hub.muted = not mat.browsing and not mat.hand.can_play()
 		var h: Dictionary = Game.check_hand()
 		var draws := Hand.draws_left(h, Game.state)  # Discard and Draw on the hub (the user, 2026-11-28), counts on their badges
 		hub.show_state("hand" if mat.browsing else "play", {"market": mat.view == "elements"}, {"inv": str(int(h.tosses)), "market": str(int(draws))}, false, true,
@@ -1139,7 +1139,7 @@ func sync_hub() -> void:
 		hub.show_state("map" if panel == "market" else face, {"market": panel == "market", "inv": panel == "drawer", "jobs": panel == "todo"}, {})
 		return
 	if Draft.on(s):  # no To-Do List or Market
-		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).choosing() and not panel_node.chosen() \
+		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing() and not panel_node.draft.chosen() \
 			or panel == "" and Draft.phase(s) == "start" and _screen is DraftScreen and _screen.choice == ""
 		_start_lock(false)
 		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"jobs": true, "market": true})
@@ -1172,9 +1172,9 @@ func _check_convert() -> bool:
 ## Settings (2026-11-29); Codex as usual. True if handled.
 func _hand_tap(mat: DisplayMatScreen, id: String) -> bool:
 	match id:
-		"home": mat._browse(false) if mat.browsing else mat.hand_play()
-		"market": mat._flip_view()  # Draw (the user, 2026-11-28)
-		"inv": mat.hand_discard()  # Discard
+		"home": mat._browse(false) if mat.browsing else mat.hand.hand_play()
+		"market": mat.buttons._flip_view()  # Draw (the user, 2026-11-28)
+		"inv": mat.hand.hand_discard()  # Discard
 		"jobs": open_settings()
 		_:
 			return false
@@ -1443,7 +1443,7 @@ func _station_display() -> void:
 		_count_then(func():
 			OrderInfo.open(self).tree_exiting.connect(func():
 				if is_inside_tree() and panel_node is DisplayMatScreen:
-					panel_node.rival_out(func():
+					panel_node.count.rival_out(func():
 						_deal_hand()
 						sync_hub()))
 			sync_hub())  # grey till the player's turn
@@ -1574,7 +1574,7 @@ func _count_then(then_do: Callable) -> void:
 			hub._build()
 		held.clear()
 	mat.tree_exiting.connect(unblock)
-	mat.play_lock_in(func():
+	mat.count.play_lock_in(func():
 		unblock.call()
 		Juice.buzz(true)  # the count's end: a key moment
 		then_do.call())
@@ -1605,8 +1605,8 @@ func _on_hub(id: String) -> void:
 			close_panel()
 		return
 	if Draft.on(Game.state) and (id in ["jobs", "market"] or id == "home" and not home_face() in ["close", "gather"]):
-		if id == "home" and panel == "drawer" and (panel_node as DisplayMatScreen).choosing():
-			panel_node.take_choice()
+		if id == "home" and panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing():
+			panel_node.draft.take_choice()
 		elif id == "home":
 			_draft_home()
 		return

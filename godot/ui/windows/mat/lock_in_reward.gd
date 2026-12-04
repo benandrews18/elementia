@@ -121,18 +121,18 @@ func _meter(w: float) -> void:
 ## The mat's combo icons as they show at the top of the screen, one centred
 ## row on the meter's strip (only to look at: no taps). Returns its height.
 func _chip_row(bar: Control, w: float, y: float) -> float:
-	var chips := DisplayMatScreen.combo_chips(sc)
+	var chips := MatChips.combo_chips(sc)
 	if chips.is_empty():
 		return 0.0
 	var sum := 0.0
 	for c: Control in chips:
 		sum += c.custom_minimum_size.x
-	var fit := DisplayMatScreen.row_fit(chips, w, 6.0)
+	var fit := MatChips.row_fit(chips, w, 6.0)
 	var x := 12 + maxf(0.0, (w - (sum + fit.gap * (chips.size() - 1)) * fit.k) / 2)
 	var row_h := 0.0
 	for c: Control in chips:
 		if fit.k < 1.0:
-			c = DisplayMatScreen._bigger(c, fit.k)
+			c = MatChips._bigger(c, fit.k)
 		c.size = c.custom_minimum_size
 		c.position = Vector2(x, y)
 		Juice._ignore_mouse(c)

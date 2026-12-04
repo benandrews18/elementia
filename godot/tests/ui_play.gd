@@ -198,7 +198,7 @@ func _run(app: App) -> void:
 				if fit.is_empty():
 					break
 				mat.picks = [fit[0]]
-				mat.hand_play()
+				mat.hand.hand_play()
 				for c in app.get_children():  # a collection the play found: its window first; Add
 					if c is CollectionFound and not c.is_queued_for_deletion():
 						c.get_node("Window/Content/Add").gui_input.emit(_release())
@@ -345,7 +345,7 @@ func _draft(app: App) -> void:
 			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 3, "draft 3: 3 elements")
 			break
 		check(await _until(func(): return app.home_face() == "gather"), "draft %d: Gather" % (n + 1))
-		check(app.panel_node._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
+		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(10)
 		app._on_hub("home")
@@ -360,7 +360,7 @@ func _draft(app: App) -> void:
 		check(app.panel == "drawer", "draft %d: closing a panel is back on the mat" % (n + 1))
 		app.close_panel(false)
 		app._draft_resume()
-		check(app.panel == "drawer" and app.panel_node.choosing(), "draft %d: a saved run opens on the mat" % (n + 1))
+		check(app.panel == "drawer" and app.panel_node.draft.choosing(), "draft %d: a saved run opens on the mat" % (n + 1))
 		app.panel_node.choice = pack
 		app.sync_hub()
 		check(app.home_face() == "open" and not app.hub.muted, "draft %d: the hub's middle button opens the pack" % (n + 1))
@@ -1216,7 +1216,7 @@ func _collections(app: App) -> void:
 	check(not dm.browsing and not dm._scroll.visible and _find_meta(dm, "hand:deck") != null, "Back to your hand")
 	var page_was: Panel = dm._page
 	var first: String = hd.hand[0]
-	dm._lift(first)
+	dm.hand._lift(first)
 	check(dm._page == page_was and dm.picks == [first], "picking a card doesn't rebuild the mat")
 	check(_find_meta(dm._page, "hand:gain") != null and not app.hub.muted, "picked: what it adds shows over the mat; Play in full colour")
 	check(_find_meta(dm._page, "hand:landing") != null, "picked: the slot it would take lights up")
@@ -1228,7 +1228,7 @@ func _collections(app: App) -> void:
 	check(flying.call() == 1 and dm._mat_nodes[first].modulate.a == 0.0, "the played card flies to its slot (hidden there until it lands)")
 	check(HandView._arrive.has(hd.hand[-1]), "the refill rises from below")
 	check(await _until(func(): return flying.call() == 0 and dm._mat_nodes[first].modulate.a == 1.0), "the flight ends: its copy freed, the card shows in its slot")
-	dm._lift(hd.hand[0])
+	dm.hand._lift(hd.hand[0])
 	var on_mat: Array = dm._mat_nodes.values().map(func(c): return Rect2(c.position, c.size).grow(-2))
 	var lit: Array = []
 	for n in dm._page.get_children():
@@ -1236,12 +1236,12 @@ func _collections(app: App) -> void:
 			if l.get_meta("cmp", "") == "hand:landing":
 				lit.append(Rect2(l.position, l.size))
 	check(not lit.is_empty() and not lit.any(func(r): return on_mat.any(func(m): return m.intersects(r))), "a pick's landing lights only open slots, never a card already there")
-	dm._lift("")
+	dm.hand._lift("")
 	# Face value (the user, 2026-11-28): every bigger card in the hand lights a whole slot, never half of one.
 	var bigs: Array = hd.hand.filter(func(n): return not Mat.is_tier1(Catalog.mat_card(n)))
 	var full_h: float = dm._mat_nodes[first].size.y if not Mat.is_tier1(Catalog.mat_card(first)) else -1.0
 	if not bigs.is_empty() and full_h > 0:
-		var r: Array = dm._landings([bigs[0]])
+		var r: Array = dm.hand._landings([bigs[0]])
 		check(r.size() == 1 and absf(r[0].size.y - full_h) < 1.0, "a bigger card's landing is a whole slot (%s)" % [r])
 	# The ⭐: a known collection the hand and the mat can finish, one of its cards still in the hand.
 	var col: Dictionary = Mat.collections()[0]
@@ -1250,7 +1250,7 @@ func _collections(app: App) -> void:
 	var fake := {"hand": [col.items[0]]}
 	var mat_was: Array = Game.state.mat
 	Game.state.mat = col.items.slice(1)
-	check(DisplayMatScreen.starred(fake).has(col.items[0]) and DisplayMatScreen.starred(fake).size() == col.items.size(), "⭐ on each card of a known collection the hand can finish")
+	check(MatChips.starred(fake).has(col.items[0]) and MatChips.starred(fake).size() == col.items.size(), "⭐ on each card of a known collection the hand can finish")
 	var sc := ItemCard.make(col.items[0], {"star": col.id})
 	sc.size = Vector2(100, 140)
 	app.add_child(sc)
@@ -1266,11 +1266,11 @@ func _collections(app: App) -> void:
 	sc.queue_free()
 	fake.hand = []
 	Game.state.mat = col.items.duplicate()
-	check(DisplayMatScreen.starred(fake).is_empty(), "no ⭐ when all of it is on the mat")
+	check(MatChips.starred(fake).is_empty(), "no ⭐ when all of it is on the mat")
 	Progress.prefs.everUnlockedMatCollections = []
 	fake.hand = [col.items[0]]
 	Game.state.mat = col.items.slice(1)
-	check(DisplayMatScreen.starred(fake).is_empty(), "no ⭐ for a collection not found yet")
+	check(MatChips.starred(fake).is_empty(), "no ⭐ for a collection not found yet")
 	# A collection a play finds: its reveal window first, then the cards land.
 	var plays_was: Array = Game.state.matPlays.duplicate(true)
 	var hand_before: Array = hd.hand.duplicate()
@@ -1282,8 +1282,8 @@ func _collections(app: App) -> void:
 			Game.state.items.append(n)
 	Game._changed()
 	dm = app.panel_node as DisplayMatScreen
-	dm._lift(col.items[0])
-	dm.hand_play()
+	dm.hand._lift(col.items[0])
+	dm.hand.hand_play()
 	await get_tree().process_frame
 	var reveal: Array = top.call(CollectionFound)
 	check(reveal.size() == 1 and reveal[0].collection.id == col.id and not Game.state.mat.has(col.items[0]), "a play that finds a collection: its window first, the card not played yet")
@@ -1309,18 +1309,18 @@ func _collections(app: App) -> void:
 		if by_st[st].size() >= 3:
 			var three: Array = by_st[st].slice(0, 3)
 			var lone = Catalog.mat_card("Water")
-			var cm := DisplayMatScreen.combo_members(three + [lone], Mat.score(three + [lone], {"visits": 12}, {}))
+			var cm := MatChips.combo_members(three + [lone], Mat.score(three + [lone], {"visits": 12}, {}))
 			check(three.all(func(c): return cm.has(c.name)), "three cards of a station: all combo cards")
 			break
 	# Several picked: Discard throws them all out, for one discard.
 	var two: Array = hd.hand.slice(0, 2)
-	dm._lift(two[0])
-	dm._lift(two[1])
+	dm.hand._lift(two[0])
+	dm.hand._lift(two[1])
 	check(dm.picks == two and _find_meta(dm, "hand:viewer:" + two[1]) != null, "two hand cards picked: both raised, the last tapped in the row above")
 	check(dm._hand_view.get_child(-1).get_meta("hand") == two[1], "and over the other hand cards")
-	dm._lift(two[1])
+	dm.hand._lift(two[1])
 	check(dm.picks == [two[0]] and dm._hand_view.top == "", "a picked card tapped again goes back; the other stays picked")
-	dm._lift(two[1])
+	dm.hand._lift(two[1])
 	var tosses: int = hd.tosses
 	var held: Array = hd.hand.duplicate()
 	Tap._down = null
@@ -1333,15 +1333,15 @@ func _collections(app: App) -> void:
 	check(faded.call(two[0]) and faded.call(first) and not faded.call(hd.hand[0]), "browsing: the mat's cards and the discards faded, the rest not")
 	app.hub.pressed.emit("home")
 	dm = app.panel_node as DisplayMatScreen
-	dm._lift(hd.hand[0])
+	dm.hand._lift(hd.hand[0])
 	dm._blank_tap(_release())
 	check(dm.picks.is_empty(), "a tap on a blank space lets go of the picks")
 	var sc_was: Dictionary = dm._sc
 	dm._sc = sc_was.duplicate(true)
 	dm._sc.combos.station = [{"name": Catalog.mat_card(hd.hand[0]).stations[0], "k": 3, "bonus": 1.0}]
-	dm._lift(hd.hand[0])
+	dm.hand._lift(hd.hand[0])
 	var glowing := dm._glows.size()
-	dm._lift(hd.hand[0])
+	dm.hand._lift(hd.hand[0])
 	dm._sc = sc_was
 	check(glowing > 0 and dm._glows.is_empty() and not dm._viewer.get_child(-1).has_meta("cmp"), "a live combo's icon glows on the picked card; put back, no glow and nothing in the row")
 	dm._on_card_input(_press(Vector2.ZERO), first)
@@ -1459,9 +1459,9 @@ func _collections(app: App) -> void:
 	dm = app.panel_node as DisplayMatScreen
 	dm.view = "elements"
 	dm._redraw()
-	dm._lift(hd.hand[0])
+	dm.hand._lift(hd.hand[0])
 	check(dm.view == "mat" and dm.picks.size() == 1, "picking a card on the Elements page turns back to the mat")
-	dm._lift("")
+	dm.hand._lift("")
 	check(_find_meta(dm, "hand:pass") != null, "Pass in the row")
 	Tap._down = null
 	_find_meta(dm, "hand:pass").gui_input.emit(_release())

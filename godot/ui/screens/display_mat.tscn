@@ -1,6 +1,11 @@
 [gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://ui/screens/display_mat.gd" id="1"]
+[ext_resource type="Script" path="res://ui/screens/mat/mat_buttons.gd" id="Buttons"]
+[ext_resource type="Script" path="res://ui/screens/mat/mat_hand.gd" id="Hand"]
+[ext_resource type="Script" path="res://ui/screens/mat/mat_inventory.gd" id="Inventory"]
+[ext_resource type="Script" path="res://ui/screens/mat/mat_choice.gd" id="Choice"]
+[ext_resource type="Script" path="res://ui/screens/mat/mat_count.gd" id="Count"]
 
 [sub_resource type="StyleBoxFlat" id="drawer"]
 bg_color = Color(0.0862745, 0.207843, 0.266667, 1)
@@ -68,3 +73,18 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="Buttons" type="Node" parent="."]
+script = ExtResource("Buttons")
+
+[node name="Hand" type="Node" parent="."]
+script = ExtResource("Hand")
+
+[node name="Inventory" type="Node" parent="."]
+script = ExtResource("Inventory")
+
+[node name="Choice" type="Node" parent="."]
+script = ExtResource("Choice")
+
+[node name="Count" type="Node" parent="."]
+script = ExtResource("Count")

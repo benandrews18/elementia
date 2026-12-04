@@ -569,7 +569,7 @@ Challenge Success!" % Game.state.draft.rival.station
 			Hand.play(Game.state.hand, Game.state, Game.state.hand.hand.slice(0, 2))  # something on the cleared mat
 			var mat := app.panel_node as DisplayMatScreen
 			mat._redraw()
-			mat._lift(Game.state.hand.hand[2])
+			mat.hand._lift(Game.state.hand.hand[2])
 		"combo_info":  # the test's mat: a combo chip tapped lists the cards making it
 			app.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
@@ -603,7 +603,7 @@ Challenge Success!" % Game.state.draft.rival.station
 					c.queue_free()
 			var st0: String = Data.t("DATA").stations[0].name
 			var su0: String = Data.t("ELEMENT_SUIT_LABEL").keys()[0]
-			(app.panel_node as DisplayMatScreen)._together_banner({"combos": [{"kind": "station", "name": st0, "k": 4},
+			(app.panel_node as DisplayMatScreen).hand._together_banner({"combos": [{"kind": "station", "name": st0, "k": 4},
 				{"kind": "component", "name": "Steel", "k": 3}, {"kind": "suit", "name": su0, "k": 10}],
 				"complete": ["Bridge"], "cols": [Mat.collections()[0]]})
 			await get_tree().create_timer(1.0).timeout
@@ -628,7 +628,7 @@ Challenge Success!" % Game.state.draft.rival.station
 			mat4.picks = Game.state.hand.hand.slice(0, 3)
 			mat4._redraw()
 			if state == "play_together":
-				mat4.hand_play()
+				mat4.hand.hand_play()
 				await get_tree().create_timer(0.5).timeout
 		"mat_grand":  # the final check: one bar to the Grand Exhibition's target, no dice
 			app.open_combo_lab()
@@ -679,8 +679,8 @@ Challenge Success!" % Game.state.draft.rival.station
 				hd.hand = ["Computer", "Tree", "Solar Panel", "Cloud", "Microchip"]
 				mat6.picks = []
 				mat6._redraw()
-				mat6._lift("Computer")
-				mat6._lift("Solar Panel")
+				mat6.hand._lift("Computer")
+				mat6.hand._lift("Solar Panel")
 			if state == "mat_big":  # a mat card tapped: big over its place
 				mat6.picks = []
 				mat6._redraw()
@@ -705,7 +705,7 @@ Challenge Success!" % Game.state.draft.rival.station
 			var many: Array = []
 			var sts: Array = Data.t("STATION_TRACKER_ORDER")
 			for i in 12:  # as many as fit at full size
-				many.append(DisplayMatScreen._counted(DisplayMatScreen._icon_circle(Catalog.station(sts[i % 8]).emoji, Tok.station_color(sts[i % 8]), Color.TRANSPARENT, 0, true), 3 + i * 2))
+				many.append(MatChips._counted(MatChips._icon_circle(Catalog.station(sts[i % 8]).emoji, Tok.station_color(sts[i % 8]), Color.TRANSPARENT, 0, true), 3 + i * 2))
 			dm._place_chips(many, Vector2(dm.side, dm._qm.position.y + dm._qm.size.y + 4), dm.size.x - 2 * dm.side)
 		"hand_inventory":  # a check: the deck's count tapped, the whole Inventory to plan with
 			app.open_combo_lab()
@@ -739,7 +739,7 @@ Challenge Success!" % Game.state.draft.rival.station
 			Game.state.hand.hand = ["Soil", "Rubber", "Tree", "Cloud", "Plastic", "Computer", "Stainless Steel", "Clock", "Bridge", "Robot"]
 			Game.state.mat = ["Fiberglass", "Building", "Car", "Glass", "Magnet"]
 			mat10._redraw()
-			mat10._lift("Plastic")
+			mat10.hand._lift("Plastic")
 		"hand_picks":  # two hand cards picked: raised and ticked, Play in full colour
 			app.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
@@ -750,8 +750,8 @@ Challenge Success!" % Game.state.draft.rival.station
 			var mat3 := app.panel_node as DisplayMatScreen
 			Game.state.hand.hand = ["Soil", "Rubber", "Tree", "Cloud", "Plastic"]  # a fixed hand (the lab's run here can be thin)
 			mat3._redraw()
-			mat3._lift("Cloud")
-			mat3._lift("Rubber")
+			mat3.hand._lift("Cloud")
+			mat3.hand._lift("Rubber")
 		"element_pick":  # an element tapped in a check: its suit's deck cards to pick from
 			app.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

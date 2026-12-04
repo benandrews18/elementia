@@ -145,7 +145,7 @@ func _bounces(sq: Control) -> Control:
 	sq.mouse_filter = MOUSE_FILTER_STOP
 	sq.set_meta("cmp", "market:unknown")
 	sq.gui_input.connect(func(ev): if Tap.tap(ev):
-		DisplayMatScreen.bounce(sq)
+		MatCount.bounce(sq)
 		if App.current:
 			App.current.show_tip("unknown"))
 	return sq

@@ -1,0 +1,262 @@
+## The Inventory under the Display Mat: the list of your items, its rows and
+## its filter.
+class_name MatInventory
+extends Node
+
+@onready var mat: DisplayMatScreen = get_parent()
+## The 📋 view: the station list view's one-line rows, across the screen
+## (picture, name, suit icons, parts; the user, 2026-11-27); a tap puts the
+## item on the Crafting Bench above, as in the card view.
+const ROW_FIT := 0.99  # row_parts' shared size: every row fits at it but Car, Fruit Cake (0.82) and Planet, which shrink
+
+
+## The Inventory's filter, in the bottom-right corner: its tray over it toggles stations
+## and suits (lit: shown; none lit: everything). The button glows gold while
+## a filter is on.
+func _filter_button() -> void:
+	var at := Vector2(mat.size.x - 3 - DisplayMatScreen.CORNER, mat.size.y - mat._hub_h - 6 - DisplayMatScreen.CORNER)
+	var on := not (DisplayMatScreen.filt_st.is_empty() and DisplayMatScreen.filt_su.is_empty())
+	var b := TextureRect.new()
+	b.texture = load("res://assets/ui/btn_filter.webp")
+	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	b.size = Vector2(DisplayMatScreen.CORNER, DisplayMatScreen.CORNER)
+	b.position = at
+	b.set_meta("cmp", "inv:filter")
+	if on:
+		b.add_child(MatButtons._lit_ring(DisplayMatScreen.CORNER))
+	b.gui_input.connect(func(ev): if Tap.tap(ev):
+		DisplayMatScreen.filter_open = not DisplayMatScreen.filter_open
+		mat._redraw())
+	mat._body.add_child(b)
+	if not DisplayMatScreen.filter_open:
+		return
+	var catch := Control.new()  # a tap outside closes it
+	catch.size = mat.size
+	catch.gui_input.connect(func(ev): if Tap.tap(ev):
+		DisplayMatScreen.filter_open = false
+		mat._redraw())
+	mat._body.add_child(catch)
+	mat._body.move_child(catch, b.get_index())
+	var stations: Array = Data.t("STATION_TRACKER_ORDER")
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
+	const CELL := 40.0
+	var tw := 14 + 4 * (CELL + 4) - 4 + 14  # 4 a row: the stations in two, the suits under them
+	var tray := Panel.new()
+	tray.add_theme_stylebox_override("panel", Tok.box(Color("#14263a"), 12, 2, Tok.GOLD, 6, 3))
+	tray.size = Vector2(tw, 38 + 3 * (CELL + 6) + 8)
+	tray.position = Vector2(mat.size.x - 10 - tray.size.x, at.y - 8 - tray.size.y)
+	tray.set_meta("cmp", "inv:filtertray")
+	mat._body.add_child(tray)
+	var title := Tok.label("Filter", 14, Color.WHITE, 900)
+	title.position = Vector2(14, 8)
+	tray.add_child(title)
+	var clear := Tok.label("Clear", 13, Tok.GOLD, 800)
+	clear.position = Vector2(tw - 56, 9)
+	clear.size = Vector2(44, 18)
+	clear.mouse_filter = Control.MOUSE_FILTER_STOP
+	clear.set_meta("cmp", "inv:filterclear")
+	clear.gui_input.connect(func(ev): if Tap.tap(ev):
+		DisplayMatScreen.filt_st.clear()
+		DisplayMatScreen.filt_su.clear()
+		mat._redraw())
+	tray.add_child(clear)
+	var cells: Array = stations.map(func(st): return [DisplayMatScreen.filt_st, st, Catalog.station(st).emoji]) + suits.map(func(su): return [DisplayMatScreen.filt_su, su, "suitdisc:" + su])
+	for i in cells.size():
+		var c: Array = cells[i]
+		var set: Dictionary = c[0]
+		var key: String = c[1]
+		var row := i / 4 if i < stations.size() else 2
+		var col := i % 4 if i < stations.size() else i - stations.size()
+		var cell := Panel.new()
+		cell.add_theme_stylebox_override("panel", Tok.box(Color("#2a4766") if set.has(key) else Color("#1b2f45"), 9, 2, Tok.GOLD if set.has(key) else Color("#35506e")))
+		cell.size = Vector2(CELL, CELL)
+		cell.position = Vector2(14 + col * (CELL + 4), 38 + row * (CELL + 6))
+		var ic := Tok.icon(c[2], 26)
+		ic.position = Vector2(7, 7)
+		cell.add_child(ic)
+		if not set.has(key) and not set.is_empty():
+			cell.modulate = Color(0.75, 0.75, 0.75)
+		cell.set_meta("cmp", "filter:" + key)
+		cell.gui_input.connect(func(ev): if Tap.tap(ev):
+			if set.has(key):
+				set.erase(key)
+			else:
+				set[key] = true
+			mat._redraw())
+		tray.add_child(cell)
+
+
+## The scrolling item list (.dbody padding 16px 18px; renderMatResultsGrid()):
+## search bar, then owned cards by tier, highest first; tapping one puts it
+## on the mat or takes it off.
+func _inventory(width: float) -> Control:
+	var list := Control.new()
+	list.mouse_filter = Control.MOUSE_FILTER_PASS  # wheel and touch drags reach the ScrollContainer
+	var pad := 18.0
+	var w := width - 2 * pad
+	var y := 8.0
+	var search := Label.new()
+	search.text = "Search items or components…"
+	search.add_theme_font_override("font", Tok.font(400))
+	search.add_theme_font_size_override("font_size", 13)
+	search.add_theme_color_override("font_color", Tok.MUTE)
+	var ssb := Tok.box(Tok.SUNKEN, 8, 1.5, Tok.LINE)
+	ssb.content_margin_left = 10
+	search.add_theme_stylebox_override("normal", ssb)
+	search.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	search.position = Vector2(pad, y)
+	search.size = Vector2(w - 38 - 8, 38)
+	search.set_meta("cmp", "inv:search")
+	list.add_child(search)
+	var b := Panel.new()  # 📋: the list view and back (Collections moved above, the user 2026-11-28)
+	b.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 2.5 if DisplayMatScreen.list_mode else 1.5, Tok.GOLD if DisplayMatScreen.list_mode else Color("#4a3a75")))
+	var ic := Tok.icon("📋", 20)
+	ic.position = Vector2(9, 9)
+	b.add_child(ic)
+	b.position = Vector2(pad + w - 38, y)
+	b.size = Vector2(38, 38)
+	b.set_meta("cmp", "inv:listview")
+	b.gui_input.connect(func(ev): if Tap.tap(ev):
+		DisplayMatScreen.list_mode = not DisplayMatScreen.list_mode
+		mat._redraw())
+	list.add_child(b)
+	y += 38 + 10
+	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null)
+	var all_n := inv.size()
+	var shows := func(c) -> bool: return (DisplayMatScreen.filt_st.is_empty() or c.stations.any(func(st): return DisplayMatScreen.filt_st.has(st))) and (DisplayMatScreen.filt_su.is_empty() or c.pips.any(func(su): return DisplayMatScreen.filt_su.has(su)))
+	inv = inv.filter(shows)
+	if inv.is_empty() and all_n > 0:  # the filter hides everything
+		var none := Tok.label("Nothing matches those filters.", 14, Tok.MUTE, 700)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		none.position = Vector2(pad, y + 20)
+		none.size = Vector2(w, 20)
+		none.set_meta("cmp", "inv:nomatch")
+		list.add_child(none)
+		list.custom_minimum_size = Vector2(width, y + 200)
+		return list
+	inv = Util.stable_sort(inv, func(a, b): return b.points - a.points if b.points != a.points else a.name.nocasecmp_to(b.name))
+	if mat._list_on():
+		return _inv_list(list, inv, pad, w, y, width)
+	var col_w := (w - 3 * 8) / 4
+	var row_h := col_w * mat.card_ratio
+	for band in Data.t("MAT_TIER_BANDS"):
+		var items := inv.filter(func(c): return c.tier == band.tier)
+		if items.is_empty():
+			continue
+		# Heading: a label between two lines (.mat-tier-heading, 6px padding, 10px below).
+		var head := Tok.label(band.label, 13, Tok.INK2, 800)
+		var hw := Tok.font(800).get_string_size(band.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		head.position = Vector2(pad + (w - hw) / 2, y + 6)
+		head.set_meta("cmp", "inv:head:" + band.key)
+		list.add_child(head)
+		for k in 2:
+			var ln := ColorRect.new()
+			ln.color = Tok.LINE2
+			ln.size = Vector2((w - hw) / 2 - 8, 2)
+			ln.position = Vector2(pad + k * ((w + hw) / 2 + 8), y + 6 + 9)
+			list.add_child(ln)
+		y += 6 + 18 + 6 + 10
+		var t1: bool = band.tier == "MATERIAL"
+		var h := (row_h - 2) / 2 if t1 else row_h
+		var x := 0
+		for c in items:
+			var span := 2 if c.tier == "CAPSTONE" else 1
+			if x + span > 4:
+				x = 0
+				y += h + 8
+			var opts := {"mini": t1, "wide": span == 2, "on": mat._spent(c.name), "tag": "inv:" + c.name,
+				"stations_left": true}  # stations bottom-left, left to right (the user, 2026-11-27)
+			if Game.uses_left(c.name) >= 0:  # Hard Mode: uses left on the picture (the Inventory, never the mat)
+				opts.uses = Game.uses_left(c.name)
+			var card := ItemCard.make(c.name, opts)
+			card.position = Vector2(pad + x * (col_w + 8), y)
+			card.size = Vector2(col_w * span + 8 * (span - 1), h)
+			card.set_meta("cmp", "inv:" + c.name)
+			mat._inv_cards[c.name] = card
+			card.gui_input.connect(mat._on_card_input.bind(c.name))
+			list.add_child(card)
+			x += span
+		y += h + 14
+	mat._inv_ring = DisplayMatScreen._selected_ring(Vector2.ZERO, Vector2.ZERO)
+	mat._inv_ring.visible = false
+	list.add_child(mat._inv_ring)
+	list.move_child(mat._inv_ring, 0)
+	list.custom_minimum_size = Vector2(width, y + 150)  # room to scroll clear of the hub
+	return list
+
+
+func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width: float) -> Control:
+	for c in inv:
+		var row := StationScreen.wide_row(c.name, w, true)
+		row.position = Vector2(pad, y)
+		row.set_meta("cmp", "inv:" + c.name)
+		if mat._spent(c.name):
+			row.modulate = Color(0.6, 0.6, 0.6)
+		mat._inv_cards[c.name] = row
+		row.gui_input.connect(mat._on_card_input.bind(c.name))
+		list.add_child(row)
+		y += row.size.y + 6
+	mat._inv_ring = DisplayMatScreen._selected_ring(Vector2.ZERO, Vector2.ZERO)
+	mat._inv_ring.visible = false
+	list.add_child(mat._inv_ring)
+	list.move_child(mat._inv_ring, 0)
+	list.custom_minimum_size = Vector2(width, y + 150)
+	return list
+
+
+## A row's components in one line (elements first, then items by points; no
+## "+"), at ROW_FIT, shrunk to fit room when wider. Planet's 16 elements
+## shrink too.
+## wrap > 0: full size, onto a new line (22 + 4 down) past that width
+## instead of shrinking (the list view's rows: only Planet wraps).
+## u: every part this many times the size.
+static func row_parts(name: String, at: Vector2, room: float, wrap := 0.0, u := 1.0) -> Control:
+	var e = Catalog.entry(name)
+	var holder := Control.new()
+	holder.position = at
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if e == null:
+		return holder
+	var seen := {}
+	var toks := []
+	for r in e.reqs:
+		if not seen.has(r.kind + ":" + r.name):
+			seen[r.kind + ":" + r.name] = true
+			toks.append(r)
+	var pts: Dictionary = Data.t("ITEM_POINTS")
+	toks = toks.filter(func(r): return r.kind == "element") + Util.stable_sort(toks.filter(func(r): return r.kind != "element"),
+		func(a, b): return pts.get(a.name, 0) - pts.get(b.name, 0))
+	var x := 0.0
+	for r in toks:
+		var part: Control
+		if r.kind == "element":
+			var l := Tok.label(r.name, 11 * u, Color("#181614"), 800)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			l.add_theme_stylebox_override("normal", Tok.box(Color.WHITE, 6, 1.5, Color.BLACK))
+			l.clip_text = true
+			l.size = Vector2(Tok.font(800).get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(11 * u))).x + 10 * u, 22 * u)
+			part = l
+		else:
+			part = Tok.icon(Data.t("ITEM_EMOJI").get(r.name, ""), 22 * u)
+			part.size = Vector2(22, 22) * u
+			part.set_meta("glow", "component:" + r.name)
+		var line := 0
+		if wrap > 0 and x > 0 and x + part.size.x > wrap:
+			x = 0.0
+			line = holder.get_meta("lines", 1)
+			holder.set_meta("lines", line + 1)
+		part.position = Vector2(x, 26.0 * holder.get_meta("lines", 1) - 26.0)
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(part)
+		x += part.size.x + 4 * u
+	if wrap > 0:
+		holder.size = Vector2(wrap, 26.0 * holder.get_meta("lines", 1) - 4)
+		return holder
+	var natural := maxf(1, x - 4 * u)
+	var k := minf(ROW_FIT, room / natural)
+	holder.scale = Vector2(k, k)
+	holder.set_meta("fit", k)
+	holder.size = Vector2(natural, 22 * u)
+	return holder

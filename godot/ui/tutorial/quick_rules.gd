@@ -330,7 +330,7 @@ func _act(a: String) -> void:
 			var mat := _app.hand_mat()
 			if mat:
 				mat.picks = Array(arg.split(","))
-				mat.hand_play()
+				mat.hand.hand_play()
 		"discard":  # cards picked, then discarded
 			var mat := _app.hand_mat()
 			if mat:
@@ -338,7 +338,7 @@ func _act(a: String) -> void:
 				mat._redraw()
 				await get_tree().create_timer(0.8).timeout
 				if is_instance_valid(mat) and running():
-					mat.hand_discard()
+					mat.hand.hand_discard()
 		"demomat":  # demomat:Wire,Battery: these on the mat for a look at its combos ("": cleared)
 			Game.state.mat = Array(arg.split(",", false))
 			Game._changed()

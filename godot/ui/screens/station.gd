@@ -506,11 +506,11 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 		row.add_child(g)
 		sx += 22
 	var room := lw - 26 - x  # clear of the owned tick
-	var parts := DisplayMatScreen.row_parts(name, Vector2(x, 28.5), room, 0, ROW_ICONS)
+	var parts := MatInventory.row_parts(name, Vector2(x, 28.5), room, 0, ROW_ICONS)
 	row.size = Vector2(lw, WIDE_ROW_H)
 	if parts.get_meta("fit", 1.0) < 0.6:  # Planet
 		parts.free()
-		parts = DisplayMatScreen.row_parts(name, Vector2(x, 30), room, room)
+		parts = MatInventory.row_parts(name, Vector2(x, 30), room, room)
 		row.size.y += parts.size.y - 28
 	row.add_child(parts)
 	return row

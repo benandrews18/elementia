@@ -1,0 +1,260 @@
+## Draft & Craft's choices on the Display Mat: 1 of 3 packs, cards or
+## stations, and the deck's list under them.
+class_name MatChoice
+extends Node
+
+@onready var mat: DisplayMatScreen = get_parent()
+var _jumped: Array = []  # the 3 that have jumped out, and when: a redraw never starts them over
+var _jumped_at := 0
+const TIERS := ["I", "II", "III", "IV"]
+
+
+## Draft & Craft: 1 of 3 packs, cards or stations to choose, on the mat once
+## the elements are in.
+func _draft_cards() -> bool:
+	return Draft.phase(Game.state) in ["pick", "cards", "stations"] and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
+
+
+## The hub's middle button is the choice's too (also while the card taken flies to the deck).
+func choosing() -> bool:
+	return _draft_cards() or mat.playing and Draft.phase(Game.state) in ["ready", "shop"]
+
+
+func chosen() -> bool:
+	return mat.choice != "" and not mat.playing
+
+
+func take_choice() -> void:
+	if not chosen():
+		return
+	if Draft.phase(Game.state) == "cards":
+		_take()
+	else:
+		_chosen()
+
+
+func _choice(page: Control) -> void:
+	var opts: Array = Game.state.draft.opts
+	var cw := (page.size.y - 2 * DisplayMatScreen.CHOICE_GAP) / mat.card_ratio
+	if _jumped != opts:
+		_jumped = opts.duplicate()
+		_jumped_at = Time.get_ticks_msec()
+	var phase := Draft.phase(Game.state)
+	for i in opts.size():
+		var n: String = opts[i].name if phase == "pick" else opts[i]
+		var sz := Vector2(cw, cw * mat.card_ratio)
+		var up: bool = phase == "cards" and Game.state.items.has(n)  # in the deck already: taken again, it's upgraded (the user, 2026-12-04)
+		var card: Control = ItemCard.make(n, {"size": true, "level": Draft.next_level(Game.state, n)}) if phase == "cards" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
+		card.size = sz
+		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * DisplayMatScreen.CHOICE_GAP) / 2 + i * (cw + DisplayMatScreen.CHOICE_GAP), (page.size.y - card.size.y) / 2)
+		Juice._ignore_mouse(card)
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.set_meta("cmp", "choice:" + n)
+		if up and not Draft.can_take(Game.state, n):  # gold already: only to look at
+			var grey := Panel.new()
+			grey.add_theme_stylebox_override("panel", Tok.box(Color(0.2, 0.22, 0.25, 0.6), 12))
+			grey.size = sz
+			grey.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card.add_child(grey)
+			var t := Tok.tick(Color.WHITE, 30, Tok.OK)
+			t.position = Vector2(sz.x - 22, -8)
+			card.add_child(t)
+			page.add_child(card)
+			_jump(card, i)
+			continue
+		card.gui_input.connect(func(ev): if Tap.tap(ev):
+			mat.choice = n
+			mat._redraw()
+			if App.current:
+				App.current.sync_hub())
+		if up:
+			card.opts.up = true
+		if n == mat.choice:
+			var ring := Panel.new()
+			ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 4, Color("#4fe583")))
+			ring.position = Vector2(-6, -6)
+			ring.size = card.size + Vector2(12, 12)
+			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card.add_child(ring)
+			card.move_child(ring, 0)  # under a pack's tier
+			var add := mat.buttons._round_button({"pick": "Open", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase], Vector2(84 if up else 62 if phase != "cards" else 56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
+			add.position = Vector2((cw - add.size.x) / 2, -DraftScreen.OVER)
+			add.set_meta("cmp", "choice:take")
+			add.pressed.connect(take_choice)
+			card.add_child(add)
+		page.add_child(card)
+		_jump(card, i)
+
+
+func _jump(card: Control, i: int) -> void:
+	var wait := 0.3 + i * 0.14 - (Time.get_ticks_msec() - _jumped_at) / 1000.0
+	if Juice.on() and wait > 0:  # as in New Items Unlocked (UnlockReveal)
+		card.pivot_offset = card.size / 2
+		card.scale = Vector2.ZERO
+		card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_delay(wait) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A card pack's wrapper, sealed at its ends.
+static func pack_wrap(sz: Vector2) -> Panel:
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Tok.box(Color("#6a3fb5"), 12, 4, Tok.GOLD, 5, 3))
+	p.size = sz
+	for i in 2:
+		var seal := ColorRect.new()
+		seal.color = Color("#4a2a86")
+		seal.size = Vector2(sz.x - 8, 12)
+		seal.position = Vector2(4, 4) if i == 0 else sz - Vector2(4, 4) - seal.size
+		seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(seal)
+	return p
+
+
+## A pack (its icon, what's in it, its tier) or a station, the icon as big as it goes.
+static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
+	var pack: bool = o is Dictionary
+	var kind: String = o.kind if pack else "station"
+	var n: String = o.name if pack else o
+	var p := pack_wrap(sz) if pack else Panel.new()
+	if not pack:
+		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
+	var foe: bool = not pack and Util.get_or(Game.state.draft, "rivals", {}).has(n)
+	var px := minf(sz.x - 20, sz.y - (88 if foe else 56 if kind == "suit" else 70))
+	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit" else Data.t("ITEM_EMOJI")[n], px)
+	ic.position = Vector2((sz.x - px) / 2, 19)
+	p.add_child(ic)
+	var l := Tok.label({"station": n, "suit": n.capitalize()}.get(kind, "Contains
+" + n), 14, Color.WHITE, 900)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", -5)
+	l.position = Vector2(6, 19 + px)
+	l.size = Vector2(sz.x - 12, sz.y - px - 19 - (17 if pack else 6))
+	p.add_child(l)
+	if pack and tier > 0:  # on its corner, where a card's points are (the user, 2026-12-04)
+		var rim := ItemCard.round_rim(38)
+		rim.position = Vector2(-9, -11)
+		var t := Tok.label(TIERS[tier - 1], 16, Color("#ffd166"), 900)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		t.size = rim.size
+		rim.add_child(t)
+		p.add_child(rim)
+	if foe:  # how hard its display is to beat (the user, 2026-12-04)
+		l.size.y -= 24
+		var hard := Draft.hardness(Game.state, n)
+		var sc := Tok.label(Draft.LEVELS[hard], 17, [Color("#7dff9b"), Color("#ffe08a"), Color("#ff9d7d")][hard], 900)
+		sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sc.position = Vector2(6, sz.y - 32)
+		sc.size = Vector2(sz.x - 12, 24)
+		p.add_child(sc)
+	return p
+
+
+## The picked pack opens, its cards in its place; the picked station is faced.
+func _chosen() -> void:
+	var n := mat.choice
+	mat.choice = ""
+	if Draft.phase(Game.state) == "pick":
+		Game.draft_do(Draft.choose_pack, [n])
+		return
+	mat.playing = true  # as it is until the curtain covers it
+	Game.draft_do(Draft.choose_station, [n])
+	if Draft.phase(Game.state) == "shop":
+		App.current.close_panel()
+	else:
+		App.current._draft_next()
+
+
+## While they choose (the user, 2026-12-03): all but the mat
+## dark, a gold glow round the mat, the title over it. Taps go through: the
+## deck below can still be looked through.
+func _spotlight(page: Control) -> void:
+	var spot := Control.new()
+	spot.size = Vector2(mat.size.x, mat.size.y - mat._hub_h)
+	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spot.set_meta("cmp", "choice:spot")
+	var r := page.get_rect()
+	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Color("#ffe08a"), 12, 0, Color("#ffd35a", 0.6))
+	glow.draw_center = false  # round the mat, not over it
+	spot.draw.connect(func():
+		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
+		spot.draw_rect(Rect2(0, 0, mat.size.x, r.position.y), dark)
+		spot.draw_rect(Rect2(0, r.end.y, mat.size.x, spot.size.y - r.end.y), dark)
+		spot.draw_style_box(glow, r.grow(4)))
+	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Color("#ffe08a"), 900)
+	t.add_theme_color_override("font_shadow_color", Color.BLACK)
+	t.add_theme_constant_override("shadow_offset_y", 3)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.position = Vector2(0, r.position.y - 46)
+	t.size = Vector2(mat.size.x, 36)
+	spot.add_child(t)
+	mat._body.add_child(spot)
+	mat._body.move_child(spot, page.get_index())  # behind the mat: Add stands over its edge
+	if Juice.on() and Time.get_ticks_msec() - _jumped_at < 100:
+		spot.modulate.a = 0
+		spot.create_tween().tween_property(spot, "modulate:a", 1.0, 0.3)
+
+
+## The deck under them, as rows by points, lowest first (the user, 2026-12-03).
+func _deck_list(y: float) -> void:
+	mat.selected = ""
+	mat._scroll.position = Vector2(0, y)
+	mat._scroll.size = Vector2(mat.size.x, mat.size.y - mat._hub_h - y)
+	var key := "deck|%d|%d|%s" % [Game.state.items.size(), int(mat.size.x), Game.state.get("ups")]
+	if key == mat._inv_key:
+		return
+	mat._inv_key = key
+	for c in mat._scroll.get_children():
+		mat._scroll.remove_child(c)
+		c.queue_free()
+	mat._inv_cards.clear()
+	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null)
+	inv = Util.stable_sort(inv, func(a, b): return a.points - b.points if b.points != a.points else a.name.nocasecmp_to(b.name))
+	var list := Control.new()
+	list.mouse_filter = Control.MOUSE_FILTER_PASS
+	mat._scroll.add_child(mat.inventory._inv_list(list, inv, 18, mat.size.x - 36, 8, mat.size.x))
+
+
+## The picked card taken: it swooshes down to its place in the deck's list,
+## and is a row there.
+func _take() -> void:
+	if mat.playing:  # a second tap on Add
+		return
+	var n := mat.choice
+	mat.choice = ""
+	var card := DisplayMatScreen._find_cmp(mat._page, "choice:" + n)
+	mat.playing = true  # stays as it is till the next challenge's curtain
+	if card == null or not Game.draft_do(Draft.choose_card, [n]):
+		mat.playing = false
+		return
+	var fly := ItemCard.make(n, {"size": true})
+	fly.size = card.size
+	fly.position = card.global_position - mat.global_position
+	Juice._ignore_mouse(fly)
+	mat.add_child(fly)
+	card.modulate.a = 0
+	var from := mat._scroll.scroll_vertical
+	_deck_list(mat._scroll.position.y)
+	var row: Control = mat._inv_cards[n]
+	row.modulate.a = 0
+	App.current.draft_got(n, false)
+	await get_tree().process_frame  # the list's new height
+	if not is_instance_valid(row):
+		return
+	var to := clampf(row.position.y - mat._scroll.size.y / 2, 0, maxf(0, row.get_parent().size.y - mat._scroll.size.y))
+	mat._scroll.scroll_vertical = from
+	var t := 0.5 if Juice.on() else 0.0
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(mat._scroll, "scroll_vertical", int(to), t)
+	tw.tween_property(fly, "position", mat._scroll.position + row.position - Vector2(0, to), t)
+	tw.tween_property(fly, "scale", Vector2.ONE * row.size.y / fly.size.y, t)
+	var spot := DisplayMatScreen._find_cmp(mat._body, "choice:spot")
+	if spot:
+		tw.tween_property(spot, "modulate:a", 0.0, t * 0.6)
+	tw.chain().tween_callback(func():
+		fly.queue_free()
+		if is_instance_valid(row):
+			row.modulate.a = 1
+			Juice.pop_in(row))

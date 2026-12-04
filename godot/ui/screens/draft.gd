@@ -102,7 +102,7 @@ func _packs() -> void:
 	var sz := Vector2(130, 182)
 	var page: Panel = $Packs/Wood
 	for i in left.size():
-		var p := DisplayMatScreen.choice_tile(left[i], sz, 1)
+		var p := MatChoice.choice_tile(left[i], sz, 1)
 		p.size = sz
 		p.position = Vector2((page.size.x - left.size() * sz.x - (left.size() - 1) * 24) / 2 + i * (sz.x + 24), 18)
 		Juice._ignore_mouse(p)
@@ -130,7 +130,7 @@ static func pack_sale(on: Control, w: float, y: float) -> float:
 	var suits: Array = Data.t("DRAFT_PACK_SUITS")[Game.state.draft.shop.station]
 	for i in 2:
 		var su: String = suits[i]
-		var p := DisplayMatScreen.choice_tile({"kind": "suit", "name": su}, PACK, Draft.pack_tier(Game.state, su))
+		var p := MatChoice.choice_tile({"kind": "suit", "name": su}, PACK, Draft.pack_tier(Game.state, su))
 		p.size = PACK
 		p.position = Vector2(w / 2 + (-PACK.x - 15 if i == 0 else 15.0), y)
 		Juice._ignore_mouse(p)

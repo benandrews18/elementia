@@ -42,7 +42,7 @@ func fill(e: Dictionary, w: float, open: bool, tree: RefTree) -> float:
 		add_child(t)
 		nx += 22
 	$Suits.position.x = nx
-	var parts := DisplayMatScreen.row_parts(e.name, Vector2(92, 41), w - 92 - 18)
+	var parts := MatInventory.row_parts(e.name, Vector2(92, 41), w - 92 - 18)
 	add_child(parts)
 	$Pts/Row/Num.text = str(int(e.points))
 	for st in _homes(e.name):

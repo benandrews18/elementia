@@ -1,0 +1,490 @@
+## A check played with cards: the hand under the Display Mat, picking cards,
+## what playing them would add, Play, Discard and Pass.
+class_name MatHand
+extends Node
+
+@onready var mat: DisplayMatScreen = get_parent()
+var _preview: Control  # with cards picked: what playing them adds, over the mat
+var _fits := false  # the picked cards fit on the mat (_show_preview works it out once per change)
+var _ending := false  # the mat is full: its Lock In is on its way
+const WIDE_SIDE := 3 * DisplayMatScreen.ROW + 2 * 4 + 6  # the buttons at each end of it
+const SET_NAMES := {3: "Triplet", 4: "Quadruplet", 5: "Quintuplet", 6: "Hextuple", 7: "Septuple", 8: "Octuple", 9: "Nonuple", 10: "Decuple"}
+
+
+## Card playing (PLAN.md steps 14-15): under the mat the page's views,
+## Pass, Collections and the deck (Discard and Draw on the hub, the
+## challenge on its chip above the mat); no Lock In: the check
+## ends itself once nothing in the hand or deck fits; the hand
+## fanned in two rows below. Picked hand cards play together from the hub's
+## middle button (App._hand_tap), packed onto the mat automatically; what
+## they'd add shows over the mat.
+func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
+	mat.picks = mat.picks.filter(func(n): return h.hand.has(n))
+	mat.selected = ""
+	var bottom := mat.size.y - mat._hub_h - 18  # clear of the hub's raised buttons
+	var row_y := page.position.y + page.size.y + 6  # right under the page
+	var wide := Tok.wide()
+	var block_y := row_y
+	mat.buttons._check_row(row_y, wide)
+	if wide:
+		_add_viewer(row_y + (DisplayMatScreen.WIDE_BLOCK - StationScreen.WIDE_ROW_H) / 2, WIDE_SIDE)
+		row_y += DisplayMatScreen.WIDE_BLOCK + 6
+	else:
+		row_y = _add_viewer(row_y + DisplayMatScreen.ROW + 6)
+	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
+		_ending = true
+		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.auto_lock_in())  # no node captured: a freed one errors
+	var top_y := row_y + DisplayMatScreen.PICKS
+	mat._hand_view = keep if keep else HandView.new()
+	if not keep:
+		mat._hand_view.lift.connect(_lift)
+	mat._hand_view.one_row = wide
+	mat._hand_view.arc = 0.9 if wide else 1.5
+	mat._hand_view.tilt_deg = 1.8 if wide else 3.0
+	mat._hand_view.foot_side = 12.0 if wide else DisplayMatScreen.CORNER  # the front row between the corner buttons
+	mat._hand_view.position = Vector2(0, top_y)
+	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
+	mat._body.add_child(mat._hand_view)
+	if wide:
+		mat.buttons._corner("collections", mat.side, null, Callable(), block_y + DisplayMatScreen.ROW + 4, DisplayMatScreen.ROW)
+	else:
+		mat.buttons._corner("collections", 3)
+	var dn := Tok.label(str(h.deck.size()), 17, Color.WHITE, 900)
+	dn.add_theme_color_override("font_outline_color", Color("#0b2a40"))
+	dn.add_theme_constant_override("outline_size", 6)
+	dn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dn.size = Vector2(DisplayMatScreen.CORNER, DisplayMatScreen.CORNER - 6)
+	dn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mat.buttons._corner("deck", mat.size.x - (mat.side if wide else 3.0) - DisplayMatScreen.CORNER, dn, mat._browse.bind(true), block_y + (DisplayMatScreen.WIDE_BLOCK - DisplayMatScreen.CORNER) / 2 if wide else -1.0)
+	mat._hand_view.show_hand(h.hand, mat.picks, MatChips.starred(h), mat.last_tap)
+	_show_preview()
+	if App.current:
+		App.current.sync_hub()
+
+
+## The last card tapped, its compact row, at y; empty, the same room (the
+## user, 2026-11-29: no jumping). Returns its bottom.
+func _add_viewer(y: float, inset := 0.0) -> float:
+	mat._viewer = Control.new()
+	mat._viewer.position = Vector2(mat.side + inset, y)
+	mat._viewer.size = Vector2(mat.size.x - 2 * (mat.side + inset), StationScreen.WIDE_ROW_H)
+	mat._viewer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mat._viewer.set_meta("cmp", "hand:viewer")
+	mat._body.add_child(mat._viewer)
+	_show_viewer()
+	return y + mat._viewer.size.y
+
+
+## The viewer's row: the hand card picked last; in the deck (and Capstones)
+## the last card tapped; between checks the one selected. Or a faint empty box. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
+func _show_viewer() -> void:
+	if not is_instance_valid(mat._viewer):
+		return
+	for c in mat._viewer.get_children():
+		c.queue_free()
+	var n: String = mat.picks.back() if not mat.picks.is_empty() else ""
+	if Game.check_hand() == null:
+		n = mat.selected
+	elif mat.browsing or mat.view == "caps" and Data.t("ITEM_TIER").get(mat.last_tap) == "CAPSTONE":
+		n = mat.last_tap
+	var ok: bool = n != "" and Catalog.entry(n) != null
+	var row: Control
+	if ok:
+		row = StationScreen.wide_row(n, mat._viewer.size.x)
+		row.set_meta("cmp", "hand:viewer:" + n)
+	else:
+		row = Panel.new()
+		row.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.04), 10, 1.5, Color(1, 1, 1, 0.12)))
+		row.size = mat._viewer.size
+	Juice._ignore_mouse(row)
+	mat._viewer.add_child(row)
+
+
+## Done: no more plays this check, lock in. Asks first while a hand card
+## still fits (a slip of the finger shouldn't end the check).
+func hand_pass() -> void:
+	if Game.check_hand() == null or mat.playing or App.current == null:
+		return
+	if mat.browsing:
+		mat._browse(false)
+	var app := App.current
+	if Game.check_hand().hand.any(func(n): return Hand.fits(Game.state, [n])):
+		ConfirmDialog.ask(app, "Finish this check now?\nSome cards in your hand still fit on the mat.", app.hand_lock_in)
+	else:
+		app.hand_lock_in()
+
+
+## Pass lit (the user, 2026-11-28): every tier 1 card played or discarded
+## (none in the hand or the deck), a tier 1 space still open on the mat, and
+## cards still in the hand: what's left can't fill it.
+static func pass_hint(h: Dictionary) -> bool:
+	if h.hand.is_empty():
+		return false
+	var t1 := func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))
+	if (h.hand + h.deck).any(t1):
+		return false
+	var s := Game.state
+	for e in Data.t("ENTRIES"):  # any tier 1 card off the mat: would one fit?
+		if e.tier == "MATERIAL" and t1.call(e.name) and not s.mat.has(e.name):
+			return Mat.fits(Mat.on_mat({"mat": s.mat + [e.name], "items": s.items + [e.name]}), Mat.stage(s))
+	return false
+
+
+## A hand card tapped: picked, or put back if it was ("": a blank tap in
+## the hand, let go of them all); any number. Changes only the hand
+## and the preview, not the whole drawer (a full redraw took ~100ms on a PC
+## with a turn-18 mat).
+func _lift(n: String) -> void:
+	if mat.playing:  # a play's banner or count is showing: taps would be lost (review 3)
+		return
+	if n == "":
+		mat.picks = []
+	elif mat.picks.has(n):
+		mat.picks.erase(n)
+	else:
+		mat.picks.append(n)
+	mat.last_tap = n
+	_show_viewer()
+	if mat.view == "elements" and not mat.picks.is_empty():  # picking to play: the mat again
+		mat.view = "mat"
+		mat._redraw()
+		return
+	mat._hand_view.show_hand(Game.state.hand.hand, mat.picks, MatChips.starred(Game.state.hand), mat.last_tap)
+	_show_preview()
+	if App.current:
+		App.current.sync_hub()
+
+
+## With cards picked: what playing them would add to the score, in a pill
+## over the mat's top edge (or that they don't fit).
+func _show_preview() -> void:
+	_show_glow()
+	if is_instance_valid(_preview):
+		_preview.queue_free()
+	_preview = null
+	var after = Hand.score_after(Game.state, Game.ctx, mat.picks) if not mat.picks.is_empty() else null
+	_fits = after != null
+	if is_instance_valid(mat._qm) and Game.check_hand() != null:
+		mat._qm.show_potential(after.total if after != null else 0.0)
+	if mat.picks.is_empty() or not is_instance_valid(mat._page) or mat.view != "mat":
+		return
+	var before: Dictionary = mat._sc  # the mat's score as drawn (picks don't change it)
+	var g = after.total - before.total if after != null else null
+	var d := roundi(g) if g != null else 0
+	var pill := Tok.label("No room on the mat" if g == null else "+%d" % d if d > 0 else "%d" % d if d < 0 else "±0", 13, Color.WHITE, 900)
+	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sb := Tok.box(Tok.MUTE if g == null or d == 0 else Tok.OK if d > 0 else Tok.BAD, 10, 2, Color.WHITE, 3, 2, Color(0, 0, 0, 0.4))
+	sb.content_margin_left = 9
+	sb.content_margin_right = 9
+	pill.add_theme_stylebox_override("normal", sb)
+	pill.size = pill.get_minimum_size()
+	pill.position = Vector2((mat._page.size.x - pill.size.x) / 2, 6)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.set_meta("cmp", "hand:gain")
+	# Before Play: the combos the picks would make or grow, and the score
+	# they'd bring the mat to (the user, 2026-11-24: playing blind was too
+	# much of a gamble against the breakpoint).
+	var shown: Control = pill
+	if after != null:
+		var chips := MatChips._preview_chips(before, after)
+		var box := Panel.new()
+		box.add_theme_stylebox_override("panel", Tok.box(Color(1, 0.953, 0.839, 0.96), 12, 2, Tok.GOLD, 0, 3, Color(0, 0, 0, 0.35)))
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var x := 8.0
+		var ch := 0.0
+		for c in chips:
+			c.position = Vector2(x, 4)  # its count badge rides 6px up
+			c.size = c.custom_minimum_size
+			Juice._ignore_mouse(c)
+			box.add_child(c)
+			x += c.size.x + 2
+			ch = maxf(ch, c.size.y)
+		var tot := Tok.label("= %d" % roundi(after.total), 13, Tok.CARD_INK, 900)
+		var bh := maxf(ch + 6, 32)
+		pill.add_theme_stylebox_override("normal", StyleBoxEmpty.new())  # one piece with the chips (the user, 2026-11-26): the gain as green text
+		pill.add_theme_color_override("font_color", Tok.OK.darkened(0.25) if d > 0 else Tok.BAD if d < 0 else Tok.MUTE)
+		pill.add_theme_font_size_override("font_size", 16)
+		pill.size = pill.get_minimum_size()
+		pill.position = Vector2(x + 4, (bh - pill.size.y) / 2)
+		box.add_child(pill)
+		tot.position = Vector2(pill.position.x + pill.size.x + 6, (bh - tot.get_minimum_size().y) / 2)
+		tot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(tot)
+		box.size = Vector2(tot.position.x + tot.get_minimum_size().x + 10, bh)
+		box.position = Vector2((mat._page.size.x - box.size.x) / 2, 4)
+		box.set_meta("cmp", "hand:preview")
+		shown = box
+	var layer := Control.new()  # the lit slots, then the pill over them: one queue_free clears it all
+	layer.size = mat._page.size
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mat._page.add_child(layer)
+	_preview = layer
+	if g != null:
+		for r in _landings(mat.picks):  # where each picked card would go, lit (the user, 2026-11-23)
+			var lit := Panel.new()
+			lit.add_theme_stylebox_override("panel", Tok.box(Color(Tok.OK, 0.28), 10, 3, Tok.OK))
+			lit.position = r.position
+			lit.size = r.size
+			lit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lit.set_meta("cmp", "hand:landing")
+			layer.add_child(lit)
+	layer.add_child(shown)
+
+
+## With cards picked (the user, 2026-12-03): the mat's live combos they share
+## glow: the combo's icon over the mat, and the same icon on the picked cards
+## and in the row above the hand.
+func _show_glow() -> void:
+	for g in mat._glows:
+		if is_instance_valid(g):
+			g.queue_free()
+	mat._glows.clear()
+	if mat.picks.is_empty() or not is_instance_valid(mat._hand_view):
+		return
+	var live := {}
+	for kind in ["station", "suit", "component"]:
+		for g in mat._sc.combos[kind]:
+			live[kind + ":" + g.name] = true
+	for card in mat._hand_view.get_children():
+		if not mat.picks.has(card.get_meta("hand")) or not card is ItemCard:
+			continue
+		var c: Dictionary = Catalog.mat_card(card.item)
+		for key in ["component:" + c.name] + Mat.direct_items(c).map(func(n): return "component:" + n) + c.stations.map(func(n): return "station:" + n) + c.pips.map(func(n): return "suit:" + n):
+			if live.has(key):
+				_glow(mat._chip_nodes.get(key))
+		for i in c.pips.size():
+			if live.has("suit:" + c.pips[i]):
+				_glow(card._pips[i])
+		for i in c.stations.size():
+			if live.has("station:" + c.stations[i]):
+				_glow(card._stations.get_child(i))
+	if is_instance_valid(mat._viewer):
+		for n in mat._viewer.find_children("*", "Control", true, false):
+			if live.has(n.get_meta("glow", "")):
+				_glow(n)
+
+
+func _glow(on: Control) -> void:
+	if on == null or mat._glows.any(func(g): return is_instance_valid(g) and g.get_parent() == on):
+		return
+	var g := Panel.new()
+	g.add_theme_stylebox_override("panel", Tok.box(Color("#ffd35a"), 30, 0, Color.BLACK, 7, 0, Color("#ffc21a", 0.9)))
+	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -2)
+	g.show_behind_parent = true
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.set_meta("cmp", "glow")
+	on.add_child(g)
+	mat._glows.append(g)
+
+
+## Where the picked cards would sit, at face value (the user, 2026-11-28):
+## the open places the page shows now, filled in order. A bigger card takes
+## the next empty slot; a tier 1 card the next place in a stack with room,
+## then a half-height strip, then starts a stack in an empty slot. Nothing
+## on the mat moves in the preview (the play itself packs the mat for the
+## clearest look); a card with no place at face value isn't lit.
+func _landings(names: Array) -> Array:
+	var pack := Mat.pack(Mat.on_mat(Game.state), mat._stage())  # the mat as drawn
+	var per: int = pack.L.perSlot
+	var free_full := []  # empty full-size slots
+	var stacks := []  # [slot, cards in it, its room] with room left
+	var tops := []  # empty half-height strips
+	for i in pack.slot.size():
+		var sl: Dictionary = pack.slot[i]
+		if sl.kind == "locked" or not mat.slot_rects.has(i) or sl.has("card"):
+			continue
+		if sl.has("stack"):
+			var room: int = 1 if sl.kind == "top" else per
+			if sl.stack.size() < room:
+				stacks.append([i, sl.stack.size(), room])
+		elif sl.kind == "top":
+			tops.append(i)
+		else:
+			free_full.append(i)
+	var out := []
+	var small := []
+	for n in names:
+		var c = Catalog.mat_card(n)
+		if c == null:
+			continue
+		if Mat.is_tier1(c):
+			small.append(n)
+		elif not free_full.is_empty():
+			out.append(_place(free_full.pop_front(), 0, 1))
+	for n in small:
+		if stacks.is_empty() and not tops.is_empty():
+			stacks.append([tops.pop_front(), 0, 1])
+		elif stacks.is_empty() and not free_full.is_empty():
+			stacks.append([free_full.pop_front(), 0, per])
+		if stacks.is_empty():
+			break
+		var st: Array = stacks[0]
+		out.append(_place(st[0], st[1], st[2]))
+		st[1] += 1
+		if st[1] >= st[2]:
+			stacks.pop_front()
+	return out
+
+
+## Place k of `room` in slot i (a stack's k-th card; room 1: the whole slot),
+## in the page's coordinates.
+func _place(i: int, k: int, room: int) -> Rect2:
+	var r: Rect2 = mat.slot_rects[i]
+	var mh := (r.size.y - (room - 1) * 2) / room
+	return Rect2(r.position - mat._page.position + Vector2(0, k * (mh + 2)), Vector2(r.size.x, mh))
+
+
+## Can the picked cards be played (the hub's Play in full colour)?
+func can_play() -> bool:
+	return not mat.picks.is_empty() and not mat.playing and _fits
+
+
+## The hub's Discard: the picked hand cards (any number), for
+## one discard; the hand refills 1 for 1.
+func hand_discard() -> void:
+	var h = Game.check_hand()
+	if h == null or mat.playing:
+		return
+	if mat.picks.is_empty():
+		mat._show_toast("Tap cards in your hand first.")
+		return
+	var tossed := mat.picks.duplicate()
+	var from := _hand_rects(tossed)
+	var msg := Hand.discard(h, mat.picks)
+	if msg != "":
+		mat._show_toast(msg)
+		return
+	mat.picks = []
+	Game._changed()
+	for i in tossed.size():  # off to the left, the refill rising in their place (HandView)
+		if from.has(tossed[i]):
+			Juice.toss(ItemCard.make(tossed[i], {"size": true}), from[tossed[i]][0], from[tossed[i]][1], i)
+
+
+## The fan cards of these hand cards: name -> [global rect, rotation].
+func _hand_rects(names: Array) -> Dictionary:
+	var out := {}
+	if is_instance_valid(mat._hand_view):
+		for c in mat._hand_view.get_children():
+			if c is ItemCard and c.has_meta("hand") and names.has(c.get_meta("hand")):
+				out[c.get_meta("hand")] = [Rect2(c.global_position, c.size * c.get_global_transform().get_scale()), c.rotation]
+	return out
+
+
+## Play (the hub's middle button): the picked cards onto the mat, packed
+## automatically; each flies from the hand into its place. A mat with no
+## room left for anything ends the check (App.hand_lock_in).
+func hand_play() -> void:
+	var h = Game.check_hand()
+	if h == null or mat.playing:
+		return
+	if mat.picks.is_empty():
+		mat._show_toast("Tap cards in your hand to play them.")
+		return
+	var played := mat.picks.duplicate()
+	var gain = Hand.gain(Game.state, Game.ctx, played)
+	if gain == null:
+		mat._show_toast(Hand.play(h, Game.state, played))  # why not (changes nothing)
+		return
+	var found: Array = Util.get_or(Progress.prefs, "everUnlockedMatCollections", [])
+	var fresh: Array = Hand.score_after(Game.state, Game.ctx, played).cols.filter(func(c): return not found.has(c.id))
+	if not fresh.is_empty() and App.current and not Game.ctx.get("demo"):  # a collection found: its reveal first, then the count
+		mat.playing = true
+		for col in fresh:
+			await CollectionFound.show_on(App.current, col).closed
+			if not is_instance_valid(mat):
+				return
+			await get_tree().process_frame  # its Add discovers it after closing
+			if not is_instance_valid(mat):
+				return
+		mat.playing = false
+		if not is_same(Game.check_hand(), h):
+			return
+	var tg := Mat.together(Mat.on_mat({"mat": played}), {"matPlays": [played]})
+	if not (tg.combos.is_empty() and tg.complete.is_empty() and tg.cols.is_empty()):
+		mat.playing = true  # the reveal: no redraws, no second Play
+		var banner := _together_banner(tg)
+		if is_instance_valid(mat._hand_view):
+			for c in mat._hand_view.get_children():
+				if c.has_meta("hand") and played.has(c.get_meta("hand")):
+					MatCount.bounce(c)
+		await get_tree().create_timer(0.9 if Juice.calm() else 1.5).timeout
+		if not is_instance_valid(mat):
+			return
+		banner.queue_free()
+		mat.playing = false
+		if not is_same(Game.check_hand(), h):
+			return
+	var from := {}
+	if is_instance_valid(mat._hand_view):
+		for c in mat._hand_view.get_children():
+			if c.has_meta("hand") and played.has(c.get_meta("hand")) and not c.is_queued_for_deletion():
+				from[c.get_meta("hand")] = c.get_global_rect()
+	var msg := Hand.play(h, Game.state, played)
+	if msg != "":
+		mat._show_toast(msg)
+		return
+	mat.view = "mat"
+	mat.picks = []
+	Game._changed()
+	Juice.buzz()
+	for n in played:
+		var to := mat._mat_nodes.get(n) as ItemCard
+		if to and from.has(n):  # its look there: a small card stays small
+			Juice.fly(ItemCard.make(n, to.opts.duplicate()), from[n], to)
+
+
+## The window a play's own combos show in, in the middle of the screen: each
+## line the icons it's made of, then its name, like a card hand's: a station's
+## set ("Triplet" ... "Decuple"), a shared component ("3 of a Kind"), a suit
+## ("Flush"); a whole recipe or collection by its own. The fewest icons on top;
+## the lines come in one after another (the user, 2026-12-03).
+func _together_banner(tg: Dictionary) -> Control:
+	const ICON := 32.0
+	const TEXT := 18
+	const ROW_H := 42.0
+	const PAD := 18.0
+	var lines := []  # [how many icons, the i-th one, the words]
+	for t in tg.combos:
+		var icon: String = Catalog.station(t.name).emoji if t.kind == "station" else "suit:" + t.name if t.kind == "suit" else Data.t("ITEM_EMOJI").get(t.name, "")
+		var bg: Color = Tok.station_color(t.name) if t.kind == "station" else Tok.suit_color(t.name) if t.kind == "suit" else Tok.PARCHMENT
+		var part: bool = t.kind == "component"
+		lines.append([int(t.k), func(_i): return MatChips._icon_circle(icon, bg, Tok.GOLD if part else Color.TRANSPARENT, 2 if part else 0, t.kind != "suit"),  # parchment on parchment: a gold ring
+			SET_NAMES[clampi(int(t.k), 3, 10)] if t.kind == "station" else "%d of a Kind" % int(t.k) if part else "Flush"])
+	for set in tg.complete.map(func(n): return [n, Mat.direct_items(Catalog.mat_card(n)) + [n]]) + tg.cols.map(func(c): return [c.name, c.items]):
+		lines.append([set[1].size(), func(i): return Tok.icon(Data.t("ITEM_EMOJI").get(set[1][i], ""), 27), set[0]])
+	lines = Util.stable_sort(lines, func(a, b): return a[0] - b[0])
+	var box := Panel.new()
+	box.add_theme_stylebox_override("panel", Tok.box(Color("#fff3d6"), 16, 3, Tok.GOLD, 8, 4, Color(0, 0, 0, 0.45)))
+	box.mouse_filter = Control.MOUSE_FILTER_STOP  # nothing under it while it shows
+	box.set_meta("cmp", "hand:together")
+	var widest := 0.0
+	for r in lines.size():
+		var row := Control.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.position = Vector2(PAD, 10 + r * ROW_H)
+		box.add_child(row)
+		var n: int = lines[r][0]
+		var l := Tok.label(lines[r][2], TEXT, Tok.CARD_INK, 900)
+		l.size = Vector2(Tok.font(900).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT).x + 4, l.get_minimum_size().y)
+		var step := minf(ICON + 3, (mat.size.x - 24 - 2 * PAD - 8 - l.size.x - ICON) / maxf(1, n - 1))  # many: they overlap
+		for i in n:
+			var c: Control = lines[r][1].call(i)
+			c.size = Vector2(27, 27)
+			c.scale = Vector2.ONE * ICON / 27
+			c.position = Vector2(i * step, (ROW_H - ICON) / 2)
+			row.add_child(c)
+		l.position = Vector2((n - 1) * step + ICON + 8, (ROW_H - l.size.y) / 2)
+		row.add_child(l)
+		row.size = Vector2(l.position.x + l.size.x, ROW_H)
+		widest = maxf(widest, row.size.x)
+		if Juice.on():
+			row.pivot_offset = Vector2(0, ROW_H / 2)
+			row.scale = Vector2.ZERO
+			row.create_tween().tween_property(row, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.1 + r * minf(0.12, 0.5 / lines.size()))
+	box.size = Vector2(widest + 2 * PAD, 20 + lines.size() * ROW_H)
+	box.position = (mat.size - box.size) / 2
+	mat._body.add_child(box)
+	Juice.pop_in(box)
+	return box

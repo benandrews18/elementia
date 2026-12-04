@@ -58,14 +58,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var dm := app.panel_node as DisplayMatScreen
 	var nm: String = Game.state.hand.hand[0]
-	dm._lift(nm)  # the lifted card's first build
-	dm._lift(nm)
+	dm.hand._lift(nm)  # the lifted card's first build
+	dm.hand._lift(nm)
 	await get_tree().process_frame
 	var best_tap := 1e9
 	for i in 5:
 		var t := Time.get_ticks_usec()
-		dm._lift(nm)
-		dm._lift(nm)
+		dm.hand._lift(nm)
+		dm.hand._lift(nm)
 		best_tap = minf(best_tap, (Time.get_ticks_usec() - t) / 2000.0)
 		await get_tree().process_frame
 	var tap_ok := best_tap <= TAP_MS

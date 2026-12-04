@@ -1,0 +1,210 @@
+## The Lock-In count: the meter builds up one scoring beat at a time, the cards
+## and chips bouncing. Draft & Craft's rival stations count here too.
+class_name MatCount
+extends Node
+
+@onready var mat: DisplayMatScreen = get_parent()
+var _rival_top: Control  # its header, over the meter
+
+
+## A station's display to beat (the user, 2026-12-04): its header covers the
+## meter, but for the points; its cards wait to come in (play_lock_in()).
+func _rival_head() -> void:
+	var foot := mat.top + QuarkMeter.H + 3
+	_rival_top = Control.new()
+	_rival_top.size = Vector2(mat.size.x, foot)
+	_rival_top.set_meta("cmp", "rival:head")
+	var from := StationScreen.make()
+	for part in ["Head", "Icon", "Title", "ShopLine"]:
+		var n: Control = from.get_node("Scroll/Page/" + part)
+		n.get_parent().remove_child(n)
+		n.owner = null
+		_rival_top.add_child(n)
+	from.free()
+	var st := Catalog.station(mat.rival.station)
+	_rival_top.get_node("Head").offset_bottom = foot
+	_rival_top.get_node("ShopLine").position.y = foot - 1.5
+	var ic: TextureRect = _rival_top.get_node("Icon")
+	ic.texture = Data.icon(st.emoji)
+	ic.set_deferred("size", Vector2(36, 36))
+	ic.position = Vector2(8, (foot - 36) / 2)
+	var t: Label = _rival_top.get_node("Title")
+	t.position = Vector2(52, 0)
+	StationScreen.title(t, st.name, mat.size.x - 30)
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.set_deferred("size", Vector2(mat.size.x - 130, foot - 3))
+	mat._tally = QuarkMeter.new()
+	mat._tally.bare = true
+	mat._tally.position = mat._qm.position
+	mat._tally.size = mat._qm.size
+	mat._tally.show_score(0, Orders.tiers(Orders.check_round(Game.state)))
+	_rival_top.add_child(mat._tally)
+	mat._body.add_child(_rival_top)
+	for c in mat._mat_nodes.values() + mat._chip_nodes.values():
+		c.modulate.a = 0.0
+
+
+## Its cards fly in from the right, one after another, into their slots.
+func _rival_in() -> void:
+	var i := 0
+	for c: Control in mat._mat_nodes.values():
+		c.modulate.a = 1.0
+		if Juice.on():
+			var to := c.position.x
+			c.position.x += mat.size.x
+			c.create_tween().tween_property(c, "position:x", to, 0.4).set_delay(i * 0.09).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		i += 1
+	await get_tree().create_timer(0.5 + i * 0.09 if Juice.on() else 0.0).timeout
+	if not is_instance_valid(mat):
+		return
+	for c: Control in mat._chip_nodes.values():
+		c.modulate.a = 1.0
+		bounce(c)
+
+
+## Swept off to the left, the header up off the meter: the player's turn.
+func rival_out(done: Callable) -> void:
+	var over := func():
+		mat.rival = {}
+		mat.playing = false
+		mat._redraw()
+		done.call()
+	if not Juice.on():
+		over.call()
+		return
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	var i := 0
+	for c: Control in mat._mat_nodes.values():
+		tw.tween_property(c, "position:x", c.position.x - mat.size.x * 1.2, 0.4).set_delay(i * 0.04)
+		i += 1
+	for c: Control in mat._chip_nodes.values():
+		tw.tween_property(c, "modulate:a", 0.0, 0.3)
+	tw.tween_property(_rival_top, "position:y", -_rival_top.size.y - 10, 0.4).set_delay(0.3)
+	tw.chain().tween_callback(over)
+
+
+## The Lock-In count (playLockInSequence()): the meter drops to 0 and builds
+## back up one scoring beat at a time (score_beats()), bouncing the cards and
+## chips each beat is for; then it snaps to the real total, the Quarks
+## bounce, and on_done runs. Collections locked in for the first time are
+## discovered on the way (one Star each).
+## shortcut: a first-time collection bounces the "!" chip instead of
+## revealing its own chip, fine until the collections row gets its reveal.
+func play_lock_in(on_done: Callable) -> void:
+	mat.playing = true
+	var cards := mat._shown()
+	var sc := mat._score(cards)
+	var beats := score_beats(cards, sc)
+	var tiers := Orders.tiers(Orders.check_round(Game.state))
+	var qm := mat._qm
+	if not mat.rival.is_empty():
+		qm = mat._tally
+		await _rival_in()
+		if not is_instance_valid(mat):
+			return
+	qm.show_score(0, tiers)
+	var pts := 0.0
+	var mult := 1.0
+	for i in beats.size():
+		await get_tree().create_timer(0.22 if i > 0 else 0.0).timeout
+		if not is_instance_valid(mat):
+			return
+		var b: Dictionary = beats[i]
+		for n in b.cards:
+			bounce(mat._mat_nodes.get(n, mat._chip_nodes.get("cap:" + n)))
+		if not b.cards.is_empty():
+			_beat_pop(mat._mat_nodes.get(b.cards[0], mat._chip_nodes.get("cap:" + b.cards[0])), b)
+		if b.has("chip"):
+			bounce(mat._chip_nodes.get(b.chip, mat._chip_nodes.get("new") if b.chip == "collection" else null))
+		pts += b.points
+		mult += b.mult
+		qm.show_score(pts * mult, tiers)
+		bounce(qm.total_label())
+	await get_tree().create_timer(0.38 + 0.15).timeout
+	qm.show_score(sc.total, tiers)
+	bounce(qm.total_label())
+	bounce(mat._chip_nodes.get("order"))
+	await get_tree().create_timer(0.38 + 0.3).timeout
+	for col in sc.cols if mat.rival.is_empty() else []:
+		if not Util.get_or(Progress.prefs, "everUnlockedMatCollections", []).has(col.id):
+			Progress.discover_collection(col.id)
+	on_done.call()
+
+
+## lockInScoreBeats(): every card's points; every complete recipe again
+## (the card and its ingredients); each completed collection's bonus; each
+## station / suit / component combo's multiplier; then whatever the
+## capstone signatures add, as one points beat and one multiplier beat.
+static func score_beats(cards: Array, sc: Dictionary) -> Array:
+	var beats := []
+	for c in cards:
+		beats.append({"cards": [c.name], "points": c.points, "mult": 0})
+	for c in cards:
+		if Mat.is_complete(c, cards):
+			var need := Mat.direct_items(c)
+			beats.append({"cards": [c.name] + cards.filter(func(m): return need.has(m.name)).map(func(m): return m.name), "points": c.points, "mult": 0})
+	for col in sc.cols:
+		beats.append({"cards": cards.filter(func(c): return col.items.has(c.name)).map(func(c): return c.name), "points": col.bonus, "mult": 0, "chip": "collection"})
+	for kind in ["station", "suit", "component"]:
+		for g in sc.combos[kind]:
+			var members: Array = cards.filter(func(c): return (c.stations.has(g.name) if kind == "station"
+				else c.pips.has(g.name) if kind == "suit" else c.name == g.name or Mat.direct_items(c).has(g.name)))
+			beats.append({"cards": members.map(func(c): return c.name), "points": 0, "mult": g.bonus, "chip": kind + ":" + g.name})
+	# Made inside one play: counted again (Mat.together).
+	var tg: Dictionary = sc.get("together", {"combos": [], "complete": [], "cols": []})
+	for g in tg.combos:
+		var members: Array = cards.filter(func(c): return (c.stations.has(g.name) if g.kind == "station"
+			else c.pips.has(g.name) if g.kind == "suit" else c.name == g.name or Mat.direct_items(c).has(g.name)))
+		beats.append({"cards": members.map(func(c): return c.name), "points": 0, "mult": g.bonus, "chip": g.kind + ":" + g.name})
+	for c in cards:
+		if tg.complete.has(c.name) and Mat.is_complete(c, cards):
+			beats.append({"cards": [c.name] + Mat.direct_items(c).filter(func(n): return Mat.has(cards, n)), "points": c.points, "mult": 0})
+	for col in tg.cols:
+		beats.append({"cards": cards.filter(func(c): return col.items.has(c.name)).map(func(c): return c.name), "points": col.bonus, "mult": 0, "chip": "collection"})
+	var sig := func(names: Array) -> Array: return cards.filter(func(c): return names.has(c.name)).map(func(c): return c.name)
+	var pts := 0.0
+	var mult := 0.0
+	for b in beats:
+		pts += b.points
+		mult += b.mult
+	if sc.base + sc.colBonus - pts != 0:
+		beats.append({"cards": sig.call(["Robot", "Homestead", "Maglev Train", "Space Station"]), "points": sc.base + sc.colBonus - pts, "mult": 0})
+	if sc.mult - 1 - mult != 0:
+		beats.append({"cards": sig.call(["Coral Reef", "Ecosystem"]), "points": 0, "mult": sc.mult - 1 - mult})
+	return beats
+
+
+## A punch with weight (the user, 2026-11-26: Balatro-like, not a glide):
+## snaps to 1.3x in 70 ms, then springs back past 1 and settles (elastic).
+## A new punch on the same node replaces the one running.
+static func bounce(c) -> void:
+	if not is_instance_valid(c):
+		return
+	c.pivot_offset = c.size / 2
+	var tw: Tween = Juice._tween(c)
+	tw.tween_property(c, "scale", Vector2(1.3, 1.3), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## A Lock-In beat's "+points" or "+×mult" pops out over its first card,
+## overshooting, then drifts up and fades.
+func _beat_pop(on: Control, b: Dictionary) -> void:
+	if not is_instance_valid(on) or not Juice.on() or App.current == null:
+		return
+	var pts: bool = b.points != 0
+	var l := Tok.label(("+%s" % MatChips._num(b.points)) if pts else ("+×%s" % MatChips._num(b.mult)), 20, Color.WHITE if pts else Color("#ffd166"), 900)
+	l.add_theme_color_override("font_outline_color", Tok.OK.darkened(0.35) if pts else Color("#4a2f8a"))
+	l.add_theme_constant_override("outline_size", 6)
+	l.size = l.get_minimum_size()
+	var r := App.current.local_rect(on.get_global_rect())
+	l.position = Vector2(r.get_center().x - l.size.x / 2, r.position.y - l.size.y * 0.4)
+	l.pivot_offset = l.size / 2
+	l.scale = Vector2(0.3, 0.3)
+	App.current.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.12)
+	tw.set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y - 26, 0.36).set_delay(0.28)
+	tw.tween_property(l, "modulate:a", 0.0, 0.36).set_delay(0.28)
+	tw.chain().tween_callback(l.queue_free)
