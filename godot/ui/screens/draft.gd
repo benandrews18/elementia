@@ -93,7 +93,7 @@ static func pack_sale(on: Control, w: float, y: float) -> float:
 	var suits: Array = Data.t("DRAFT_PACK_SUITS")[Game.state.draft.shop.station]
 	for i in 2:
 		var su: String = suits[i]
-		var p := DisplayMatScreen.choice_tile({"kind": "suit", "name": su}, PACK)
+		var p := DisplayMatScreen.choice_tile({"kind": "suit", "name": su}, PACK, Draft.pack_tier(Game.state, su))
 		p.size = PACK
 		p.position = Vector2(w / 2 + (-PACK.x - 15 if i == 0 else 15.0), y)
 		Juice._ignore_mouse(p)
@@ -109,7 +109,7 @@ static func pack_sale(on: Control, w: float, y: float) -> float:
 		var b := Panel.new()
 		b.add_theme_stylebox_override("panel", Tok.box(Tok.OK if can else Color("#59636e"), 10, 2, Color("#f4e3b8") if can else Color("#3a424a"), 3, 2))
 		b.size = Vector2(54, BUY)
-		b.position = Vector2((PACK.x - 54) / 2, -OVER)
+		b.position = Vector2(PACK.x - 54 - 8, -OVER)  # beside its tier
 		b.mouse_filter = MOUSE_FILTER_IGNORE
 		var n := Tok.label("3", 15, Color.WHITE, 900)
 		n.position = Vector2(10, 2)

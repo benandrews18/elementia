@@ -26,7 +26,7 @@ func _ready() -> void:
 	for n in s.get("items", []):
 		pts += Data.t("ITEM_POINTS").get(n, 0)
 	var stats: Label = $Window/Content/Card/Body/Info/StatsWrap/Stats
-	stats.text = "Draft & Craft · %d / %d" % [int(s.draft.n), Draft.LAST] if Draft.on(s) else "%d visits · %d points" % [int(s.get("visits", 0)), int(pts)] if Progress.has_save() and int(s.get("visits", 0)) > 0 else "New"
+	stats.text = "Draft & Craft · %d / %d" % [mini(int(s.draft.n), Draft.LAST), Draft.LAST] if Draft.on(s) else "%d visits · %d points" % [int(s.get("visits", 0)), int(pts)] if Progress.has_save() and int(s.get("visits", 0)) > 0 else "New"
 	if s.get("mode") == "mission":
 		stats.text = "%s · turn %d / %d" % [Missions.of(s).name, int(s.visits), Missions.limit(Missions.of(s))]
 	pressed.connect(_on_pressed)
@@ -39,6 +39,8 @@ func _on_pressed(button: String) -> void:
 			_done()
 			if not Progress.has_save() or int(Game.state.get("visits", 0)) == 0:
 				app.new_game()
+			elif Draft.phase(Game.state) == "ready":  # its next challenge, curtain and all
+				app._draft_home()
 		"History":
 			HistoryWindow.show_on(app)
 		"HowToPlay":

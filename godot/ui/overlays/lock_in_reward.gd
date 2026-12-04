@@ -47,7 +47,7 @@ func _ready() -> void:
 	if medal >= 0:
 		$Window.title = "Grand Exhibition"
 		_medal_row(inner)
-		var m: Array = Data.t("GRAND_MEDALS")
+		var m: Array = Orders.medals()
 		$Window/Why.text = "%s Quarks
 Bronze %s, Silver %s, Gold %s" % [q, Util.thousands(int(m[0])), Util.thousands(int(m[1])), Util.thousands(int(m[2]))]
 	else:
@@ -170,7 +170,7 @@ func _medal_row(inner: float) -> void:
 	none.visible = medal == 0
 	if medal == 0:
 		none.text = "No medal this time
-%s Quarks for Bronze" % Util.thousands(int(Data.t("GRAND_MEDALS")[0]))
+%s Quarks for Bronze" % Util.thousands(int(Orders.medals()[0]))
 		none.autowrap_mode = TextServer.AUTOWRAP_OFF
 		none.size = Vector2(inner, 44)
 		return

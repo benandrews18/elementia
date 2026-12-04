@@ -289,6 +289,16 @@ func _draft(app: App) -> void:
 				c.queue_free()
 			await get_tree().process_frame
 			await get_tree().process_frame
+		if n == 2:  # the station shows its display first
+			check(await _until(func(): return not app.panel_node.rival.is_empty()), "draft 3: the station's display on the mat")
+			var foe: Dictionary = app.panel_node.rival
+			check(app.panel_node._mat_nodes.keys().all(func(x): return foe.cards.has(x)), "draft 3: its cards, not the player's")
+			check(await _until(func(): return app.get_children().any(func(c): return c is OrderInfo)), "draft 3: counted, then the window")
+			check(app.panel_node._tally._score == foe.score, "draft 3: its points are the score to beat")
+			for c in app.get_children().filter(func(c): return c is OrderInfo):
+				c.queue_free()
+			check(await _until(func(): return app.panel_node.rival.is_empty() and not app.panel_node.playing), "draft 3: swept away, the player's turn")
+			Game.state.draft.rival.score = 1.0  # beaten by any hand
 		var h: Dictionary = Game.check_hand()
 		for i in 20:
 			for card in h.hand.duplicate():

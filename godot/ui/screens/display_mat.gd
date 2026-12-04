@@ -54,6 +54,9 @@ var _hand_view: HandView
 var _preview: Control  # with cards picked: what playing them adds, over the mat
 var _fits := false  # the picked cards fit on the mat (_show_preview works it out once per change)
 var _ending := false  # the mat is full: its Lock In is on its way
+var rival := {}  # Draft & Craft: the station's display on the mat, before its challenge (Draft.rival)
+var _rival_top: Control  # its header, over the meter
+var _tally: QuarkMeter  # its points, on that
 var browsing := false  # a check: the deck count tapped, the whole Inventory shown (the user, 2026-11-23)
 
 
@@ -88,8 +91,8 @@ func _redraw() -> void:
 		c.queue_free()
 	_hand_view = null
 	var s := Game.state
-	var cards := Mat.on_mat(s)
-	var sc := Mat.score(cards, s, Game.ctx)
+	var cards := _shown()
+	var sc := _score(cards)
 	_sc = sc
 	var lab: bool = Game.ctx.get("comboLab", false)  # Combo Lab: the whole screen, under its exit bar
 	_hub_h = 0.0 if lab and Game.check_hand() == null else HUB_H  # a lab check with cards keeps the hub
@@ -107,7 +110,7 @@ func _redraw() -> void:
 	var goal := float(Missions.of(s).get("score", 0))
 	if goal > 0:  # a score mission: the meter full is its goal
 		m = [sc.total, {"one": goal * 0.25, "two": goal * 0.5, "three": goal * 0.75, "four": goal}]
-	qm.show_score(m[0], m[1])
+	qm.show_score(m[0] if rival.is_empty() else 0.0, m[1])
 	y += qm.size.y + 4
 	# Combo chips (min height 40, one row closing up), Settings at their end;
 	# in a check with cards Settings is on the hub (the user, 2026-11-29).
@@ -174,6 +177,8 @@ func _redraw() -> void:
 			_spotlight(page)
 			_corner("collections", 3)  # what to choose for
 			return
+	if not rival.is_empty():
+		_rival_head()
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
@@ -253,6 +258,91 @@ func _browse(on: bool) -> void:
 		App.current.sync_hub()
 
 
+## What's on the mat: the player's cards, or the station's.
+func _shown() -> Array:
+	return Mat.on_mat(Game.state) if rival.is_empty() else rival.cards.map(func(n): return Catalog.mat_card(n))
+
+
+func _score(cards: Array) -> Dictionary:
+	return Mat.score(cards, Game.state, Game.ctx) if rival.is_empty() else Mat.score(cards, {"visits": Game.state.visits}, {})
+
+
+## A station's display to beat (the user, 2026-12-04): its header covers the
+## meter, but for the points; its cards wait to come in (play_lock_in()).
+func _rival_head() -> void:
+	var foot := top + QuarkMeter.H + 3
+	_rival_top = Control.new()
+	_rival_top.size = Vector2(size.x, foot)
+	_rival_top.set_meta("cmp", "rival:head")
+	var from := StationScreen.make()
+	for part in ["Head", "Icon", "Title", "ShopLine"]:
+		var n: Control = from.get_node("Scroll/Page/" + part)
+		n.get_parent().remove_child(n)
+		n.owner = null
+		_rival_top.add_child(n)
+	from.free()
+	var st := Catalog.station(rival.station)
+	_rival_top.get_node("Head").offset_bottom = foot
+	_rival_top.get_node("ShopLine").position.y = foot - 1.5
+	var ic: TextureRect = _rival_top.get_node("Icon")
+	ic.texture = Data.icon(st.emoji)
+	ic.set_deferred("size", Vector2(36, 36))
+	ic.position = Vector2(8, (foot - 36) / 2)
+	var t: Label = _rival_top.get_node("Title")
+	t.position = Vector2(52, 0)
+	StationScreen.title(t, st.name, size.x - 30)
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.set_deferred("size", Vector2(size.x - 130, foot - 3))
+	_tally = QuarkMeter.new()
+	_tally.bare = true
+	_tally.position = _qm.position
+	_tally.size = _qm.size
+	_tally.show_score(0, Orders.tiers(Orders.check_round(Game.state)))
+	_rival_top.add_child(_tally)
+	_body.add_child(_rival_top)
+	for c in _mat_nodes.values() + _chip_nodes.values():
+		c.modulate.a = 0.0
+
+
+## Its cards fly in from the right, one after another, into their slots.
+func _rival_in() -> void:
+	var i := 0
+	for c: Control in _mat_nodes.values():
+		c.modulate.a = 1.0
+		if Juice.on():
+			var to := c.position.x
+			c.position.x += size.x
+			c.create_tween().tween_property(c, "position:x", to, 0.4).set_delay(i * 0.09).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		i += 1
+	await get_tree().create_timer(0.5 + i * 0.09 if Juice.on() else 0.0).timeout
+	if not is_instance_valid(self):
+		return
+	for c: Control in _chip_nodes.values():
+		c.modulate.a = 1.0
+		bounce(c)
+
+
+## Swept off to the left, the header up off the meter: the player's turn.
+func rival_out(done: Callable) -> void:
+	var over := func():
+		rival = {}
+		playing = false
+		_redraw()
+		done.call()
+	if not Juice.on():
+		over.call()
+		return
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	var i := 0
+	for c: Control in _mat_nodes.values():
+		tw.tween_property(c, "position:x", c.position.x - size.x * 1.2, 0.4).set_delay(i * 0.04)
+		i += 1
+	for c: Control in _chip_nodes.values():
+		tw.tween_property(c, "modulate:a", 0.0, 0.3)
+	tw.tween_property(_rival_top, "position:y", -_rival_top.size.y - 10, 0.4).set_delay(0.3)
+	tw.chain().tween_callback(over)
+
+
 ## The Lock-In count (playLockInSequence()): the meter drops to 0 and builds
 ## back up one scoring beat at a time (score_beats()), bouncing the cards and
 ## chips each beat is for; then it snaps to the real total, the Quarks
@@ -262,12 +352,17 @@ func _browse(on: bool) -> void:
 ## revealing its own chip, fine until the collections row gets its reveal.
 func play_lock_in(on_done: Callable) -> void:
 	playing = true
-	var s := Game.state
-	var cards := Mat.on_mat(s)
-	var sc := Mat.score(cards, s, Game.ctx)
+	var cards := _shown()
+	var sc := _score(cards)
 	var beats := score_beats(cards, sc)
-	var tiers := Orders.tiers(Orders.check_round(s))
-	_qm.show_score(0, tiers)
+	var tiers := Orders.tiers(Orders.check_round(Game.state))
+	var qm := _qm
+	if not rival.is_empty():
+		qm = _tally
+		await _rival_in()
+		if not is_instance_valid(self):
+			return
+	qm.show_score(0, tiers)
 	var pts := 0.0
 	var mult := 1.0
 	for i in beats.size():
@@ -283,14 +378,14 @@ func play_lock_in(on_done: Callable) -> void:
 			bounce(_chip_nodes.get(b.chip, _chip_nodes.get("new") if b.chip == "collection" else null))
 		pts += b.points
 		mult += b.mult
-		_qm.show_score(pts * mult, tiers)
-		bounce(_qm.total_label())
+		qm.show_score(pts * mult, tiers)
+		bounce(qm.total_label())
 	await get_tree().create_timer(0.38 + 0.15).timeout
-	_qm.show_score(sc.total, tiers)
-	bounce(_qm.total_label())
+	qm.show_score(sc.total, tiers)
+	bounce(qm.total_label())
 	bounce(_chip_nodes.get("order"))
 	await get_tree().create_timer(0.38 + 0.3).timeout
-	for col in sc.cols:
+	for col in sc.cols if rival.is_empty() else []:
 		if not Util.get_or(Progress.prefs, "everUnlockedMatCollections", []).has(col.id):
 			Progress.discover_collection(col.id)
 	on_done.call()
@@ -638,8 +733,8 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	var p := pack_wrap(sz) if pack else Panel.new()
 	if not pack:
 		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
-	var rival = Util.get_or(Game.state.draft, "rivals", {}).get(n) if not pack else null
-	var px := minf(sz.x - 20, sz.y - (88 if rival != null else 56 if kind == "suit" else 70))
+	var foe = Util.get_or(Game.state.draft, "rivals", {}).get(n) if not pack else null
+	var px := minf(sz.x - 20, sz.y - (88 if foe != null else 56 if kind == "suit" else 70))
 	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit" else Data.t("ITEM_EMOJI")[n], px)
 	ic.position = Vector2((sz.x - px) / 2, 19)
 	p.add_child(ic)
@@ -661,9 +756,9 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 		t.size = rim.size
 		rim.add_child(t)
 		p.add_child(rim)
-	if rival != null:  # the score its display adds to the next breakpoint
+	if foe != null:  # the score to beat
 		l.size.y -= 24
-		var sc := Tok.label("+%s" % Util.thousands(roundi(rival.score)), 17, Color("#ffe08a"), 900)
+		var sc := Tok.label("Beat %s" % Util.thousands(roundi(foe.score)), 17, Color("#ffe08a"), 900)
 		sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sc.position = Vector2(6, sz.y - 32)
 		sc.size = Vector2(sz.x - 12, 24)
@@ -1919,7 +2014,7 @@ func _order_spot(c: Control) -> void:
 ## The combo row: station / suit / component groups, then the collections
 ## star (minimised: the capstones first). Returns its height.
 func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
-	var chips := combo_chips(sc)
+	var chips := combo_chips(sc, rival.is_empty())
 	_cap_chips = []
 	if not _folded():  # the capstones go on the page's top edge (_place_caps)
 		_cap_chips = chips.filter(func(c): return c.has_meta("cap"))

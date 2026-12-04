@@ -4,7 +4,9 @@
 ## (the user, 2026-12-03), and the running total in a gold bubble. Set it with
 ## show_score(); show_potential() lights what the picked cards would add. At
 ## the Grand Exhibition (the user, 2026-11-29): three segments to the Bronze,
-## Silver and Gold scores, a medal at each end in place of the dice.
+## Silver and Gold scores, a medal at each end in place of the dice. Every
+## breakpoint at one score (a Draft & Craft station's): one bar, the top one's
+## picture at its end (the user, 2026-12-04).
 class_name QuarkMeter
 extends Control
 
@@ -27,6 +29,8 @@ var _score := 0.0
 var _potential := 0.0
 var _passed := 0
 var _grand := false
+var _n := 4  # the segments showing
+var bare := false  # the total alone, over a station's header
 
 
 func _init() -> void:
@@ -88,17 +92,19 @@ func show_score(total: float, tiers: Dictionary) -> void:
 	_grand = o != null and o.id == "grand"
 	_bounds = [0.0, tiers.one, tiers.two, tiers.three, tiers.four]
 	if _grand:
-		var m: Array = Data.t("GRAND_MEDALS")
+		var m: Array = Orders.medals()
 		_bounds = [0.0, float(m[0]), float(m[1]), float(m[2]), float(m[2])]
+	_n = 3 if _grand else 1 if tiers.one == tiers.four else 4
+	_icon.visible = not bare
 	_score = total
 	_potential = total
 	_passed = _reached(total, _bounds)
 	for i in 4:
-		_segs[i].visible = not _grand or i < 3
-		_breaks[i].visible = not _grand or i < 3
-		_labels[i].visible = not _grand or i < 3
+		for part in [_segs, _breaks, _labels]:
+			part[i].visible = i < _n and not bare
 		if i < 3:  # the die, or the medal
-			_breaks[i].texture = Data.icon(Orders.MEDALS[i + 1] if _grand else "🎲")
+			_breaks[i].texture = _breaks[3].texture if _n == 1 else Data.icon(Orders.MEDALS[i + 1] if _grand else "🎲")
+			_breaks[i].size = Vector2.ONE * (LAST if _n == 1 else DIE)
 		var lit := _part(total, i) >= 1
 		_fills[i].add_theme_stylebox_override("panel", Tok.box(Color(Tok.GOLD if lit else Tok.GOLD.darkened(0.2)), 6))
 	_total.text = Util.thousands(int(total))
@@ -170,7 +176,7 @@ func _layout() -> void:
 	_total.position = Vector2(size.x - tsz.x, mid - tsz.y / 2)
 	var x0 := icon_sz.x + LINE_GAP
 	var w := size.x - x0 - tsz.x - LINE_GAP
-	var n := 3 if _grand else 4
+	var n := _n
 	# The same room for every score, between the dice (centred on the gaps; the
 	# last picture inside the bar's end).
 	var end: float = _breaks[n - 1].size.x - 4

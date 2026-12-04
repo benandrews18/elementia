@@ -13,15 +13,15 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	seed(int(_arg(args, "--seed", "1")))
 	var runs := int(_arg(args, "--runs", "100"))
-	var scores := range(Draft.LAST).map(func(_i): return [])
-	var alive := range(Draft.LAST).map(func(_i): return 0)
+	var scores := range(Draft.FINAL).map(func(_i): return [])
+	var alive := range(Draft.FINAL).map(func(_i): return 0)
 	for r in runs:
 		Game.start_draft()
 		s = Game.state
 		while Draft.phase(s) == "packs":
 			Draft.open_start_pack(s)
 		var ok := true
-		for i in Draft.LAST:
+		for i in Draft.FINAL:
 			Game.start_draft_check()
 			_play_hand(false)
 			var total: float = Game.mat_score().total
@@ -42,7 +42,7 @@ func _ready() -> void:
 					"shop":
 						_buy_all()
 						Draft.leave(s)
-	for i in Draft.LAST:
+	for i in Draft.FINAL:
 		scores[i].sort()
 		print("%2d  [%s]  now %s  still in: %d%%" % [i + 1, ", ".join([0.2, 0.5, 0.75, 0.92].map(func(p): return str(int(scores[i][int(p * (runs - 1))])))),
 			Data.t("DRAFT_TIERS")[i].map(func(x): return int(x)), 100 * alive[i] / runs])
@@ -50,7 +50,7 @@ func _ready() -> void:
 
 
 func _draw_syms(h: Dictionary, final: bool) -> Array:
-	return super(h, final) if int(s.draft.n) >= Draft.LAST else []
+	return super(h, final) if int(s.draft.n) == Draft.FINAL else []
 
 
 ## The dearest card first, then packs, while anything can be paid.

@@ -102,7 +102,7 @@ static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 	var dn := Draft.number(round)  # Draft & Craft's own: none, a request, a restriction (hard from the 3rd group)
 	if dn == 0 and round > last or dn > 0 and Draft.kind(dn) == "":
 		return null
-	if round == last:
+	if round == last or dn == Draft.FINAL:
 		return {"id": "grand", "p": null, "round": round}
 	var kind := Draft.kind(dn) if dn > 0 else "request" if round <= int(Data.t("ORDER_LAST_REQUEST")) else "restriction"
 	var level = null if kind == "request" else "hard" if (dn > 6 if dn > 0 else round >= int(Data.t("ORDER_HARD_FROM"))) else "easy"
@@ -139,11 +139,15 @@ static func met(o: Dictionary, cards: Array, total: float, s: Dictionary) -> boo
 
 
 ## The Grand Exhibition's medal for a final score (the user, 2026-11-29):
-## 0 none, 1 bronze, 2 silver, 3 gold (GRAND_MEDALS: the scores for each).
+## 0 none, 1 bronze, 2 silver, 3 gold (medals(): the scores for each).
 const MEDALS := ["", "🥉", "🥈", "🥇"]
 const MEDAL_NAMES := ["", "Bronze", "Silver", "Gold"]
+static func medals() -> Array:
+	return Data.t("DRAFT_TIERS")[Draft.FINAL - 1] if Draft.on(Game.state) else Data.t("GRAND_MEDALS")
+
+
 static func medal(total: float) -> int:
-	return (Data.t("GRAND_MEDALS") as Array).filter(func(q): return total >= q).size()
+	return medals().filter(func(q): return total >= q).size()
 
 
 ## Between checks (the user, 2026-11-28): the last check's own result (its

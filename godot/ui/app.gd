@@ -1391,17 +1391,21 @@ func _final_lock_in() -> void:
 		open_panel("drawer")
 		return
 	_count_then(func():  # the medal first (the user, 2026-11-29), then the final score as usual
-		var total: float = Game.mat_score().total
-		var dlg := LockInReward.make()
-		dlg.medal = Orders.medal(total)
-		dlg.quarks = total
-		dlg.tiers = Orders.tiers(Orders.check_round(Game.state))
-		dlg.sc = Game.mat_score()
-		dlg.size = size
-		dlg.on_done = func():
+		_medal(func():
 			Game.confirm_final_lock_in()
-			close_panel()
-		add_child(dlg))
+			close_panel()))
+
+
+## The Grand Exhibition's medal, after its count.
+func _medal(on_done: Callable) -> void:
+	var dlg := LockInReward.make()
+	dlg.sc = Game.mat_score()
+	dlg.quarks = dlg.sc.total
+	dlg.medal = Orders.medal(dlg.quarks)
+	dlg.tiers = Orders.tiers(Orders.check_round(Game.state))
+	dlg.size = size
+	dlg.on_done = on_done
+	add_child(dlg)
 
 
 ## Draft & Craft's Home, on its own screen.
@@ -1410,14 +1414,38 @@ func _draft_home() -> void:
 		"packs": draft_pack()
 		"ready":
 			Game.start_draft_check()
-			Shutter.play(self, "Display Mat Challenge!", OrderInfo.shutter_line(Orders.current(Game.state)), func():
+			var foe = Draft.rival(Game.state, int(Game.state.visits))
+			var final := int(Game.state.draft.n) == Draft.FINAL
+			var line := OrderInfo.shutter_line(Orders.current(Game.state))
+			if foe != null:
+				line = "Beat %s's display!" % foe.station
+			var sh := Shutter.play(self, "Station Challenge!" if foe != null else "Display Mat Challenge!", line, func():
 				HandView.hold()
 				open_panel("drawer")
-				_challenge())
+				if foe == null:
+					_challenge()
+				else:
+					panel_node.rival = foe
+					panel_node._redraw(), "THE FINALE" if final else "")
+			if foe != null:
+				sh.tree_exited.connect(_station_display)
 		"check", "pick", "cards", "stations": open_panel("drawer")  # back to it (the app was closed in between)
 		"shop":
 			Game.draft_do(Draft.leave)
 			_draft_next()
+
+
+## The station shows its display and counts it (the user, 2026-12-04); then
+## the window says so, and it clears the mat for the player's.
+func _station_display() -> void:
+	if is_inside_tree() and panel_node is DisplayMatScreen and not panel_node.rival.is_empty():
+		_count_then(func():
+			OrderInfo.open(self).tree_exiting.connect(func():
+				if is_inside_tree() and panel_node is DisplayMatScreen:
+					panel_node.rival_out(func():
+						_deal_hand()
+						sync_hub()))
+			sync_hub())  # grey till the player's turn
 
 
 ## Draft & Craft is on the mat all along, but for its first packs and its shops.
@@ -1427,8 +1455,6 @@ func _draft_mat() -> bool:
 
 ## A saved run: straight back to the mat.
 func _draft_resume() -> void:
-	if Draft.phase(Game.state) == "ready" and not Game.state.get("ended"):
-		Game.start_draft_check()
 	if _draft_mat() and panel == "":
 		open_panel("drawer")
 
@@ -1473,13 +1499,19 @@ func _draft_lock_in(sure := false) -> void:
 	var s := Game.state
 	var total: float = Game.mat_score().total
 	var tier := Orders.reward_for(total, int(s.visits))
-	if tier == 0 and not sure and not Hand.mat_full(s.hand, s):
+	var final := int(s.draft.n) == Draft.FINAL
+	if tier == 0 and not final and not sure and not Hand.mat_full(s.hand, s):
 		ConfirmDialog.ask(self, "Your mat doesn't have enough points to continue!
 If you lock-in now your run ends here.
 Are you sure?", _draft_lock_in.bind(true))
 		return
 	_count_then(func():
-		if tier == 0 or int(s.draft.n) >= Draft.LAST:
+		if final:
+			_medal(func():
+				close_panel(false)
+				Game.finish_draft_check())
+			return
+		if tier == 0:
 			close_panel(false)
 			Game.finish_draft_check()
 			return

@@ -52,7 +52,7 @@ static func pill_text(o: Dictionary) -> String:
 
 static func mult_label(o: Dictionary) -> String:
 	if o.id == "grand":
-		return Util.thousands(int(Data.t("GRAND_MEDALS")[0]))
+		return Util.thousands(int(Orders.medals()[0]))
 	return "×" + Util.js_str(Data.t("ORDER_REQUEST_MULT") if is_request(o) else Data.t("ORDER_RESTRICT_MULT"))
 
 
@@ -112,19 +112,22 @@ func _ready() -> void:
 
 func _build() -> void:
 	var o = Orders.current(Game.state)
-	if o == null:
+	var rival = Draft.rival(Game.state, int(Game.state.visits))
+	if o == null and rival == null:
 		queue_free()
 		return
-	var grand: bool = o.id == "grand"
+	var grand: bool = o != null and o.id == "grand"
 	var win: ParchmentWindow = $Window
 	var w := minf(420, size.x - 40)
 	var inner := w - 2 * 38
 	win.size.x = w  # first: the title fits this width
 	win.fit_title = true
-	win.title = title_of(o)
+	win.title = "Station Challenge" if rival != null else title_of(o)
 	var text := "Win a medal at the final check"  # the Grand Exhibition's (the user, 2026-11-29); a challenge's: its pill
+	if rival != null:  # Draft & Craft (the user, 2026-12-04); its restriction, if any, under it
+		text = "Beat %s's display to continue!" % rival.station + ("" if o == null else "\n" + title_of(o))
 	var d: Label = $Window/Desc
-	d.visible = grand
+	d.visible = grand or rival != null
 	var f := d.get_theme_font("font")
 	var px := d.get_theme_font_size("font_size")
 	d.text = text.replace("⚛", "")
@@ -132,25 +135,24 @@ func _build() -> void:
 	d.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var lines := f.get_multiline_string_size(d.text + "  ", HORIZONTAL_ALIGNMENT_LEFT, inner - 24, px).y / f.get_height(px)
-	var dh := roundf(lines) * px * 1.5 if grand else 0.0
+	var dh := roundf(lines) * px * 1.5 if d.visible else 0.0
 	d.size = Vector2(inner, dh)
 	d.position = Vector2(38, 59 + win.extra_height)
 	var rule: Control = $Window/Rule
 	for c in rule.get_children():
 		c.queue_free()
-	_rule(o, rule)
+	rule.size = Vector2.ZERO
+	if o != null:
+		_rule(o, rule)
 	rule.position = Vector2(38 + (inner - rule.size.x) / 2, d.position.y + dh + 6 + 4)
 	var by := rule.position.y + rule.size.y + 12 + 18
-	var rival = Draft.rival(Game.state, int(o.round))
-	if rival != null:
-		var show := _rival(rival, inner)
-		show.position = Vector2(0, rule.size.y + 14)
-		show.position.x = 38 - rule.position.x
-		rule.add_child(show)
-		by += show.size.y + 8
+	if o == null:  # no rule under the text
+		by -= 26
 	var h := by + 46 + 30
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, maxf(40, (size.y - HubBar.H - h) / 2))
+	if rival != null:
+		_goal(win)
 	# The multiplier's atom, after the text (a Noto image: not in Nunito),
 	# when it all fits on one line.
 	var atom: Control = $Window/Atom
@@ -175,21 +177,21 @@ func _build() -> void:
 		d.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if is_instance_valid(_pill):
 		_pill.queue_free()
-	if not grand:
+	if o != null and not grand:
 		_pill = _make_pill(o)
 		_pill.position = Vector2((w - _pill.size.x) / 2, h - _pill.size.y / 2 - 6)
 		win.add_child(_pill)
 	var clock: Control = $Window/Clock
 	for c in clock.get_children():
 		c.queue_free()
-	clock.add_child(_clock(Draft.number(int(o.round)) if Draft.number(int(o.round)) > 0 else int(o.round)))
+	clock.add_child(_clock(Draft.number(int(Game.state.visits)) if Draft.on(Game.state) else int(o.round)))
 	# Buttons: the swap (not for the Grand Exhibition) and OK, centred.
 	var ok: Control = $Window/OK
 	var ot: Label = ok.get_node("Text")
 	ok.size.x = f.get_string_size(ot.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ot.get_theme_font_size("font_size")).x + 44
 	var sw: Control = $Window/Swap
-	sw.visible = not grand
-	_can_swap = not grand and Util.get_or(Game.state, "emptyElements", 0) > 0 and not Game.ctx.lockInCommitted \
+	sw.visible = o != null and not grand
+	_can_swap = sw.visible and Util.get_or(Game.state, "emptyElements", 0) > 0 and not Game.ctx.lockInCommitted \
 		and Orders.draw(Game.state, int(o.round), o) != null
 	sw.modulate.a = 1.0 if _can_swap else 0.45
 	var btns: Array = [sw, ok] if sw.visible else [ok]
@@ -200,6 +202,25 @@ func _build() -> void:
 	for b in btns:
 		b.position = Vector2(x, by)
 		x += b.size.x + 10
+
+
+## The station's score, on a meter over the window.
+func _goal(win: Control) -> void:
+	if has_node("Goal"):
+		return
+	var bar := Panel.new()
+	bar.name = "Goal"
+	bar.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), 14, 2, Color(0, 0, 0, 0.5)))
+	bar.mouse_filter = MOUSE_FILTER_IGNORE
+	bar.size = Vector2(win.size.x, QuarkMeter.H + 20)
+	bar.position = win.position - Vector2(0, bar.size.y + 22)
+	var qm := QuarkMeter.new()
+	qm.position = Vector2(12, 10)
+	qm.size = Vector2(win.size.x - 24, QuarkMeter.H)
+	qm.show_score(0, Orders.tiers(int(Game.state.visits)))
+	Juice._ignore_mouse(qm)
+	bar.add_child(qm)
+	add_child(bar)
 
 
 ## The pill on the window's bottom edge: green for a request, red for a
@@ -215,37 +236,6 @@ func _make_pill(o: Dictionary) -> Label:
 	p.size = p.get_minimum_size()
 	p.set_meta("cmp", "order:pill")
 	return p
-
-
-## Draft & Craft's rival station: its display, and what it adds to the first
-## breakpoint.
-func _rival(r: Dictionary, w: float) -> Control:
-	const GAP := 5.0
-	var box := Panel.new()
-	box.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 10, 2, Color("#a67c4a")))
-	box.mouse_filter = MOUSE_FILTER_IGNORE
-	box.set_meta("cmp", "order:rival")
-	var y := 6.0
-	for t in [["Beat %s's display!" % r.station, 16], ["Its %s points raise the first goal to %s" % [Util.thousands(roundi(r.score)), Util.thousands(roundi(Orders.tiers(int(r.round)).one))], 13]]:
-		var l := Tok.label(t[0], t[1], Color("#3b2412"), 900)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.position = Vector2(0, y)
-		l.size = Vector2(w, t[1] * 1.4)
-		box.add_child(l)
-		y += t[1] * 1.4
-	y += 8
-	var cols := 4
-	var sz := Vector2((w - 16 - (cols - 1) * GAP) / cols, 0)
-	sz.y = sz.x * 1.2
-	for i in r.cards.size():
-		var in_row := mini(cols, r.cards.size() - i / cols * cols)
-		var card := ItemCard.make(r.cards[i], {"mini": true, "in_grid": false})
-		card.size = sz
-		card.position = Vector2((w - in_row * sz.x - (in_row - 1) * GAP) / 2 + i % cols * (sz.x + GAP), y + i / cols * (sz.y + GAP + 3))
-		Juice._ignore_mouse(card)
-		box.add_child(card)
-	box.size = Vector2(w, y + ceilf(r.cards.size() / float(cols)) * (sz.y + GAP + 3) + 4)
-	return box
 
 
 ## .ord-rule: the rule in big icons and figures (ICON), 12px apart.
@@ -301,7 +291,7 @@ static func _medals() -> Control:
 	const COL := 84.0
 	var c := Control.new()
 	c.mouse_filter = MOUSE_FILTER_IGNORE
-	var m: Array = Data.t("GRAND_MEDALS")
+	var m: Array = Orders.medals()
 	for i in 3:
 		var ic := Tok.icon(Orders.MEDALS[i + 1], 46)
 		ic.position = Vector2(i * COL + (COL - 46) / 2, 0)

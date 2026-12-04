@@ -527,18 +527,19 @@ func _ready() -> void:
 		Draft._round(ds)
 		for st in Data.t("STATION_BY_NAME"):
 			var b := Draft._display(ds, st)
-			r_ok = r_ok and b.cards.size() >= 3 and b.score > 0 and b.score < Data.t("DRAFT_TIERS")[n * 3 + 2][1] - Data.t("DRAFT_TIERS")[n * 3 + 2][0]
-	check(r_ok, "draft: every station's display adds less than a breakpoint")
+			r_ok = r_ok and b.cards.size() >= 3 and b.score > 0 and b.score < 3 * Data.t("DRAFT_TIERS")[n * 3 + 2][0]
+	check(r_ok, "draft: every station has a display to beat, near the score meant")
 	ds.draft.n = 3
 	Draft._round(ds)
 	ds.draft.opts = ["The Ocean"]
 	ds.draft.rivals = {"The Ocean": Draft._display(ds, "The Ocean")}
-	check(Draft.choose_station(ds, "The Ocean") and Draft.phase(ds) == "ready" and Orders.tiers(int(ds.visits)).one == Data.t("DRAFT_TIERS")[2][0] + ds.draft.rival.score
-		and Orders.tiers(int(ds.visits)).two == Data.t("DRAFT_TIERS")[2][1], "draft: the rival's score goes on the first breakpoint")
+	check(Draft.choose_station(ds, "The Ocean") and Draft.phase(ds) == "ready" and Orders.tiers(int(ds.visits)).one == ds.draft.rival.score
+		and Orders.reward_for(ds.draft.rival.score, int(ds.visits)) == 4 and Orders.reward_for(ds.draft.rival.score - 1, int(ds.visits)) == 0, "draft: the station's score is the one breakpoint, the top one")
 	Game.start_draft_check()
-	check(Orders.current(ds) != null and Orders.KINDS[Orders.current(ds).id] == ["restriction", "easy"], "draft: the 3rd is a restriction")
+	check(Orders.current(ds) == null and Draft.kind(6) == "" and Draft.kind(9) == "restriction" and Draft.kind(12) == "restriction", "draft: a restriction too only at the last two stations")
 	Draft.finish(ds, 1)
 	check(Draft.phase(ds) == "shop" and ds.draft.shop.cards.has("Coral Reef") and Mat.stage(ds) == 1, "draft: beaten, straight to its shop; the mat grows with the next group")
+	check(ds.draft.shop.packs.values().all(func(t): return t in [1, 2]) and ds.draft.shop.packs.values().has(1), "draft: the first station's packs are tier I, one perhaps II")
 	ds.elements = {"C": 2.0, "Si": 3.0}
 	check(not Draft.can_buy(ds, "Coral Reef") and Draft.buy(ds, "earth", {"C": 2, "Si": 1}).is_empty(), "draft: a capstone needs its parts; a pack one colour")
 	check(Draft.buy(ds, "earth", {"Si": 3}).size() == 3 and not ds.elements.has("Si") and not Draft.pack_left(ds, "earth") and Draft.pack_left(ds, "organic"), "draft: 3 of a colour buy its pack, once")
@@ -549,6 +550,20 @@ func _ready() -> void:
 	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 4, "draft: the same after a save and load")
 	Draft.leave(ds)
 	check(Draft.phase(ds) == "pick" and ds.draft.opts.size() == 3, "draft: the station left, the challenge's pack")
+	ds.draft.merge({"n": 12, "phase": "check", "rival": {"station": "The City", "score": 10, "cards": [], "round": Draft.round_of(12)}}, true)
+	Game.state = ds
+	Draft._round(ds)
+	Draft.finish(ds, 4)
+	check(Draft.phase(ds) == "shop" and ds.draft.shop.packs.values().has(3) and not ds.ended, "draft: the 4th station's shop, a tier III pack in it")
+	Draft.leave(ds)
+	ds.draft.phase = "ready"
+	Game.start_draft_check()
+	check(Orders.current(ds).id == "grand" and Orders.medals() == Data.t("DRAFT_TIERS")[12], "draft: then the Grand Exhibition, its own medals")
+	ds.mat = []
+	Game.finish_draft_check()
+	check(ds.ended and ds.draft.won and Draft.beaten(ds) == 12, "draft: the run is won, medal or not")
+	ds.ended = false
+	ds.draft.n = 4
 	Draft.finish(ds, 0)
 	check(ds.ended and not ds.draft.won, "draft: a miss ends the run")
 	var keep_hist := Progress.history

@@ -17,6 +17,10 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: no more challenge list. The next challenge starts as soon as you've taken your reward or left the shop.
 - Fixed: closing Items (or any other window) during a challenge took you to the map. It goes back to the challenge now.
 - Draft & Craft: card packs show their tier in a round badge.
+- Draft & Craft: at a station challenge, the station lays its own display on the mat and counts it. Beat its score to go on.
+- Draft & Craft: the last two station challenges have a restriction too. The first two don't.
+- Draft & Craft: station shops sell better packs the further you get.
+- Draft & Craft: after the 12 challenges comes the Grand Exhibition, with a medal to win.
 
 ## 2026-12-03
 - Inventory: opens as a compact list with the Display Mat minimized. The filter is back in the bottom-right corner, opposite a matching Collections button; the Combo Lab is beside "?".

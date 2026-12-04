@@ -42,7 +42,10 @@ static func title_text() -> String:
 static func sub_text() -> String:
 	var s := Game.state
 	if Draft.on(s):
-		return "You beat all %d challenges!" % Draft.LAST if s.draft.get("won") else "Your display missed the first breakpoint on challenge %d of %d." % [int(s.draft.n), Draft.LAST]
+		var foe = Draft.rival(s, int(s.visits))
+		if foe != null and not s.draft.get("won"):
+			return "%s's display beat yours on challenge %d of %d." % [foe.station, int(s.draft.n), Draft.LAST]
+		return _won(Orders.medal(float(s.lastCheck.total))) if s.draft.get("won") else "Your display missed the first breakpoint on challenge %d of %d." % [int(s.draft.n), Draft.LAST]
 	if s.get("runComplete") and not s.ended:
 		return ""
 	if s.get("craftedEverything"):
@@ -52,6 +55,10 @@ static func sub_text() -> String:
 	if s.get("runComplete"):
 		return "Your board missed the first Quark breakpoint on an Overtime Lock-In at visit %d. Your run still counts as complete. Here's what you built:" % s.visits
 	return "Game over -- missed the first Quark breakpoint on a Lock-In from visit %d on. Here's what you built:" % Data.t("BREAKPOINT_GATE_VISIT")
+
+
+static func _won(medal: int) -> String:
+	return "You beat all %d challenges" % Draft.LAST + (" and won %s at the Grand Exhibition!" % Orders.MEDAL_NAMES[medal] if medal > 0 else "!")
 
 
 func _ready() -> void:
