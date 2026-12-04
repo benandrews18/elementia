@@ -1122,7 +1122,7 @@ func sync_hub() -> void:
 		hub.muted = not mat.browsing and not mat.can_play()
 		var h: Dictionary = Game.check_hand()
 		var draws := Hand.draws_left(h, Game.state)  # Discard and Draw on the hub (the user, 2026-11-28), counts on their badges
-		hub.show_state("hand" if mat.browsing else "play", {"market": mat.view == "elements"}, {"inv": str(h.tosses), "market": str(draws)}, false, true,
+		hub.show_state("hand" if mat.browsing else "play", {"market": mat.view == "elements"}, {"inv": str(int(h.tosses)), "market": str(int(draws))}, false, true,
 			{"inv": h.tosses <= 0 or mat.picks.is_empty(), "market": draws <= 0})
 		return
 	if _check_convert():  # Close goes back to the hand

@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- Fixed: the Discard count could show a decimal point ("3.0") in a continued game.
 - Challenges: the combos a play makes show in the middle of the screen, each with the icons it's made of, smallest first.
 - Hard Mode: My Recipes shows only broken items on Crafting Benches. The ones you still have are in a Crafted Items list under them.
 - Draft & Craft: before every third challenge, choose a station to face. Its own display raises the first breakpoint. Beat it and you visit its shop.
