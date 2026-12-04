@@ -495,3 +495,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-03: Draft & Craft's card choice: the mat lit (DisplayMatScreen._spotlight), the 3 cards jump out once. Item Info gone from the full card (and ItemsScreen.jump_to); its pin is the bench's. Ghosts on hold; H is next, to talk through first.
 - 2026-12-03: Draft & Craft's card choice: only the mat and the deck as rows by points (DisplayMatScreen._deck_list); Add is on the picked card; it flies into its row (_take).
 - 2026-12-03: List view rows (StationScreen.wide_row): icons 1.5x, points by the name, parts under it; 66px tall (was 42), so a challenge's hand starts 24px lower.
+- 2026-12-03: 10 early-game collections (77 in all), every collection's bonus at least 5 (Mat.collections).

@@ -2076,6 +2076,97 @@
     "Canoe",
     "Salmon"
    ]
+  },
+  {
+   "id": "baby-dinosaur",
+   "name": "Baby Dinosaur",
+   "items": [
+    "DNA",
+    "Egg",
+    "Bone"
+   ]
+  },
+  {
+   "id": "newtons-apple",
+   "name": "Newton's Apple",
+   "items": [
+    "Apple",
+    "Tree",
+    "Star"
+   ]
+  },
+  {
+   "id": "bedtime",
+   "name": "Bedtime",
+   "items": [
+    "Star",
+    "Light Bulb",
+    "Clock"
+   ]
+  },
+  {
+   "id": "road-trip",
+   "name": "Road Trip",
+   "items": [
+    "Engine",
+    "Rubber",
+    "Compass"
+   ]
+  },
+  {
+   "id": "rainy-day",
+   "name": "Rainy Day",
+   "items": [
+    "Cloud",
+    "Water",
+    "Rubber"
+   ]
+  },
+  {
+   "id": "toy-box",
+   "name": "Toy Box",
+   "items": [
+    "Magnet",
+    "Plastic",
+    "Battery"
+   ]
+  },
+  {
+   "id": "building-site",
+   "name": "Building Site",
+   "items": [
+    "Concrete",
+    "Steel",
+    "Glass",
+    "Tools"
+   ]
+  },
+  {
+   "id": "garden-bed",
+   "name": "Garden Bed",
+   "items": [
+    "Soil",
+    "Fertilizer",
+    "Water"
+   ]
+  },
+  {
+   "id": "pottery-class",
+   "name": "Pottery Class",
+   "items": [
+    "Clay",
+    "Water",
+    "Furnace"
+   ]
+  },
+  {
+   "id": "sandcastle",
+   "name": "Sandcastle",
+   "items": [
+    "Sand",
+    "Water",
+    "Seaweed"
+   ]
   }
  ],
  "BINGO_SIZE": 5,

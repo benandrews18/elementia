@@ -176,7 +176,7 @@ static func collections() -> Array:
 				for i in col.items:
 					pts += Catalog.mat_card(i).points
 				var c: Dictionary = col.duplicate()
-				c.bonus = Util.js_round(pts * 0.3)
+				c.bonus = maxf(5, Util.js_round(pts * 0.3))  # at least 5 (the user, 2026-12-03)
 				_collections.append(c)
 	return _collections
 
