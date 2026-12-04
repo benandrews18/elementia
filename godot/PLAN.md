@@ -513,3 +513,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-04: App.close_panel: while a challenge is played, every closed panel is back on its hand, never the map.
 - 2026-12-04: Packs show their tier on the standard round button (ItemCard.round_rim). _in_check no longer fails on a save without finalCheckPending.
 - 2026-12-04: Draft & Craft: the station's display played out on the mat before its challenge (DisplayMatScreen.rival, App._station_display), one goal on the meter; shop packs' tiers by visit (PACK_TIERS); the Grand Exhibition as challenge 13 (Draft.FINAL). 150-run sim: 70% past challenge 3, 43% past 6, 32% past 9, 25% past 12, 22% a medal.
+- 2026-12-04: Review of Draft & Craft: every phase resumed from a save, Back at each, 4 whole runs through the UI. Fixed: the end screen's lines. The goals of challenges 3 to 6, 9 and 12 lowered: 81% past 3, 54% past 6, 46% past 9, 35% past 12, 27% a medal (150-run sim).

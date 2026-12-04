@@ -78,6 +78,8 @@ func _ready() -> void:
 	var caps: Array = Trophies.run_caps(s)
 	var none: Label = $Window/Scroll/Body/Capstones/None
 	none.visible = caps.is_empty()
+	if Draft.on(s):  # no map to plan a route on
+		none.text = "None this time -- station shops sell them!"
 	none.custom_minimum_size.x = inner
 	for n in caps:
 		$Window/Scroll/Body/Capstones/Pills.add_child(_cap_pill(n))
