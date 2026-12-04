@@ -108,7 +108,7 @@ func _fan(names: Array, cw: float, foot: float, first := 0) -> float:
 	for i in range(n - 1, -1, -1):  # right to left: each card drawn over the one to its right
 		var nm: String = names[i]
 		var card := _kept_node("fan|%s|%s|%s" % [nm, starred.get(nm, ""), cw], func():
-			var made := ItemCard.make(nm, {"size": true, "star": starred.get(nm, "")})
+			var made := ItemCard.make(nm, {"size": true, "star": starred.get(nm, ""), "no_name": cw < 96})  # too small for a name clear of the badges: as on the mat
 			made.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))
 			return made)
 		card.size = Vector2(cw, ch)

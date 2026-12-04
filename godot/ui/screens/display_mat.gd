@@ -129,13 +129,13 @@ func _redraw() -> void:
 	var st := _stage()
 	var L := Mat.layout(cards, st)
 	var open: int = L.kinds.slice(0, L.cols).filter(func(k): return k != "locked").size()
-	var row_h := ((w - 14 - (open - 1) * cols_gap) / open) * card_ratio
+	var row_h := ((size.x - 14 - (open - 1) * cols_gap) / open) * card_ratio
 	var rows_k: float = 1.0 if st < 2 else (1.5 if st == 2 else 2.0)
 	var rows_b: float = 0.0 if st < 2 else (4.0 if st == 2 else cols_gap)
 	var mat_h: float = row_h * rows_k + rows_b
-	var pw := w
+	var pw := size.x  # edge to edge (the user, 2026-12-03): it sets the cards' height
 	if choosing:  # the 3 cards span the mat (the user, 2026-12-03)
-		mat_h = minf((w - 4 * CHOICE_GAP) / 3 * card_ratio, size.y * 0.4) + 2 * CHOICE_GAP - 14
+		mat_h = minf((size.x - 4 * CHOICE_GAP) / 3 * card_ratio, size.y * 0.4) + 2 * CHOICE_GAP - 14
 	if Game.check_hand() != null:
 		# The mat spans the screen, the hand takes what's left (the user,
 		# 2026-12-03); the combo icons keep to their one row.
@@ -152,7 +152,7 @@ func _redraw() -> void:
 		var page := Panel.new()
 		var elements := view == "elements"
 		page.add_theme_stylebox_override("panel", elements_page if elements else mat_page)
-		page.position = Vector2(side + (w - pw) / 2, y)
+		page.position = Vector2((size.x - pw) / 2, y)
 		page.size = Vector2(pw, mat_h + 14)
 		page.clip_contents = elements
 		page.set_meta("cmp", "mat:page")
@@ -372,7 +372,7 @@ func _page_controls(page: Control) -> void:
 	if Game.check_hand() == null:  # between checks: the row under the line (_tool_row)
 		return
 	var help := _help_button()  # a check: on the mat's bottom-right corner (the user, 2026-11-28)
-	help.position = page.position + page.size - Vector2(30, 38)
+	help.position = page.position + page.size - Vector2(36, 38)
 	_body.add_child(help)
 
 
