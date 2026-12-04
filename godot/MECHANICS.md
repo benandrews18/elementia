@@ -195,7 +195,7 @@ Defaults to build with, unless the user says otherwise:
   Greenhouse and Bakery Organic/Reactive; Deep Mine and City Metal/Earth; Power
   Plant and Observatory Metal/Reactive.
 - Prices: tier 1, 1 element of either station colour; tier 2 and 3, the card's
-  suit cost (ITEM_SUIT_COST_TABLE) doubled; a capstone, its suit cost and its
+  usual suit cost (ITEM_SUIT_COST_TABLE; the user); a capstone, its suit cost and its
   parts, which stay in the deck.
 - x = the bonus dice the breakpoint gives (1 to 3); the top breakpoint's Unknown
   Element too.
