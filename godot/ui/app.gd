@@ -253,6 +253,9 @@ func _maybe_end() -> void:
 
 
 func _show_end(party: bool) -> void:
+	if Game.state.get("mode") == "mission":
+		_mission_end()
+		return
 	var e := EndGame.make()
 	e.size = size
 	add_child(e)
@@ -340,6 +343,7 @@ func _celebrate(name: String) -> void:
 func _unlock_reveal(cap: String) -> void:
 	var unlocked: Dictionary = Data.t("UNLOCKED_BY")
 	var names: Array = unlocked.keys().filter(func(n): return unlocked[n] == cap)
+	names = names.filter(func(n): return not Catalog.hidden(Game.state, n))
 	if names.is_empty() or Game.state.get("ended"):
 		return
 	while window_open() or market_playing or (panel_node is DisplayMatScreen and panel_node.playing):
@@ -396,29 +400,71 @@ func new_game(guided := false) -> void:
 	tw.tween_property(logo, "modulate:a", 0.0, 0.2)
 	tw.tween_callback(func():
 		logo.queue_free()
-		var cap := func(mode := "classic"):
-			if mode == "draft":
-				_opening = false
-				Game.start_draft()
-				return
-			var c := CapstoneChoice.make()
-			c.mode = mode
-			c.size = size
-			add_child(c)
 		var choose := func():  # the modes once a normal game is done (MECHANICS.md); tutorials play Classic
 			if Progress.finished_classic():
-				ModePick.ask(self, cap)
+				ModePick.ask(self, _start_mode)
 			else:
-				cap.call()
+				_start_mode()
 		if guided:  # the Guided Tutorial (Professor Mouse): out of the menus for now (the user, 2026-11-27); tests start it here
-			cap.call()
+			_start_mode()
 			tutorial.start()
 		elif not Progress.prefs.get("tutorialSeen"):  # a brand new player: Quick Rules, then this game (the user, 2026-11-27: no choice)
 			Progress.prefs.tutorialSeen = true
 			Progress.save_all()
-			QuickRules.begin(self, cap)
+			QuickRules.begin(self, _start_mode)
 		else:  # the game in brief, every game until hidden (step 25)
 			HowToPlay.play(self, choose))
+
+
+## The picked mode's own start: Draft & Craft's packs, the missions' list, or
+## the capstone choice.
+func _start_mode(mode := "classic") -> void:
+	if mode == "mission":
+		_opening = true
+		MissionsWindow.show_on(self)
+		return
+	if mode == "draft":
+		_opening = false
+		Game.start_draft()
+		return
+	var c := CapstoneChoice.make()
+	c.mode = mode
+	c.size = size
+	add_child(c)
+
+
+## A mission's curtain, its name and goal on it.
+func start_mission(id: String) -> void:
+	_opening = false
+	var m := Missions.by_id(id)
+	Shutter.play(self, m.name, "%s in %d turns!" % [Missions.goal(m, false), Missions.limit(m)], func():
+		Game.start_mission(id)
+		close_panel(), "MISSION")  # after it: closing one over an ended run brings its end back
+
+
+## A mission's end: its stars (once the last craft's card is away), or out of turns.
+func _mission_end() -> void:
+	var s := Game.state
+	var m := Missions.of(s)
+	var won := int(s.get("missionStars", 0))
+	if won > 0:
+		await get_tree().create_timer(1.8).timeout
+		while is_inside_tree() and window_open():
+			await get_tree().create_timer(0.4).timeout
+	if not is_inside_tree() or not is_same(Game.state, s):
+		return
+	var again := func(): start_mission(m.id)
+	var list := func():
+		end_run()
+		_start_mode("mission")
+	if won > 0:
+		_confetti()
+		ConfirmDialog.ask(self, "%s\nYou did it in %d turn%s!%s" % ["{⭐}".repeat(won), int(s.visits), "" if int(s.visits) == 1 else "s",
+			"" if won == 3 else "\n%d or fewer earns %d stars." % [int(m.turns[2 - won]), won + 1]], list,
+			{"title": "Mission Complete!", "yes_text": "Missions", "no_text": "Try Again", "on_no": again})
+	else:
+		ConfirmDialog.ask(self, "You ran out of turns.\nThe dice will be the same next time!", again,
+			{"title": "So Close!", "yes_text": "Try Again", "no_text": "Missions", "on_no": list})
 
 
 ## A Craft tap: crafts at once, or, for an item with a suit cost, opens the
@@ -445,7 +491,7 @@ func open_card(name: String) -> void:
 ## was never found: "New collection!", once nothing else is on screen (not
 ## during a Lock-In or the Market's moment); the next one after it's added.
 func _collection_found() -> void:
-	if not Game.state.get("mode") or Game.ctx.get("lockInCommitted") or market_playing or Game.ctx.get("comboLab") or Game.ctx.get("demo"):
+	if Game.state.get("mode") in [null, "mission"] or Game.ctx.get("lockInCommitted") or market_playing or Game.ctx.get("comboLab") or Game.ctx.get("demo"):
 		return
 	if window_open():
 		return  # something's open; the next change tries again
@@ -553,11 +599,8 @@ func inventory_rules() -> void:
 func open_combo_lab(from_run := false) -> void:
 	_real = [Game.state, Game.ctx]
 	var seen := {}
-	for n in Util.get_or(Progress.prefs, "capstonesEverCrafted", []) + Game.state.get("items", []):
+	for n in Progress.seen_capstones() + Game.state.get("items", []):
 		seen[n] = true
-	for h in Progress.history:
-		for n in h.get("capstones", []):
-			seen[n] = true
 	var unlocked: Dictionary = Data.t("UNLOCKED_BY")
 	var lab := Game.fresh_state()
 	lab.items = Data.t("CORE_ITEM_NAMES").filter(func(n): return not unlocked.has(n) or seen.has(unlocked[n]))
@@ -1060,7 +1103,8 @@ func sync_hub() -> void:
 	var s := Game.state
 	var sel = Game.ctx.get("selectedMapStation")
 	var badges := {}
-	if not (s.get("marketVisited") and not s.get("marketUnseen")):
+	var mission: bool = s.get("mode") == "mission"  # no Market
+	if not mission and not (s.get("marketVisited") and not s.get("marketUnseen")):
 		badges.market = "!"
 	var here = s.get("lastStation")
 	hub.shop_glyph = Catalog.station(here).emoji if here else ""  # Shop shows where you are (the user)
@@ -1094,7 +1138,7 @@ func sync_hub() -> void:
 	hub.muted = home_face() == "start" and Game.ctx.get("tracked") == null
 	_start_lock(hub.muted)
 	hub.show_state(home_face(), {"inv": panel == "drawer", "market": panel == "market", "jobs": panel == "todo", "codex": panel == "codex"}, badges,
-		sel != null and not Catalog.is_map_connected(s.get("lastStation"), sel))
+		sel != null and not Catalog.is_map_connected(s.get("lastStation"), sel), false, {"market": true} if mission else {})
 
 
 ## The Display Mat while a check is played with cards (else null).
@@ -1314,7 +1358,11 @@ func _deal_hand() -> void:
 
 ## Back on the map after turn 24's shopping: the "Final Score!" shutter and
 ## the mat (startFinalCheck()).
-func go_map() -> void:
+func go_map(sure := false) -> void:
+	var m := Missions.of(Game.state)
+	if not sure and not m.is_empty() and not Game.state.ended and int(Game.state.visits) >= Missions.limit(m):
+		ConfirmDialog.ask(self, "This is your last turn.\nLeave now and the mission ends!", go_map.bind(true), {"title": "Last Turn", "yes_text": "Leave", "no_text": "Stay"})
+		return
 	Game.go_map()
 	if Game.state.get("finalCheckPending"):
 		Shutter.play(self, "Final Score!", OrderInfo.shutter_line(Orders.current(Game.state)), func():
@@ -1476,6 +1524,8 @@ func _on_hub(id: String) -> void:
 	if Draft.on(Game.state) and (id in ["jobs", "market"] or id == "home" and not home_face() in ["close", "gather"]):
 		if id == "home":
 			_draft_home()
+		return
+	if id == "market" and Game.state.get("mode") == "mission":
 		return
 	match id:
 		"inv":

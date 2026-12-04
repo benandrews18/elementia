@@ -47,7 +47,7 @@ C. **Two capstones** on the mat at most (no combining yet; simulations later).
 D. **Hard Mode and the Item Reference.**
 E. **Zen Mode.**
 F. **Draft & Craft: first version built** (2026-12-03; A to E done too). The design is in MECHANICS.md, "F. Draft & Craft". Next: the user plays it; then G.
-G. Missions, then ghosts.
+G. **Missions: first version built** (2026-12-03; MECHANICS.md "Missions"). Next: ghosts.
 H. Last, to talk through first: **Mega Projects** and **Adventure Mode**.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
@@ -450,6 +450,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-03: Missions (core/missions.gd, MISSIONS in game_data.json, MissionsWindow; tests/missions_sim finds each one's fewest turns); Zen Mode hides end-game cards never seen in Classic.
 - 2026-11-28 (the user, later): the Inventory's '?' asks first (ConfirmDialog); DisplayMatScreen view 'caps' (_caps: Mat.on_mat capstones, 2/3/4 columns by count, 2 rows; mat-card look) with a third tab, the fold button clear of the tabs (_tabs_end); App._hand_tap('inv') keeps the Inventory open through a challenge (a toast), and before the deal too; the check's row is six tiles spread evenly (BTN_BIG 64: Discard, Pass, Draw; BTN_SMALL 54: Goal, Collections, the deck), Collections' tile from tools/star_tile.py. Screens mat_caps, mat_caps5.
 - 2026-11-28 (the user): the hand's last pick shows HandView.full_card (CardPop.side_card with pic_px = the fan card's picture); DisplayMatScreen.enlarge uses it and corrects the grow-in pivot's offset (it pushed the card off screen); CardPop's picture gets Tok.outline(isz/2); ShopRow on the bench's wood (no Face, no icon box, 86 px picture, white name), suit discs on its badges and recipe chips; every 'suit:' glyph-on-circle switched to 'suitdisc:' (ui:play/ui:discard to v2 too); QuickRules.begin(section) plays inventory_steps (19-31) from the Inventory's '?' (App.inventory_rules); App's top layer (3): an opening/Quick Rules Settings gear, Settings over Quick Rules opens there (its windows follow; Home/How to Play/Reset end Quick Rules first); web.py stamps build files index-<time>.* and ships a self-removing sw.js.
 - 2026-11-27: whole-game review (REVIEW.md); review fixes; PLAN.md trimmed.

@@ -82,7 +82,13 @@ static func still_needed(s: Dictionary, name: String) -> Array:
 ## itemOpen(): not locked behind another item (UNLOCKED_BY), or that's owned.
 static func item_open(s: Dictionary, name: String) -> bool:
 	var by = Data.t("UNLOCKED_BY").get(name)
-	return by == null or owns(s, by)
+	return by == null or (owns(s, by) and not hidden(s, name))
+
+
+## Zen Mode leaves out the end-game cards never seen in Classic (the user,
+## 2026-12-03): s.unseen, their capstones.
+static func hidden(s: Dictionary, name: String) -> bool:
+	return Util.get_or(s, "unseen", []).has(Data.t("UNLOCKED_BY").get(name))
 
 
 ## componentClosure(): every item in name's recipe tree, excluding name.
@@ -116,7 +122,7 @@ static func is_map_connected(a: Variant, b: Variant) -> bool:
 ## anywhere). `left`: only the neighbours of these count (null: all visited).
 static func found_stations(s: Dictionary, left: Variant = null) -> Dictionary:
 	var out := {}
-	if flies(s):
+	if flies(s) or s.get("mode") == "mission":  # a mission is planned on the whole map
 		for st in Data.t("MAP_NODE_POS").keys():
 			out[st] = true
 		return out
@@ -137,12 +143,12 @@ static func flies(s: Dictionary) -> bool:
 	return s.get("mode") == "zen" or Util.get_or(s, "items", []).has("Helicopter")  # (no run yet: no items)
 
 
-## isMatCheckVisit() / isSunsetVisit(): never in Zen Mode (no challenges).
+## isMatCheckVisit() / isSunsetVisit(): never in Zen Mode or a mission (no challenges).
 static func is_mat_check_visit(s: Dictionary) -> bool:
 	var v := int(s.visits)
-	return s.get("mode") != "zen" and v >= int(Data.t("MAT_CHECK_EVERY")) and v % int(Data.t("MAT_CHECK_EVERY")) == 0
+	return not s.get("mode") in ["zen", "mission"] and v >= int(Data.t("MAT_CHECK_EVERY")) and v % int(Data.t("MAT_CHECK_EVERY")) == 0
 
 
 static func is_sunset_visit(s: Dictionary) -> bool:
 	var v := int(s.visits)
-	return s.get("mode") != "zen" and v > 0 and v % int(Data.t("MAT_CHECK_EVERY")) == 0
+	return not s.get("mode") in ["zen", "mission"] and v > 0 and v % int(Data.t("MAT_CHECK_EVERY")) == 0

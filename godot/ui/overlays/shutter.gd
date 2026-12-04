@@ -9,13 +9,15 @@ extends Control
 const CLOSE := 0.48
 const HOLD := 1.1
 
+var line1 := ""  # "": the round
 var line2 := ""
 var line3 := ""
 var at_closed: Callable
 
 
-static func play(on: Control, title: String, sub: String, closed: Callable) -> Shutter:
+static func play(on: Control, title: String, sub: String, closed: Callable, top := "") -> Shutter:
 	var s := Shutter.new()
+	s.line1 = top
 	s.line2 = title
 	s.line3 = sub
 	s.at_closed = closed
@@ -81,7 +83,7 @@ func _label() -> Control:
 	var box := Control.new()
 	var parts: Array[Label] = []
 	var dn := Draft.number(int(Game.state.visits))
-	var l1 := Tok.label("CHALLENGE %d / %d" % [dn, Draft.LAST] if dn > 0 else "ROUND %d / %d" % [Game.state.visits, Data.t("RUN_COMPLETE_VISIT")], 18, Color.WHITE, 900)
+	var l1 := Tok.label(line1 if line1 != "" else "CHALLENGE %d / %d" % [dn, Draft.LAST] if dn > 0 else "ROUND %d / %d" % [Game.state.visits, Data.t("RUN_COMPLETE_VISIT")], 18, Color.WHITE, 900)
 	l1.add_theme_constant_override("outline_size", 0)
 	l1.add_theme_stylebox_override("normal", _pad(Tok.box(Color(0, 0, 0, 0.35), 999), 14, 4))
 	parts.append(l1)

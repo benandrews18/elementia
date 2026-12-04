@@ -185,12 +185,32 @@ func _redraw() -> void:
 
 
 func _clock(top: float) -> void:
+	var m := Missions.of(Game.state)
+	if not m.is_empty():
+		_mission_turn(m, top)
+		return
 	var clock := TurnClock.make(int(Game.state.get("visits", 0)))
 	clock.position = Vector2(8, top + 4)
 	clock.mouse_filter = MOUSE_FILTER_STOP
 	clock.set_meta("cmp", "clock")
 	clock.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: ClockInfo.show_on(App.current))
 	$Dynamic.add_child(clock)
+
+
+## A mission: "Turn 3 / 8" in place of the clock; a tap says its goal.
+func _mission_turn(m: Dictionary, top: float) -> void:
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Tok.box(Color("#2b1d0e"), 16, 2, Tok.GOLD, 6, 3, Color(0, 0, 0, 0.4)))
+	p.position = Vector2(10, top + 10)
+	p.size = Vector2(112, 44)
+	p.set_meta("cmp", "clock")
+	var l := Tok.label("Turn %d / %d" % [int(Game.state.visits), Missions.limit(m)], 17, Color.WHITE, 900)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = p.size
+	p.add_child(l)
+	$Dynamic.add_child(p)
+	_on_badge(p, Missions.goal(m) + "!")
 
 
 ## The tracked item's marks, over the station circles (the user: the HTML had
@@ -274,7 +294,7 @@ func _say(at: Control, text: String) -> void:
 	box.size = box.get_combined_minimum_size()
 	var r := at.get_global_rect()
 	var p := Vector2(r.get_center().x - box.size.x / 2, r.position.y - box.size.y - 6) - global_position
-	box.position = Vector2(clampf(p.x, 8, size.x - box.size.x - 8), maxf(p.y, 8))
+	box.position = Vector2(clampf(p.x, 8, size.x - box.size.x - 8), p.y if p.y >= 8 else r.end.y - global_position.y + 6)  # no room above: under it
 	_bubble = box
 	Juice.pop_in(box)
 	box.create_tween().tween_callback(box.queue_free).set_delay(2.5)  # dies with the box (a timer's lambda would call into a freed one)

@@ -456,6 +456,44 @@ func _ready() -> void:
 		"zen: no challenges, no last turn, travel anywhere")
 	Game.go_station("The City")
 	check(Game.do_roll().size() == 6, "zen: 6 dice")
+	var keep_prefs := Progress.prefs.duplicate(true)
+	var keep_past := Progress.history
+	Progress.history = []
+	Progress.prefs.missions = {}
+	Progress.prefs.capstonesEverCrafted = []
+	var cards: Dictionary = Data.t("CORE_ITEM_STATION")
+	check(Data.t("MISSIONS").all(func(m): return (m.items + m.get("craft", [])).all(func(n): return cards.has(n)) and Data.t("STATION_BY_NAME").has(m.start) and (m.has("craft") != m.has("score")) and m.turns[0] < m.turns[1] and m.turns[1] < m.turns[2]),
+		"missions: real cards and stations, one goal, turns in order")
+	var shown := Progress.missions().size()
+	Progress.prefs.capstonesEverCrafted = ["Space Station"]
+	check(shown == Data.t("MISSIONS").size() - 1 and Progress.missions().size() == shown + 1, "missions: hidden until its end-game cards were seen in Classic")
+	check(Progress.open_missions().map(func(m): return m.id) == ["idea", "apple"], "missions: two open at a time")
+	Game.start_mission("idea")
+	var rolls := Game.do_roll()
+	Game.start_mission("idea")
+	check(Game.do_roll() == rolls and rolls.size() == 4 and Progress.prefs.pinnedItems == ["Light Bulb"], "missions: the same dice on every try")
+	Game.state = JSON.parse_string(JSON.stringify(Game.state))  # a save and load
+	Game.go_map()
+	Game.go_station("The Power Plant")
+	Game.state.items += ["Glass", "Wire", "Battery"]
+	check(not Game.state.ended and not Catalog.is_mat_check_visit(Game.state), "missions: no challenges")
+	Game.craft_raw("Light Bulb")
+	check(Game.state.ended and Game.state.missionStars == 3 and Progress.mission_stars("idea") == 3 and Progress.open_missions().size() == 3, "missions: the goal made ends it with its stars; the next one opens")
+	Game.start_mission("show")
+	Game.state.items += ["Tree", "Deer", "Canoe", "Log Cabin", "Salmon"]
+	Game.place_mat_cards(["Tree", "Deer", "Canoe", "Log Cabin", "Salmon"])
+	check(Game.state.ended == (Game.mat_score().total >= 300) and Game.state.ended, "missions: a mat score is a goal too (%d)" % Game.mat_score().total)
+	Game.start_mission("idea")
+	Game.state.visits = 9
+	Game.go_map()
+	check(Game.state.ended and not Game.state.has("missionStars") and Progress.mission_stars("idea") == 3, "missions: out of turns; the best stars stay")
+	Game.start_run("Robot", "zen")
+	Game.craft_raw("Robot")
+	Game.state.items += ["Robot", "Space Station"]
+	check(not Catalog.item_open(Game.state, "Biofuel") and Catalog.item_open(Game.state, "Planet") and Progress.prefs.capstonesEverCrafted == ["Space Station"],
+		"zen: only end-game cards seen in Classic")
+	Progress.prefs = keep_prefs
+	Progress.history = keep_past
 	Game.start_draft()
 	var ds := Game.state
 	var first: Array = Game.draft_do(Draft.open_start_pack) + Game.draft_do(Draft.open_start_pack)

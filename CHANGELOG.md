@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- New mode: Missions. 8 short puzzles that start partway through a run: craft the items or reach the score before you run out of turns, and earn up to 3 stars on each.
+- Zen Mode only has end-game cards you've already unlocked in Classic or Hard Mode.
 - New mode: Draft & Craft. Open two packs of cards, then beat 12 Display Mat challenges. Between them, gather elements, choose new cards and visit stations to buy more.
 - New: Zen Mode. No challenges and no last turn, 6 dice at every station, and you can travel anywhere.
 - Hard Mode: the Items screen starts with My Recipes, everything you've made this run. Items that broke can be crafted again from there, wherever you are.

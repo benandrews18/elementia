@@ -78,16 +78,21 @@ Names to fit the lab theme: lab coats, or safety-goggle colours.
 Winning on a Stake unlocks the next one. The best Stake won shows on the
 title screen and in History.
 
-## Mission mode
+## Missions (built 2026-12-03; godot-grill)
 
-- A mission is a fixed seed (the same dice and shops for everyone) plus 3-5
-  target items, often including post-capstone ones.
-- The goal is to make them all in as few turns as possible. Stars are given
-  by turns used (for example 3 stars at 18 turns or fewer). Checks still
-  happen, so a weak mat can still end the run.
-- Missions are hand-made, a handful to start (one per capstone path), each
-  with a short brief from Professor Mouse. Later, perhaps a weekly mission
-  from a date seed.
+| Decision | Choice | Why | Revisit when |
+|---|---|---|---|
+| Start | Partway through a run: items in hand, 9-12 turns at most | Short puzzles | |
+| Goals | Craft certain items, reach a mat score (the mat arranged freely), or craft a capstone | The user | |
+| Dice | The same on every try (from the mission, turn and station) | A retry is a better plan | |
+| Challenges, Market | None | Only the goal | |
+| Unlocking | The next two unfinished are open | One hard mission never blocks | |
+| Rewards | 1-3 stars by turns used, kept apart from the game's Stars | Reason to replay | a reward for all stars is wanted |
+| End-game cards | A mission shows only once its cards were seen in Classic (the capstone that unlocks them made in Classic or Hard); Zen Mode leaves unseen ones out too | The user | "seen" should mean more, e.g. stations visited |
+| How many | 8, in `MISSIONS` (game_data.json) | | |
+
+- 3 stars: about one turn over the fewest `tests/missions_sim.tscn` finds.
+- Later, perhaps: a weekly one from a date seed.
 
 ## Station events
 
@@ -128,7 +133,6 @@ title screen and in History.
 | Progress | Hard runs count for trophies, Collections and History; History shows a Hard badge | The user | |
 
 ### Open / deferred
-- Missions: their list, how they're picked, and how "seen end-game cards" is stored: a later grill.
 - Other modes to weigh: Stakes, Catalysts, Station events, a weekly seeded Mission, Zen (no turn limit).
 
 ## The 2026-12-03 batch: sub-plans (with the user)
@@ -218,6 +222,6 @@ Defaults to build with, unless the user says otherwise:
   the rest of the run (the Catalysts above); 8 badges open a final champion.
 
 ### Missions and ghosts
-- Missions and set pieces are one thing: a starting point, a goal, a move limit.
+- Missions and set pieces are one thing: built, see "Missions" above.
 - Ghosts: a rival mat from your past runs or a share code, no server. Live
   head-to-head last.

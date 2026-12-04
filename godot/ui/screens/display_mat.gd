@@ -105,6 +105,9 @@ func _redraw() -> void:
 	_qm = qm
 	var lc = null if lab else Orders.frozen(s)  # between checks: the check's own score (Game.meter(), without scoring the mat again)
 	var m := [float(lc.total), Orders.tiers(int(lc.v))] if lc != null else [sc.total, Orders.tiers(Orders.check_round(s))]
+	var goal := float(Missions.of(s).get("score", 0))
+	if goal > 0:  # a score mission: the meter full is its goal
+		m = [sc.total, {"one": goal * 0.25, "two": goal * 0.5, "three": goal * 0.75, "four": goal}]
 	qm.show_score(m[0], m[1])
 	y += qm.size.y + 4
 	# Combo chips (min height 40, one row closing up), Settings at their end;
@@ -568,9 +571,10 @@ func _choice_bar(y: float) -> float:
 
 
 ## The run's mat between checks (card playing, the user 2026-11-23): locked
-## in, changed only by playing cards at a check; tried freely in the lab.
+## in, changed only by playing cards at a check; tried freely in the lab,
+## and arranged freely in a score mission.
 func locked() -> bool:
-	return browsing or (not Game.ctx.get("comboLab", false) and Game.check_hand() == null)
+	return browsing or (not Game.ctx.get("comboLab", false) and Game.check_hand() == null and not Missions.of(Game.state).has("score"))
 
 
 func _round_button(text: String, sz: Vector2, font_px: int, bg: Color) -> Button:

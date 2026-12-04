@@ -221,9 +221,7 @@ static func _sorted(entries: Array) -> Array:
 
 ## Station shop: open items here (entriesAt()), in data order.
 static func shop_entries(station: String) -> Array:
-	var unlocked: Dictionary = Data.t("UNLOCKED_BY")
-	return Data.t("ENTRIES").filter(func(e): return e.station == station \
-		and (not unlocked.has(e.name) or Catalog.owns(Game.state, unlocked[e.name])))
+	return Data.t("ENTRIES").filter(func(e): return e.station == station and Catalog.item_open(Game.state, e.name))
 
 
 ## shopCardsHTML(): tier 1 (half height) in rows of 4, then the rest, a

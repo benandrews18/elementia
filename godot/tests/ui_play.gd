@@ -32,7 +32,7 @@ func _ready() -> void:
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var only: String = load("res://tests/shot.gd")._args().get("only", "")
-	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "dev"] if only == "" else Array(only.split(","))
+	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "missions", "dev"] if only == "" else Array(only.split(","))
 	for part in parts:
 		await call("_" + part, app)
 	for part in parts:
@@ -351,6 +351,46 @@ func _draft(app: App) -> void:
 	await get_tree().process_frame
 	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 3, "draft: in History; the map again after it")
 	finished.draft = true
+
+
+## Missions (core/missions.gd): picked from the list, out of turns, tried again, won.
+func _missions(app: App) -> void:
+	for c in app.get_children().filter(func(c): return c is EndGame or c is CapstoneChoice):
+		c.queue_free()
+	app.end_run()
+	app._start_mode("mission")
+	await get_tree().process_frame
+	var win: MissionsWindow = app.get_children().filter(func(c): return c is MissionsWindow)[0]
+	win._pick("idea")
+	check(await _until(func(): return Game.state.get("mode") == "mission"), "missions: a tap on one starts it")
+	check(await _until(func(): return not app.get_children().any(func(c): return c is Shutter)), "missions: its curtain parts")
+	var ask := func(): return app.get_children().filter(func(c): return c is ConfirmDialog and not c.is_queued_for_deletion())
+	Game.do_roll()
+	app._on_hub("market")
+	check(app.panel == "" and app.home_face() == "map", "missions: no Market")
+	Game.state.visits = 9
+	app._on_hub("home")
+	check(ask.call().size() == 1 and not Game.state.ended, "missions: leaving on the last turn asks first")
+	ask.call()[0].queue_free()
+	await get_tree().process_frame
+	app.go_map(true)
+	check(await _until(func(): return ask.call().size() == 1 and ask.call()[0].title == "So Close!"), "missions: out of turns")
+	ask.call()[0].on_yes.call()
+	ask.call()[0].queue_free()
+	check(await _until(func(): return not Game.state.ended and int(Game.state.visits) == 1), "missions: Try Again starts it over")
+	check(await _until(func(): return not app.get_children().any(func(c): return c is Shutter)), "missions: again")
+	Game.state.items += ["Glass", "Wire", "Battery"]
+	Game.craft_raw("Light Bulb")
+	await get_tree().create_timer(3.0).timeout  # the card flies away first
+	check(await _until(func(): return ask.call().size() == 1 and ask.call()[0].title == "Mission Complete!"), "missions: won")
+	var list: Callable = ask.call()[0].on_yes
+	ask.call()[0].queue_free()
+	list.call()
+	await get_tree().process_frame
+	check(app.get_children().any(func(c): return c is MissionsWindow), "missions: back to the list")
+	for c in app.get_children().filter(func(c): return c is MissionsWindow or c is ModePick):
+		c.queue_free()
+	finished.missions = true
 
 
 ## The run's last turn (24): leaving the station plays the "Final Score!"

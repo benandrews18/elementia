@@ -73,6 +73,11 @@ func feeds_tracked(name: String) -> bool:
 
 
 func _changed() -> void:
+	var m := Missions.of(state)
+	if not m.is_empty() and not state.ended and Missions.reached(m, state):
+		state.ended = true
+		state.missionStars = Missions.stars(m, int(state.visits))
+		Progress.mission_done(m.id, state.missionStars)
 	Progress.save_all()
 	state_changed.emit()
 
@@ -140,6 +145,8 @@ func go_map() -> void:
 	ctx.selectedMapStation = null
 	if state.get("mode") == "zen":  # no last turn
 		pass
+	elif state.get("mode") == "mission":
+		state.ended = state.ended or int(state.visits) >= Missions.limit(Missions.of(state))
 	elif int(state.visits) >= int(Data.t("MAX_VISITS")) and not state.ended:
 		state.ended = true
 		state.reachedHardLimit = true
@@ -168,8 +175,9 @@ func do_roll(roll_count: Variant = null) -> Array:
 		Dev.touch()
 		state.emptyElements = int(Util.get_or(state, "emptyElements", 0)) + 1
 	var out := []
+	var fixed: RandomNumberGenerator = Missions.dice(state) if state.get("mode") == "mission" else null
 	for i in n:
-		var sym: String = dice[int(floor(Rng.next() * 6))]
+		var sym: String = dice[int(floor(Rng.next() * 6))] if fixed == null else dice[fixed.randi_range(0, 5)]
 		state.elements[sym] = Catalog.count(state, sym) + 1
 		out.append({"face": dice.find(sym) + 1, "sym": sym})
 	state.rolledHere = true
@@ -213,7 +221,7 @@ func craft_raw(name: String) -> bool:
 		_wear(n.items.map(func(it): return it.name), name)
 	if e.tier == "CAPSTONE" and state.get("capsOn") != null and state.capsOn.size() < int(Data.t("MAT_CAPSTONE_SLOTS")):  # room: on the mat at once
 		state.capsOn.append(name)
-	if e.tier == "CAPSTONE" and not Progress.prefs.capstonesEverCrafted.has(name):
+	if e.tier == "CAPSTONE" and state.get("mode") in ["classic", "hard"] and not Progress.prefs.capstonesEverCrafted.has(name):
 		Progress.prefs.capstonesEverCrafted.append(name)
 	if Progress.is_pinned(name):
 		Progress.toggle_pin(name)
@@ -275,7 +283,7 @@ func _check_crafted_everything() -> void:
 		return
 	# Every item, the end-game ones capstones unlock included (the user, 2026-11-28:
 	# overtime ended before those were made).
-	if Data.t("CORE_ITEM_NAMES").all(func(n): return Catalog.owns(state, n)):
+	if Data.t("CORE_ITEM_NAMES").all(func(n): return Catalog.owns(state, n) or Catalog.hidden(state, n)):
 		state.craftedEverything = true
 
 
@@ -510,6 +518,25 @@ func draft_do(step: Callable, args := []) -> Variant:
 	return out
 
 
+# ---- Missions (core/missions.gd)
+
+func start_mission(id: String) -> void:
+	var m := Missions.by_id(id)
+	state = fresh_state()
+	state.mode = "mission"
+	state.mission = id
+	state.items = m.items.duplicate()
+	state.elements = m.get("elements", {}).duplicate()
+	if m.has("mat"):
+		state.demoStage = int(m.mat)
+	state.mapSeen = Data.t("MAP_NODE_POS").keys()  # nothing to reveal on it
+	ctx = fresh_ctx()
+	go_station(m.start, false)
+	Progress.prefs.pinnedItems = m.get("craft", []).duplicate()  # the goals are the To-Do List
+	ctx.tracked = m.craft[0] if m.has("craft") else null
+	_changed()
+
+
 # ---- starting a run (welcome.js startNewRun(), opening.js)
 
 ## A new run at the chosen capstone's station: the Market card is drawn
@@ -517,6 +544,9 @@ func draft_do(step: Callable, args := []) -> Variant:
 func start_run(capstone: String, mode := "classic") -> void:
 	state = fresh_state()
 	state.mode = mode
+	if mode == "zen":
+		var seen := Progress.seen_capstones()
+		state.unseen = Data.t("CAPSTONES").filter(func(n): return not seen.has(n))
 	Progress.prefs.pinnedItems = []
 	ctx = fresh_ctx()
 	Market.set_center(state, capstone)

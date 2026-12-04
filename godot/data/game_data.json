@@ -2179,6 +2179,16 @@
  "BREAKPOINT_GAME_OVER": false,
  "HARD_MODE_USES": 3,
  "ZEN_DICE": 6,
+ "MISSIONS": [
+  {"id": "idea", "name": "Bright Idea", "start": "The City", "items": ["Sand", "Limestone"], "elements": {}, "craft": ["Light Bulb"], "turns": [5, 7, 9]},
+  {"id": "apple", "name": "Apple a Day", "start": "Old Growth Forest", "items": ["Clay", "Sand", "Water"], "elements": {}, "craft": ["Apple"], "turns": [5, 7, 9]},
+  {"id": "show", "name": "Small Show", "start": "Old Growth Forest", "items": ["Water", "Sand", "Clay", "Soil"], "elements": {}, "score": 300, "mat": 1, "turns": [5, 7, 9]},
+  {"id": "bike", "name": "On Your Bike", "start": "The Observatory", "items": ["Tree", "Furnace", "Tools", "Aluminum Alloy"], "elements": {}, "craft": ["Bicycle"], "turns": [6, 8, 10]},
+  {"id": "coast", "name": "By the Sea", "start": "The Power Plant", "items": ["Water", "Glass", "Concrete", "Seaweed", "Bone", "Egg"], "elements": {}, "craft": ["Lighthouse", "Orca"], "turns": [6, 8, 10]},
+  {"id": "bigshow", "name": "Big Show", "start": "The City", "items": ["Tree", "Water", "Glass", "Tools", "Furnace"], "elements": {}, "score": 1000, "mat": 2, "turns": [4, 6, 8]},
+  {"id": "train", "name": "All Aboard", "start": "Deep Mine", "items": ["Tools", "Furnace", "Tree", "Water", "Glass", "Magnet"], "elements": {}, "craft": ["Maglev Train"], "turns": [8, 10, 12]},
+  {"id": "degree", "name": "Top of the Class", "start": "The Observatory", "items": ["Space Station", "Building", "Clock", "Microchip", "Glass", "Furnace", "Plastic", "Wire", "Battery", "Aluminum Alloy"], "elements": {}, "craft": ["University"], "turns": [7, 9, 11]}
+ ],
  "DRAFT_TIERS": [
   [40, 120, 200, 300],
   [50, 140, 220, 330],

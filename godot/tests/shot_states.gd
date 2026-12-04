@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_over", "hard_book", "hard_station", "hard_card", "hard_inv", "card_pop", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_over", "hard_book", "hard_station", "hard_card", "hard_inv", "card_pop", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -257,6 +257,29 @@ func _ready() -> void:
 				t.custom_step(10)
 		"mode_pick":
 			ModePick.ask(app, func(_m): pass)
+		"missions":
+			Progress.prefs.missions = {"idea": 3, "apple": 2, "show": 1}
+			app._start_mode("mission")
+		"mission_map":
+			Game.start_mission("apple")
+			Game.go_map()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var turn: Control = app._screen.find_child("Dynamic", false).get_children().filter(func(c): return c.get_meta("cmp", "") == "clock")[0]
+			app._screen._say(turn, Missions.goal(Missions.of(Game.state)) + "!")
+		"mission_mat":
+			Game.start_mission("show")
+			Game.place_mat_cards(Game.state.items)
+			app.open_panel("drawer")
+		"mission_won":
+			Game.start_mission("coast")
+			Game.state.missionStars = 2
+			Game.state.visits = 7
+			Game.state.ended = true
+			Game.state_changed.emit()
+			busy = true
+			await get_tree().create_timer(2.5).timeout
+			busy = false
 		"draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_over":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()

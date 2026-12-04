@@ -167,7 +167,7 @@ func has_save() -> bool:
 ## earned today; returns them (with "again": n on a repeat). The run counts
 ## toward the across-run totals once (Game.state.lifetimeCounted).
 func award_trophies() -> Array:
-	if Game.state.get("dev") or Game.state.get("mode") in ["zen", "draft"] or (not Game.state.get("runComplete") and not Game.state.get("craftedEverything")):
+	if Game.state.get("dev") or Game.state.get("mode") in ["zen", "draft", "mission"] or (not Game.state.get("runComplete") and not Game.state.get("craftedEverything")):
 		return []
 	if not Game.state.get("lifetimeCounted"):
 		if not prefs.get("lifetime") is Dictionary:
@@ -210,9 +210,42 @@ func finished_classic() -> bool:
 	return history.any(func(e): return e.get("mode", "classic") in ["classic", null] 		and Util.get_or(e, "checks", []).any(func(c): return c.get("final") == true))
 
 
+## The capstones made in a normal game (Classic or Hard, the one going too):
+## the cards they unlock are known, so the Combo Lab, Zen Mode and Missions
+## may show them.
+func seen_capstones() -> Array:
+	var out: Array = prefs.get("capstonesEverCrafted", []).duplicate()
+	for h in history:
+		if h.get("mode", "classic") in ["classic", "hard", null]:
+			out += h.get("capstones", [])
+	return out
+
+
+## The missions that show: those whose cards have all been seen in Classic.
+func missions() -> Array:
+	var seen := seen_capstones()
+	return Data.t("MISSIONS").filter(func(m): return Missions.needs_seen(m).all(func(c): return seen.has(c)))
+
+
+## The ones that can be played: those done, and the next two.
+func open_missions() -> Array:
+	var todo := missions().filter(func(m): return mission_stars(m.id) == 0).slice(0, 2)
+	return missions().filter(func(m): return todo.has(m) or mission_stars(m.id) > 0)
+
+
+func mission_stars(id: String) -> int:
+	return int(Util.get_or(prefs, "missions", {}).get(id, 0))
+
+
+func mission_done(id: String, stars: int) -> void:
+	var best: Dictionary = Util.get_or(prefs, "missions", {})
+	best[id] = maxi(stars, mission_stars(id))
+	prefs.missions = best
+
+
 ## recordHistory(): the finished run, for the History screen and exports.
 func record_history() -> void:
-	if int(Game.state.get("visits", 0)) <= 0:  # also no run at all (first launch)
+	if int(Game.state.get("visits", 0)) <= 0 or Game.state.get("mode") == "mission":  # also no run at all (first launch); a mission keeps its stars
 		return
 	var pts: Dictionary = Data.t("ITEM_POINTS")
 	var item_score := 0.0

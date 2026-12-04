@@ -13,6 +13,7 @@ const MODES := [
 	["hard", "💥", "Hard Mode", "Items break after 3 crafts!"],
 	["zen", "🧘", "Zen Mode", "No challenges. Fly anywhere!"],
 	["draft", "🃏", "Draft & Craft", "Build a deck. Beat 12 challenges!"],
+	["mission", "🎯", "Missions", "Short puzzles. Earn 3 stars on each!"],  # across both columns
 ]
 
 var on_pick: Callable  # on_pick(mode)
@@ -34,7 +35,10 @@ func _ready() -> void:
 	var inner: float = w - 2 * $Window/Content.position.x
 	var cw: float = (inner - cards.get_theme_constant("h_separation")) / cards.columns
 	for m in MODES:
-		cards.add_child(_card(m, cw))
+		if m[0] == "mission":
+			$Window/Content.add_child(_card(m, inner))
+		else:
+			cards.add_child(_card(m, cw))
 	$Window/Content.size = Vector2(inner, $Window/Content.get_combined_minimum_size().y)
 	var h: float = $Window/Content.position.y + $Window/Content.size.y + 52
 	win.size = Vector2(w, h)
@@ -44,7 +48,7 @@ func _ready() -> void:
 func _card(m: Array, cw: float) -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Tok.box(Color("#fffaf0"), 12, 2, Color("#8a6a48")))
-	card.custom_minimum_size = Vector2(cw, cw * 0.88)
+	card.custom_minimum_size = Vector2(cw, cw * 0.88 if cw < 200 else 104.0)
 	card.set_meta("cmp", "mode:" + m[0])
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
