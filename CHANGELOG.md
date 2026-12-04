@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- Apple and Banana are now worth 10 points.
+- Draft & Craft shops: the Craft button and the elements it costs sit on a small wooden sign.
 - Quark meter: bigger dice, with the points each one needs on the bar beside it. Pick cards and the meter lights up the points they'd add and the dice they'd earn.
 - Draft & Craft shops: the Craft button is on each card's top right corner, just above the elements it costs.
 - Draft & Craft: you go straight from one challenge to the next. Challenges now give only the elements their breakpoint earns, 1 to 3. Shops have the same header as Classic stations, and you can open Collections while choosing a station or shopping.

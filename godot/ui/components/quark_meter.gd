@@ -139,6 +139,12 @@ func hide_icon() -> void:
 	_layout()
 
 
+## The bar without the scores it takes (the Bonus Dice window: the user, 2026-12-03).
+func hide_numbers() -> void:
+	for l in _labels:
+		l.modulate.a = 0.0
+
+
 func total_label() -> Control:
 	return _total
 

@@ -98,6 +98,7 @@ func _meter(w: float) -> void:
 	qm.position = Vector2(12, 10)
 	qm.size = Vector2(w - 24, qm.custom_minimum_size.y)
 	qm.show_score(quarks, tiers)
+	qm.hide_numbers()
 	bar.add_child(qm)
 	if not sc.is_empty():
 		var h := _chip_row(bar, w - 24, bar.size.y - 6)

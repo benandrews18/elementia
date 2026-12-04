@@ -210,7 +210,7 @@ func _shop() -> void:
 	var plain: Array = shop.cards.filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE")
 	var t1: Array = plain.filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL")
 	var rows := [t1, plain.filter(func(n): return not t1.has(n)), shop.cards.filter(func(n): return not plain.has(n)) + [""]]
-	const BUY := 28.0
+	const BUY := 30.0
 	var top := _header(shop.station) + 8
 	var row_h := (size.y - top - HubBar.H - 92 - 2 * GAP) / 3
 	var h := minf(minf(row_h - BUY - 6, 150), (size.x - 2 * 8 - 2 * 24) / 3 * 1.4)  # 3 cards fit a narrow phone
@@ -258,7 +258,7 @@ func _sale(n: String, r: Rect2, buy_h: float) -> void:
 	b.add_theme_stylebox_override("panel", Tok.box(Tok.OK if can else Color("#59636e"), 10, 2, Color("#f4e3b8") if can else Color("#3a424a"), 3, 2))
 	b.set_meta("cmp", "buy:" + n)
 	b.size = Vector2(62, buy_h)
-	b.position = Vector2(r.end.x - b.size.x + 8, r.position.y - buy_h + 4)
+	b.position = Vector2(r.end.x - b.size.x + 3, r.position.y - buy_h + 2)
 	var l := Tok.label("Craft" if n != "" else "Open", 15, Color.WHITE, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -267,6 +267,21 @@ func _sale(n: String, r: Rect2, buy_h: float) -> void:
 	b.gui_input.connect(func(ev): if Tap.tap(ev): _buy(n, b))
 	add_child(b)
 	var p := Draft.price(s, n)
+	# The Crafting Bench's wood behind the button and the suits under it: over
+	# the card, under both (the user, 2026-12-03).
+	var icons := Vector2(40 if n == "" else 26, 62) if p.either else Vector2(c._pips[0].size.x, c._pips.size() * (c._pips[0].size.y + 2))
+	var plank := Frame9.new()
+	plank.position = Vector2(r.size.x + 4 - icons.x - 10, -4)
+	plank.size = icons + Vector2(10, 14)
+	var plate := Frame9.new()
+	plate.position = b.position - r.position - Vector2(5, 5)
+	plate.size = b.size + Vector2(9, 10)
+	var pips := c.get_node_or_null("Pips")
+	for w in [plank, plate]:
+		w.mouse_filter = MOUSE_FILTER_IGNORE
+		c.add_child(w)
+		if pips:
+			c.move_child(w, pips.get_index())
 	if p.either:  # no suits on the card itself: either colour pays, one "or" the other
 		var y := r.position.y + 7
 		for su in p.need:
