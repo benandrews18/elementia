@@ -27,7 +27,7 @@ const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market"
 @export var faces := {
 	"roll": ["🎲", "Roll", "#3fb46c"], "shop": ["🛒", "Shop", "#122e3c"], "start": ["🛒", "Start", "#1f7a45"], "travel": ["🥾", "Travel", "#3aa9a0"],
 	"lockin": ["🔒", "Lock In", "#8a5ce0"], "final": ["🏁", "End", "#e2b25a"], "map": ["🗺️", "Map", "#4d7cf2"],
-	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1f7a45"], "hand": ["ui:play", "Back to Hand", "#1f7a45"], "gather": ["🧺", "Gather", "#3fb46c"],
+	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1f7a45"], "hand": ["ui:play", "Hand", "#1f7a45"], "gather": ["🧺", "Gather", "#3fb46c"],
 	"open": ["🎁", "Open", "#8a5ce0"], "choose": ["🃏", "Choose", "#8a5ce0"], "add": ["🃏", "Add", "#8a5ce0"], "visit": ["🗺️", "Go", "#8a5ce0"], "next": ["ui:play", "Next", "#1f7a45"],  # Draft & Craft
 }
 @export var frame: Texture2D
