@@ -1,5 +1,5 @@
 ## Developer mode (dev.js): changes to a run to test a scenario without
-## playing up to it. The panel is ui/overlays/dev_panel.tscn.
+## playing up to it. The panel is ui/windows/menu/dev_panel.tscn.
 ##
 ## Hidden: 5 taps on Settings' version line show Settings -> Dev Tools
 ## (prefs.devUnlocked), whose switch (prefs.devMode) shows the 🛠 button.

@@ -35,9 +35,9 @@ How to change how the game looks in the Godot editor, without code.
 |---|---|
 | The bottom bar: its buttons, the Home circle's faces | `ui/components/hub_bar.tscn` |
 | The Quark bar along the top | `ui/components/quark_top_bar.tscn` |
-| The To-Do List | `ui/overlays/todo_tray.tscn` |
-| The Market | `ui/overlays/market_tray.tscn` |
-| Convert | `ui/overlays/convert_tray.tscn` |
+| The To-Do List | `ui/windows/todo/todo_tray.tscn` |
+| The Market | `ui/windows/market/market_tray.tscn` |
+| Convert | `ui/windows/station/convert_tray.tscn` |
 
 **Windows** (`ui/overlays/`):
 

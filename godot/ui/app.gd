@@ -577,7 +577,7 @@ static func _is_fx(c: Node) -> bool:
 ## The Periodic Table and the 16 Elements (Tutorial Messages): two
 ## windows, Next through them.
 func show_elements() -> void:
-	var intro := ParchDialog.open(self, "res://ui/overlays/tut_intro.tscn")
+	var intro := ParchDialog.open(self, "res://ui/windows/menu/tut_intro.tscn")
 	intro.pressed.connect(func(b): if b == "Next":
 		intro.close()
 		var els := ParchDialog.open(self, TutElements.SCENE)
@@ -694,7 +694,7 @@ func close_combo_lab() -> void:
 ## the real run (its items, the mat as far as it fits) plays that check with
 ## a hand. Nothing is saved; Lock In shows the reward, then back to the lab.
 func _challenge_pick() -> void:
-	var d := ParchDialog.open(self, "res://ui/overlays/challenge_test.tscn")
+	var d := ParchDialog.open(self, "res://ui/windows/mat/challenge_test.tscn")
 	var grid: Control = d.get_node("Window/Content/Rounds")
 	var every := int(Data.t("MAT_CHECK_EVERY"))
 	for r in range(every, int(Data.t("RUN_COMPLETE_VISIT")) + 1, every):  # the regular game's checks (40 is freeplay's cap)

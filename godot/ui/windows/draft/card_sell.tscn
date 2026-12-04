@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://ui/windows/mat/card_pick.tscn" id="1"]
+[ext_resource type="Script" path="res://ui/windows/draft/card_sell.gd" id="2"]
+
+[node name="CardSell" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Window" parent="." index="1"]
+title = "Sell Cards"
+
+[node name="Message" parent="Window/Content" index="0"]
+text = "Tap a card to sell it"

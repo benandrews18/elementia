@@ -1,0 +1,120 @@
+## Spending an element in a check with cards (card playing, 2026-11-23):
+## an Unknown Element shows every card left in the deck (Hand.pick_draw),
+## an element the deck's cards of its suit (Hand.suit_draw; the user,
+## 2026-11-26: the player chooses). A tap takes the card into the hand.
+## Opened from the mat's Elements tab. The layout is ui/windows/mat/card_pick.tscn.
+class_name CardPick
+extends ParchDialog
+
+const SCENE := "res://ui/windows/mat/card_pick.tscn"
+@export var card_w := 94.0
+
+
+var sym := ""  # the element spent; "": an Unknown Element
+
+
+static func show_on(on: Control, element := "") -> CardPick:
+	var d: CardPick = Tok.make(SCENE)
+	d.sym = element
+	d.size = on.size
+	on.add_child(d)
+	return d
+
+
+func _ready() -> void:
+	var h = Game.check_hand()
+	var grid: GridContainer = $Window/Content/Scroll/Cards
+	if sym != "":
+		var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
+		$Window/Content/Message.text = "Spend 1 %s to take a %s card, or any tier 1 card, from your deck into your hand." % [
+			Data.t("ELEMENT_NAMES").get(sym, sym), String(Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)).capitalize()]
+	var names := _names(h)
+	var t1 := func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))
+	for n in names.filter(func(n): return not t1.call(n)):
+		grid.add_child(_card(n))
+	var small: Array = names.filter(t1)
+	if not small.is_empty():  # under their own line and title (the user, 2026-11-28)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 8)
+		grid.get_parent().remove_child(grid)
+		box.add_child(grid)
+		$Window/Content/Scroll.add_child(box)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 8)
+		for k in 3:
+			if k == 1:
+				var l := Tok.label("TIER 1", 13, Color("#7a5a32"), 900)
+				head.add_child(l)
+				continue
+			var line := ColorRect.new()
+			line.color = Color("#c9a66b")
+			line.custom_minimum_size = Vector2(0, 2)
+			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			head.add_child(line)
+		head.set_meta("cmp", "pick:tier1")
+		box.add_child(head)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var g2 := GridContainer.new()
+		g2.columns = grid.columns
+		for g in [grid, g2]:
+			g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER  # a tablet's window is wider than its cards
+		for k in ["h_separation", "v_separation"]:
+			g2.add_theme_constant_override(k, grid.get_theme_constant(k))
+		for n in small:
+			g2.add_child(_card(n))
+		box.add_child(g2)
+		if grid.get_child_count() == 0:
+			grid.visible = false
+	super()
+
+
+func _names(h: Variant) -> Array:
+	return [] if h == null else Hand.suit_cards(h, sym) if sym != "" else h.deck
+
+
+## A card's place in the grid: empty until it scrolls near the view, then
+## its card is built in it (_process). A late deck holds 100+ cards of ~20
+## nodes each: built all at once they froze the picker for seconds and
+## crashed it on testers' phones (review 5, the user 2026-11-28).
+func _card(n: String) -> Control:
+	var slot := Control.new()
+	slot.custom_minimum_size = Vector2(card_w, card_w * 1.4)
+	slot.mouse_filter = MOUSE_FILTER_PASS  # a tap takes it (Tap: never a drag; DragScroll scrolls the list)
+	slot.set_meta("cmp", "pick:" + n)
+	slot.set_meta("card", n)
+	slot.gui_input.connect(func(ev): if Tap.tap(ev): _take(n))
+	_empty.append(slot)
+	return slot
+
+
+var _empty: Array = []  # the places whose cards aren't built yet
+const PER_FRAME := 6  # cards built a frame at most
+
+
+## Builds the cards of the places in or near the view, a few a frame.
+func _process(_d: float) -> void:
+	if _empty.is_empty():
+		set_process(false)
+		return
+	var view: Rect2 = $Window/Content/Scroll.get_global_rect().grow(card_w * 1.4)
+	var built := 0
+	for slot in _empty.duplicate():
+		if built >= PER_FRAME:
+			break
+		if not slot.is_visible_in_tree() or not view.intersects(slot.get_global_rect()):
+			continue
+		var card := ItemCard.make(slot.get_meta("card"), {"size": true, "icon_px": 50.0})  # leaves the name room over the badges
+		card.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		Juice._ignore_mouse(card)  # the place takes the tap
+		slot.add_child(card)
+		_empty.erase(slot)
+		built += 1
+
+
+func _take(name: String) -> void:
+	var h: Dictionary = Game.state.hand
+	if (Hand.suit_draw(h, Game.state, sym, name) if sym != "" else Hand.pick_draw(h, Game.state, name)) != "":
+		return
+	close()
+	Game._changed()

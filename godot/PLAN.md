@@ -204,7 +204,7 @@ godot/
     components/         ItemCard, ShopRow, HubBar, RefTree ...
     pieces/             small scenes (chips, pills, rows)
     screens/            map, station, display_mat, items_screen, welcome
-    overlays/           windows, trays, pop-ups
+    windows/            windows, trays, pop-ups, by where they show (menu, station, market, mat, draft, todo, shared)
     tutorial/           the scripted first run, hints, Professor Mouse
   assets/               icons, backdrops, banners, frames, fonts
   tests/                parity, rule tests, play test, perf, screenshots, sim

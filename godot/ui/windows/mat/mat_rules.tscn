@@ -1,0 +1,323 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://ui/windows/mat/mat_rules.gd" id="s"]
+[ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/emoji/emoji_u269b.png" id="r2"]
+[ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="r3"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="r4"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_700.tres" id="r5"]
+[ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="r6"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_600.tres" id="r7"]
+[ext_resource type="PackedScene" path="res://ui/pieces/parch_button.tscn" id="r8"]
+
+[node name="MatRules" type="Control"]
+layout_mode = 3
+offset_right = 390.0
+offset_bottom = 844.0
+script = ExtResource("s")
+tip_id = "matRules"
+
+[node name="Dim" parent="." instance=ExtResource("r1")]
+layout_mode = 1
+
+[node name="Window" parent="." instance=ExtResource("r3")]
+layout_mode = 1
+offset_left = 20.0
+offset_top = 200.0
+offset_right = 370.0
+offset_bottom = 600.0
+title = "Display Mat Score"
+icon = ExtResource("r2")
+fit_title = true
+
+[node name="Content" type="VBoxContainer" parent="Window"]
+layout_mode = 0
+offset_left = 38.0
+offset_top = 71.0
+offset_right = 312.0
+offset_bottom = 300.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Page1" type="VBoxContainer" parent="Window/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="L1" type="RichTextLabel" parent="Window/Content/Page1"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("r4")
+theme_override_fonts/bold_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 17
+theme_override_font_sizes/bold_font_size = 17
+bbcode_enabled = true
+text = "[center]{🕒} A [b]challenge[/b] every\n[font_size=28][b][color=#b5541b]{every} turns[/color][/b][/font_size][/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="G1" type="Control" parent="Window/Content/Page1"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LHand" type="RichTextLabel" parent="Window/Content/Page1"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("r4")
+theme_override_fonts/bold_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 17
+theme_override_font_sizes/bold_font_size = 17
+bbcode_enabled = true
+text = "[center]Play cards from your [b]hand[/b] {🃏}\nto make [font_size=24][b][color=#b5541b]COMBOS[/color][/b][/font_size] {🔥}[/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="GHand" type="Control" parent="Window/Content/Page1"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="L2" type="RichTextLabel" parent="Window/Content/Page1"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("r4")
+theme_override_fonts/bold_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 17
+theme_override_font_sizes/bold_font_size = 17
+bbcode_enabled = true
+text = "[center][b]{⚛️} Quarks[/b] earn\n[font_size=24][b][color=#b5541b]BONUS DICE[/color][/b][/font_size] {🎲}[/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="G3" type="Control" parent="Window/Content/Page1"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="NextRow" type="HBoxContainer" parent="Window/Content/Page1"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Next" parent="Window/Content/Page1/NextRow" instance=ExtResource("r6")]
+custom_minimum_size = Vector2(80, 46)
+layout_mode = 2
+metadata/button = true
+
+[node name="Text" parent="Window/Content/Page1/NextRow/Next" index="0"]
+text = "Next"
+
+[node name="Page2" type="VBoxContainer" parent="Window/Content"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Sub" type="RichTextLabel" parent="Window/Content/Page2"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("r7")
+theme_override_fonts/bold_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 17
+theme_override_font_sizes/bold_font_size = 17
+bbcode_enabled = true
+text = "[center][b]Elements are made of[/b]\n[font_size=28][b][color=#b5541b]QUARKS![/color][/b][/font_size] {⚛️}[/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="G1" type="Control" parent="Window/Content/Page2"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Sub2" type="RichTextLabel" parent="Window/Content/Page2"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("r7")
+theme_override_fonts/bold_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 15
+theme_override_font_sizes/bold_font_size = 15
+bbcode_enabled = true
+text = "[center]Generate Quarks from your display {🌈}\nMore Quarks = More Elements {🎲}[/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="G2" type="Control" parent="Window/Content/Page2"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="D1" type="RichTextLabel" parent="Window/Content/Page2"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("r7")
+theme_override_fonts/bold_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 17
+theme_override_font_sizes/bold_font_size = 17
+bbcode_enabled = true
+text = "[center][font_size=15]{⚛️}[b]Quarks[/b] = {🃏}[b]Points[/b] × {🔥}[b]Combos[/b][/font_size][/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="G3" type="Control" parent="Window/Content/Page2"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="D2" type="RichTextLabel" parent="Window/Content/Page2"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("r7")
+theme_override_fonts/bold_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 15
+theme_override_font_sizes/bold_font_size = 15
+bbcode_enabled = true
+text = "[center]Items with their whole recipe on the mat earn\n[font_size=24][b][color=#b5541b]DOUBLE[/color][/b][/font_size] the points! {💯}[/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="G4" type="Control" parent="Window/Content/Page2"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="NextRow" type="HBoxContainer" parent="Window/Content/Page2"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Next2" parent="Window/Content/Page2/NextRow" instance=ExtResource("r6")]
+custom_minimum_size = Vector2(86, 46)
+layout_mode = 2
+metadata/button = true
+
+[node name="Text" parent="Window/Content/Page2/NextRow/Next2" index="0"]
+text = "Next"
+
+[node name="Page3" type="VBoxContainer" parent="Window/Content"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="D3" type="RichTextLabel" parent="Window/Content/Page3"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("r7")
+theme_override_fonts/bold_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 17
+theme_override_font_sizes/bold_font_size = 17
+bbcode_enabled = true
+text = "[center]Match [font_size=26][b][color=#b5541b]3+[/color][/b][/font_size] icons\nto build your [b]Combo Multiplier[/b] {🔥}[/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="G1" type="Control" parent="Window/Content/Page3"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Stations" type="HFlowContainer" parent="Window/Content/Page3"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 7
+theme_override_constants/v_separation = 7
+alignment = 1
+
+[node name="G2" type="Control" parent="Window/Content/Page3"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Suits" type="HFlowContainer" parent="Window/Content/Page3"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 7
+theme_override_constants/v_separation = 7
+alignment = 1
+
+[node name="G3" type="Control" parent="Window/Content/Page3"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="D4" type="RichTextLabel" parent="Window/Content/Page3"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("r7")
+theme_override_fonts/bold_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 15
+theme_override_font_sizes/bold_font_size = 15
+bbcode_enabled = true
+text = "[center][b][color=#b5541b]Ingredient[/color][/b] items on a card count\ntoward combos too![/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="G4" type="Control" parent="Window/Content/Page3"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Items" type="HFlowContainer" parent="Window/Content/Page3"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 7
+theme_override_constants/v_separation = 7
+alignment = 1
+
+[node name="G5" type="Control" parent="Window/Content/Page3"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="OkRow" type="HBoxContainer" parent="Window/Content/Page3"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Ok" parent="Window/Content/Page3/OkRow" instance=ExtResource("r6")]
+custom_minimum_size = Vector2(86, 46)
+layout_mode = 2
+
+[node name="Text" parent="Window/Content/Page3/OkRow/Ok" index="0"]
+text = "Got it"
+
+[node name="Hide" parent="Window" instance=ExtResource("r8")]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -46.0
+offset_right = 84.0
+offset_bottom = -16.0
+theme_override_font_sizes/font_size = 12
+text = "✕  Hide"

@@ -32,6 +32,20 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
+[file_customization]
+
+folder_colors={
+"res://assets/": "gray",
+"res://core/": "green",
+"res://data/": "yellow",
+"res://game/": "green",
+"res://tests/": "gray",
+"res://tools/": "gray",
+"res://ui/": "blue",
+"res://ui/screens/": "orange",
+"res://ui/windows/": "purple"
+}
+
 [importer_defaults]
 
 texture={
