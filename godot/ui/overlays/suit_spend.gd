@@ -46,6 +46,8 @@ static func show_suit(su: String, target: Control, counts := false) -> void:
 static func on_tap(c: Control, su: String, counts := false) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.gui_input.connect(func(ev): if Tap.tap(ev): show_suit(su, c, counts))
+
+
 ## Draft & Craft's prices: {need, either} (Draft.price) in place of item's
 ## suit cost; on_pay(picks) in place of the craft.
 var price := {}

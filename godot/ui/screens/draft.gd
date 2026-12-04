@@ -183,7 +183,7 @@ func _shop() -> void:
 	const BUY := 34.0
 	var top := 68.0
 	var row_h := (size.y - top - HubBar.H - 92 - 2 * GAP) / 3
-	var h := minf(row_h - BUY - 6, 150)
+	var h := minf(minf(row_h - BUY - 6, 150), (size.x - 2 * 8 - 2 * 24) / 3 * 1.4)  # 3 cards fit a narrow phone
 	for r in 3:
 		var w := h / 1.4
 		var wide := func(n): return w * 1.5 if n != "" and r == 2 else w
@@ -225,7 +225,6 @@ func _sale(n: String, r: Rect2, buy_h: float) -> void:
 	var can := Draft.can_buy(s, n)
 	var b := Panel.new()  # the price: "1 or" for either colour, then the suits
 	b.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD if can else Color("#59636e"), buy_h / 2, 2, Color("#3b2412")))
-	b.name = "Buy" if n == "" else "Buy" + n  # the shot tests find it
 	b.set_meta("cmp", "buy:" + n)
 	var p := Draft.price(s, n)
 	var bits := []
@@ -251,8 +250,9 @@ func _sale(n: String, r: Rect2, buy_h: float) -> void:
 	b.gui_input.connect(func(ev): if Tap.tap(ev): _buy(n, b))
 	add_child(b)
 	var miss := Draft.missing(s, n)
+	var step := minf(27, r.size.y / maxi(1, miss.size()))
 	for i in miss.size():  # a capstone: the parts the deck still needs, at its side
-		add_child(_pic(Data.icon(Data.t("ITEM_EMOJI")[miss[i]]), 24, Vector2(r.position.x - 30, r.position.y + i * 27)))
+		add_child(_pic(Data.icon(Data.t("ITEM_EMOJI")[miss[i]]), step - 3, Vector2(r.position.x - 30, r.position.y + i * step)))
 
 
 func _buy(n: String, at: Control) -> void:

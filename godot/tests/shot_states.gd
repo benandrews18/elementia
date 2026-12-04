@@ -276,7 +276,7 @@ func _ready() -> void:
 				Game.draft_do(Draft.visit, [Game.state.draft.opts[0]])
 			if state == "draft_pay":
 				await get_tree().process_frame  # its buttons drawn
-				app._screen._buy("", app._screen.get_node("Buy"))
+				app._screen._buy("", app._screen.get_children().filter(func(c): return c.get_meta("cmp", "") == "buy:")[0])
 			elif state == "draft_hand":
 				Game.start_draft_check()
 				app.open_panel("drawer")

@@ -472,6 +472,7 @@ func start_draft() -> void:
 	state = fresh_state()
 	state.mode = "draft"
 	Progress.prefs.pinnedItems = []
+	Progress.prefs.atStation = null  # the last run's: resume() would go there
 	ctx = fresh_ctx()
 	Draft.start(state)
 	Progress.record_play_day()

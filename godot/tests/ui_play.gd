@@ -322,6 +322,10 @@ func _draft(app: App) -> void:
 		Game.state.elements[Data.t("SUIT_CORE_ELEMENTS")[su][0]] = 3
 	Game.state_changed.emit()
 	await get_tree().process_frame
+	app.open_convert("C", "Water")
+	check(_find_meta(app.panel_node, "row:Water") == null, "draft: Convert has no Crafting Bench")
+	app.close_panel()
+	await get_tree().process_frame
 	check(app.home_face() == "next" and _find_meta(app._screen, "buy:") != null, "draft 3: the chosen station's shop")
 	_find_meta(app._screen, "buy:").gui_input.emit(_release())
 	await get_tree().process_frame
@@ -345,7 +349,7 @@ func _draft(app: App) -> void:
 		c.queue_free()
 	app.end_run()
 	await get_tree().process_frame
-	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 4, "draft: in History; the map again after it")
+	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 3, "draft: in History; the map again after it")
 	finished.draft = true
 
 

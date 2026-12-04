@@ -802,7 +802,7 @@ func show_element_card(sym: String) -> void:
 func open_convert(to_sym: String, item := "") -> void:
 	open_panel("convert")
 	panel_node.to = to_sym
-	panel_node.bench_item = item  # its Crafting Bench on top of the tray
+	panel_node.bench_item = "" if Draft.on(Game.state) else item  # its Crafting Bench on top of the tray (Draft & Craft buys cards, never crafts)
 	panel_node._redraw()
 
 
@@ -972,7 +972,7 @@ func _sync_floats() -> void:
 	if panel == "convert":  # its button over the tray: a tap closes it again
 		StationScreen.corner_buttons(_floats, false, true, false)  # no suit strip over the tray (the user, 2026-11-26)
 		return
-	if Progress.prefs.pinnedItems.is_empty() or not panel in ["", "pins"] or Game.ctx.get("comboLab") or (Game.ctx.get("qr") != null and not Game.ctx.qr.get("floats")):
+	if Progress.prefs.pinnedItems.is_empty() or Draft.on(Game.state) or not panel in ["", "pins"] or Game.ctx.get("comboLab") or (Game.ctx.get("qr") != null and not Game.ctx.qr.get("floats")):
 		return
 	var y := size.y - HubBar.H - 14 - 58
 	var t = Game.ctx.get("tracked")

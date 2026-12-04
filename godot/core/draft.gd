@@ -37,6 +37,11 @@ static func kind(n: int) -> String:
 	return ["", "request", "restriction"][(n - 1) % 3]
 
 
+## Challenges beaten so far (History: "3 / 12").
+static func beaten(s: Dictionary) -> int:
+	return LAST if s.draft.get("won") else int(s.draft.n) - 1
+
+
 static func tiers(round: int) -> Dictionary:
 	var r: Array = Data.t("DRAFT_TIERS")[number(round) - 1]
 	return {"one": r[0], "two": r[1], "three": r[2], "four": r[3]}
