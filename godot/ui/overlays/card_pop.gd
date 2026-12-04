@@ -3,8 +3,8 @@
 ## station bottom-right, the art, the name, and its components (an item's
 ## icon, an element's symbol; a tick on what you own). A capstone is the same
 ## card in landscape, with its Display Mat rule. A tap on a component opens
-## that card (Back returns); Item Info shows it on the Items screen; 📌 pins
-## it; a tap anywhere else closes it.
+## that card (Back returns); 📌 pins it (on the Crafting Bench when it's
+## there); a tap anywhere else closes it.
 ## The layout is ui/overlays/card_pop.tscn; this fills it in and stacks the
 ## parts (the CSS gaps are below).
 class_name CardPop
@@ -83,10 +83,6 @@ func _ready() -> void:
 		_show_pin())
 	$Actions/Back.mouse_filter = MOUSE_FILTER_STOP
 	$Actions/Back.gui_input.connect(func(ev): if Tap.tap(ev) and not _back.is_empty(): show_item(_back.pop_back().name, true))
-	$Actions/Info.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:  # its row on the Items screen
-		var name: String = entry.name
-		queue_free()
-		App.current.open_items(name))
 	$Actions/Back/Arrow.draw.connect(func():  # ←, drawn (not in Nunito)
 		var a: Control = $Actions/Back/Arrow
 		var y := a.size.y / 2
@@ -278,7 +274,7 @@ func show_item(name: String, keep_back := false) -> void:
 	sb.position = Vector2(0, card.size.y - 60)
 	card.add_child(sb)
 	# Centred in the screen above the hub; the buttons 12px under the card.
-	var total := card.size.y + 12 + 34.9 + (BENCH_GAP + BENCH_H if not side and _sold_here() else 0.0)
+	var total := card.size.y + 12 + 34.9 + (BENCH_H + BENCH_GAP - (34.9 if _back.is_empty() else 0.0) if not side and _sold_here() else 0.0)
 	card.position = Vector2((size.x - card.size.x) / 2, maxf(8, (size.y - HubBar.H - total) / 2))
 	if side:
 		card.position = Vector2.ZERO
@@ -288,8 +284,8 @@ func show_item(name: String, keep_back := false) -> void:
 	acts.position = Vector2(0, card.position.y + card.size.y + 12)
 	acts.size.x = size.x
 	_show_pin()
-	_put_bench()
 	$Actions/Back.visible = not _back.is_empty()
+	_put_bench()
 	if not _back.is_empty():
 		var prev: Panel = $Actions/Back/Prev
 		for c in prev.get_children():
@@ -330,7 +326,8 @@ func _put_bench() -> void:
 		if was == entry.name and Catalog.owns(Game.state, was):  # not a part drilled into
 			queue_free()
 			return
-	if not _sold_here():
+	$Actions/Pin.visible = not _sold_here()  # the bench has its own, on its corner (the user, 2026-12-03)
+	if $Actions/Pin.visible:
 		return
 	var w := minf(390, size.x)
 	_bench = BenchPanel.new()
@@ -342,10 +339,9 @@ func _put_bench() -> void:
 			App.current.craft_tap(n, at), func(n): App.pin(n))
 	_bench.add_child(row)
 	_bench.size = Vector2(w, BENCH_H)
-	_bench.position = Vector2((size.x - w) / 2, $Actions.position.y + 34.9 + BENCH_GAP)
+	_bench.position = Vector2((size.x - w) / 2, $Actions.position.y + (0.0 if _back.is_empty() else 34.9) + BENCH_GAP)
 	add_child(_bench)
 	row.get_node("IconBox").mouse_filter = MOUSE_FILTER_IGNORE  # its card is this one
-	row.get_node("Pin").visible = false  # the card has its own
 
 
 func _show_pin() -> void:

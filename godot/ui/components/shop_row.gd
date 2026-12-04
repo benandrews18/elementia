@@ -50,6 +50,7 @@ func _ready() -> void:
 	name_l.text = e.name
 	# Suit-cost badges after the name: lit while the surplus covers them.
 	var x := name_l.position.x + name_l.get_theme_font("font").get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_l.get_theme_font_size("font_size")).x + 12
+	var x0 := x
 	var reserved: Dictionary = {} if draft else Catalog.needs_of(e.reqs).els
 	var seen := {}
 	var either: bool = draft and Draft.price(s, e.name).either
@@ -79,6 +80,9 @@ func _ready() -> void:
 		b.add_child(g)
 		$Badges.add_child(b)
 		x += 32
+	var fit := minf(1.0, ($Craft.position.x - 6 - x0) / maxf(1.0, x - 4 - x0)) if not owned else 1.0
+	$Badges.scale = Vector2(fit, fit)  # never under Craft (Ecosystem's three)
+	$Badges.position = Vector2(x0, 20) * (1.0 - fit)
 	_recipe(Vector2(88, 53))
 	# Craft (centred down the right edge), or the owned tick.
 	var btn: Label = $Craft

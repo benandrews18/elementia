@@ -1010,12 +1010,6 @@ func _items(app: App) -> void:
 		Progress.toggle_pin("Banana")
 	app._on_hub("codex")
 	check(app.panel == "", "Items again closes it")
-	app.show_card("Steel")
-	var pop: CardPop = app.get_children().filter(func(c): return c is CardPop).back()
-	pop.get_node("Actions/Info").gui_input.emit(_release())
-	await get_tree().process_frame
-	check(app.panel == "codex" and TodoTray.expanded.keys() == ["refroot/Steel"], "Item Info opens the Items screen at that item, its breakdown open")
-	app.close_panel()
 	finished.items = true
 
 
@@ -1493,7 +1487,7 @@ func _pins(app: App) -> void:
 	var floats := func(): return app._floats.get_children().filter(func(c): return not c.is_queued_for_deletion())
 	var btn = func(): return floats.call().filter(func(c): return c.get_meta("cmp", "") == "pins").front()
 	check(floats.call().size() == 2, "the 🔍 button and the tracked pill")
-	app.open_items("")
+	app.open_items()
 	var row: RefRow = app.panel_node._rows.filter(func(r): return r.item == "Steel")[0]
 	row.get_node("Pin").gui_input.emit(_release())
 	await get_tree().process_frame

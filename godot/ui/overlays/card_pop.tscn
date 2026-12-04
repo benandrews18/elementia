@@ -53,18 +53,6 @@ shadow_color = Color(0, 0, 0, 0.3)
 shadow_size = 3
 shadow_offset = Vector2(0, 2)
 
-[sub_resource type="StyleBoxFlat" id="info"]
-content_margin_left = 22.0
-content_margin_right = 22.0
-bg_color = Color(0.247059, 0.705882, 0.423529, 1)
-border_width_bottom = 3
-border_color = Color(0.141176, 0.466667, 0.290196, 1)
-corner_radius_top_left = 11
-corner_radius_top_right = 11
-corner_radius_bottom_right = 11
-corner_radius_bottom_left = 11
-expand_margin_bottom = 3.0
-
 [sub_resource type="StyleBoxFlat" id="pin_off"]
 bg_color = Color(0.0862745, 0.207843, 0.266667, 1)
 border_width_left = 2
@@ -287,19 +275,6 @@ mouse_filter = 2
 custom_minimum_size = Vector2(34, 34)
 layout_mode = 2
 mouse_filter = 2
-
-[node name="Info" type="Label" parent="Actions"]
-custom_minimum_size = Vector2(0, 34.9)
-layout_mode = 2
-mouse_filter = 0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_fonts/font = ExtResource("f8")
-theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("info")
-text = "Item Info"
-horizontal_alignment = 1
-vertical_alignment = 1
-metadata/cmp = "cp:info"
 
 [node name="Pin" type="Panel" parent="Actions"]
 custom_minimum_size = Vector2(34, 34)

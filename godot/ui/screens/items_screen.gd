@@ -3,7 +3,7 @@
 ## is made), one row each (RefRow), pinned ones in their own table on top.
 ## Search filters by name, tier, station or recipe; sort by name or points.
 ## The search bar sticks under the Quark bar as the list scrolls. A row opens
-## its breakdown (RefTree, dark). Item Info on a card jumps here (jump_to).
+## its breakdown (RefTree, dark).
 ## Hard Mode: My Recipes first (_book()). The layout is
 ## ui/screens/items_screen.tscn.
 class_name ItemsScreen
@@ -19,7 +19,6 @@ static var query := ""  # the search (refFilterQuery)
 
 var _rows: Array[RefRow] = []
 var _kept := {}  # item -> [its row, what it was filled with]: unchanged rows are kept
-var _jump := ""
 static var folded := false  # My Recipes folded away
 var _made: Control  # My Recipes (Hard Mode)
 @onready var _scroll: ScrollContainer = $Scroll
@@ -45,14 +44,6 @@ func _ready() -> void:
 	_scroll.get_v_scroll_bar().value_changed.connect(func(_v): _stick())
 	Game.state_changed.connect(_redraw)
 	resized.connect(_redraw)
-	_redraw()
-
-
-## Opens name's breakdown (and only it), scrolled to its row (goToRefItem()).
-func jump_to(name: String) -> void:
-	TodoTray.expanded.clear()
-	TodoTray.expanded["refroot/" + name] = true
-	_jump = name
 	_redraw()
 
 
@@ -131,12 +122,6 @@ func _redraw() -> void:
 		for r in t.get_children().filter(func(c): return c is RefRow):
 			r.tag("ref:row%d" % i)
 			i += 1
-	if _jump != "":  # the row's top just under the search bar
-		for r in _rows:
-			if r.item == _jump:
-				var table: Control = r.get_parent()
-				keep = int(maxf(0, table.position.y + r.position.y - $Bar.size.y - 12))
-		_jump = ""
 	_scroll.set_deferred("scroll_vertical", keep)
 	_stick.call_deferred()
 

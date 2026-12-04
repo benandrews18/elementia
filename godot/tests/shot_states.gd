@@ -357,7 +357,9 @@ func _ready() -> void:
 			app.show_element_card("Fe")
 		"items", "items_open", "items_search":  # the Items screen; Bridge's breakdown open; searching "steel"
 			ItemsScreen.query = "steel" if state == "items_search" else ""
-			app.open_items("Bridge" if state == "items_open" else "")
+			if state == "items_open":
+				TodoTray.expanded["refroot/Apple Pie"] = true
+			app.open_items()
 		"settings", "game_rules", "tutorial_messages":
 			Progress.prefs.hints = true  # Game Rules' Tutorial tips switch shows on
 			app.open_settings({"settings": "", "game_rules": "rules", "tutorial_messages": "tuts"}[state])

@@ -788,12 +788,9 @@ func show_card(name: String) -> void:
 		CardPop.open(self, name)
 
 
-## The Items screen; with a name, that item's breakdown open and in view
-## (Item Info on its card).
-func open_items(name := "") -> void:
+## The Items screen.
+func open_items() -> void:
 	open_panel("codex")
-	if name != "":
-		(panel_node as ItemsScreen).jump_to(name)
 
 
 ## Settings (the gear); page "rules" or "tuts" opens that window instead.

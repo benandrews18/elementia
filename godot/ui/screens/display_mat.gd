@@ -117,7 +117,10 @@ func _redraw() -> void:
 		var gear := StationScreen.gear_button(40)
 		gear.position = Vector2(side + w - 40, y)
 		_body.add_child(gear)
-	var chips_h := _chips(sc, Vector2(side, y), w - 48 if gear_on else w)
+	var choosing := _draft_cards()
+	if choosing:
+		_cap_chips = []  # the title's there instead (_spotlight)
+	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w - 48 if gear_on else w)
 	var edge := CAP_EDGE if not _cap_chips.is_empty() else 0.0  # the capstones ride the page's top edge
 	y += chips_h + 6 + edge
 	# The mat page: as many columns as are open, and one row, a row and a
@@ -130,7 +133,7 @@ func _redraw() -> void:
 	var rows_b: float = 0.0 if st < 2 else (4.0 if st == 2 else cols_gap)
 	var mat_h: float = row_h * rows_k + rows_b
 	var pw := w
-	if _draft_cards():  # the 3 cards span the mat (the user, 2026-12-03)
+	if choosing:  # the 3 cards span the mat (the user, 2026-12-03)
 		mat_h = minf((w - 4 * CHOICE_GAP) / 3 * card_ratio, size.y * 0.4) + 2 * CHOICE_GAP - 14
 	if Game.check_hand() != null:
 		# The hand never moves mid-check (the user, 2026-11-28): the capstones'
@@ -144,7 +147,7 @@ func _redraw() -> void:
 		mat_h = minf(mat_h - shrink, most)
 		row_h = (mat_h - rows_b) / rows_k
 		pw = row_h / card_ratio * open + 14 + (open - 1) * cols_gap
-	if collapsed and Game.check_hand() == null:  # minimised: the mat's icons in a row, how full it is
+	if collapsed and Game.check_hand() == null and not choosing:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
 	else:
 		var page := Panel.new()
@@ -161,15 +164,16 @@ func _redraw() -> void:
 			_elements(page)
 		elif view == "caps":
 			_caps(page)
-		elif _draft_cards():
+		elif choosing:
 			_choice(page)
 		else:
 			_slots(cards, sc, page, row_h, open)
 		_page_controls(page)
 		_place_caps(page)
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
-		if _draft_cards():
+		if choosing:
 			y = _choice_bar(y)
+			_spotlight.call_deferred(page, y)  # over all the rest
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
@@ -233,6 +237,7 @@ func _redraw() -> void:
 	fold.position = Vector2((size.x - 38) / 2, line_y + 1 - 10)
 	fold.add_child(_chevron())
 	fold.set_meta("cmp", "mat:fold")
+	fold.visible = not choosing
 	fold.gui_input.connect(func(ev): if Tap.tap(ev):
 		collapsed = not collapsed
 		_redraw())
@@ -526,11 +531,16 @@ func _draft_cards() -> bool:
 
 const CHOICE_GAP := 10.0
 var choice := ""  # the card picked of the 3
+var _jumped: Array = []  # the 3 that have jumped out, and when: a redraw never starts them over
+var _jumped_at := 0
 
 
 func _choice(page: Control) -> void:
 	var opts: Array = Game.state.draft.opts
 	var cw := (page.size.y - 2 * CHOICE_GAP) / card_ratio
+	if _jumped != opts:
+		_jumped = opts.duplicate()
+		_jumped_at = Time.get_ticks_msec()
 	for i in opts.size():
 		var n: String = opts[i]
 		var card := ItemCard.make(n, {"size": true})
@@ -550,6 +560,43 @@ func _choice(page: Control) -> void:
 			ring.mouse_filter = MOUSE_FILTER_IGNORE
 			card.add_child(ring)
 		page.add_child(card)
+		var wait := 0.3 + i * 0.14 - (Time.get_ticks_msec() - _jumped_at) / 1000.0
+		if Juice.on() and wait > 0:  # as in New Items Unlocked (UnlockReveal)
+			card.pivot_offset = card.size / 2
+			card.scale = Vector2.ZERO
+			card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_delay(wait) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## While they choose (the user, 2026-12-03): all but the mat and its button
+## dark, a gold glow round the mat, the title over it. Taps go through: the
+## deck below can still be looked through.
+func _spotlight(page: Control, end: float) -> void:
+	if not is_instance_valid(page) or page.is_queued_for_deletion():
+		return
+	var spot := Control.new()
+	spot.size = Vector2(size.x, size.y - _hub_h)
+	spot.mouse_filter = MOUSE_FILTER_IGNORE
+	spot.set_meta("cmp", "choice:spot")
+	var r := page.get_rect()
+	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Color("#ffe08a"), 12, 0, Color("#ffd35a", 0.6))
+	glow.draw_center = false  # round the mat, not over it
+	spot.draw.connect(func():
+		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.75)
+		spot.draw_rect(Rect2(0, 0, size.x, r.position.y), dark)
+		spot.draw_rect(Rect2(0, end, size.x, spot.size.y - end), dark)
+		spot.draw_style_box(glow, r.grow(2)))
+	var t := Tok.label("Choose a New Card!", 26, Color("#ffe08a"), 900)
+	t.add_theme_color_override("font_shadow_color", Color.BLACK)
+	t.add_theme_constant_override("shadow_offset_y", 3)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.position = Vector2(0, r.position.y - 46)
+	t.size = Vector2(size.x, 36)
+	spot.add_child(t)
+	_body.add_child(spot)
+	if Juice.on() and Time.get_ticks_msec() - _jumped_at < 100:
+		spot.modulate.a = 0
+		spot.create_tween().tween_property(spot, "modulate:a", 1.0, 0.3)
 
 
 ## Under them: the picked card's row, and the button that takes it.
