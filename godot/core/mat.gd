@@ -9,8 +9,19 @@ static var _collections: Array  # MAT_COLLECTIONS: the raw list minus any with a
 ## (caps_on()), beside the mat in no slot (the user, 2026-11-26). An old
 ## save's capstone in s.mat is dropped.
 static func on_mat(s: Dictionary) -> Array:
-	var out: Array = s.mat.map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null and not is_capstone(c))
+	var out: Array = s.mat.map(func(n): return card(s, n)).filter(func(c): return c != null and not is_capstone(c))
 	return out + caps_on(s).map(func(n): return Catalog.mat_card(n))
+
+
+## How far a card is upgraded (Draft & Craft, the user 2026-12-04): 1 silver, 2 gold.
+static func level(s: Dictionary, name: String) -> int:
+	return int(Util.get_or(s, "ups", {}).get(name, 0))
+
+
+## Its MAT_CARD row, the points doubled (silver) or tripled (gold).
+static func card(s: Dictionary, name: String) -> Variant:
+	var c = Catalog.mat_card(name)
+	return c if c == null or level(s, name) == 0 else c.merged({"points": c.points * (1 + level(s, name))}, true)
 
 
 ## The owned capstones, in the order they were made.

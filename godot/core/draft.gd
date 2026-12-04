@@ -1,10 +1,11 @@
 ## Draft & Craft (MECHANICS.md "F", the user 2026-12-03): 12 challenges, no
 ## map. The run's own part is s.draft:
 ##   {phase, n, opts, shop, tier, rivals, rival}
-## phase: "packs" (2 to open), "ready" (the next challenge waits), "check"
+## phase: "start" (choose a starting station), "packs" (2 to open), "ready" (the next challenge waits), "check"
 ## (it's being played), "pick" (choose 1 of 3 packs), "cards" (1 of its 3
 ## cards), "stations" (choose 1 of 3), "shop" (visiting one). n: the challenge faced, 1 to 12
 ## (every 3rd a station's display to beat), then the Grand Exhibition.
+## s.ups: the cards upgraded by taking them again (Mat.level).
 ## s.visits holds round_of(n), past any classic round, so the challenge and
 ## breakpoint code (Orders) works on it unchanged.
 class_name Draft
@@ -12,8 +13,9 @@ class_name Draft
 const BASE := 300
 const LAST := 12
 const FINAL := 13  # the Grand Exhibition (the user, 2026-12-04)
-const PACK := 5  # cards in a starting pack
-const SHOP_PACK := 3  # in a station's
+const PACK := 3  # cards in a pack
+const LEAST := 2 * PACK  # cards a deck keeps: none sold below it
+const GOLD := 2  # the last upgrade (Mat.level)
 
 
 static func on(s: Dictionary) -> bool:
@@ -62,19 +64,42 @@ static func tiers(round: int) -> Dictionary:
 
 
 static func start(s: Dictionary) -> void:
-	s.draft = {"phase": "packs", "n": 1, "opts": _start_packs(s), "shop": {}}
+	s.draft = {"phase": "start", "n": 1, "opts": Data.t("STATION_BY_NAME").keys(), "shop": {}}
 	_round(s)
 
 
-## The deck's first two packs, tier I (the user, 2026-12-04), each with its cards.
-static func _start_packs(s: Dictionary) -> Array:
+## The starting station chosen (the user, 2026-12-04): its two packs to open.
+static func begin(s: Dictionary, station: String) -> bool:
+	if phase(s) != "start" or not s.draft.opts.has(station):
+		return false
+	s.draft.opts = _start_packs(s, station)
+	s.draft.phase = "packs"
+	return true
+
+
+const ITEM_MOST := 12  # points: the most an item pack's tier 2 cards have (every station has an item then)
+
+
+## The deck's first two packs, each with its cards: tier I, of two of the
+## station's colours, the station itself and a tier 1 item found there that
+## other cards need (that pack holds the item and cards made with it).
+static func _start_packs(s: Dictionary, station: String) -> Array:
+	var kinds: Array = Data.t("DRAFT_PACK_SUITS")[station].map(func(su): return {"kind": "suit", "name": su})
+	kinds.append({"kind": "station", "name": station})
+	var common := pool(s, ["MATERIAL"], station).filter(func(n): return pack_pool(s, {"kind": "item", "name": n}, 1).size() >= PACK)
+	if not common.is_empty():
+		kinds.append({"kind": "item", "name": Rng.pick(common)})
 	var out := []
 	var own: Array = s.items
 	s.items = own.duplicate()
-	for i in 2:
-		var p: Dictionary = packs(s, 1, PACK).filter(func(x): return out.is_empty() or x.name != out[0].name)[0]
-		p.cards = _draw(s, p, 1, PACK, false)
-		s.items.append_array(p.cards)  # the second has none of the first's
+	for p in Hand._shuffled(kinds):
+		if out.size() == 2 or pack_pool(s, p, 1).size() < PACK or p.kind == "item" and s.items.has(p.name):
+			continue
+		p.cards = [p.name] if p.kind == "item" else []
+		s.items.append_array(p.cards)
+		var more := _draw(s, p, 1, PACK - p.cards.size(), false)
+		s.items.append_array(more)  # the second has none of the first's
+		p.cards.append_array(more)
 		out.append(p)
 	s.items = own
 	return out
@@ -122,13 +147,13 @@ static func shows(name: String, pack: Dictionary) -> bool:
 			return card.stations.has(pack.name)
 		"suit":
 			return card.pips.has(pack.name) or Data.t("ITEM_TIER")[name] == "MATERIAL" and card.stations.any(func(st): return Data.t("DRAFT_PACK_SUITS")[st].has(pack.name))
-	return Catalog.needs_of(Catalog.entry(name).reqs).items.any(func(i): return i.name == pack.name)  # an item's: only in a run saved when there were some
+	return name == pack.name or Mat.direct_items(card).has(pack.name)  # an item's: a starting pack
 
 
 ## What a pack of this tier (1-4) can hold.
 static func pack_pool(s: Dictionary, pack: Dictionary, tier: int, owned := false) -> Array:
 	return pool(s, PLAIN, "", owned).filter(func(n): return shows(n, pack) \
-		and (tier > 1 or Data.t("ITEM_TIER")[n] == "MATERIAL" or Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= FIRST_MOST))
+		and (tier > 1 or Data.t("ITEM_TIER")[n] == "MATERIAL" or Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= (ITEM_MOST if pack.kind == "item" else FIRST_MOST)))
 
 
 ## The 3 packs to choose from (fewer, or none, once nearly every card is owned).
@@ -161,7 +186,7 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 	return true
 
 
-## owned: cards the deck has can come too (they can't be chosen), but never only those.
+## owned: cards the deck has can come too (taken again, they're upgraded), but never only gold ones.
 static func _draw(s: Dictionary, pack: Dictionary, tier: int, n: int, owned := true) -> Array:
 	var left := pack_pool(s, pack, tier, owned)
 	var out := []
@@ -173,7 +198,7 @@ static func _draw(s: Dictionary, pack: Dictionary, tier: int, n: int, owned := t
 		var got: String = Rng.pick(left if of.is_empty() else of)
 		left.erase(got)
 		out.append(got)
-	if out.all(func(c): return s.items.has(c)):
+	if not out.any(func(c): return can_take(s, c)):
 		var new := pack_pool(s, pack, tier)
 		if new.is_empty():  # its tier all owned: a better one
 			new = pack_pool(s, pack, 4)
@@ -187,7 +212,7 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 	if phase(s) != "packs":
 		return []
 	if s.draft.opts.is_empty():  # a run saved before they had names
-		s.draft.opts = _start_packs(s)
+		s.draft.opts = _start_packs(s, Rng.pick(Data.t("STATION_BY_NAME").keys()))
 	var got: Array = s.draft.opts.pop_at(i).cards
 	if s.draft.opts.is_empty():
 		s.draft.phase = "ready"
@@ -195,10 +220,28 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 	return got
 
 
+## A card not in the deck, or one there still to upgrade (the user, 2026-12-04).
+static func can_take(s: Dictionary, name: String) -> bool:
+	return not s.items.has(name) or Data.t("ITEM_TIER")[name] != "CAPSTONE" and Mat.level(s, name) < GOLD
+
+
+## The level it has once taken.
+static func next_level(s: Dictionary, name: String) -> int:
+	return mini(GOLD, Mat.level(s, name) + 1) if s.items.has(name) else 0
+
+
+static func _add(s: Dictionary, name: String) -> void:
+	if not s.items.has(name):
+		s.items.append(name)
+		return
+	s.ups = Util.get_or(s, "ups", {})
+	s.ups[name] = next_level(s, name)
+
+
 static func choose_card(s: Dictionary, name: String) -> bool:
-	if phase(s) != "cards" or not s.draft.opts.has(name) or s.items.has(name):
+	if phase(s) != "cards" or not s.draft.opts.has(name) or not can_take(s, name):
 		return false
-	s.items.append(name)
+	_add(s, name)
 	_after_cards(s)
 	return true
 
@@ -218,7 +261,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	if foe != null:  # a station beaten gives nothing but its shop (the user, 2026-12-04)
 		s.draft.n = n + 1
 		_round(s)
-		_open_shop(s, foe.station)
+		_open_shop(s, foe.station, foe.cards)
 		return []
 	var got := []
 	for i in mini(tier, 3):  # only what the breakpoint earned (the user, 2026-12-03)
@@ -251,11 +294,22 @@ static func _after_cards(s: Dictionary) -> void:
 		s.draft.phase = "stations"
 		s.draft.opts = _take(Data.t("STATION_BY_NAME").keys(), 3)
 		s.draft.rivals = {}
-		for st in s.draft.opts:
-			s.draft.rivals[st] = _display(s, st)
+		for i in 3:
+			s.draft.rivals[s.draft.opts[i]] = _display(s, s.draft.opts[i], HARD[i])
+		s.draft.opts.sort_custom(func(a, b): return s.draft.rivals[a].score < s.draft.rivals[b].score)
 
 
 # ---- rival stations (the user, 2026-12-03: a first test of station leaders)
+
+## What an easy, a medium and a hard station's display scores, of the challenge's figure.
+const HARD := [0.7, 1.0, 1.4]
+const LEVELS := ["Easy", "Medium", "Hard"]
+
+
+## How hard that station is, of the ones to choose from: 0 to 2.
+static func hardness(s: Dictionary, station: String) -> int:
+	var all: Dictionary = s.draft.rivals
+	return all.values().filter(func(r): return r.score < all[station].score).size()
 
 
 ## The station faced in that round's challenge: {station, cards, score, round}, or null.
@@ -266,10 +320,12 @@ static func rival(s: Dictionary, round: int) -> Variant:
 
 ## A station's own display: its cards, scored as the player's are; of some
 ## random ones, the nearest to what this challenge asks.
-static func _display(s: Dictionary, station: String) -> Dictionary:
-	var want: float = Data.t("DRAFT_TIERS")[int(s.draft.n) - 1][0]
-	var all: Array = Data.t("ENTRIES").filter(func(e): return PLAIN.has(e.tier) and Catalog.mat_card(e.name) != null and Catalog.mat_card(e.name).stations.has(station)) \
-		.map(func(e): return e.name)
+static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
+	var want: float = Data.t("DRAFT_TIERS")[int(s.draft.n) - 1][0] * hard
+	var all := pool(s, PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station))  # its shop sells them once beaten
+	if hard != 1.0:  # a hard one's from the better two thirds of its cards, an easy one's from the other end
+		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
+		all = all.slice(all.size() / 3) if hard > 1.0 else all.slice(0, all.size() * 5 / 6)
 	var best := {}
 	var size := 3 + int(s.draft.n) / 3  # cards: one fewer after a score too high, one more after one too low
 	for i in 20:
@@ -311,14 +367,31 @@ static func choose_station(s: Dictionary, station: String) -> bool:
 const PACK_TIERS := [[1, 1, 2, 0.2], [2, 1, 3, 0.35], [2, 2, 3, 0.65], [3, 2, 3, 0.65]]
 
 
-static func _open_shop(s: Dictionary, station: String) -> void:
+## It sells the display's cards (the user, 2026-12-04), and more of its own
+## up to 3 tier 1 and 3 tier 2 or 3; always its capstone.
+static func _open_shop(s: Dictionary, station: String, display := []) -> void:
 	var cap: String = Catalog.station(station).capstone[1]
 	var odds: Array = PACK_TIERS[clampi((int(s.draft.n) - 1) / 3, 1, 4) - 1]
 	var suits := Hand._shuffled(Data.t("DRAFT_PACK_SUITS")[station])
 	s.draft.shop = {"station": station, "sold": [], "packs": {suits[0]: odds[0], suits[1]: odds[2] if Rng.next() < odds[3] else odds[1]},
-		"cards": _take(pool(s, ["MATERIAL"], station), 3) + _take(pool(s, ["COMPONENT", "CREATION"], station), 3) + ([] if s.items.has(cap) else [cap])}
+		"cards": _stock(s, station, display, ["MATERIAL"]) + _stock(s, station, display, ["COMPONENT", "CREATION"]) + ([] if s.items.has(cap) else [cap])}
 	s.draft.opts = []
 	s.draft.phase = "shop"
+
+
+static func _stock(s: Dictionary, station: String, display: Array, tiers_in: Array) -> Array:
+	var out := display.filter(func(n): return tiers_in.has(Data.t("ITEM_TIER")[n]) and can_take(s, n))
+	return out + _take(pool(s, tiers_in, station).filter(func(n): return not out.has(n)), maxi(0, 3 - out.size()))
+
+
+## For sale in the shop you're in, and not bought yet.
+static func stocked(s: Dictionary, name: String) -> bool:
+	return phase(s) == "shop" and s.draft.shop.cards.has(name) and not Util.get_or(s.draft.shop, "sold", []).has(name) and can_take(s, name)
+
+
+## Owned, with no upgrade of it for sale here (any mode).
+static func got(s: Dictionary, name: String) -> bool:
+	return s.items.has(name) and not stocked(s, name)
 
 
 ## The visit's roll, before it can be left (the user, 2026-12-04): 3 of the
@@ -392,8 +465,8 @@ static func can_buy(s: Dictionary, name: String) -> bool:
 	for sym in s.elements:
 		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		have[su] = have.get(su, 0) + int(s.elements[sym])
-	var stocked: bool = phase(s) == "shop" and (pack_left(s, name) if is_pack(name) else s.draft.shop.cards.has(name) and not s.items.has(name))
-	return stocked and missing(s, name).is_empty() and _covers(price(s, name), have)
+	var here: bool = phase(s) == "shop" and pack_left(s, name) if is_pack(name) else stocked(s, name)
+	return here and missing(s, name).is_empty() and _covers(price(s, name), have)
 
 
 ## Buys a card (or a pack: its suit) with these elements, {sym: n}, exactly its
@@ -415,10 +488,35 @@ static func buy(s: Dictionary, name: String, picks: Dictionary) -> Array:
 		s.elements[sym] = Catalog.count(s, sym) - int(picks[sym])
 		if s.elements[sym] <= 0:
 			s.elements.erase(sym)
+	s.draft.shop.sold = Util.get_or(s.draft.shop, "sold", []) + [name]
 	if is_pack(name):
-		s.draft.opts = _draw(s, {"kind": "suit", "name": name}, pack_tier(s, name), SHOP_PACK)
+		s.draft.opts = _draw(s, {"kind": "suit", "name": name}, pack_tier(s, name), PACK)
 		s.draft.phase = "cards"
-		s.draft.shop.sold = Util.get_or(s.draft.shop, "sold", []) + [name]
 		return s.draft.opts
-	s.items.append(name)
+	_add(s, name)
 	return [name]
+
+
+# ---- selling (the user, 2026-12-04): only at a station's shop
+
+static func can_sell(s: Dictionary, name: String) -> bool:
+	return phase(s) == "shop" and s.items.has(name) and PLAIN.has(Data.t("ITEM_TIER")[name]) \
+		and s.items.filter(func(n): return PLAIN.has(Data.t("ITEM_TIER")[n])).size() > LEAST
+
+
+## Sells a card: a tier 1 one for nothing, a tier 2 one for a random element, a
+## tier 3 one for a random element of the colour picked, one of its own.
+## Returns [the element] or [], null when it can't be.
+static func sell(s: Dictionary, name: String, suit := "") -> Variant:
+	if not can_sell(s, name):
+		return null
+	var tier: String = Data.t("ITEM_TIER")[name]
+	if tier == "CREATION" and not Catalog.mat_card(name).pips.has(suit):
+		return null
+	s.items.erase(name)
+	Util.get_or(s, "ups", {}).erase(name)
+	if tier == "MATERIAL":
+		return []
+	var sym: String = Rng.pick(Data.t("SUIT_CORE_ELEMENTS")[suit] if tier == "CREATION" else Data.t("CORE_ELEMENT_SYMS"))
+	s.elements[sym] = Catalog.count(s, sym) + 1
+	return [sym]

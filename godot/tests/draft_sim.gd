@@ -18,6 +18,7 @@ func _ready() -> void:
 	for r in runs:
 		Game.start_draft()
 		s = Game.state
+		Draft.begin(s, Rng.pick(s.draft.opts))
 		while Draft.phase(s) == "packs":
 			Draft.open_start_pack(s)
 		var ok := true
@@ -35,10 +36,10 @@ func _ready() -> void:
 				match Draft.phase(s):
 					"pick": Draft.choose_pack(s, s.draft.opts[0].name)
 					"cards":
-						var best: Array = s.draft.opts.filter(func(c): return not s.items.has(c))
+						var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c))
 						best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
 						Draft.choose_card(s, best[0])
-					"stations": Draft.choose_station(s, s.draft.opts[0])
+					"stations": Draft.choose_station(s, s.draft.opts[int(_arg(args, "--hard", "1"))])
 					"shop":
 						Draft.roll(s)
 						_buy_all()

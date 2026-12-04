@@ -145,7 +145,7 @@ func show_item(name: String, keep_back := false) -> void:
 	var w := minf(landscape_max, size.x - 40) if cap else portrait.x
 	card.size = Vector2(w, w * 5 / 7) if cap else portrait
 	# The corners: points, suit costs, the station it's made at.
-	$Card/Pts/Num.text = str(int(entry.points))
+	$Card/Pts/Num.text = str(int(entry.points) * (1 + Mat.level(Game.state, name)))
 	for c in $Card/Costs.get_children():
 		c.queue_free()
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
@@ -299,7 +299,7 @@ static func _draft_shop() -> bool:
 ## Can it be made right here, at the station you're in? Not from a panel
 ## over it: the Inventory, a challenge's hand, the Items screen.
 func _sold_here() -> bool:
-	if Catalog.owns(Game.state, entry.name) or App.current == null or App.current.panel != "":
+	if Draft.got(Game.state, entry.name) or App.current == null or App.current.panel != "":
 		return false
 	return App.current._screen is StationScreen and StationScreen.shop_entries(StationScreen.here()).any(func(e): return e.name == entry.name)
 
@@ -314,7 +314,7 @@ func _put_bench() -> void:
 		var was: String = _bench.get_meta("item")
 		_bench.queue_free()
 		_bench = null
-		if was == entry.name and Catalog.owns(Game.state, was):  # not a part drilled into
+		if was == entry.name and Draft.got(Game.state, was):  # not a part drilled into
 			queue_free()
 			return
 	$Actions/Pin.visible = not _sold_here()  # the bench has its own, on its corner (the user, 2026-12-03)

@@ -172,7 +172,9 @@ Helicopter travel always, no challenges, always 6 dice, no durability (decided).
 
 ### F. Draft & Craft (first version: the user, 2026-12-03)
 Decided:
-- Start: open 2 tier I packs of 5 cards, each with its icon (10 cards; the user, 2026-12-04).
+- Start (the user, 2026-12-04): choose 1 of the 8 stations, then open 2 tier I packs of 3
+  cards (6 cards). Each is of a random kind: one of the station's colours, the station, or a
+  common tier 1 item found there (it and cards made with it).
 - 12 challenges, 4 groups of 3, each harder than the last, then the Grand Exhibition
   (the user, 2026-12-04: its medals are DRAFT_TIERS' last row). Missing the first
   breakpoint ends the run; any medal, or none, at the Exhibition is a win.
@@ -192,16 +194,21 @@ Decided:
 - Then a pack (the user, 2026-12-03): choose 1 of 3, then 1 of the 3 cards in it, on
   the Display Mat. Its icon is on every card inside: a station's or an element suit's
   (a suit's also has tier 1 cards of the stations with that colour). Cards already in
-  the deck can come too, greyed out; never only those. Its tier is the breakpoint reached: I has
+  the deck can come too: taken again, they turn silver (double points), then gold (triple;
+  the user, 2026-12-04). Gold ones are greyed out, and never all 3. Its tier is the breakpoint reached: I has
   only tier 1 cards and tier 2 cards of 10 points or less; II to IV have more and more
   tier 2 and 3 cards (Draft.ODDS).
 - The stations are chosen on the mat too; then straight on to the next challenge.
 - A station visit starts with a roll: 3 of its elements, before it can be left.
-- A station visit sells 3 of its tier 1 cards, 3 random tier 2 or 3 cards of its
-  own, always its capstone, and 2 packs, one of each of its colours, of higher tiers
+- The 3 stations are Easy, Medium and Hard (Draft.HARD; the user, 2026-12-04): a harder
+  display scores more and has better cards.
+- A station visit sells the cards of the display just beaten (owned ones as upgrades), more
+  of its own up to 3 tier 1 and 3 tier 2 or 3, always its capstone, and 2 packs, one of each of its colours, of higher tiers
   at each visit (Draft.PACK_TIERS; the user, 2026-12-04).
 - Cards cost elements only, not parts, paid in the speech-balloon element picker
   (`SuitSpend`). The capstone needs all its parts in the deck.
+- Cards can be sold there only (the user, 2026-12-04): tier 1 for nothing, tier 2 for 1
+  random element, tier 3 for 1 random element of one of its own colours, picked. A deck keeps 6.
 - A pack there is a choice of 1 of 3 cards, for 3 elements of its colour.
 - No durability in this mode for now.
 

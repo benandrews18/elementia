@@ -60,7 +60,7 @@ func _redraw() -> void:
 		stale = true
 		return
 	stale = false
-	if open_card != "" and Catalog.owns(Game.state, open_card):
+	if open_card != "" and Draft.got(Game.state, open_card):
 		open_card = ""  # crafted: off the Crafting Bench
 	var keep := _scroll.scroll_vertical
 	for holder in [$Scroll/Page/Chips, $Scroll/Page/Fold, $Scroll/Page/Crafted, $Scroll/Page/View, $Scroll/Page/Shop, $Top]:
@@ -105,6 +105,13 @@ func _redraw() -> void:
 		b.set_meta("cmp", "draft:collections")
 		b.gui_input.connect(func(ev): if Tap.tap(ev): CollectionsWindow.from_button(b.get_global_rect()))
 		$Top.add_child(b)
+		var sell: NineSlice = Tok.make("res://ui/pieces/pill_button.tscn")
+		sell.size = Vector2(64, 38)
+		sell.position = b.position + Vector2(62, 10)
+		sell.get_node("Text").text = "Sell"
+		sell.set_meta("cmp", "draft:sell")
+		sell.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: CardSell.open(App.current, CardSell.SELL))
+		$Top.add_child(sell)
 
 
 ## Arriving from the map (step 26, the user 2026-11-26): the art fades in,
@@ -320,7 +327,7 @@ func _shop(page: Control, station: String, w: float, y: float) -> float:
 	y += 14
 	page = $Scroll/Page/Shop
 	var fold: bool = s.get("collapseCraftedItems", false)
-	var shown := shop_entries(station).filter(func(e): return not (fold and Catalog.owns(s, e.name) and e.tier != "CAPSTONE"))
+	var shown := shop_entries(station).filter(func(e): return not (fold and Draft.got(s, e.name) and e.tier != "CAPSTONE"))
 	var col_w := (w - 12 - (columns - 1) * gap) / columns
 	var row_h := col_w * card_ratio
 	var groups := [shown.filter(func(e): return e.tier == "MATERIAL"),
@@ -360,7 +367,7 @@ func _shop_list(page: Control, station: String, w: float, y: float) -> float:
 	y += 14
 	page = $Scroll/Page/Shop
 	var fold: bool = s.get("collapseCraftedItems", false)
-	var shown := shop_entries(station).filter(func(e): return not (fold and Catalog.owns(s, e.name) and e.tier != "CAPSTONE"))
+	var shown := shop_entries(station).filter(func(e): return not (fold and Draft.got(s, e.name) and e.tier != "CAPSTONE"))
 	var order := ["MATERIAL", "COMPONENT", "CREATION", "CAPSTONE"]
 	var lw := w - 12  # across the screen
 	for tier in order:
@@ -393,7 +400,8 @@ const ROW_ICONS := 1.5  # row_parts' size here
 
 static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	var row := Panel.new()
-	row.add_theme_stylebox_override("panel", Tok.box(Color("#f3e6c8"), 10, 1.5, Color("#c9a571"), 2, 1, Color(0, 0, 0, 0.25)))
+	var level := Mat.level(Game.state, name)
+	row.add_theme_stylebox_override("panel", Tok.box(Color("#f3e6c8") if level == 0 else ItemCard.LEVELS[level], 10, 1.5, Color("#c9a571"), 2, 1, Color(0, 0, 0, 0.25)))
 	row.mouse_filter = MOUSE_FILTER_PASS
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), 45)
 	ic.position = Vector2(6, (WIDE_ROW_H - 45) / 2)
@@ -409,7 +417,7 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	pts.size = Vector2(28, 28)
 	pts.position = Vector2(57, 1)
 	pts.mouse_filter = MOUSE_FILTER_IGNORE
-	var num := Tok.label(str(int(Data.t("ITEM_POINTS").get(name, 0))), 13, Color("#ffd35a"), 900)
+	var num := Tok.label(str(int(Data.t("ITEM_POINTS").get(name, 0)) * (1 + level)), 13, Color("#ffd35a"), 900)
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	num.size = pts.size
@@ -442,9 +450,12 @@ func _centred(items: Array, row: int) -> float:
 	if not Draft.on(Game.state):
 		return 0.0
 	var plain := items.filter(func(e): return e.tier != "CAPSTONE").size()
-	var cap := 2 if plain < items.size() else 0
-	var first := plain + cap if plain + cap <= columns else plain
-	return (columns - (first if row == 0 else cap)) / 2.0
+	var n := clampi(plain - row * columns, 0, columns)
+	if items[0].tier == "MATERIAL" and plain > columns and plain % columns > 0:  # the short row on top
+		n = plain % columns if row == 0 else columns
+	elif plain < items.size() and row == plain / columns + int(plain % columns > columns - 2):  # the capstone's, 2 wide
+		n += 2
+	return (columns - n) / 2.0
 
 
 static func _first_free(taken: Dictionary, span: int, columns := 4) -> Vector2i:
@@ -465,7 +476,7 @@ static func _first_free(taken: Dictionary, span: int, columns := 4) -> Vector2i:
 ## if owned). Pin and Craft are on the Crafting Bench a tap opens.
 func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: bool) -> void:
 	var s := Game.state
-	var owned := Catalog.owns(s, e.name)
+	var owned := Draft.got(s, e.name)
 	var can := Draft.can_buy(s, e.name) if Draft.on(s) else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
 	if e.name == open_card:  # .selected: 4px gold outline, 2px out
 		var sel := Panel.new()
@@ -476,7 +487,8 @@ func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: b
 		page.add_child(sel)
 	# You are at its station: no station badges, tier 1 too (its others: on its full card; the user, 2026-11-29).
 	var card := ItemCard.make(e.name, {"mini": t1, "wide": e.tier == "CAPSTONE", "tag": "st:" + e.name, "no_stations": true,
-		"shop": not t1, "fade_suits": not owned, "no_name": true,
+		"shop": not t1, "fade_suits": not owned, "no_name": true, "up": not owned and s.items.has(e.name),
+		"level": Mat.level(s, e.name) if owned else Draft.next_level(s, e.name),
 		"icon_px": minf(card_size.y * 0.78, card_size.x * 0.72) if t1 else minf(card_size.y * 0.62, card_size.x * 0.82)})  # the picture fills the room the name left (the user, 2026-11-27)
 	var n := Tok.label(e.name, NAME_PX, Color(1, 1, 1, 0.7) if owned else Color.WHITE, 800)  # under the card, as in the Market (MarketTray._cell), 1.5x its size
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

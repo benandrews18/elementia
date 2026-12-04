@@ -612,6 +612,7 @@ func open_combo_lab(from_run := false) -> void:
 	lab.visits = 20
 	if from_run:
 		lab.capsOn = Mat.caps_on(Game.state).duplicate()
+		lab.ups = Util.get_or(Game.state, "ups", {})
 		lab.items = Game.state.items.duplicate()
 		lab.mat = Game.state.mat.duplicate()
 		lab.visits = Game.state.visits
@@ -918,7 +919,7 @@ func home_face() -> String:
 	if Draft.on(s):
 		if panel == "drawer" and Draft.phase(s) in ["pick", "cards", "stations", "ready", "shop"] and (panel_node as DisplayMatScreen).choosing():  # the choice on the mat (the user, 2026-12-03)
 			return {"pick": "open", "cards": "add", "stations": "visit"}.get(Draft.phase(s), "next")
-		return "close" if panel != "" else {"packs": "open", "pick": "choose", "cards": "choose", "stations": "choose", "shop": "next" if s.draft.shop.get("rolled") else "roll"}.get(Draft.phase(s), "play")
+		return "close" if panel != "" else {"start": "visit", "packs": "open", "pick": "choose", "cards": "choose", "stations": "choose", "shop": "next" if s.draft.shop.get("rolled") else "roll"}.get(Draft.phase(s), "play")
 	if c.get("awaitingStart"):  # the opening: Start, even over a tray (the user, 2026-11-26)
 		return "start"
 	if s.get("finalCheckPending") and (panel == "" or panel == "drawer"):
@@ -1145,7 +1146,8 @@ func sync_hub() -> void:
 		hub.show_state("map" if panel == "market" else face, {"market": panel == "market", "inv": panel == "drawer", "jobs": panel == "todo"}, {})
 		return
 	if Draft.on(s):  # no To-Do List or Market
-		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).choosing() and not panel_node.chosen()
+		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).choosing() and not panel_node.chosen() \
+			or panel == "" and Draft.phase(s) == "start" and _screen is DraftScreen and _screen.choice == ""
 		_start_lock(false)
 		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"jobs": true, "market": true})
 		return
@@ -1411,6 +1413,7 @@ func _medal(on_done: Callable) -> void:
 ## Draft & Craft's Home, on its own screen.
 func _draft_home() -> void:
 	match Draft.phase(Game.state):
+		"start": (_screen as DraftScreen).begin()
 		"packs": draft_pack()
 		"ready":
 			Game.start_draft_check()

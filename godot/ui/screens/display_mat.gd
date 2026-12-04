@@ -203,7 +203,7 @@ func _redraw() -> void:
 	# The item list: search bar, then the owned cards by tier.
 	_scroll.position = Vector2(0, y)
 	_scroll.size = Vector2(size.x, size.y - _hub_h - y)
-	var key := "%d|%d|%s|%s|%s" % [s.items.size(), int(size.x), _list_on(), filt_st.keys(), filt_su.keys()]
+	var key := "%d%s|%d|%s|%s|%s" % [s.items.size(), s.get("ups", ""), int(size.x), _list_on(), filt_st.keys(), filt_su.keys()]
 	if key != _inv_key:
 		_inv_key = key
 		for c in _scroll.get_children():
@@ -674,13 +674,14 @@ func _choice(page: Control) -> void:
 	for i in opts.size():
 		var n: String = opts[i].name if phase == "pick" else opts[i]
 		var sz := Vector2(cw, cw * card_ratio)
-		var card: Control = ItemCard.make(n, {"size": true}) if phase == "cards" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
+		var up: bool = phase == "cards" and Game.state.items.has(n)  # in the deck already: taken again, it's upgraded (the user, 2026-12-04)
+		var card: Control = ItemCard.make(n, {"size": true, "level": Draft.next_level(Game.state, n)}) if phase == "cards" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
 		card.size = sz
 		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * CHOICE_GAP) / 2 + i * (cw + CHOICE_GAP), (page.size.y - card.size.y) / 2)
 		Juice._ignore_mouse(card)
 		card.mouse_filter = MOUSE_FILTER_STOP
 		card.set_meta("cmp", "choice:" + n)
-		if phase == "cards" and Game.state.items.has(n):  # in the deck already: only to look at (the user, 2026-12-04)
+		if up and not Draft.can_take(Game.state, n):  # gold already: only to look at
 			var grey := Panel.new()
 			grey.add_theme_stylebox_override("panel", Tok.box(Color(0.2, 0.22, 0.25, 0.6), 12))
 			grey.size = sz
@@ -697,6 +698,8 @@ func _choice(page: Control) -> void:
 			_redraw()
 			if App.current:
 				App.current.sync_hub())
+		if up:
+			card.opts.up = true
 		if n == choice:
 			var ring := Panel.new()
 			ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 4, Color("#4fe583")))
@@ -705,7 +708,7 @@ func _choice(page: Control) -> void:
 			ring.mouse_filter = MOUSE_FILTER_IGNORE
 			card.add_child(ring)
 			card.move_child(ring, 0)  # under a pack's tier
-			var add := _round_button({"pick": "Open", "cards": "Add", "stations": "Go"}[phase], Vector2(62 if phase != "cards" else 56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
+			var add := _round_button({"pick": "Open", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase], Vector2(84 if up else 62 if phase != "cards" else 56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
 			add.position = Vector2((cw - add.size.x) / 2, -DraftScreen.OVER)
 			add.set_meta("cmp", "choice:take")
 			add.pressed.connect(take_choice)
@@ -749,8 +752,8 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	var p := pack_wrap(sz) if pack else Panel.new()
 	if not pack:
 		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
-	var foe = Util.get_or(Game.state.draft, "rivals", {}).get(n) if not pack else null
-	var px := minf(sz.x - 20, sz.y - (88 if foe != null else 56 if kind == "suit" else 70))
+	var foe: bool = not pack and Util.get_or(Game.state.draft, "rivals", {}).has(n)
+	var px := minf(sz.x - 20, sz.y - (88 if foe else 56 if kind == "suit" else 70))
 	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit" else Data.t("ITEM_EMOJI")[n], px)
 	ic.position = Vector2((sz.x - px) / 2, 19)
 	p.add_child(ic)
@@ -772,9 +775,10 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 		t.size = rim.size
 		rim.add_child(t)
 		p.add_child(rim)
-	if foe != null:  # the score to beat
+	if foe:  # how hard its display is to beat (the user, 2026-12-04)
 		l.size.y -= 24
-		var sc := Tok.label("Beat %s" % Util.thousands(roundi(foe.score)), 17, Color("#ffe08a"), 900)
+		var hard := Draft.hardness(Game.state, n)
+		var sc := Tok.label(Draft.LEVELS[hard], 17, [Color("#7dff9b"), Color("#ffe08a"), Color("#ff9d7d")][hard], 900)
 		sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sc.position = Vector2(6, sz.y - 32)
 		sc.size = Vector2(sz.x - 12, 24)
@@ -813,7 +817,7 @@ func _spotlight(page: Control) -> void:
 		spot.draw_rect(Rect2(0, 0, size.x, r.position.y), dark)
 		spot.draw_rect(Rect2(0, r.end.y, size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose a New Card!", "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Color("#ffe08a"), 900)
+	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose a Card!", "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Color("#ffe08a"), 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -832,7 +836,7 @@ func _deck_list(y: float) -> void:
 	selected = ""
 	_scroll.position = Vector2(0, y)
 	_scroll.size = Vector2(size.x, size.y - _hub_h - y)
-	var key := "deck|%d|%d" % [Game.state.items.size(), int(size.x)]
+	var key := "deck|%d|%d|%s" % [Game.state.items.size(), int(size.x), Game.state.get("ups")]
 	if key == _inv_key:
 		return
 	_inv_key = key
@@ -840,7 +844,7 @@ func _deck_list(y: float) -> void:
 		_scroll.remove_child(c)
 		c.queue_free()
 	_inv_cards.clear()
-	var inv: Array = Game.state.items.map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null)
+	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null)
 	inv = Util.stable_sort(inv, func(a, b): return a.points - b.points if b.points != a.points else a.name.nocasecmp_to(b.name))
 	var list := Control.new()
 	list.mouse_filter = MOUSE_FILTER_PASS
@@ -1000,7 +1004,7 @@ func _inventory(width: float) -> Control:
 		_redraw())
 	list.add_child(b)
 	y += 38 + 10
-	var inv: Array = Game.state.items.map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null)
+	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null)
 	var all_n := inv.size()
 	var shows := func(c) -> bool: return (filt_st.is_empty() or c.stations.any(func(st): return filt_st.has(st))) and (filt_su.is_empty() or c.pips.any(func(su): return filt_su.has(su)))
 	inv = inv.filter(shows)
@@ -2286,7 +2290,8 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 	var stars := starred(Game.check_hand()) if Game.check_hand() != null else {}
 	var card_opts := func(c: Dictionary, mini: bool) -> Dictionary:
 		return {"mini": mini, "in_grid": false, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
-			"combo": in_combo.has(c.name), "star": stars.get(c.name, ""), "no_name": true}  # no names on the mat (the user, 2026-11-27)
+			"combo": in_combo.has(c.name), "star": stars.get(c.name, ""), "no_name": true,
+			"level": Mat.level(Game.state, c.name) if rival.is_empty() else 0}  # no names on the mat (the user, 2026-11-27)
 	for i in pack.slot.size():
 		var sl: Dictionary = pack.slot[i]
 		if sl.kind == "locked":

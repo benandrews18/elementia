@@ -10,7 +10,9 @@
 ## combo: a solid gold border, the rest black; no glow: the user,
 ## 2026-11-26), star (a ⭐ in the top right: a known collection it's part of
 ## can be finished from the hand), size (the size badge, bottom right:
-## cards in the hand, whose right side shows in the fan).
+## cards in the hand, whose right side shows in the fan), level (its upgrade,
+## Mat.level: a silver or gold face, more points; default the run's), up (an
+## "Upgrade" tag on its top edge).
 class_name ItemCard
 extends Control
 
@@ -22,6 +24,7 @@ const WRAP_NAMES := ["Aluminum Alloy", "Stainless Steel", "Natural Gas"]
 const BIG_ART := {"Metropolis": 2.0}
 const ROUND := preload("res://assets/ui/btn_round.webp")  # the star's rim (🔍's)
 
+const LEVELS := [Color("#f2e6cc"), Color("#c3cedb"), Color("#ffc93c")]  # the face: plain, silver, gold (Draft & Craft's upgrades)
 const SHOP_ICON := 42.0  # a station shop card's item image, every tier (opts.shop)
 const SHOP_NAME := 13  # its name
 const SHOP_CIRCLE := 26.0  # its points circle and suit pips
@@ -63,6 +66,10 @@ func _ready() -> void:
 	if opts.get("combo"):
 		fs = fs.duplicate()
 		fs.border_color = Tok.GOLD
+	var level: int = opts.get("level", Mat.level(Game.state, item))
+	if level > 0:
+		fs = fs.duplicate()
+		fs.bg_color = LEVELS[level]
 	$Face.add_theme_stylebox_override("panel", fs)
 	# Icon over name, centred (a grid mini card starts from the top).
 	var col: VBoxContainer = $Col
@@ -95,7 +102,7 @@ func _ready() -> void:
 		# shortcut: wraps by the size set before _ready (fine while parents size cards first), re-measure on resize when a container sizes them
 		col.add_child(_name_box(item, grid_mini, size.x - 2 * (border + side)))
 	# Points badge, top-left, straddling the border.
-	var pts: int = int(card.points) * (2 if opts.get("complete") else 1)
+	var pts: int = int(card.points) * (1 + level) * (2 if opts.get("complete") else 1)
 	var bsz := SHOP_CIRCLE if shop else 22.0 if mini else 28.0
 	var num: Label = $Badge/Num
 	num.text = str(pts)
@@ -167,6 +174,14 @@ func _ready() -> void:
 		var ut := Tok.uses_tag(int(opts.uses), 22.0 if mini else 26.0)  # the check fan's star size, whatever the picture
 		ut.position = Vector2((icon_px - ut.size.x) / 2, Tok.corner(icon_px, ut).y)
 		ic.add_child(ut)
+	if opts.get("up"):
+		var up := Tok.label("Upgrade", 12, Tok.CARD_INK, 900)
+		up.add_theme_stylebox_override("normal", Tok.box(LEVELS[level], 9, 2, Color("#5c4a20")))
+		up.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		up.size = Vector2(62, 18)
+		up.position = Vector2((size.x - 62) / 2, -11)
+		up.set_meta("cmp", "up:" + item)
+		add_child(up)
 	if opts.get("on"):
 		modulate = Color(0.6, 0.6, 0.6)
 	resized.connect(_place)

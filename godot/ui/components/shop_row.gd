@@ -37,7 +37,7 @@ static func make(e: Dictionary, width: float, craft: Callable, pin: Callable, pl
 func _ready() -> void:
 	var s := Game.state
 	var e := entry
-	var owned := Catalog.owns(s, e.name)
+	var owned := Draft.got(s, e.name)
 	var draft := Draft.on(s)  # Draft & Craft: bought for element colours, no recipe
 	var can := Draft.can_buy(s, e.name) if draft else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
 	set_meta("cmp", "row:" + e.name)

@@ -494,7 +494,7 @@ func _play_hand(final: bool) -> void:
 				var g = Hand.gain(s, Game.ctx, [n], now.total)
 				return [n, -1e9 if g == null else g / _slots(n)])
 			ranked.sort_custom(func(a, b): return a[1] < b[1])
-			var out := ranked.filter(func(r): return r[1] < bar).map(func(r): return r[0])
+			var out := ranked.filter(func(r): return r[1] < bar).map(func(r): return r[0]).slice(0, h.deck.size())  # never more than come back
 			if not out.is_empty() and Hand.discard(h, out) == "":
 				continue
 		var syms := _draw_syms(h, final)

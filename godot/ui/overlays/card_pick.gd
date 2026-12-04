@@ -28,7 +28,7 @@ func _ready() -> void:
 		var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		$Window/Content/Message.text = "Spend 1 %s to take a %s card, or any tier 1 card, from your deck into your hand." % [
 			Data.t("ELEMENT_NAMES").get(sym, sym), String(Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)).capitalize()]
-	var names: Array = [] if h == null else Hand.suit_cards(h, sym) if sym != "" else h.deck
+	var names := _names(h)
 	var t1 := func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))
 	for n in names.filter(func(n): return not t1.call(n)):
 		grid.add_child(_card(n))
@@ -67,6 +67,10 @@ func _ready() -> void:
 	super()
 
 
+func _names(h: Variant) -> Array:
+	return [] if h == null else Hand.suit_cards(h, sym) if sym != "" else h.deck
+
+
 ## A card's place in the grid: empty until it scrolls near the view, then
 ## its card is built in it (_process). A late deck holds 100+ cards of ~20
 ## nodes each: built all at once they froze the picker for seconds and
@@ -98,7 +102,7 @@ func _process(_d: float) -> void:
 			break
 		if not slot.is_visible_in_tree() or not view.intersects(slot.get_global_rect()):
 			continue
-		var card := ItemCard.make(slot.get_meta("card"), {"size": true})
+		var card := ItemCard.make(slot.get_meta("card"), {"size": true, "icon_px": 50.0})  # leaves the name room over the badges
 		card.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		Juice._ignore_mouse(card)  # the place takes the tap
 		slot.add_child(card)

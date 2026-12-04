@@ -1,5 +1,5 @@
 ## Draft & Craft's own screen (MECHANICS.md "F"), in place of the map: the
-## first two packs; after them only what's behind the Display Mat, which has
+## starting station, its first two packs; after them only what's behind the Display Mat, which has
 ## the challenges and the choices (packs, cards, stations), one straight after
 ## the other (the user, 2026-12-04). A station visited is StationScreen, with a
 ## shorter header. The hub's middle button does each step (App._draft_home()).
@@ -31,6 +31,10 @@ func _redraw() -> void:
 	bg.color = Tok.BG
 	bg.size = size
 	add_child(bg)
+	if Draft.phase(Game.state) == "start":
+		_stations()
+		StationScreen.corner_buttons(self, true, false)
+		return
 	if Draft.phase(Game.state) == "packs":
 		_packs()
 	StationScreen.corner_buttons(self, true)
@@ -54,6 +58,50 @@ static func _pic(tex: Texture2D, px: float, at: Vector2) -> TextureRect:
 	p.position = at
 	p.mouse_filter = MOUSE_FILTER_IGNORE
 	return p
+
+
+var choice := ""  # the starting station picked
+
+
+## The starting station (the user, 2026-12-04): all 8, as big as they go, the
+## colours of its packs over each.
+func _stations() -> void:
+	const TOP := 66.0
+	const DISC := 30.0
+	var t := _text("Choose Your First Station!", 21, 18, Color("#ffe08a"))
+	t.position.x = PAD
+	t.size.x = size.x - 2 * PAD - 52  # clear of the gear
+	var names: Array = Data.t("STATION_BY_NAME").keys()
+	var cell := Vector2((size.x - 2 * PAD) / 2, (size.y - HubBar.H - 34 - TOP) / 4)  # 34: the hub's middle button stands over its bar
+	for i in names.size():
+		var n: String = names[i]
+		var p := Panel.new()
+		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 14, 4, Color("#4fe583") if n == choice else Tok.GOLD, 5, 3))
+		p.size = cell - Vector2(10, DISC / 2 + 10)
+		p.position = Vector2(PAD + (i % 2) * cell.x + 5, TOP + (i / 2) * cell.y + DISC / 2)
+		p.set_meta("cmp", "start:" + n)
+		p.gui_input.connect(func(ev): if Tap.tap(ev):
+			choice = n
+			_redraw()
+			if App.current:
+				App.current.sync_hub())
+		add_child(p)
+		var px := minf(p.size.x - 20, p.size.y - DISC / 2 - 28)
+		p.add_child(_pic(Data.icon(Catalog.station(n).emoji), px, Vector2((p.size.x - px) / 2, DISC / 2 + 2)))
+		var l := Tok.label(n, 15, Color.WHITE, 900)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.position = Vector2(4, p.size.y - 27)
+		l.size = Vector2(p.size.x - 8, 20)
+		p.add_child(l)
+		for k in 2:
+			p.add_child(_pic(Data.icon("suitdisc:" + Data.t("DRAFT_PACK_SUITS")[n][k]), DISC, Vector2(p.size.x / 2 + (-DISC - 3 if k == 0 else 3.0), -DISC / 2)))
+
+
+## The picked station's two packs (the hub's Go).
+func begin() -> void:
+	if choice != "":
+		Juice.buzz()
+		Game.draft_do(Draft.begin, [choice])
 
 
 ## The first two packs, on the mat as every later choice of packs is.

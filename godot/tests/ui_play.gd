@@ -265,7 +265,12 @@ func _run(app: App) -> void:
 
 ## One of the pack's 3 cards the deck doesn't have.
 func _new_card() -> String:
-	return Game.state.draft.opts.filter(func(n): return not Game.state.items.has(n))[0]
+	var new: Array = Game.state.draft.opts.filter(func(n): return not Game.state.items.has(n))
+	if new.is_empty():  # all to upgrade: one that's new in its place
+		Game.state.draft.opts[0] = Draft.pool(Game.state, ["MATERIAL"])[0]
+		new = [Game.state.draft.opts[0]]
+		Game.state_changed.emit()
+	return new[0]
 
 
 ## Draft & Craft (MECHANICS.md "F"): a group of 3 challenges by its buttons,
@@ -280,13 +285,19 @@ func _draft(app: App) -> void:
 	app.close_panel()
 	Game.start_draft()
 	await get_tree().process_frame
-	check(app._screen is DraftScreen and app.home_face() == "open", "draft: its own screen, two packs to open")
+	check(app._screen is DraftScreen and app.home_face() == "visit" and app.hub.muted, "draft: its own screen, a starting station to choose")
+	_find_meta(app._screen, "start:The Ocean").gui_input.emit(_release())
+	await get_tree().process_frame
+	check(not app.hub.muted, "draft: one picked")
+	app._on_hub("home")
+	await get_tree().process_frame
+	check(app.home_face() == "open", "draft: its two packs to open")
 	for k in 2:
 		app._on_hub("home")
 		check(await _until(func(): return app.get_children().any(func(c): return c is UnlockReveal)), "draft: a pack shows its cards")
 		for c in app.get_children().filter(func(c): return c is UnlockReveal):
 			c.free()
-	check(Game.state.items.size() == 10, "draft: 10 cards, then straight to the first challenge")
+	check(Game.state.items.size() == 6, "draft: 6 cards, then straight to the first challenge")
 	for n in 3:
 		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
 		for k in 2:  # the challenges tip, the challenge
@@ -355,11 +366,11 @@ func _draft(app: App) -> void:
 		_find_meta(app.panel_node, "choice:" + _new_card()).gui_input.emit(_release())
 		await get_tree().process_frame
 		_find_meta(app.panel_node, "choice:take").pressed.emit()
-		check(Game.state.items.size() == 11 + n, "draft %d: one taken" % (n + 1))
+		check(Game.state.items.size() == 7 + n, "draft %d: one taken" % (n + 1))
 		var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Data.t("ITEM_POINTS")[x])
 		var sorted := rows.duplicate()
 		sorted.sort()
-		check(rows.size() == 11 + n and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
+		check(rows.size() == 7 + n and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
 		await get_tree().create_timer(2.1).timeout  # it flies into the deck, then the next one starts
 		if n == 1:
 			check(await _until(func(): return not app.panel_node.playing), "draft 2: the card in the deck")
@@ -399,8 +410,17 @@ func _draft(app: App) -> void:
 	check(Game.state.elements.size() == 1 and app.panel == "drawer" and app.home_face() == "add", "draft 3: a pack for 3 of one colour, its cards on the mat")
 	app.panel_node.choice = _new_card()
 	app._on_hub("home")
-	check(Game.state.items.size() == 13, "draft 3: one of them in the deck")
+	check(Game.state.items.size() == 9, "draft 3: one of them in the deck")
 	check(await _until(func(): return app.panel == "" and app.home_face() == "next"), "draft 3: then the shop again")
+	_find_meta(app._screen, "draft:sell").gui_input.emit(_release())
+	var cs: CardSell = app.get_children().filter(func(c): return c is CardSell)[0]
+	var weak: String = Game.state.items.filter(func(x): return Data.t("ITEM_TIER")[x] == "MATERIAL")[0]
+	_find_meta(cs, "pick:" + weak).gui_input.emit(_release())
+	_find_meta(cs, "sell:").gui_input.emit(_release())
+	await get_tree().process_frame
+	check(Game.state.items.size() == 8 and not Game.state.items.has(weak), "draft 3: a card sold")
+	cs.close()
+	await get_tree().process_frame
 	app._on_hub("home")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	real[3] = [100000, 100001, 100002, 100003]

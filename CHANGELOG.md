@@ -25,6 +25,10 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: roll at every station shop for 3 of its elements. The shop's header shows them, as in Classic.
 - Draft & Craft: card packs are in the shop's header. Buy one to choose 1 of its 3 cards.
 - Draft & Craft: every card in a pack matches the pack's icon. Cards you already have can turn up too, greyed out.
+- Draft & Craft: choose a starting station. Your first two packs match it, with 3 cards each.
+- Draft & Craft: take a card you already have to upgrade it. Silver cards score double points, gold cards triple.
+- Draft & Craft: rival stations are Easy, Medium or Hard. Beat one and its shop sells the cards from its display.
+- Draft & Craft: sell cards at station shops to keep your deck small. Tier 2 and 3 cards pay an element.
 
 ## 2026-12-03
 - Inventory: opens as a compact list with the Display Mat minimized. The filter is back in the bottom-right corner, opposite a matching Collections button; the Combo Lab is beside "?".
