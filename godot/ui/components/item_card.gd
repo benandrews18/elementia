@@ -12,7 +12,8 @@
 ## can be finished from the hand), size (the size badge, bottom right:
 ## cards in the hand, whose right side shows in the fan), level (its upgrade,
 ## Mat.level: a silver or gold face, more points; default the run's), up (an
-## "Upgrade" tag on its top edge).
+## "Upgrade" tag on its top edge), k (its badges and name this many times as
+## big: a tablet's).
 class_name ItemCard
 extends Control
 
@@ -103,13 +104,20 @@ func _ready() -> void:
 		col.add_child(_name_box(item, grid_mini, size.x - 2 * (border + side)))
 	# Points badge, top-left, straddling the border.
 	var pts: int = int(card.points) * (1 + level) * (2 if opts.get("complete") else 1)
-	var bsz := SHOP_CIRCLE if shop else 22.0 if mini else 28.0
+	var big: float = opts.get("k", 1.0)
+	var bsz := (SHOP_CIRCLE if shop else 22.0 if mini else 28.0) * big
 	var num: Label = $Badge/Num
 	num.text = str(pts)
 	if mini or shop:
 		num.add_theme_font_size_override("font_size", 13 if shop else 11)
+	if big != 1.0:
+		num.add_theme_font_size_override("font_size", roundi(num.get_theme_font_size("font_size") * big))
 	var b_panel: Panel = $Badge
-	b_panel.add_theme_stylebox_override("panel", badge_mini if mini else badge)
+	var bs: StyleBox = badge_mini if mini else badge
+	if big != 1.0:
+		bs = bs.duplicate()
+		bs.set_corner_radius_all(ceili(bsz / 2))
+	b_panel.add_theme_stylebox_override("panel", bs)
 	# CSS top/left are from inside the border: -3px (mini -5px).
 	var off := border - (5 if mini else 3)
 	b_panel.position = Vector2(off, off)
@@ -143,7 +151,7 @@ func _ready() -> void:
 		$Pips.add_child(pip)
 		_pips.append(pip)
 	# Station badges: a row centred on the bottom edge (placed in _place()).
-	var ssz: float = opts.get("station_px", 18.0 if mini else 26.0)  # station_px: a caller's own size (the shop's tier 1 cards)
+	var ssz: float = opts.get("station_px", (18.0 if mini else 26.0) * big)  # station_px: a caller's own size (the shop's tier 1 cards)
 	for st in card.stations:
 		var b := Panel.new()
 		var lit_st: bool = opts.get("lit_stations", []).has(st)
@@ -194,8 +202,9 @@ func _ready() -> void:
 ## card's layout the same and the text is centred in it.
 func _name_box(text: String, one_line: bool, width: float) -> Control:
 	var shop: bool = opts.get("shop", false)
-	var SIZE: int = SHOP_NAME if shop else 11  # Godot font sizes are whole pixels (CSS 10.5)
-	var line: float = (float(SHOP_NAME) if shop else 10.5) * 1.1
+	var k: float = opts.get("k", 1.0)
+	var SIZE: int = roundi((SHOP_NAME if shop else 11) * k)  # Godot font sizes are whole pixels (CSS 10.5)
+	var line: float = (float(SHOP_NAME) if shop else 10.5) * 1.1 * k
 	var side := 14.0 if one_line and not shop else 2.0
 	var f := Tok.font(800)
 	var lines := 1
@@ -317,4 +326,4 @@ func _place() -> void:
 
 
 func _pip_px() -> float:
-	return SHOP_CIRCLE if opts.get("shop", false) else 18.0 if opts.get("mini", false) else 27.0
+	return (SHOP_CIRCLE if opts.get("shop", false) else 18.0 if opts.get("mini", false) else 27.0) * opts.get("k", 1.0)

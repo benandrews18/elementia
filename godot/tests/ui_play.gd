@@ -31,6 +31,7 @@ func _ready() -> void:
 	DisplayMatScreen.list_mode = false  # the sections below are on the cards and the mat
 	DisplayMatScreen.collapsed = false
 	seed(7)
+	get_window().size = Vector2i(390, 844)  # a phone: headless has no shape of its own
 	var app := App.new()
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -254,8 +255,12 @@ func _run(app: App) -> void:
 		"New Game after a finished game: the mode pick (slides hidden for good), not the end screen")
 	var mp: ModePick = app.get_children().filter(func(c): return c is ModePick)[0]
 	check(_find_meta(mp, "mode:classic") != null and _find_meta(mp, "mode:hard") != null, "the mode pick: Classic and Hard cards")
+	Progress.prefs.hiddenTips = []
 	mp._pick("hard")
-	check(await _until(func(): return shown.call(CapstoneChoice)), "a mode tapped: the capstone choice")
+	check(shown.call(HowToPlay) and not shown.call(CapstoneChoice), "a mode tapped: the game in brief, only now")
+	for h in app.get_children().filter(func(x): return x is HowToPlay):
+		h._next(true)
+	check(await _until(func(): return shown.call(CapstoneChoice)), "then the capstone choice")
 	for c in app.get_children():
 		if c is CapstoneChoice:
 			check(c.mode == "hard", "the capstone choice starts the picked mode")

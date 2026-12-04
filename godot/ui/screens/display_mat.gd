@@ -141,13 +141,13 @@ func _redraw() -> void:
 	if Game.check_hand() != null:
 		# The mat spans the screen, the hand takes what's left (the user,
 		# 2026-12-03); the combo icons keep to their one row.
-		# Wider than a phone (an iPad; a 9:16 phone is 0.56): the hand has the screen's lower half at
-		# least, its two rows of 5 spanning the width (the user, 2026-11-28); the
-		# mat takes what's above. A phone keeps its own split.
-		var most := size.y * 0.5 - UNDER - 14 - y if size.x / size.y > 0.6 else INF
-		mat_h = minf(mat_h, most)
+		# A tablet: the hand is one row at the foot, the mat takes all above it, still edge
+		# to edge, its cards a little squarer if need be (the user, 2026-12-04). The deck's
+		# list gets the lower half.
+		if Tok.wide():
+			mat_h = minf(mat_h, size.y * 0.5 - UNDER - 14 - y if browsing else size.y - _hub_h - 18 - WIDE_HAND - PICKS - WIDE_BLOCK - 12 - 14 - y)
 		row_h = (mat_h - rows_b) / rows_k
-		pw = row_h / card_ratio * open + 14 + (open - 1) * cols_gap
+		pw = minf(size.x, row_h / (WIDE_RATIO if Tok.wide() else card_ratio) * open + 14 + (open - 1) * cols_gap)
 	if _folded() and not choosing:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
 	else:
@@ -473,22 +473,23 @@ func _beat_pop(on: Control, b: Dictionary) -> void:
 ## The row right under the mat (the user, 2026-12-03): the page's views on
 ## the left, "?" on the right, all its size; a challenge's Pass beside it and its
 ## rule in the middle, bigger (the user, 2026-12-04).
-func _check_row(y: float) -> void:
+## A tablet's hand (block): Pass and "?" go under the views, the rule to the right end.
+func _check_row(y: float, block := false) -> void:
 	var h = Game.check_hand()
 	if h != null:
-		_hand_button("pass", null, Vector2(size.x - side - 2 * ROW - 6, y), ROW, hand_pass, pass_hint(h))
+		_hand_button("pass", null, Vector2(side + ROW + 4, y + ROW + 4) if block else Vector2(size.x - side - 2 * ROW - 6, y), ROW, hand_pass, pass_hint(h))
 		var o = Orders.current(Game.state)
 		if o != null:
 			var k := ORDER_SCALE * 1.5
 			var rule := _bigger(_order_chip(o, _sc), k)
 			rule.size = rule.custom_minimum_size
-			rule.position = Vector2(size.x / 2, y + ROW / 2 - 2) - Vector2(3 + 13.5, 6 + 13.5) * k  # its circle's middle there
+			rule.position = (Vector2(size.x - side - CORNER - 6 - 26, y + WIDE_BLOCK / 2) if block else Vector2(size.x / 2, y + ROW / 2 - 2)) - Vector2(3 + 13.5, 6 + 13.5) * k  # its circle's middle there
 			rule.set_meta("cmp", "hand:rule")
 			rule.get_child(0).modulate.a = 1.0  # the small one over the mat dims while it has no effect
 			rule.get_child(0).gui_input.connect(func(ev): if Tap.tap(ev) and App.current: OrderInfo.open(App.current))
 			_body.add_child(rule)
 	var help := _help_button()
-	help.position = Vector2(size.x - side - ROW, y)
+	help.position = Vector2(side + 2 * (ROW + 4), y + ROW + 4) if block else Vector2(size.x - side - ROW, y)
 	_body.add_child(help)
 	_view_buttons(Vector2(side, y), ROW)
 
@@ -1233,8 +1234,14 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	selected = ""
 	var bottom := size.y - _hub_h - 18  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + 6  # right under the page
-	_check_row(row_y)
-	row_y = _add_viewer(row_y + ROW + 6)
+	var wide := Tok.wide()
+	var block_y := row_y
+	_check_row(row_y, wide)
+	if wide:
+		_add_viewer(row_y + (WIDE_BLOCK - StationScreen.WIDE_ROW_H) / 2, WIDE_SIDE)
+		row_y += WIDE_BLOCK + 6
+	else:
+		row_y = _add_viewer(row_y + ROW + 6)
 	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
 		_ending = true
 		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.auto_lock_in())  # no node captured: a freed one errors
@@ -1242,12 +1249,17 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	_hand_view = keep if keep else HandView.new()
 	if not keep:
 		_hand_view.lift.connect(_lift)
-	_hand_view.card_w = maxf(112.0, (size.x - 16 - 24) / 5)  # wide screens: bigger cards, 5 spanning a row (the height still caps them)
-	_hand_view.foot_side = CORNER  # the front row between the corner buttons
+	_hand_view.one_row = wide
+	_hand_view.arc = 0.9 if wide else 1.5
+	_hand_view.tilt_deg = 1.8 if wide else 3.0
+	_hand_view.foot_side = 12.0 if wide else CORNER  # the front row between the corner buttons
 	_hand_view.position = Vector2(0, top_y)
 	_hand_view.size = Vector2(size.x, bottom - top_y)
 	_body.add_child(_hand_view)
-	_corner("collections", 3)
+	if wide:
+		_corner("collections", side, null, Callable(), block_y + ROW + 4, ROW)
+	else:
+		_corner("collections", 3)
 	var dn := Tok.label(str(h.deck.size()), 17, Color.WHITE, 900)
 	dn.add_theme_color_override("font_outline_color", Color("#0b2a40"))
 	dn.add_theme_constant_override("outline_size", 6)
@@ -1255,7 +1267,7 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	dn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	dn.size = Vector2(CORNER, CORNER - 6)
 	dn.mouse_filter = MOUSE_FILTER_IGNORE
-	_corner("deck", size.x - 3 - CORNER, dn, _browse.bind(true))
+	_corner("deck", size.x - (side if wide else 3.0) - CORNER, dn, _browse.bind(true), block_y + (WIDE_BLOCK - CORNER) / 2 if wide else -1.0)
 	_hand_view.show_hand(h.hand, picks, starred(h), last_tap)
 	_show_preview()
 	if App.current:
@@ -1264,10 +1276,10 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 
 ## The last card tapped, its compact row, at y; empty, the same room (the
 ## user, 2026-11-29: no jumping). Returns its bottom.
-func _add_viewer(y: float) -> float:
+func _add_viewer(y: float, inset := 0.0) -> float:
 	_viewer = Control.new()
-	_viewer.position = Vector2(side, y)
-	_viewer.size = Vector2(size.x - 2 * side, StationScreen.WIDE_ROW_H)
+	_viewer.position = Vector2(side + inset, y)
+	_viewer.size = Vector2(size.x - 2 * (side + inset), StationScreen.WIDE_ROW_H)
 	_viewer.mouse_filter = MOUSE_FILTER_IGNORE
 	_viewer.set_meta("cmp", "hand:viewer")
 	_body.add_child(_viewer)
@@ -1399,6 +1411,10 @@ const ROW := 34.0  # a check's buttons under the mat: the "?"'s size
 const PICKS := 24.0  # room over the hand for raised picks
 const UNDER := 6 + ROW + 6 + StationScreen.WIDE_ROW_H + PICKS  # from the mat's foot to the hand
 const CORNER := 50.0  # the buttons in the bottom corners
+const WIDE_HAND := 168.0  # a tablet's hand
+const WIDE_BLOCK := 2 * ROW + 4  # and the strip over it: buttons, the last card's row, buttons
+const WIDE_SIDE := 3 * ROW + 2 * 4 + 6  # the buttons at each end of it
+const WIDE_RATIO := 1.15  # the squarest its mat's cards get
 
 
 ## A white card icon (images/playing_card_icons.png, cut by hand into
@@ -1415,12 +1431,12 @@ static func _card_icon(n: String) -> TextureRect:
 
 ## In a bottom corner, as 🔍 and Convert elsewhere (the user, 2026-12-03):
 ## Collections left; right the deck (or the Inventory's filter).
-func _corner(id: String, x: float, rides: Control = null, fn := Callable()) -> void:
-	var at := Vector2(x, size.y - _hub_h - 6 - CORNER)
+func _corner(id: String, x: float, rides: Control = null, fn := Callable(), y := -1.0, px := CORNER) -> void:  # y: not in the corner (a tablet's hand has the width)
+	var at := Vector2(x, size.y - _hub_h - 6 - px if y < 0 else y)
 	if id != "collections":
-		_hand_button(id, rides, at, CORNER, fn)
+		_hand_button(id, rides, at, px, fn)
 		return
-	var b := ItemCard.round_star(CORNER)
+	var b := ItemCard.round_star(px)
 	b.position = at
 	b.set_meta("cmp", "hand:collections")
 	b.gui_input.connect(func(ev): if Tap.tap(ev): CollectionsWindow.from_button(b.get_global_rect()))

@@ -90,9 +90,8 @@ func _redraw() -> void:
 	# Capstones: a reference list, pinnable.
 	$Bg/Scroll/Content/Tray/CapsHead.position.y = y
 	$Bg/Scroll/Content/Tray/Trophy.position.y = y + 2
-	y += 22
-	$Bg/Scroll/Content/Tray/CapsSub.position.y = y
-	y += 22
+	$Bg/Scroll/Content/Tray/CapsSub.position.y = y + 2
+	y += 28
 	var caps := Market.capstone_choices()
 	var cw := (w - 32 - 44 - 3 * 8) / 4
 	for i in caps.size():

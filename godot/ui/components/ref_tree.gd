@@ -329,13 +329,14 @@ static func where(box: Control, name: String, kind: String, w: float, y := 16.0)
 	for st in at:
 		if not uniq.has(st):
 			uniq.append(st)
-	var x := w - 14 - uniq.size() * 20
+	var step := 20 * Tok.up(1.15)  # a tablet's are bigger (TodoTray._grow)
+	var x := w - 14 - uniq.size() * step
 	var left := x
 	for st in uniq:
 		var ic := Tok.icon(Catalog.station(st).emoji, 18)
 		ic.position = Vector2(x, y)
 		box.add_child(ic)
-		x += 20
+		x += step
 	return left
 
 

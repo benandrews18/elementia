@@ -27,6 +27,7 @@ signal lift(name: String)  # a card tapped (pick or put back); "": a blank tap, 
 
 const NAME_ROOM := 80.0  # a card's height over its picture's, its name clear of the badges
 
+var one_row := false  # a tablet: the whole hand in one row (the user, 2026-12-04)
 var foot_side := 0.0  # kept clear at each end of the front row
 var top := ""  # the pick over the others
 var picks: Array = []  # picked: raised (two or more: ticked)
@@ -81,8 +82,10 @@ func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") ->
 	var n := names.size()
 	if n == 0:
 		return
-	var rows: Array = [names] if n <= per_row and n * (card_w + 6) <= size.x - 16 - 2 * foot_side else [names.slice(0, n - n / 2), names.slice(n - n / 2)]
-	var cw := minf(card_w, (size.y - 8) / (rows.size() * (1.0 - row_overlap) + row_overlap) / 1.4)
+	var rows: Array = [names] if one_row or n <= per_row and n * (card_w + 6) <= size.x - 16 - 2 * foot_side else [names.slice(0, n - n / 2), names.slice(n - n / 2)]
+	var cw := minf(card_w, (size.y - 8 - (arc * 20.25 if one_row else 0.0)) / (rows.size() * (1.0 - row_overlap) + row_overlap) / 1.4)
+	if one_row:  # a big hand: narrower cards, at least 60% of each showing
+		cw = minf(cw, (size.x - 16 - 2 * foot_side) / (1 + 0.6 * (n - 1)))
 	_cw = cw
 	var ch := cw * 1.4
 	var gap := minf(ch + 4, size.y - 8 - ch)  # foot to foot: apart when there's room, else tucked

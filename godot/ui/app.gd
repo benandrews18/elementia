@@ -6,7 +6,6 @@ class_name App
 extends Control
 
 const EDGE := 6.0  # the 🔍 and ⚛️ corner buttons' gap to the screen's side (the user, 2026-11-26: room for the tracked pill)
-const PILL_H := 28.0  # the tracked pill's height (MapScreen.tracked_pill)
 
 var panel := ""  # "", "drawer" (the Display Mat), "convert", "market" or "todo"
 var _squares := []  # Market squares owned when last looked (a new one plays the sequence)
@@ -302,8 +301,9 @@ func _on_crafted(name: String) -> void:
 ## The small card: pops in at the middle, a moment's look, then flies into
 ## the Inventory button (which bounces). A tap first opens the full card.
 func _craft_peek(name: String, wait := 0.5) -> void:
-	var card := ItemCard.make(name)
-	card.size = Vector2(110, 110 * 1.4)
+	var k := Tok.up(1.5)
+	var card := ItemCard.make(name, {"k": k})
+	card.size = Vector2(110, 110 * 1.4) * k
 	card.pivot_offset = card.size / 2
 	card.position = (size - card.size) / 2 - Vector2(0, HubBar.H / 2)
 	card.scale = Vector2(0.6, 0.6)
@@ -377,7 +377,7 @@ func _confetti() -> void:
 
 ## New Game (restartRun() / startNewRun()): the finished run goes into
 ## History; a fresh run waits on the bare map: the Elementia logo, the
-## how-to-play slides (the first New Game instead asks which tutorial;
+## mode, its how-to-play slides (the first New Game: Quick Rules instead;
 ## guided: the Guided Tutorial), then the capstone is chosen (playClassicIntro()).
 func new_game(guided := false) -> void:
 	end_run()
@@ -403,9 +403,9 @@ func new_game(guided := false) -> void:
 		logo.queue_free()
 		var choose := func():  # the modes once a normal game is done (MECHANICS.md); tutorials play Classic
 			if Progress.finished_classic():
-				ModePick.ask(self, _start_mode)
+				ModePick.ask(self, mode_picked)
 			else:
-				_start_mode()
+				mode_picked("classic")
 		if guided:  # the Guided Tutorial (Professor Mouse): out of the menus for now (the user, 2026-11-27); tests start it here
 			_start_mode()
 			tutorial.start()
@@ -413,8 +413,17 @@ func new_game(guided := false) -> void:
 			Progress.prefs.tutorialSeen = true
 			Progress.save_all()
 			QuickRules.begin(self, _start_mode)
-		else:  # the game in brief, every game until hidden (step 25)
-			HowToPlay.play(self, choose))
+		else:
+			choose.call())
+
+
+## A mode chosen: the game in brief first, every game until hidden (step 25);
+## not for Draft & Craft or Missions, other games (the user, 2026-12-04).
+func mode_picked(mode: String) -> void:
+	if mode in ["draft", "mission"]:
+		_start_mode(mode)
+	else:
+		HowToPlay.play(self, _start_mode.bind(mode))
 
 
 ## The picked mode's own start: Draft & Craft's packs, the missions' list, or
@@ -1038,8 +1047,8 @@ func _sync_floats() -> void:
 	if e != null:
 		# The station card's pill (the user, 2026-11-26): one size for every name, the thin gold edge.
 		var px0 := EDGE + 58 - 12
-		var pill := MapScreen.tracked_pill(e, size.x / 2 + 40 - px0)
-		pill.position = Vector2(px0, y + (58 - PILL_H) / 2)
+		var pill := MapScreen.tracked_pill(e, (size.x - 272 if Tok.wide() else size.x / 2 + 40) - px0)  # clear of the suit strip
+		pill.position = Vector2(px0, y + (58 - pill.size.y) / 2)
 		pill.mouse_filter = MOUSE_FILTER_STOP
 		pill.set_meta("cmp", "tracked")
 		var item: String = t
@@ -1089,7 +1098,7 @@ func fly_to_tracker(name: String, from: Rect2) -> void:
 	ic.position = (c.size - ic.size) / 2
 	c.add_child(ic)
 	var start := from.get_center() - global_position - c.size / 2
-	var target := pill.position + Vector2(16 + 7.5, PILL_H / 2) - c.size / 2
+	var target := pill.position + icon.position + icon.size / 2 - c.size / 2
 	var dv := target - start
 	c.position = start
 	c.scale = Vector2(0.6, 0.6)

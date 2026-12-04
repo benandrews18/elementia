@@ -359,16 +359,18 @@ static func craft_keep(app: Control, items: Array, hub: Control, hold: float) ->
 	if not on() or items.is_empty():
 		return 0.0
 	var n := items.size()
+	var k := Tok.up(1.5)
+	var w := cfg.keep_size * k
 	var top := app.size.y - HubBar.H
-	var step := minf(cfg.keep_size * (1.0 - cfg.keep_overlap), (app.size.x - 20 - cfg.keep_size) / maxf(1, n - 1))  # close together: a fan
+	var step := minf(w * (1.0 - cfg.keep_overlap), (app.size.x - 20 - w) / maxf(1, n - 1))  # close together: a fan
 	var held := maxf(cfg.keep_hold, hold)
 	for i in n:
 		var left := Game.uses_left(items[i])  # Hard Mode: uses left after this craft
-		var opts := {"mini": true, "in_grid": false, "icon_px": cfg.keep_icon}
+		var opts := {"mini": true, "in_grid": false, "icon_px": cfg.keep_icon * k, "k": k}
 		if left >= 0:
 			opts.uses = left
 		var card := ItemCard.make(items[i], opts)
-		card.size = Vector2(cfg.keep_size, cfg.keep_size * 1.4)
+		card.size = Vector2(w, w * 1.4)
 		card.pivot_offset = Vector2(card.size.x / 2, card.size.y)
 		card.position = Vector2(app.size.x / 2 + (i - (n - 1) / 2.0) * step - card.size.x / 2, top)
 		card.set_meta("craft_fx", true)

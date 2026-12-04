@@ -13,7 +13,7 @@ const INK2 := Color("#5e4026")
 
 static func show_on(on: App) -> MissionsWindow:
 	var w := ParchDialog.open(on, SCENE) as MissionsWindow
-	w.closed.connect(func(): ModePick.ask(on, on._start_mode))
+	w.closed.connect(func(): ModePick.ask(on, on.mode_picked))
 	return w
 
 

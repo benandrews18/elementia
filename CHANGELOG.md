@@ -8,6 +8,14 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-04
+- iPad: a layout of its own for wider screens. Station previews show bigger titles, element squares with the name inside, and every item on one line.
+- iPad: at a challenge, your whole hand sits in one row and the Display Mat fills the screen's width.
+- iPad: the To-Do List and its details share the screen evenly, with bigger pictures.
+- iPad: bigger points and color icons in station shops, crafted cards, tracked item, and element counts.
+- iPad: fixed "Item Shop" overlapping the elements in station shops.
+- New Game: choose a mode first. The how-to-play pages come after it, for Classic, Hard and Zen.
+- Choose a Mode is on wood, and the title screen has no dark patch behind its buttons.
+- Market: the note about capstones is shorter and sits beside their title.
 - Challenges: the request or restriction shows big under the Display Mat, crossed out when it's something you can't use.
 - Collections: tap its star again to put the window away.
 - Draft & Craft: packs and rival stations show up faster, and rival scores are closer to the challenge.

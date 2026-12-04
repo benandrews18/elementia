@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://ui/screens/welcome.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/tutorial/0.webp" id="bg"]
@@ -6,16 +6,6 @@
 [ext_resource type="PackedScene" path="res://ui/pieces/gloss_button.tscn" id="gloss"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u25b6.png" id="play"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f8"]
-
-[sub_resource type="Gradient" id="fade_g"]
-offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0.6)
-
-[sub_resource type="GradientTexture2D" id="fade"]
-gradient = SubResource("fade_g")
-width = 4
-height = 64
-fill_to = Vector2(0, 1)
 
 [node name="WelcomeScreen" type="Control"]
 layout_mode = 3
@@ -39,15 +29,6 @@ mouse_filter = 2
 texture = ExtResource("bg")
 expand_mode = 1
 stretch_mode = 6
-
-[node name="Shade" type="TextureRect" parent="."]
-layout_mode = 0
-offset_top = 577.0
-offset_right = 390.0
-offset_bottom = 844.0
-mouse_filter = 2
-texture = SubResource("fade")
-expand_mode = 1
 
 [node name="Actions" type="VBoxContainer" parent="."]
 layout_mode = 0

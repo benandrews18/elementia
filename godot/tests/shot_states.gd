@@ -15,7 +15,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
 	"mouse_bl", "mouse_tl", "mouse_c", "mouse_br", "hint_badge", "hint_open", "tut_intro", "tut_elements", "tut_coach",
-	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "coll_focus", "mat_grand", "chips_full",
+	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_full", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "coll_focus", "mat_grand", "chips_full",
 	"dev_tools", "dev_jump", "dev_inv", "dev_snaps", "history_dev"]
 
 
@@ -724,6 +724,18 @@ Challenge Success!" % Game.state.draft.rival.station
 		"keep_fan":  # a craft's kept component cards peeking up from behind the hub, fanned
 			Juice.craft_keep(app, ["Water", "Steel", "Glass", "Clay"], app.hub, 2.0)
 			await get_tree().create_timer(0.75).timeout
+		"hand_full":  # the most a hand holds, the mat fully grown
+			app.open_combo_lab()
+			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
+			app.start_challenge_test(20)
+			for c in app.get_children():
+				if c is OrderInfo:
+					c.queue_free()
+			var mat10 := app.panel_node as DisplayMatScreen
+			Game.state.hand.hand = ["Soil", "Rubber", "Tree", "Cloud", "Plastic", "Computer", "Stainless Steel", "Clock", "Bridge", "Robot"]
+			Game.state.mat = ["Fiberglass", "Building", "Car", "Glass", "Magnet"]
+			mat10._redraw()
+			mat10._lift("Plastic")
 		"hand_picks":  # two hand cards picked: raised and ticked, Play in full colour
 			app.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

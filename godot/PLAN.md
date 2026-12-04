@@ -218,6 +218,9 @@ godot/
   when it shows again (`stale`).
 - **Screen size:** 390x844, stretch `canvas_items`, aspect `expand`; the App
   sits inside the safe area (`App.local_rect()` for global rects).
+  Wider than a phone (an iPad): `Tok.wide()`, and `Tok.up(k)` for a size k times
+  as big there. A phone's screens must not change with it: compare before and
+  after with `shot_diff.py`, and look at `--size=820x1180`.
 - **Randomness:** rules use the `Rng` autoload only; visual randomness uses
   Godot's own.
 - **Editing in the editor:** `EDITING.md`.
@@ -517,3 +520,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-04: Draft._draw fills a short pack from the better tiers (Earth has only 6 tier I cards).
 - 2026-12-04: Draft & Craft (the user): harder stations that give only their shop; a roll there (Draft.roll); packs sold in the Classic-style header, 1 of 3 cards (phase "cards" with a shop open); packs hold only cards with their icon, owned ones greyed; item packs gone (cards don't show item icons). 150-run sim: 63% past challenge 3, 32% past 6, 20% past 9, 10% past 12, 8% a medal.
 - 2026-12-04: Draft & Craft, ideas from The Bazaar (the user): a starting station (Draft.begin), cards taken again are upgraded (s.ups, Mat.card), Easy / Medium / Hard rivals whose cards their shop then sells, selling cards (Draft.sell, CardSell). Not wanted yet: special abilities, extra lives. DRAFT_TIERS retuned; 100-run sims, a medium station each time: 53% past challenge 3, 36% past 6, 25% past 9, 18% past 12 (just before the last small rise in goals, always easy won 36%, always hard 10%).
+- 2026-12-04: iPad layouts (the user played it at that size): Tok.wide() / Tok.up(); the challenge hand one row (HandView.one_row), its buttons and the last card's row in one strip over it, the mat edge to edge with cards down to 1.15 tall (WIDE_*). New Game: the mode, then the slides (App.mode_picked).

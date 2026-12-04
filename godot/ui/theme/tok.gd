@@ -31,6 +31,19 @@ static var _scenes := {}  # path -> PackedScene, held: a scene nobody holds is r
 ## The game's font: Nunito (chosen 2026-11-15; assets/fonts, OFL), one
 ## variable file drawn at any weight. Bundled, so text looks the same on every
 ## device and on the web, where Godot can't use the phone's own fonts.
+## Wider than any phone: an iPad in portrait is 0.65 or more, an iPhone in
+## Safari up to 0.6 (the user, 2026-12-04: the screens' tablet layouts).
+## shortcut: the shape alone, an iPhone SE in Safari (0.68) gets them too; its screen has that shape
+static func wide() -> bool:
+	var v: Vector2 = App.current.size if App.current else (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size
+	return v.x / v.y > 0.63
+
+
+## A tablet's size for something k times as big there.
+static func up(k: float) -> float:
+	return k if wide() else 1.0
+
+
 ## A new instance of the scene at path (kept loaded after its first use).
 static func make(path: String) -> Node:
 	if not _scenes.has(path):

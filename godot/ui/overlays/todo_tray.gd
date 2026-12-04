@@ -20,6 +20,7 @@ static var focus := ""  # a shop card's tracked-item badge was tapped: this one 
 static var detail := ""  # the item in the details panel ("" closed)
 const LEFT_W := 138.0  # the list's icons and names, still showing beside the details panel
 const ROW_H := 58.0
+const BIGGER := 1.25  # a tablet's pictures (the user, 2026-12-04)
 
 ## The layout is ui/overlays/todo_tray.tscn (the tray, the "Pinned" heading);
 ## this builds the pinned items' trees.
@@ -85,7 +86,8 @@ func _redraw() -> void:
 	var names: Array = Progress.prefs.pinnedItems.filter(func(n): return Catalog.entry(n) != null)
 	# Only as wide as its rows, the pins just clear of the longest name (the
 	# user, 2026-11-26): the screen behind shows beside it.
-	$Tray.size.x = minf(size.x, _list_width(names))
+	# A tablet: the list and the details each take half (the user, 2026-12-04).
+	$Tray.size.x = _left() if Tok.wide() else minf(size.x, _list_width(names))
 	_scroll.size.x = $Tray.size.x - 3
 	var w := _scroll.size.x - 40
 	# Closest first (the user, 2026-11-26: "almost done" goals keep long chains
@@ -131,6 +133,23 @@ func _redraw() -> void:
 	$Tray/Scroll/List.custom_minimum_size = Vector2(_scroll.size.x, y + 20)
 	_scroll.set_deferred("scroll_vertical", keep)
 	_details()
+	if Tok.wide():
+		_grow($Tray)
+
+
+## Where the details panel starts.
+func _left() -> float:
+	return size.x / 2 if Tok.wide() else LEFT_W
+
+
+## Every picture under n (an element's square too) BIGGER, about its middle.
+func _grow(n: Node) -> void:
+	for c in n.get_children():
+		if c is TextureRect or c.has_node("Chip"):
+			c.pivot_offset = Vector2(c.size.x, c.size.x if c.has_node("Chip") else c.size.y) / 2
+			c.scale = Vector2(BIGGER, BIGGER)
+		else:
+			_grow(c)
 
 
 ## How close a pinned item is to being made, for the list's order: craftable
@@ -144,7 +163,7 @@ static func _closeness(n: String) -> float:
 ## A row's name size (fitted to the room beside the details panel) and its
 ## line under it; the list's width: the widest row, its pin, a margin.
 func _name_px(name: String) -> int:
-	return Tok.fit_px(name, Tok.font(800), 15, LEFT_W - 56 - 4)
+	return Tok.fit_px(name, Tok.font(800), 15, _left() - 56 - (BTN * 2 + 8 + 14 + 10 if Tok.wide() else 4.0))
 
 
 func _sub_text(e: Dictionary) -> String:
@@ -404,12 +423,12 @@ func _details() -> void:
 	if e == null:
 		_detail_keep = 0
 		return
-	var dw := minf(size.x, 560) - LEFT_W  # past the list's tray, over the screen behind
+	var dw := (size.x if Tok.wide() else minf(size.x, 560)) - _left()  # past the list's tray, over the screen behind
 	var h: float = $Tray.size.y  # always full height (the user, 2026-11-27)
 	var panel := Panel.new()
 	panel.name = "Details"
 	panel.add_theme_stylebox_override("panel", Tok.box(Color("#1d4456"), 0, 0, Color.BLACK, 14, 0, Color(0, 0, 0, 0.5)))
-	panel.position = Vector2(LEFT_W, 0)
+	panel.position = Vector2(_left(), 0)
 	panel.size = Vector2(dw, h)
 	panel.set_meta("cmp", "todo:details")
 	$Tray.add_child(panel)

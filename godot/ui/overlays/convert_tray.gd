@@ -52,7 +52,9 @@ func _redraw() -> void:
 	held = Util.stable_sort(held, func(a, b): return an.get(a, 999) - an.get(b, 999))
 	var cell := (w - 32 - 7 * 6) / 8
 	var rows := ceili(held.size() / 8.0)
-	var grid_h := rows * (cell + 16) + maxf(0, rows - 1) * 6
+	var big_k := Tok.up(2.0)  # a tablet's suits and counts (the user, 2026-12-04)
+	var line := 16 * big_k  # a count's
+	var grid_h := rows * (cell + line) + maxf(0, rows - 1) * 6
 	var big := minf(110.0, (w - 32 - 72 - 40) / 2)
 	var grid_y := TOP_PAD + 26 + 12  # under the title (the "?" counter sits on the corner)
 	var h := grid_y + grid_h + 26 + big + 30 + 20
@@ -66,7 +68,12 @@ func _redraw() -> void:
 		var sym: String = held[i]
 		var ok := Catalog.count(Game.state, sym) >= int(Data.t("CONVERT_RATE"))
 		var b := box(sym, cell, "%d" % int(Game.state.elements[sym]), 1.0 if ok else 0.45)
-		b.position = Vector2(16 + (i % 8) * (cell + 6), y + (i / 8) * (cell + 16 + 6))
+		if big_k > 1:
+			b.get_child(-1).add_theme_font_size_override("font_size", 22)
+			b.get_node("Badge").position = Vector2(cell - 26, -4)  # off the corner, clear of the symbol
+			b.get_node("Badge/Glyph").size = Vector2(30, 30)
+			b.get_node("Sym").position.y = 6
+		b.position = Vector2(16 + (i % 8) * (cell + 6), y + (i / 8) * (cell + line + 6))
 		if ok:
 			b.set_meta("cmp", "cv:" + sym)
 			b.gui_input.connect(func(ev): if Tap.tap(ev):

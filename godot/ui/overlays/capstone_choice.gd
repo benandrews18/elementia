@@ -237,7 +237,7 @@ func _start(name: String, card: Control) -> void:
 	var chips := card.get_children().filter(func(c): return c.has_meta("sym"))
 	for i in chips.size():
 		var chip: Control = chips[i]
-		var fly := StationScreen.element_chip(chip.get_meta("sym"), chip.size.x)
+		var fly := StationScreen.element_chip(chip.get_meta("sym"), chip.size.x, Tok.wide())
 		fly.pivot_offset = fly.size / 2
 		fly.z_index = 2  # over the lit Inventory
 		app.add_child(fly)

@@ -26,6 +26,7 @@ const NAME_PX := 18  # the names under the shop's cards (the user, 2026-11-27: 1
 const NAME_H := 42.0  # room for two lines
 const HEAD_H := 295.0  # the header's dark blue: the shop's title, then the crafted-items bar, to its foot
 static var list_mode := false  # 📋: the shop as compact rows across the screen (the user, 2026-11-26: no side card; card view on every arrival)
+var _down := 0.0  # how far the header's lower part sits under its place in the scene
 var _seen := ""  # open_card at the last redraw
 var _bulbs := {}  # shop cards whose 💡 has shown this visit (station -> {name: true}): no fade-in again on a redraw
 @onready var _scroll: ScrollContainer = $Scroll
@@ -176,23 +177,31 @@ func _header(page: Control, st: Dictionary, w: float) -> float:
 				$Scroll/Page/Crafted.add_child(t)
 				x += 29
 	$Scroll/Page/View.add_child(_round_btn(Vector2.ZERO, false))
-	return HEAD_H
+	return HEAD_H + _down
 
 
 func _name_and_chips(st: Dictionary, w: float) -> void:
 	$Scroll/Page/Icon.texture = Data.icon(st.emoji)
 	title($Scroll/Page/Title, st.name, w)
+	var big := Tok.wide()
 	# Six chips in a row, centred, 4px apart (.gather / .gchip).
 	var dice := Catalog.sorted_dice(st)
 	var cw := (w - 44 - 4 * (dice.size() - 1)) / dice.size()
 	for i in dice.size():
-		var chip := element_chip(dice[i], cw)
+		var chip := element_chip(dice[i], cw, big)
 		chip.position = Vector2(22 + i * (cw + 4), 98.8)
 		chip.get_child(0).set_meta("cmp", "st:chip%d" % i)
 		var sym: String = dice[i]
 		chip.mouse_filter = MOUSE_FILTER_PASS  # a tap opens the Convert tray on it; a drag still scrolls
 		chip.gui_input.connect(_on_tap.bind(func(): if App.current: App.current.open_convert(sym)))  # the user: convert into it
 		$Scroll/Page/Chips.add_child(chip)
+	# Taller squares than the scene's (a wide screen): the rest of the header moves down.
+	var down := maxf(0, 98.8 + (cw if big else cw + 13.8) + 9 - 176)
+	for part in ["CraftedLabel", "Fold", "Bar", "View", "ShopLine", "ShopLabel", "ShopHint"]:
+		var n: Control = _page.get_node(part)
+		n.offset_top += down - _down
+		n.offset_bottom += down - _down
+	_down = down
 
 
 ## Draft & Craft's: the name and elements, its card packs, a line, then "ITEM SHOP" (the user, 2026-12-04).
@@ -202,10 +211,10 @@ func _short_header(st: Dictionary, w: float) -> float:
 		_page.get_node(part).visible = false
 	var line: Control = $Scroll/Page/ShopLine.duplicate()  # under the elements, as in Classic
 	line.set_anchors_preset(PRESET_TOP_LEFT)  # its parent here has no width
-	line.position = Vector2(22, 176)
+	line.position = Vector2(22, 176 + _down)
 	line.size = Vector2(w - 44, 1.5)
 	$Scroll/Page/Shop.add_child(line)
-	var y := DraftScreen.pack_sale($Scroll/Page/Shop, w, 182) + 8
+	var y := DraftScreen.pack_sale($Scroll/Page/Shop, w, 182 + _down) + 8
 	$Scroll/Page/ShopLine.position.y = y
 	$Scroll/Page/ShopLabel.position.y = y + 5
 	return y + 34
@@ -487,7 +496,7 @@ func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: b
 		page.add_child(sel)
 	# You are at its station: no station badges, tier 1 too (its others: on its full card; the user, 2026-11-29).
 	var card := ItemCard.make(e.name, {"mini": t1, "wide": e.tier == "CAPSTONE", "tag": "st:" + e.name, "no_stations": true,
-		"shop": not t1, "fade_suits": not owned, "no_name": true, "up": not owned and s.items.has(e.name),
+		"shop": not t1, "fade_suits": not owned, "no_name": true, "k": Tok.up(1.5), "up": not owned and s.items.has(e.name),
 		"level": Mat.level(s, e.name) if owned else Draft.next_level(s, e.name),
 		"icon_px": minf(card_size.y * 0.78, card_size.x * 0.72) if t1 else minf(card_size.y * 0.62, card_size.x * 0.82)})  # the picture fills the room the name left (the user, 2026-11-27)
 	var n := Tok.label(e.name, NAME_PX, Color(1, 1, 1, 0.7) if owned else Color.WHITE, 800)  # under the card, as in the Market (MarketTray._cell), 1.5x its size
@@ -569,7 +578,9 @@ func _pin_slot(item: String, page: Control, pos: Vector2, card_size: Vector2, t1
 ## suit badge in the corner and the name under it (.gchip, .gname). Its look
 ## is ui/pieces/element_chip.tscn; the colours and sizes come from the element
 ## and w. The name stays the last child (callers recaption or hide it).
-static func element_chip(sym: String, w: float) -> Control:
+## big (a tablet's rows): the suit twice the size, the number half as big again, the name in
+## black inside the square (the user, 2026-12-04).
+static func element_chip(sym: String, w: float, big := false) -> Control:
 	var col: Control = Tok.make("res://ui/pieces/element_chip.tscn")
 	col.size = Vector2(w, w + 13.8)
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
@@ -600,6 +611,18 @@ static func element_chip(sym: String, w: float) -> Control:
 	nm.text = Data.t("ELEMENT_NAMES").get(sym, sym)
 	nm.position = Vector2(-8, w + 3)
 	nm.size = Vector2(w + 16, 10)
+	if big:
+		col.size.y = w
+		num.add_theme_font_size_override("font_size", 16)  # 22 was too much (the user)
+		num.position = Vector2(9, 4)
+		b.position = Vector2(w - 31, 1)
+		b.size = Vector2(30, 30)
+		b.get_node("Glyph").size = b.size
+		sym_l.position.y = 4
+		nm.add_theme_color_override("font_color", Color.BLACK)
+		nm.add_theme_font_size_override("font_size", Tok.fit_px(nm.text, nm.get_theme_font("font"), 13, w - 12))
+		nm.position = Vector2(0, w - 26)
+		nm.size = Vector2(w, 18)
 	return col
 
 
@@ -671,8 +694,9 @@ static func corner_buttons(on: Control, settings: bool, convert := true, suits :
 ## are held in a bubble on the ring's top right (what suit costs are paid
 ## from). A tap opens Convert too. Hidden over the Convert tray.
 static func suit_pill(conv_at: Vector2) -> Control:
-	const D := 28.0  # a ring (four fit right of the screen's middle, clear of the tracked pill)
-	const GAP := 4.0
+	var k := Tok.up(1.5)
+	var D := 28.0 * k  # a ring (four fit right of the screen's middle, clear of the tracked pill)
+	var GAP := 4.0 * k
 	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
 	var held := {}
 	for sym in Util.get_or(Game.state, "elements", {}):
@@ -700,7 +724,7 @@ static func suit_pill(conv_at: Vector2) -> Control:
 		var ic := Tok.icon("suitdisc:" + su, D)  # the suit disc in the gold ring (the user, 2026-11-28)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.add_child(ic)
-		var n := count_bubble(held.get(su, 0), Vector2(D - 11, -9))
+		var n := count_bubble(held.get(su, 0), Vector2(D - 11 * k, -9 * k), k)
 		n.set_meta("cmp", "suits:" + su)
 		ring.add_child(n)
 		strip.add_child(ring)
@@ -710,13 +734,14 @@ static func suit_pill(conv_at: Vector2) -> Control:
 
 ## A count in a small round bubble (the suit strip's, the "?" counter's):
 ## white on navy with a gold rim, wider for longer numbers.
-static func count_bubble(n: int, at: Vector2) -> Label:
-	var l := Tok.label(str(n), 11, Color.WHITE, 900)
+static func count_bubble(n: int, at: Vector2, k := 1.0) -> Label:
+	var px := roundi(11 * k)
+	var l := Tok.label(str(n), px, Color.WHITE, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_stylebox_override("normal", Tok.box(Color("#0b1c25"), 9, 1.5, Tok.GOLD))
-	var tw := Tok.font(900).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	l.size = Vector2(maxf(19, tw + 10), 19)
+	l.add_theme_stylebox_override("normal", Tok.box(Color("#0b1c25"), 9 * k, 1.5, Tok.GOLD))
+	var tw := Tok.font(900).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	l.size = Vector2(maxf(19 * k, tw + 10 * k), 19 * k)
 	l.position = at
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l

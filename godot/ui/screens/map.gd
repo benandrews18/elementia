@@ -374,31 +374,35 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	var card := Control.new()
 	card.set_meta("cmp", "map:card")
 	var y := 14.0
-	var em := Tok.icon(st.emoji, 31)
+	var k := Tok.up(2.0)  # a tablet's title and tracked item twice as big, its items on one line (the user, 2026-12-04)
+	var em := Tok.icon(st.emoji, 31 * k)
 	em.position = Vector2(19, y + 0.8)
 	card.add_child(em)
-	var h2 := Tok.label(name, 19, Color("#fff7e0"), 800)
-	h2.position = Vector2(61, y + 1)
+	var h2 := Tok.label(name, 19 * k, Color("#fff7e0"), 800)
+	h2.position = Vector2(30 + 31 * k, y + 1 + 4 * (k - 1))
 	card.add_child(h2)
 	var tname = Game.ctx.get("tracked")
 	var tracked = Catalog.entry(tname) if tname else null
 	if tracked != null:  # .mc-tracked-wrap: the 🔍 circle and a gold pill naming it, in the corner (the card covers the gear: the user, 2026-11-26)
-		card.add_child(_tracked_tag(tracked, w, y))
+		var tag := _tracked_tag(tracked, w, y)
+		card.add_child(tag)
+		if k > 1:
+			h2.add_theme_font_size_override("font_size", Tok.fit_px(name, Tok.font(800), roundi(19 * k), tag.position.x - 10 - h2.position.x))
 	var job := {}  # the tracked item and what it still needs: gold rings below
 	if tracked != null:
 		job[tname] = true
 		for n in Catalog.still_needed(Game.state, tname):
 			job[n] = true
-	y += 32.6 + 11
+	y += 32.6 * k + 11
 	var dice := Catalog.sorted_dice(st)
 	var cw := (w - 38 - 4 * 5) / 6
 	for i in dice.size():
-		var chip := StationScreen.element_chip(dice[i], cw)
+		var chip := StationScreen.element_chip(dice[i], cw, k > 1)
 		chip.position = Vector2(19 + i * (cw + 4), y)
 		chip.set_meta("sym", dice[i])  # the opening flies these to the Inventory
 		_opens(chip, "", dice[i])
 		card.add_child(chip)
-	y += cw + 13.8 + 11
+	y += (cw if k > 1 else cw + 13.8) + 11
 	if elements_only:  # Quick Rules: the card down to its elements
 		card.size = Vector2(w, y + 3)
 		card.draw.connect(func():
@@ -412,9 +416,9 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	# square behind it, the user 2026-11-26);
 	# bigger than before (36 px), rows of 5, each row centred (the user, 2026-11-26).
 	var items := StationScreen.shop_entries(name).filter(func(e): return e.tier != "CAPSTONE")
-	const PER := 5
+	var PER := maxi(1, items.size()) if k > 1 else 5
 	const GAP := 8.0
-	var slot := minf(36.0, (w - 38 - GAP * (PER - 1)) / PER)  # 50 was too large (the user)
+	var slot := minf(36.0 * Tok.up(1.4), (w - 38 - GAP * (PER - 1)) / PER)  # 50 was too large (the user)
 	var rows := ceili(items.size() / float(PER))
 	for i in items.size():
 		var e: Dictionary = items[i]
@@ -477,19 +481,23 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 ## short past max_w), tucked under a 🔍 circle on its left. Also the map's
 ## bottom-left pill (App._floats).
 static func tracked_pill(e: Dictionary, max_w: float) -> Panel:
-	var name_l := Tok.label(e.name, 12.5, Tok.INK, 800)
+	var k := Tok.up(2.0)
+	var name_l := Tok.label(e.name, 12.5 * k, Tok.INK, 800)
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var full := name_l.get_theme_font("font").get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_l.get_theme_font_size("font_size")).x
-	var nw := minf(full, max_w - 16 - 15 - 6 - 10)
+	var room := max_w - (16 + 15 + 6 + 10) * k
+	if k > 1 and full > room:  # smaller, not cut short
+		name_l.add_theme_font_size_override("font_size", Tok.fit_px(e.name, Tok.font(800), 25, room - 1))
+	var nw := minf(full, room)
 	var pill := Panel.new()
-	pill.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD_SOFT, 14, 3, Tok.GOLD))
-	pill.size = Vector2(16 + 15 + 6 + nw + 10, 28)
-	var ic := Tok.icon(e.emoji, 15)
+	pill.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD_SOFT, 14 * k, 3, Tok.GOLD))
+	pill.size = Vector2((16 + 15 + 6 + 10) * k + nw, 28 * k)
+	var ic := Tok.icon(e.emoji, 15 * k)
 	ic.name = "Icon"
-	ic.position = Vector2(16, (28 - 15) / 2.0)
+	ic.position = Vector2(16, (28 - 15) / 2.0) * k
 	pill.add_child(ic)
-	name_l.size = Vector2(nw, 28)
-	name_l.position = Vector2(16 + 15 + 6, 0)
+	name_l.size = Vector2(nw, 28 * k)
+	name_l.position = Vector2((16 + 15 + 6) * k, 0)
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pill.add_child(name_l)
 	return pill
@@ -500,15 +508,16 @@ static func tracked_pill(e: Dictionary, max_w: float) -> Panel:
 static func _tracked_tag(e: Dictionary, w: float, y: float) -> Control:
 	var tag := Control.new()
 	tag.mouse_filter = MOUSE_FILTER_IGNORE
-	var pill := tracked_pill(e, w / 2 - 34 + 12 - 6)
-	pill.position = Vector2(34 - 12, 3)
+	var k := Tok.up(2.0)
+	var pill := tracked_pill(e, w / 2 - (34 - 12 + 6) * k)
+	pill.position = Vector2(34 - 12, 3) * k
 	tag.add_child(pill)
 	var glass := TextureRect.new()
 	glass.texture = load("res://assets/ui/btn_search.webp")
 	glass.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	glass.size = Vector2(34, 34)
+	glass.size = Vector2(34, 34) * k
 	tag.add_child(glass)
-	tag.size = Vector2(pill.position.x + pill.size.x, 34)
+	tag.size = Vector2(pill.position.x + pill.size.x, 34 * k)
 	tag.position = Vector2(w - 19 - tag.size.x, y)
 	return tag
 
