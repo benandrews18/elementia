@@ -549,7 +549,7 @@ func _choice(page: Control) -> void:
 			ring.size = card.size + Vector2(12, 12)
 			ring.mouse_filter = MOUSE_FILTER_IGNORE
 			card.add_child(ring)
-			var add := _round_button({"pick": "Open", "cards": "Add", "stations": "Visit"}[phase], Vector2(62 if phase != "cards" else 56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
+			var add := _round_button({"pick": "Open", "cards": "Add", "stations": "Go"}[phase], Vector2(62 if phase != "cards" else 56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
 			add.position = Vector2((cw - add.size.x) / 2, -DraftScreen.OVER)
 			add.set_meta("cmp", "choice:take")
 			add.pressed.connect(take_choice)
@@ -577,7 +577,8 @@ func _choice_tile(o: Variant, sz: Vector2) -> Panel:
 			seal.position = Vector2(4, y)
 			seal.size = Vector2(sz.x - 8, 12)
 			p.add_child(seal)
-	var px := minf(sz.x - 20, sz.y - 70)
+	var rival = Util.get_or(Game.state.draft, "rivals", {}).get(n) if not pack else null
+	var px := minf(sz.x - 20, sz.y - (70 if rival == null else 88))
 	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit" else Data.t("ITEM_EMOJI")[n], px)
 	ic.position = Vector2((sz.x - px) / 2, 19)
 	p.add_child(ic)
@@ -590,15 +591,29 @@ func _choice_tile(o: Variant, sz: Vector2) -> Panel:
 	l.position = Vector2(6, 19 + px)
 	l.size = Vector2(sz.x - 12, sz.y - px - 19 - (17 if pack else 6))
 	p.add_child(l)
+	if rival != null:  # the score its display adds to the next breakpoint
+		l.size.y -= 24
+		var sc := Tok.label("+%s" % Util.thousands(roundi(rival.score)), 17, Color("#ffe08a"), 900)
+		sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sc.position = Vector2(6, sz.y - 32)
+		sc.size = Vector2(sz.x - 12, 24)
+		p.add_child(sc)
 	return p
 
 
-## The picked pack opens, its cards in its place; the picked station is visited.
+## The picked pack opens, its cards in its place; the picked station is faced.
 func _chosen() -> void:
 	var n := choice
 	choice = ""
-	if Game.draft_do(Draft.choose_pack if Draft.phase(Game.state) == "pick" else Draft.visit, [n]) and Draft.phase(Game.state) == "shop":
+	if Draft.phase(Game.state) == "pick":
+		Game.draft_do(Draft.choose_pack, [n])
+		return
+	playing = true  # as it is until the curtain covers it
+	Game.draft_do(Draft.choose_station, [n])
+	if Draft.phase(Game.state) == "shop":
 		App.current.close_panel()
+	else:
+		App.current._draft_next()
 
 
 ## While they choose (the user, 2026-12-03): all but the mat

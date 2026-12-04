@@ -1423,6 +1423,8 @@ func _draft_next() -> void:
 		panel_node.playing = false
 		panel_node._redraw()
 		sync_hub()
+	elif Draft.phase(Game.state) == "pick" and panel == "":  # a station left: its challenge's pack
+		open_panel("drawer")
 
 
 ## A starting pack opened: its cards.
@@ -1486,6 +1488,8 @@ func _draft_gather() -> void:
 	pop.size = size
 	pop.done.connect(func():
 		Game.ctx.erase("gathering")
+		if Draft.phase(Game.state) == "shop":  # the station beaten: straight there (the user, 2026-12-03)
+			close_panel()
 		if Draft.phase(Game.state) == "ready":
 			_draft_next()
 		else:

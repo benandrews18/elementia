@@ -305,6 +305,9 @@ func _draft(app: App) -> void:
 		app._on_hub("home")
 		check(await _until(func(): return not app.get_children().any(func(c): return c is RollPopup)), "draft %d: gathered" % (n + 1))
 		await get_tree().process_frame
+		if n == 2:  # the station beaten: its shop, then the pack
+			check(app.panel == "" and Draft.phase(Game.state) == "shop" and app.home_face() == "next", "draft 3: straight to the station beaten")
+			break
 		var pack: String = Game.state.draft.opts[0].name
 		check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + pack) != null, "draft %d: 3 packs on the mat" % (n + 1))
 		_find_meta(app.panel_node, "choice:" + pack).gui_input.emit(_release())
@@ -322,14 +325,16 @@ func _draft(app: App) -> void:
 		sorted.sort()
 		check(rows.size() == 11 + n and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
 		await get_tree().create_timer(2.1).timeout  # it flies into the deck, then the next one starts
-	var st: String = Game.state.draft.opts[0]
-	check(_find_meta(app.panel_node, "choice:" + st) != null, "draft 3: 3 stations on the mat")
-	_find_meta(app.panel_node, "choice:" + st).gui_input.emit(_release())
-	await get_tree().process_frame
-	check(app.hub.face == "visit" and not app.hub.muted, "draft 3: the hub's middle button visits it")
-	app._on_hub("home")
-	await get_tree().process_frame
-	check(app.panel == "", "draft 3: the station's own screen")
+		if n == 1:
+			check(await _until(func(): return not app.panel_node.playing), "draft 2: the card in the deck")
+			var pick: String = Game.state.draft.opts[0]
+			check(_find_meta(app.panel_node, "choice:" + pick) != null, "draft 2: then 3 stations on the mat")
+			_find_meta(app.panel_node, "choice:" + pick).gui_input.emit(_release())
+			await get_tree().process_frame
+			check(app.hub.face == "visit" and not app.hub.muted, "draft 2: the hub's middle button faces it")
+			app._on_hub("home")
+			check(Game.state.draft.rival.station == pick, "draft 2: the station is the next challenge's rival")
+	var st: String = Game.state.draft.shop.station
 	Game.state.elements = {}
 	for su in Data.t("DRAFT_PACK_SUITS")[st]:
 		Game.state.elements[Data.t("SUIT_CORE_ELEMENTS")[su][0]] = 3
@@ -354,11 +359,17 @@ func _draft(app: App) -> void:
 	var su: String = Data.t("DRAFT_PACK_SUITS")[st][1]
 	for k in 3:
 		pay._tap(Data.t("SUIT_CORE_ELEMENTS")[su][0], su, 3)
-	check(Game.state.items.size() == 16 and Game.state.elements.size() == 1, "draft 3: a pack for 3 of one colour")
+	check(Game.state.items.size() == 15 and Game.state.elements.size() == 1, "draft 3: a pack for 3 of one colour")
 	for c in app.get_children().filter(func(c): return c is UnlockReveal):
 		c.free()
 	app._on_hub("home")
-	check(Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4, "draft: Next leaves the station for the next challenge")
+	await get_tree().process_frame
+	check(Draft.phase(Game.state) == "pick" and _find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0].name) != null, "draft: Next leaves the station for the pack")
+	app.panel_node.choice = Game.state.draft.opts[0].name
+	app._on_hub("home")
+	app.panel_node.choice = Game.state.draft.opts[0]
+	app._on_hub("home")
+	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	real[3] = [100000, 100001, 100002, 100003]
 	check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft 4: the hand")
 	app._draft_lock_in(true)

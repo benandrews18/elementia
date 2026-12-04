@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_card", "draft_over", "hard_book", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_rival", "draft_shop", "draft_pay", "draft_card", "draft_over", "hard_book", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -282,7 +282,7 @@ func _ready() -> void:
 			busy = true
 			await get_tree().create_timer(2.5).timeout
 			busy = false
-		"draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_shop", "draft_pay", "draft_card", "draft_over":
+		"draft_packs", "draft_open", "draft_ladder", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_rival", "draft_shop", "draft_pay", "draft_card", "draft_over":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()
 			if state == "draft_open":
@@ -290,18 +290,23 @@ func _ready() -> void:
 			if not state in ["draft_packs", "draft_open"]:
 				for i in 2:
 					Game.draft_do(Draft.open_start_pack)
-			var to: int = {"draft_boosters": 2, "draft_cards": 2, "draft_stations": 3, "draft_shop": 3, "draft_pay": 3, "draft_card": 3}.get(state, 0)
+			var want: String = {"draft_boosters": "pick", "draft_cards": "cards", "draft_stations": "stations", "draft_shop": "shop", "draft_pay": "shop", "draft_card": "shop"}.get(state, "")
+			var to: int = 0 if want == "" and state != "draft_rival" else 3 if want == "shop" else 2
 			for i in to:
 				Game.start_draft_check()
 				Game.state.hand = null
 				Draft.finish(Game.state, 3)
-				if state != "draft_boosters" or i < to - 1:
-					Game.draft_do(Draft.choose_pack, [Game.state.draft.opts[0].name])
-				if (i < to - 1 or to == 3) and Draft.phase(Game.state) == "cards":
-					Game.draft_do(Draft.choose_card, [Game.state.draft.opts[0]])
-			if state in ["draft_shop", "draft_pay", "draft_card"]:
-				Game.draft_do(Draft.visit, [Game.state.draft.opts[0]])
+				while Draft.phase(Game.state) != "ready" and not (i == to - 1 and Draft.phase(Game.state) == want):
+					match Draft.phase(Game.state):
+						"pick": Game.draft_do(Draft.choose_pack, [Game.state.draft.opts[0].name])
+						"cards": Game.draft_do(Draft.choose_card, [Game.state.draft.opts[0]])
+						"stations": Game.draft_do(Draft.choose_station, [Game.state.draft.opts[0]])
+			if state == "draft_rival":
+				Game.start_draft_check()
+				app.open_panel("drawer")
+				OrderInfo.open(app)
 			if state == "draft_pay":
+				Game.state_changed.emit()
 				await get_tree().process_frame  # its buttons drawn
 				DraftScreen.buy("", app._screen.get_children().filter(func(c): return c.get_meta("cmp", "") == "buy:")[0].get_global_rect())
 			elif state == "draft_card":  # its capstone opened: the Crafting Bench below

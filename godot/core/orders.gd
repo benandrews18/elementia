@@ -199,7 +199,7 @@ static func base_tiers(round: int) -> Dictionary:
 ## lockInTiersForRound(): board-check rounds get the (rounded) bump.
 static func tiers(round: int) -> Dictionary:
 	var t := base_tiers(round)
-	if round % int(Data.t("MAT_CHECK_EVERY")) != 0:
+	if round % int(Data.t("MAT_CHECK_EVERY")) != 0 or Draft.number(round) > 0:
 		return t
 	var bump: float = Data.t("OFFICIAL_CHECK_BUMP")
 	var up := func(v: float) -> float: return Util.js_round(v * (1 + bump) / 5) * 5

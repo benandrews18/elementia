@@ -31,16 +31,17 @@ func _ready() -> void:
 			alive[i] += int(ok)
 			s.erase("hand")
 			Draft.finish(s, maxi(1, tier))
-			if Draft.phase(s) == "pick":
-				Draft.choose_pack(s, s.draft.opts[0].name)
-			if Draft.phase(s) == "cards":
-				var best: Array = s.draft.opts.duplicate()
-				best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
-				Draft.choose_card(s, best[0])
-			if Draft.phase(s) == "stations":
-				Draft.visit(s, s.draft.opts[0])
-				_buy_all()
-				Draft.leave(s)
+			while not s.ended and Draft.phase(s) != "ready":
+				match Draft.phase(s):
+					"pick": Draft.choose_pack(s, s.draft.opts[0].name)
+					"cards":
+						var best: Array = s.draft.opts.duplicate()
+						best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
+						Draft.choose_card(s, best[0])
+					"stations": Draft.choose_station(s, s.draft.opts[0])
+					"shop":
+						_buy_all()
+						Draft.leave(s)
 	for i in Draft.LAST:
 		scores[i].sort()
 		print("%2d  [%s]  now %s  still in: %d%%" % [i + 1, ", ".join([0.2, 0.5, 0.75, 0.92].map(func(p): return str(int(scores[i][int(p * (runs - 1))])))),

@@ -141,6 +141,13 @@ func _build() -> void:
 	_rule(o, rule)
 	rule.position = Vector2(38 + (inner - rule.size.x) / 2, d.position.y + dh + 6 + 4)
 	var by := rule.position.y + rule.size.y + 12 + 18
+	var rival = Draft.rival(Game.state, int(o.round))
+	if rival != null:
+		var show := _rival(rival, inner)
+		show.position = Vector2(0, rule.size.y + 14)
+		show.position.x = 38 - rule.position.x
+		rule.add_child(show)
+		by += show.size.y + 8
 	var h := by + 46 + 30
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, maxf(40, (size.y - HubBar.H - h) / 2))
@@ -208,6 +215,37 @@ func _make_pill(o: Dictionary) -> Label:
 	p.size = p.get_minimum_size()
 	p.set_meta("cmp", "order:pill")
 	return p
+
+
+## Draft & Craft's rival station: its display, and what it adds to the first
+## breakpoint.
+func _rival(r: Dictionary, w: float) -> Control:
+	const GAP := 5.0
+	var box := Panel.new()
+	box.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 10, 2, Color("#a67c4a")))
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	box.set_meta("cmp", "order:rival")
+	var y := 6.0
+	for t in [["Beat %s's display!" % r.station, 16], ["Its %s points raise the first goal to %s" % [Util.thousands(roundi(r.score)), Util.thousands(roundi(Orders.tiers(int(r.round)).one))], 13]]:
+		var l := Tok.label(t[0], t[1], Color("#3b2412"), 900)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.position = Vector2(0, y)
+		l.size = Vector2(w, t[1] * 1.4)
+		box.add_child(l)
+		y += t[1] * 1.4
+	y += 8
+	var cols := 4
+	var sz := Vector2((w - 16 - (cols - 1) * GAP) / cols, 0)
+	sz.y = sz.x * 1.2
+	for i in r.cards.size():
+		var in_row := mini(cols, r.cards.size() - i / cols * cols)
+		var card := ItemCard.make(r.cards[i], {"mini": true, "in_grid": false})
+		card.size = sz
+		card.position = Vector2((w - in_row * sz.x - (in_row - 1) * GAP) / 2 + i % cols * (sz.x + GAP), y + i / cols * (sz.y + GAP + 3))
+		Juice._ignore_mouse(card)
+		box.add_child(card)
+	box.size = Vector2(w, y + ceilf(r.cards.size() / float(cols)) * (sz.y + GAP + 3) + 4)
+	return box
 
 
 ## .ord-rule: the rule in big icons and figures (ICON), 12px apart.

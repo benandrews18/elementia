@@ -519,14 +519,25 @@ func _ready() -> void:
 	Draft.finish(ds, 4)
 	check(not Draft.choose_pack(ds, "Nothing") and Draft.choose_pack(ds, ds.draft.opts[0].name) and ds.emptyElements == 1, "draft: a tier IV pack, an Unknown Element")
 	check(not Draft.choose_card(ds, "Nothing") and Draft.choose_card(ds, ds.draft.opts[0]) and ds.items.size() == 12, "draft: the chosen card joins the deck")
+	check(Draft.phase(ds) == "stations" and ds.draft.opts.size() == 3, "draft: before a group's last challenge, 3 stations to choose from")
+	var r_ok := true
+	for n in 4:
+		ds.draft.n = n * 3 + 3
+		Draft._round(ds)
+		for st in Data.t("STATION_BY_NAME"):
+			var b := Draft._display(ds, st)
+			r_ok = r_ok and b.cards.size() >= 3 and b.score > 0 and b.score < Data.t("DRAFT_TIERS")[n * 3 + 2][1] - Data.t("DRAFT_TIERS")[n * 3 + 2][0]
+	check(r_ok, "draft: every station's display adds less than a breakpoint")
+	ds.draft.n = 3
+	Draft._round(ds)
+	ds.draft.opts = ["The Ocean"]
+	ds.draft.rivals = {"The Ocean": Draft._display(ds, "The Ocean")}
+	check(Draft.choose_station(ds, "The Ocean") and Draft.phase(ds) == "ready" and Orders.tiers(int(ds.visits)).one == Data.t("DRAFT_TIERS")[2][0] + ds.draft.rival.score
+		and Orders.tiers(int(ds.visits)).two == Data.t("DRAFT_TIERS")[2][1], "draft: the rival's score goes on the first breakpoint")
 	Game.start_draft_check()
 	check(Orders.current(ds) != null and Orders.KINDS[Orders.current(ds).id] == ["restriction", "easy"], "draft: the 3rd is a restriction")
 	Draft.finish(ds, 1)
-	Draft.choose_pack(ds, ds.draft.opts[0].name)
-	Draft.choose_card(ds, ds.draft.opts[0])
-	check(Draft.phase(ds) == "stations" and ds.draft.opts.size() == 3, "draft: a group's last challenge, its card, then 3 stations")
-	ds.draft.opts = ["The Ocean"]
-	check(Draft.visit(ds, "The Ocean") and ds.draft.shop.cards.has("Coral Reef") and Mat.stage(ds) == 1, "draft: then a station; the mat grows with the next group")
+	check(Draft.phase(ds) == "shop" and ds.draft.shop.cards.has("Coral Reef") and Mat.stage(ds) == 1, "draft: beaten, straight to its shop; the mat grows with the next group")
 	ds.elements = {"C": 2.0, "Si": 3.0}
 	check(not Draft.can_buy(ds, "Coral Reef") and Draft.buy(ds, "", {"C": 2, "Si": 1}).is_empty(), "draft: a capstone needs its parts; a pack one colour")
 	check(Draft.buy(ds, "", {"Si": 3}).size() == 3 and not ds.elements.has("Si") and int(ds.draft.shop.packs) == 1, "draft: 3 of one colour buy a pack")
@@ -536,6 +547,7 @@ func _ready() -> void:
 	ds = JSON.parse_string(JSON.stringify(ds))  # a save and load
 	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 4, "draft: the same after a save and load")
 	Draft.leave(ds)
+	check(Draft.phase(ds) == "pick" and ds.draft.opts.size() == 3, "draft: the station left, the challenge's pack")
 	Draft.finish(ds, 0)
 	check(ds.ended and not ds.draft.won, "draft: a miss ends the run")
 	var keep_hist := Progress.history
