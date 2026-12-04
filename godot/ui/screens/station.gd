@@ -81,7 +81,9 @@ func _redraw() -> void:
 		_seen = open_card
 		var foot: float = $Scroll/Page/Shop.get_children().filter(func(c): return c.get_meta("cmp", "") == "st:" + open_card and not c.is_queued_for_deletion()) \
 			.reduce(func(m, c): return maxf(m, c.position.y + c.size.y), 0.0)
-		keep = maxi(keep, int(foot + 8 - (_scroll.size.y - HubBar.H - room)))
+		var down := int(foot + 8 - (_scroll.size.y - HubBar.H - room))
+		if down > keep:
+			get_tree().process_frame.connect(func(): _scroll.scroll_vertical = down, CONNECT_ONE_SHOT)  # once the page has grown
 	_scroll.set_deferred("scroll_vertical", keep)
 	if Game.state.get("matChecked"):
 		var qt := QuarkTopBar.make()

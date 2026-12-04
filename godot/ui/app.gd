@@ -784,8 +784,13 @@ func show_welcome() -> void:
 
 ## An item's card, big (a tap on an item anywhere: CardPop).
 func show_card(name: String) -> void:
-	if Catalog.entry(name) != null:
-		CardPop.open(self, name)
+	if Catalog.entry(name) == null:
+		return
+	for c in get_children():
+		if c is CardPop and is_instance_valid(c._bench) and not c.is_queued_for_deletion():  # a part tapped on its bench
+			c.drill(name)
+			return
+	CardPop.open(self, name)
 
 
 ## The Items screen.

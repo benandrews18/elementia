@@ -362,8 +362,14 @@ func _close(_id := "") -> void:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(_bench):
+	if not side:
 		_hub_over(false)
+
+
+## A component's card, in this one's place (Back returns).
+func drill(name: String) -> void:
+	_back.append(entry)
+	show_item(name, true)
 
 
 func _show_pin() -> void:
@@ -532,7 +538,5 @@ func _item(name: String, px: float) -> Control:
 	elif Catalog.entry(name) != null and side:
 		c.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(name))
 	elif Catalog.entry(name) != null:
-		c.gui_input.connect(func(ev): if Tap.tap(ev):
-			_back.append(entry)
-			show_item(name, true))
+		c.gui_input.connect(func(ev): if Tap.tap(ev): drill(name))
 	return c
