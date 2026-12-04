@@ -27,7 +27,7 @@ const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market"
 @export var faces := {
 	"roll": ["🎲", "Roll", "#3fb46c"], "shop": ["🛒", "Shop", "#122e3c"], "start": ["🛒", "Start", "#1f7a45"], "travel": ["🥾", "Travel", "#3aa9a0"],
 	"lockin": ["🔒", "Lock In", "#8a5ce0"], "final": ["🏁", "End", "#e2b25a"], "map": ["🗺️", "Map", "#4d7cf2"],
-	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1f7a45"], "gather": ["🧺", "Gather", "#3fb46c"],
+	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1f7a45"], "hand": ["ui:play", "Back to Hand", "#1f7a45"], "gather": ["🧺", "Gather", "#3fb46c"],
 	"open": ["🎁", "Open", "#8a5ce0"], "choose": ["🃏", "Choose", "#8a5ce0"], "next": ["ui:play", "Next", "#1f7a45"],  # Draft & Craft
 }
 @export var frame: Texture2D
@@ -204,7 +204,7 @@ func _home_button(at: Vector2) -> void:
 	$Home/Icon.visible = tex != null
 	$Home/Glyph.visible = tex == null  # shortcut: no Noto image yet for this face's emoji; the font's (desktop only)
 	$Home/Glyph.text = glyph
-	var light_label := face in ["open", "choose", "next", "shop", "map", "travel", "play", "start"]  # white on a black shadow (Travel too, and Play on its dark green: the user, 2026-11-26)
+	var light_label := face in ["open", "choose", "next", "shop", "map", "travel", "play", "hand", "start"]  # white on a black shadow (Travel too, and Play on its dark green: the user, 2026-11-26)
 	var l: Label = $Home/Label
 	l.text = f[1]
 	l.add_theme_color_override("font_color", Color.WHITE if light_label else Color.BLACK)

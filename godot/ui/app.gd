@@ -1117,10 +1117,10 @@ func sync_hub() -> void:
 	hub.muted = false
 	if mat:  # a check with cards: Play in the middle (muted until picked cards fit), the Challenge on Jobs
 		hub.greyed = mat.playing
-		hub.muted = not mat.can_play()
+		hub.muted = not mat.browsing and not mat.can_play()
 		var h: Dictionary = Game.check_hand()
 		var draws := Hand.draws_left(h, Game.state)  # Discard and Draw on the hub (the user, 2026-11-28), counts on their badges
-		hub.show_state("play", {"market": mat.view == "elements"}, {"inv": str(h.tosses), "market": str(draws)}, false, true,
+		hub.show_state("hand" if mat.browsing else "play", {"market": mat.view == "elements"}, {"inv": str(h.tosses), "market": str(draws)}, false, true,
 			{"inv": h.tosses <= 0 or mat.picks.is_empty(), "market": draws <= 0})
 		return
 	if _check_convert():  # Close goes back to the hand
@@ -1168,7 +1168,7 @@ func _check_convert() -> bool:
 ## Settings (2026-11-29); Codex as usual. True if handled.
 func _hand_tap(mat: DisplayMatScreen, id: String) -> bool:
 	match id:
-		"home": mat.hand_play()
+		"home": mat._browse(false) if mat.browsing else mat.hand_play()
 		"market": mat._flip_view()  # Draw (the user, 2026-11-28)
 		"inv": mat.hand_discard()  # Discard
 		"jobs": open_settings()

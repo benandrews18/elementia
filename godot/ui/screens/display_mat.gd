@@ -19,10 +19,8 @@ const GOLD_LINE := Color("#e2b25a")
 @export var page_pad := 5.0  # .mat-zone-page padding + border (2px) are inside the 14px
 @export var chip_gap := 6.0  # .mat-combos gap (rows and columns)
 @export var card_ratio := 1.4
-@export var line_color := Color("#e2b25a")  # the line between the mat and the list
 @export var mat_page: StyleBox
 @export var elements_page: StyleBox
-@export var fold_style: StyleBox
 
 @onready var _drawer: Panel = $Drawer
 @onready var _scroll: ScrollContainer = $Scroll
@@ -47,7 +45,6 @@ var _chip_nodes := {}  # "kind:name" -> its combo chip
 var slot_rects := {}  # slot index -> its rect on screen (the expansion reveal)
 var stage_override := -1  # the growth reveal draws the mat as it was first (grow())
 var _page: Panel
-var lifted := ""  # with one hand card picked: it, shown as its full card over the hand
 var picks: Array = []  # the hand cards picked (up to 5), for Play (the hub's middle button) or Discard
 var last_tap := ""  # at a check: the last card tapped (hand or mat), its compact row under the mat
 var _viewer: Control  # that row's slot
@@ -181,27 +178,18 @@ func _redraw() -> void:
 		return
 	if hv_keep:
 		hv_keep.queue_free()
-	lifted = ""
 	picks = []
 	if h == null:
 		last_tap = ""
-	else:  # the deck, at a check: the same row for the card tapped, in the same place (the user, 2026-12-03)
-		_check_row(_page.position.y + _page.size.y + 6)
-		y = _add_viewer(_page.position.y + _page.size.y + 6 + ROW + 6) + 4
-	# The gold line between the mat and the item list, with the fold button.
-	var line := ColorRect.new()
-	line.color = line_color
-	line.position = Vector2(0, y)
-	line.size = Vector2(size.x, 2)
-	_body.add_child(line)
-	var line_y := y
-	y += 2
-	if h == null:  # the view buttons, Collections and "?" under the line
-		y = _tool_row(y + 8) + 6
-	# Combo Lab: the last card tapped (on or off the mat) on the Crafting Bench.
-	var sel_ok: bool = selected != "" and Catalog.owns(s, selected) and Catalog.entry(selected) != null
-	if sel_ok and Game.check_hand() == null:  # the lab, and the Inventory between checks (the user, 2026-11-27)
-		y = _lab_bench(y + 8) + 4
+	if not Catalog.owns(s, selected):
+		selected = ""
+	# As at a challenge (the user, 2026-12-03): the buttons under the mat, then the last card tapped.
+	var row_y := y
+	var x := _check_row(row_y)
+	if h == null:
+		_tool_row(x, row_y)
+	y = _add_viewer(row_y + ROW + 6)
+	y = maxf(y, _viewer.position.y + _viewer.get_child(0).size.y) + 4  # Planet's row is taller
 	# The item list: search bar, then the owned cards by tier.
 	_scroll.position = Vector2(0, y)
 	_scroll.size = Vector2(size.x, size.y - _hub_h - y)
@@ -222,26 +210,25 @@ func _redraw() -> void:
 			var c: Control = _inv_cards[selected]
 			_inv_ring.position = c.position - Vector2(6, 6)
 			_inv_ring.size = c.size + Vector2(12, 12)
-	_filter_button()
-	if browsing and h != null:  # in place of the fold: back to the hand
-		var back := _round_button("Back to your hand", Vector2(180, 32), 13, Tok.GOLD)
-		back.position = Vector2((size.x - 180) / 2, line_y + 1 - 16)
-		back.set_meta("cmp", "hand:back")
-		back.pressed.connect(func():
-			browsing = false
-			_redraw())
-		_body.add_child(back)
-		return
-	var fold := Panel.new()
-	fold.add_theme_stylebox_override("panel", fold_style)
-	fold.size = Vector2(38, 20)
-	fold.position = Vector2((size.x - 38) / 2, line_y + 1 - 10)
-	fold.add_child(_chevron())
-	fold.set_meta("cmp", "mat:fold")
-	fold.gui_input.connect(func(ev): if Tap.tap(ev):
-		collapsed = not collapsed
-		_redraw())
-	_body.add_child(fold)
+	_corner("collections", 3)
+	if Game.ctx.get("labFromRun"):  # a run's Combo Lab: back to the Inventory
+		var out := _card_icon("btn_close")
+		out.position = Vector2(9, 8)
+		_corner("exit", size.x - 3 - CORNER, out, func(): if App.current: App.current.exit_run_lab())
+	elif h == null and locked() and not Game._in_check():  # the Combo Lab is where combos are tried, with this run's items; never during a check, even before its hand is dealt (the user, 2026-11-26)
+		var flask := Tok.icon("🧪", 30)
+		flask.position = Vector2(10, 9)
+		_corner("lab", size.x - 3 - CORNER, flask, func(): if App.current: App.current.open_combo_lab(true))
+	_filter_button(Vector2(size.x - side - 2 * ROW - 6, row_y))
+
+
+## The deck at a challenge, or back to the hand (the hub's middle button).
+func _browse(on: bool) -> void:
+	browsing = on
+	picks = []
+	_redraw()
+	if App.current:
+		App.current.sync_hub()
 
 
 ## The Lock-In count (playLockInSequence()): the meter drops to 0 and builds
@@ -366,13 +353,17 @@ func _beat_pop(on: Control, b: Dictionary) -> void:
 	tw.chain().tween_callback(l.queue_free)
 
 
-## A challenge's row right under the mat (the user, 2026-12-03): the page's
-## views on the left, "?" on the right, all its size (Pass is put between).
-func _check_row(y: float) -> void:
-	_view_buttons(Vector2(side, y), ROW)
+## The row right under the mat (the user, 2026-12-03): the page's views on
+## the left, "?" on the right, all its size; a challenge's Pass between.
+## Returns the views' right end.
+func _check_row(y: float) -> float:
+	var h = Game.check_hand()
+	if h != null:
+		_hand_button("pass", null, Vector2((size.x - ROW) / 2, y), ROW, hand_pass, pass_hint(h))
 	var help := _help_button()
 	help.position = Vector2(size.x - side - ROW, y)
 	_body.add_child(help)
+	return _view_buttons(Vector2(side, y), ROW)
 
 
 ## The rules "?" (the Inventory & Display tutorial, App.inventory_rules).
@@ -381,28 +372,27 @@ func _help_button() -> TextureRect:
 	help.texture = load("res://assets/ui/btn_help.webp")
 	help.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	help.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	help.size = Vector2(34, 34)
+	help.size = Vector2(ROW, ROW)
 	help.set_meta("cmp", "btn:rules")
 	help.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.inventory_rules())
 	return help
 
 
-## The Inventory's filter (the user, 2026-11-28: it was in the bottom-right
-## corner before): a round button there; its tray above it toggles stations
+## The Inventory's filter, beside "?": its tray under it toggles stations
 ## and suits (lit: shown; none lit: everything). The button glows gold while
 ## a filter is on.
-func _filter_button() -> void:
-	const PX := 50.0
+func _filter_button(at: Vector2) -> void:
 	var on := not (filt_st.is_empty() and filt_su.is_empty())
 	var b := TextureRect.new()
 	b.texture = load("res://assets/ui/btn_filter.webp")
 	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	b.size = Vector2(PX, PX)
-	b.position = Vector2(size.x - 14 - PX, size.y - _hub_h - 14 - PX)
+	b.size = Vector2(ROW, ROW)
+	b.position = at
+	Tok.grow_hit(b, 3)
 	b.set_meta("cmp", "inv:filter")
 	if on:
-		b.add_child(_lit_ring(PX))
+		b.add_child(_lit_ring(ROW))
 	b.gui_input.connect(func(ev): if Tap.tap(ev):
 		filter_open = not filter_open
 		_redraw())
@@ -423,7 +413,7 @@ func _filter_button() -> void:
 	var tray := Panel.new()
 	tray.add_theme_stylebox_override("panel", Tok.box(Color("#14263a"), 12, 2, Tok.GOLD, 6, 3))
 	tray.size = Vector2(tw, 38 + 3 * (CELL + 6) + 8)
-	tray.position = Vector2(size.x - 10 - tray.size.x, b.position.y - 8 - tray.size.y)
+	tray.position = Vector2(size.x - 10 - tray.size.x, at.y + ROW + 8)
 	tray.set_meta("cmp", "inv:filtertray")
 	_body.add_child(tray)
 	var title := Tok.label("Filter", 14, Color.WHITE, 900)
@@ -465,62 +455,37 @@ func _filter_button() -> void:
 		tray.add_child(cell)
 
 
-## Between checks, under the gold line (the user, 2026-11-28: everything
-## above it is the mat's): the page's view buttons on the left; on the
-## right "?", Collections (a star) left of it, and left of those Combo Lab,
-## or the lab's Exit / Clear / 💾. Returns the row's bottom.
-func _tool_row(y: float) -> float:
-	const H := 34.0
-	_view_buttons(Vector2(side + 6, y), H)
-	var x2 := size.x - side - 6 - H
-	var help := _help_button()
-	help.position = Vector2(x2, y)
-	_body.add_child(help)
-	x2 -= H + 6
-	var coll := Panel.new()  # Collections (it was 🏆 by the search bar)
-	coll.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 1.5, Color("#4a3a75")))
-	coll.size = Vector2(H, H)
-	coll.position = Vector2(x2, y)
-	var star := Tok.star(Tok.GOLD, 20)
-	star.position = Vector2(7, 7)
-	coll.add_child(star)
-	coll.set_meta("cmp", "inv:collections")
-	coll.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: CollectionsWindow.show_on(App.current))
-	_body.add_child(coll)
-	x2 -= 8
-	if locked():  # between checks: the Combo Lab is where combos are tried (with this run's items)
-		if Game._in_check():  # never during a check, even before its hand is dealt (the user, 2026-11-26)
-			return y + H
-		var bw := Tok.font(800).get_string_size("Combo Lab", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 24
-		var lab_btn := _round_button("Combo Lab", Vector2(bw, H), 12, Tok.GOLD)
-		lab_btn.position = Vector2(x2 - bw, y)
-		lab_btn.pressed.connect(func(): if App.current: App.current.open_combo_lab(true))
-		lab_btn.set_meta("cmp", "btn:Combo Lab")
-		_body.add_child(lab_btn)
-		return y + H
-	if view != "mat":
-		return y + H
-	# Right to left: Exit (a run's lab: back to the Inventory), Clear, 💾 (the user, 2026-11-27; the ↺ Last button is gone)
-	var btns := [["Clear", 0.0, Game.clear_mat], ["💾", 30.0, func(): if App.current: LayoutsWindow.show_on(App.current)]]
-	if Game.ctx.get("labFromRun"):
-		btns.push_front(["Exit", 0.0, func(): if App.current: App.current.exit_run_lab()])
-	for b in btns:
+## Between checks, in the row under the mat: the fold after the views (x),
+## and where the mat can be changed, 💾 and Clear left of the filter.
+func _tool_row(x: float, y: float) -> void:
+	var fold := _tile(ROW)
+	fold.position = Vector2(x, y)
+	fold.add_child(_chevron())
+	fold.set_meta("cmp", "mat:fold")
+	Tok.grow_hit(fold, 3)
+	fold.gui_input.connect(func(ev): if Tap.tap(ev):
+		collapsed = not collapsed
+		_redraw())
+	_body.add_child(fold)
+	if locked() or view != "mat":
+		return
+	var x2 := size.x - side - 2 * ROW - 6 - 8
+	for b in [["Clear", 0.0, Game.clear_mat], ["💾", 30.0, func(): if App.current: LayoutsWindow.show_on(App.current)]]:
 		var text: String = b[0]
 		var is_text: bool = b[1] == 0.0
 		var bw: float = b[1] if not is_text else Tok.font(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 24
-		var bh := H if is_text else 30.0
+		var bh := ROW if is_text else 30.0
 		var btn := _round_button(text if is_text else "", Vector2(bw, bh), 12 if is_text else 13, Tok.GOLD)
 		if not is_text:  # 💾 as its Noto image
 			var ic: Control = Tok.icon(text, 15)
 			ic.position = (Vector2(bw, bh) - ic.size) / 2
 			btn.add_child(ic)
 		x2 -= bw
-		btn.position = Vector2(x2, y + (H - bh) / 2)
+		btn.position = Vector2(x2, y + (ROW - bh) / 2)
 		btn.pressed.connect(b[2])
 		btn.set_meta("cmp", "btn:" + text)
 		_body.add_child(btn)
 		x2 -= 4
-	return y + H
 
 
 ## Draft & Craft: 1 of 3 cards to choose, on the mat once the elements are in.
@@ -729,6 +694,7 @@ func _mini_row(cards: Array, L: Dictionary, at: Vector2, w: float) -> float:
 ## The fold button's chevron (.mcb-chev: a 9px corner, pointing up).
 func _chevron() -> Control:
 	var c := Control.new()
+	c.position = Vector2(ROW / 2 - 19, ROW / 2 - 10)
 	c.size = Vector2(38, 20)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
@@ -746,7 +712,7 @@ func _inventory(width: float) -> Control:
 	list.mouse_filter = MOUSE_FILTER_PASS  # wheel and touch drags reach the ScrollContainer
 	var pad := 18.0
 	var w := width - 2 * pad
-	var y := 16.0 + 14.0
+	var y := 8.0
 	var search := Label.new()
 	search.text = "Search items or components…"
 	search.add_theme_font_override("font", Tok.font(400))
@@ -964,7 +930,7 @@ func enlarge(name: String) -> void:
 	back.size = app.size
 	back.gui_input.connect(func(ev): if Tap.tap(ev): enlarge(name))
 	_big.add_child(back)
-	var full: CardPop = _hand_view.full_card(name) if is_instance_valid(_hand_view) else CardPop.side_card(name, 150.0, true)  # the hand's last-tapped card, its size (the user, 2026-11-28)
+	var full: CardPop = _hand_view.full_card(name) if is_instance_valid(_hand_view) else CardPop.side_card(name, 150.0, true)
 	var sz: Vector2 = full.size * full.scale
 	var r: Rect2 = app.local_rect(at.get_global_rect())
 	full.position = Vector2(clampf(r.get_center().x - sz.x / 2, 8, app.size.x - 8 - sz.x), clampf(r.get_center().y - sz.y / 2, 8, app.size.y - 8 - sz.y))
@@ -996,12 +962,10 @@ func _exit_tree() -> void:
 ## they'd add shows over the mat.
 func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	picks = picks.filter(func(n): return h.hand.has(n))
-	lifted = lifted if picks.has(lifted) else ""  # the last tapped shows its full card, components and all (the user, 2026-11-28)
 	selected = ""
 	var bottom := size.y - _hub_h - 18  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + 6  # right under the page
 	_check_row(row_y)
-	_hand_button("pass", null, Vector2((size.x - ROW) / 2, row_y), ROW, hand_pass, pass_hint(h))
 	row_y = _add_viewer(row_y + ROW + 6)
 	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
 		_ending = true
@@ -1015,9 +979,7 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	_hand_view.position = Vector2(0, top_y)
 	_hand_view.size = Vector2(size.x, bottom - top_y)
 	_body.add_child(_hand_view)
-	# In the corners, as 🔍 and Convert elsewhere (the user, 2026-12-03): Collections and the deck.
-	var corner_y := size.y - _hub_h - 6 - CORNER
-	_hand_button("collections", null, Vector2(3, corner_y), CORNER, func(): if App.current: CollectionsWindow.show_on(App.current))
+	_corner("collections", 3)
 	var dn := Tok.label(str(h.deck.size()), 17, Color.WHITE, 900)
 	dn.add_theme_color_override("font_outline_color", Color("#0b2a40"))
 	dn.add_theme_constant_override("outline_size", 6)
@@ -1025,11 +987,8 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	dn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	dn.size = Vector2(CORNER, CORNER - 6)
 	dn.mouse_filter = MOUSE_FILTER_IGNORE
-	_hand_button("deck", dn, Vector2(size.x - 3 - CORNER, corner_y), CORNER, func():
-		browsing = true
-		picks = []
-		_redraw())
-	_hand_view.show_hand(h.hand, lifted, picks, starred(h))
+	_corner("deck", size.x - 3 - CORNER, dn, _browse.bind(true))
+	_hand_view.show_hand(h.hand, picks, starred(h), last_tap)
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
@@ -1048,18 +1007,19 @@ func _add_viewer(y: float) -> float:
 	return y + _viewer.size.y
 
 
-## The viewer's row: the last card tapped at this check, or a faint empty
-## box. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
+## The viewer's row: the last card tapped at this check (between checks: the
+## one selected), or a faint empty box. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
 func _show_viewer() -> void:
 	if not is_instance_valid(_viewer):
 		return
 	for c in _viewer.get_children():
 		c.queue_free()
-	var ok: bool = last_tap != "" and Catalog.entry(last_tap) != null
+	var n := selected if Game.check_hand() == null else last_tap
+	var ok: bool = n != "" and Catalog.entry(n) != null
 	var row: Control
 	if ok:
-		row = StationScreen.wide_row(last_tap, _viewer.size.x)
-		row.set_meta("cmp", "hand:viewer:" + last_tap)
+		row = StationScreen.wide_row(n, _viewer.size.x)
+		row.set_meta("cmp", "hand:viewer:" + n)
 	else:
 		row = Panel.new()
 		row.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.04), 10, 1.5, Color(1, 1, 1, 0.12)))
@@ -1073,6 +1033,8 @@ func _show_viewer() -> void:
 func hand_pass() -> void:
 	if Game.check_hand() == null or playing or App.current == null:
 		return
+	if browsing:
+		_browse(false)
 	var app := App.current
 	if Game.check_hand().hand.any(func(n): return Hand.fits(Game.state, [n])):
 		ConfirmDialog.ask(app, "Finish this check now?\nSome cards in your hand still fit on the mat.", app.hand_lock_in)
@@ -1087,9 +1049,7 @@ func hand_pass() -> void:
 func _view_buttons(at: Vector2, px: float) -> float:
 	var x := at.x
 	for t in [["Elements", "elements"], ["Display Mat", "mat"], ["Capstones", "caps"]]:
-		var b := Panel.new()
-		b.add_theme_stylebox_override("panel", Tok.box(Color("#17334e"), px * 0.16, 2.5, Color("#2d5072"), 3, 2, Color(0, 0, 0, 0.6)))
-		b.size = Vector2(px, px)
+		var b := _tile(px)
 		b.position = Vector2(x, at.y)
 		var ic: TextureRect
 		match t[1]:
@@ -1110,7 +1070,6 @@ func _view_buttons(at: Vector2, px: float) -> float:
 		if view == to:
 			b.modulate = Color(0.55, 0.55, 0.55, 0.85)  # showing: greyed
 		b.set_meta("cmp", "tab:" + t[0])
-		b.mouse_filter = MOUSE_FILTER_STOP
 		Tok.grow_hit(b, 3)
 		b.gui_input.connect(func(ev): if Tap.tap(ev) and view != to:
 			view = to
@@ -1145,6 +1104,13 @@ func _spent(n: String) -> bool:
 	return Game.state.mat.has(n) or (browsing and h != null and h.discards.has(n))
 
 
+func _tile(px: float) -> Panel:
+	var b := Panel.new()
+	b.add_theme_stylebox_override("panel", Tok.box(Color("#17334e"), px * 0.16, 2.5, Color("#2d5072"), 3, 2, Color(0, 0, 0, 0.6)))
+	b.size = Vector2(px, px)
+	return b
+
+
 ## Draw: the mat's Elements page (spend an element on a card), or back.
 func _flip_view() -> void:
 	if playing:
@@ -1156,7 +1122,7 @@ func _flip_view() -> void:
 const ROW := 34.0  # a check's buttons under the mat: the "?"'s size
 const PICKS := 24.0  # room over the hand for raised picks
 const UNDER := 6 + ROW + 6 + StationScreen.WIDE_ROW_H + PICKS  # from the mat's foot to the hand
-const CORNER := 50.0  # Collections and the deck, in the corners
+const CORNER := 50.0  # the buttons in the bottom corners
 
 
 ## A white card icon (images/playing_card_icons.png, cut by hand into
@@ -1171,11 +1137,18 @@ static func _card_icon(n: String) -> TextureRect:
 	return t
 
 
+## In a bottom corner, as 🔍 and Convert elsewhere (the user, 2026-12-03):
+## Collections left; right the deck, the Combo Lab or its exit.
+func _corner(id: String, x: float, rides: Control = null, fn := func(): if App.current: CollectionsWindow.show_on(App.current)) -> void:
+	_hand_button(id, rides, Vector2(x, size.y - _hub_h - 6 - CORNER), CORNER, fn)
+
+
 ## Pass / Collections / the deck: the user's square tile (assets/icons/v2/
-## card_<id>.png, the picture is the button), what rides on it (the deck's count).
+## card_<id>.png, the picture is the button; without one, a plain tile), what rides on it (the deck's count).
 func _hand_button(id: String, rides: Control, at: Vector2, px: float, fn: Callable, lit := false) -> void:
 	var b := TextureRect.new()
-	b.texture = load("res://assets/icons/v2/card_%s.png" % id)
+	var pic := "res://assets/icons/v2/card_%s.png" % id
+	b.texture = load(pic) if ResourceLoader.exists(pic) else null
 	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	b.position = at
@@ -1187,7 +1160,7 @@ func _hand_button(id: String, rides: Control, at: Vector2, px: float, fn: Callab
 		b.add_child(_lit_ring(px))
 	if px == CORNER:  # a gold border on the tile, which fills this part of its square picture
 		var gold := Panel.new()
-		gold.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 8, 2.5, Tok.GOLD))
+		gold.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT if b.texture else Color("#17334e"), 8, 2.5, Tok.GOLD))
 		gold.position = Vector2(0.025, 0.1) * px
 		gold.size = Vector2(0.97, 0.775) * px
 		gold.mouse_filter = MOUSE_FILTER_IGNORE
@@ -1217,14 +1190,10 @@ func _lift(n: String) -> void:
 		return
 	if n == "":
 		picks = []
-		lifted = ""
 	elif picks.has(n):
 		picks.erase(n)
-		if lifted == n:  # put back; no other card jumps up in its place (the user, 2026-11-27)
-			lifted = ""
 	else:
 		picks.append(n)
-		lifted = n
 	if n != "":
 		last_tap = n
 		_show_viewer()
@@ -1232,7 +1201,7 @@ func _lift(n: String) -> void:
 		view = "mat"
 		_redraw()
 		return
-	_hand_view.show_hand(Game.state.hand.hand, lifted, picks, starred(Game.state.hand))
+	_hand_view.show_hand(Game.state.hand.hand, picks, starred(Game.state.hand), last_tap)
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
@@ -1242,7 +1211,6 @@ func _lift(n: String) -> void:
 func _blank_tap(ev: InputEvent) -> void:
 	if Tap.tap(ev) and (not picks.is_empty() or selected != ""):
 		picks = []
-		lifted = ""
 		selected = ""
 		_redraw()
 
@@ -1434,7 +1402,6 @@ func hand_discard() -> void:
 		_show_toast(msg)
 		return
 	picks = []
-	lifted = ""
 	Game._changed()
 	for i in tossed.size():  # off to the left, the refill rising in their place (HandView)
 		if from.has(tossed[i]):
@@ -1498,7 +1465,7 @@ func hand_play() -> void:
 	var from := {}
 	if is_instance_valid(_hand_view):
 		for c in _hand_view.get_children():
-			if c.has_meta("hand") and played.has(c.get_meta("hand")) and (not from.has(c.get_meta("hand")) or c.get_meta("cmp", "") == "hand:lifted"):
+			if c.has_meta("hand") and played.has(c.get_meta("hand")) and not c.is_queued_for_deletion():
 				from[c.get_meta("hand")] = c.get_global_rect()
 	var msg := Hand.play(h, Game.state, played)
 	if msg != "":
@@ -1506,7 +1473,6 @@ func hand_play() -> void:
 		return
 	view = "mat"
 	picks = []
-	lifted = ""
 	Game._changed()
 	Juice.buzz()
 	for n in played:
@@ -1620,29 +1586,6 @@ static func _find_cmp(n: Node, tag: String) -> Control:
 		if c.get_meta("cmp", "") == tag and not c.is_queued_for_deletion():
 			return c
 	return null
-
-
-## The Inventory's and Combo Lab's last card tapped: its compact row, as in
-## the 📋 list view (the user, 2026-11-29: was the Crafting Bench), and its
-## ✕. Returns its bottom.
-func _lab_bench(y: float) -> float:
-	var bench := StationScreen.wide_row(selected, size.x - 16 - 44)
-	bench.position = Vector2(8, y)
-	bench.set_meta("cmp", "mat:bench")
-	_body.add_child(bench)
-	var close := TextureRect.new()  # ✕ puts it away (the user, 2026-11-27)
-	close.texture = preload("res://assets/ui/btn_close.webp")
-	close.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	close.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	close.size = Vector2(38, 38)
-	close.position = Vector2(bench.position.x + bench.size.x + 4, y + (StationScreen.WIDE_ROW_H - 38) / 2)
-	Tok.grow_hit(close, 12)  # play testers missed it (the user, 2026-11-28)
-	close.set_meta("cmp", "mat:bench:close")
-	close.gui_input.connect(func(ev): if Tap.tap(ev):
-		selected = ""
-		_redraw())
-	_body.add_child(close)
-	return y + bench.size.y
 
 
 ## The Capstones tab: every capstone owned, two to a row,

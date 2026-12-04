@@ -612,7 +612,6 @@ func _ready() -> void:
 			mat6._redraw()
 			if state == "mat_big":  # a mat card tapped: big over its place
 				mat6.picks = []
-				mat6.lifted = ""
 				mat6._redraw()
 				mat6.enlarge(trio[1])
 			elif state == "coll_focus":  # a ⭐ tapped: Collections on its collection
@@ -645,8 +644,7 @@ func _ready() -> void:
 				if c is OrderInfo:
 					c.queue_free()
 			var mat5 := app.panel_node as DisplayMatScreen
-			mat5.browsing = true
-			mat5._redraw()
+			mat5._browse(true)
 		"convert_bench":  # a card's missing element tapped: Convert, the card's Crafting Bench on top
 			var withel = StationScreen.shop_entries(Game.ctx.current).filter(func(e): return not Catalog.owns(Game.state, e.name) and e.reqs.any(func(r): return r.kind == "element"))
 			if not withel.is_empty():
@@ -668,8 +666,9 @@ func _ready() -> void:
 					c.queue_free()
 			var mat3 := app.panel_node as DisplayMatScreen
 			Game.state.hand.hand = ["Soil", "Rubber", "Tree", "Cloud", "Plastic"]  # a fixed hand (the lab's run here can be thin)
-			mat3.picks = ["Rubber", "Cloud"]
 			mat3._redraw()
+			mat3._lift("Cloud")
+			mat3._lift("Rubber")
 		"element_pick":  # an element tapped in a check: its suit's deck cards to pick from
 			app.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

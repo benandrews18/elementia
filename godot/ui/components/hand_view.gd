@@ -5,9 +5,9 @@
 ## side, so every card's right side shows: its suit pips, its size badge
 ## (the user, 2026-11-22). A tap picks a card, another tap puts it back
 ## (lift(name): the screen keeps the picks, DisplayMatScreen). Picks sit
-## raised in the fan (two or more with a tick); the last one tapped shows as
-## the full card, components and all, big but in its place in the fan (the
-## user, 2026-11-26). A ⭐ marks cards of a known collection the hand can
+## raised and ticked in the fan; the last one tapped is over the others, just
+## big enough for its name (the user, 2026-12-03; its components are in the
+## row above the hand). A ⭐ marks cards of a known collection the hand can
 ## finish. A tap on the hand's blank space: lift("") (let go of them all).
 class_name HandView
 extends Control
@@ -19,19 +19,20 @@ signal lift(name: String)  # a card tapped (pick or put back); "": a blank tap, 
 @export var tilt_deg := 3.0  # per card from the row's middle
 @export var arc := 1.5  # px each card drops from the middle, by its distance squared
 @export var row_overlap := 0.3  # of a card's height: the back row tucked under the front one when short of room (the user, 2026-11-29: further, room for the viewer row)
-@export var lifted_w := 150.0  # the lifted card's width (a capstone's landscape card: lifted_cap_w)
-@export var lifted_cap_w := 260.0
-@export var lift_over := 14.0  # the lifted card's top at most this far over the hand's (the buttons' labels are above it)
+@export var full_w := 150.0  # full_card's width (a capstone's landscape card: full_cap_w)
+@export var full_cap_w := 260.0
 
 @export var deal_stagger := 0.09  # entering a check: one card after another,
 @export var deal_time := 0.32  # each flying up from below into its place
 
+const NAME_ROOM := 80.0  # a card's height over its picture's, its name clear of the badges
+
 var foot_side := 0.0  # kept clear at each end of the front row
-var lifted := ""
+var top := ""  # the pick over the others
 var picks: Array = []  # picked: raised (two or more: ticked)
 var starred := {}  # card name -> its collection's id: its ⭐
 var _cw := 0.0  # the fan's card width (show_hand)
-## The fan cards and lifted cards built so far, reused by the next show_hand
+## The fan cards built so far, reused by the next show_hand
 ## (review 10: building ~10 cards was most of a tap's time): key -> node.
 ## Out of the tree between shows; freed with the hand or when their card leaves it.
 var _kept := {}
@@ -61,8 +62,8 @@ static func hold() -> void:
 	_arrive = {}
 
 
-func show_hand(names: Array, lifted_name: String, picked: Array = [], stars := {}) -> void:
-	lifted = lifted_name
+func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") -> void:
+	top = last_tap if picked.has(last_tap) else ""
 	picks = picked
 	starred = stars
 	set_meta("cmp", "hand")  # the tutorial points at the fan
@@ -85,89 +86,53 @@ func show_hand(names: Array, lifted_name: String, picked: Array = [], stars := {
 	_cw = cw
 	var ch := cw * 1.4
 	var gap := minf(ch + 4, size.y - 8 - ch)  # foot to foot: apart when there's room, else tucked
-	var lift_x := -1.0
-	var lift_foot := size.y - 4
 	for r in rows.size():  # the back row first: the front one over it
 		var foot := size.y - 6 - (rows.size() - 1 - r) * gap
-		var x = _fan(rows[r], cw, foot, 0 if r == 0 else rows[0].size(), foot_side if r == rows.size() - 1 else 0.0)
-		if x >= 0:
-			lift_x = x
-			lift_foot = foot
-	if lift_x >= 0:
-		_lifted_card(lifted, lift_x, maxf(lift_foot - ch - 26, -lift_over))  # last: over the whole hand
+		_fan(rows[r], cw, foot, 0 if r == 0 else rows[0].size(), foot_side if r == rows.size() - 1 else 0.0)
+	for c in get_children():
+		if c.get_meta("hand") == top:
+			move_child(c, -1)
 
 
-## One row, its cards' feet on `foot`. Returns the lifted card's centre x
-## if it's in this row, else -1.
-func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> float:
+## One row, its cards' feet on `foot`.
+func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void:
 	var n := names.size()
 	var ch := cw * 1.4
 	var step := minf(cw + 6, (size.x - 16 - 2 * ends - cw) / (n - 1)) if n > 1 else 0.0
 	var x0 := (size.x - (cw + step * (n - 1))) / 2
 	var mid := (n - 1) / 2.0
-	var lift_x := -1.0
 	for i in range(n - 1, -1, -1):  # right to left: each card drawn over the one to its right
 		var nm: String = names[i]
-		var card := _kept_node("fan|%s|%s|%s" % [nm, starred.get(nm, ""), cw], func():
-			var made := ItemCard.make(nm, {"size": true, "star": starred.get(nm, ""), "no_name": cw < 96})  # too small for a name clear of the badges: as on the mat
+		var no_name := cw < 96  # too small for a name clear of the badges: as on the mat
+		var o := {"size": true, "star": starred.get(nm, ""), "no_name": no_name}
+		var sz := Vector2(cw, ch)
+		if nm == top:
+			o.no_name = false
+			o.icon_px = maxf(44.0, cw * 0.666) * (0.8 if ItemCard.WRAP_NAMES.has(nm) and not no_name else 1.0)  # its picture as in the fan (ItemCard._ready)
+			sz.y = maxf(ch, o.icon_px + NAME_ROOM + (10 if nm.contains(" ") else 0))
+			sz.x = sz.y / 1.4
+		var card := _kept_node("fan|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top], func():
+			var made := ItemCard.make(nm, o)
+			made.size = sz
 			made.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))
 			return made)
-		card.size = Vector2(cw, ch)
-		card.pivot_offset = Vector2(cw / 2, ch)  # tilts from its foot
+		card.size = sz
+		card.pivot_offset = Vector2(sz.x / 2, ch)  # tilts from its foot
 		var d := i - mid
-		card.position = Vector2(x0 + i * step, foot - ch + (d * d - mid * mid) * arc)  # the outer cards sit lowest
+		card.position = Vector2(x0 + i * step - (sz.x - cw) / 2, foot - ch + (d * d - mid * mid) * arc)  # the outer cards sit lowest
 		card.rotation_degrees = d * tilt_deg
 		card.mouse_filter = MOUSE_FILTER_STOP
 		card.set_meta("hand", nm)
-		card.modulate.a = 1.0
-		if nm == lifted:
-			card.modulate.a = 0.35  # its place in the fan; the full card is over it
-			lift_x = card.position.x + cw / 2
 		add_child(card)
 		if picks.has(nm):  # picked: raised; the last tapped a little more (the user, 2026-11-27)
 			card.position.y -= 26 if nm == picks.back() else 18
 		if picks.has(nm):  # raised and ticked: every pick alike (the user, 2026-11-27)
 			var tk := Tok.tick(Color.WHITE, 22, Tok.OK, Tok.CARD)
-			tk.position = Vector2(cw - 16, -8)
+			tk.position = Vector2(sz.x - 16, -8)
 			tk.mouse_filter = MOUSE_FILTER_IGNORE
 			tk.set_meta("tick", true)
 			card.add_child(tk)
 		_dealt_in(card, first + i)
-	return lift_x
-
-
-## The last card tapped: the full card (CardPop's side card), its top where a
-## picked card's top is (the user, 2026-11-28: no higher), growing down over
-## the hand, shrunk to fit the hand's area; ticked like every pick; a tap
-## puts it back.
-func _lifted_card(nm: String, centre_x: float, top: float) -> void:
-	var room := size.y - 2 - top
-	var holder := _kept_node("lifted|%s|%s|%s|%s" % [nm, starred.get(nm, ""), _cw, room], func():
-		var full := full_card(nm)
-		var sz: Vector2 = full.size * full.scale
-		if sz.y > room:  # taller than the room under its top: smaller
-			full.scale *= room / sz.y
-			Tok.floor_text(full, full.scale.x)
-			sz = full.size * full.scale
-		var made := Control.new()  # takes the tap (the side card ignores the mouse)
-		made.size = sz
-		made.mouse_filter = MOUSE_FILTER_STOP
-		made.set_meta("cmp", "hand:lifted")
-		made.add_child(full)
-		if starred.has(nm):  # on the picture's top right, 26 px on screen
-			var pic: Control = full.get_node("Card/Icon")
-			var star := ItemCard.star_button(26 / full.scale.x, starred[nm])
-			star.position = Vector2(pic.size.x - star.size.x * 0.6, -star.size.x * 0.3)
-			pic.add_child(star)
-		var tk := Tok.tick(Color.WHITE, 22, Tok.OK, Tok.CARD)  # ticked like every pick (the user, 2026-11-28)
-		tk.position = Vector2(sz.x - 16, -8)
-		tk.mouse_filter = MOUSE_FILTER_IGNORE
-		made.add_child(tk)
-		made.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))
-		return made)
-	holder.set_meta("hand", nm)
-	holder.position = Vector2(clampf(centre_x - holder.size.x / 2, 4, size.x - 4 - holder.size.x), top)
-	add_child(holder)
 
 
 ## A node built once for `key` (make.call()) and kept for the next show_hand;
@@ -196,13 +161,12 @@ func _notification(what: int) -> void:
 				_kept[k].free()
 
 
-## The full card (CardPop's side card, components and all) at the lifted
-## size, its picture the fan cards' size (the user, 2026-11-28; the mat's
-## tapped cards use it too).
+## A mat card tapped: the full card (CardPop's side card, components and
+## all), its picture the fan cards' size (the user, 2026-11-28).
 func full_card(nm: String) -> CardPop:
 	var cap: bool = Data.t("ITEM_TIER").get(nm, "") == "CAPSTONE"
 	var pic := maxf(44.0, 0.9 * minf(_cw * 0.74, _cw * 1.4 * 0.56))  # ItemCard's picture for a fan card (its _ready)
-	return CardPop.side_card(nm, lifted_cap_w if cap else lifted_w, true, pic if _cw > 0 else 0.0)
+	return CardPop.side_card(nm, full_cap_w if cap else full_w, true, pic if _cw > 0 else 0.0)
 
 
 ## The names not shown last time start rising now, one after another.

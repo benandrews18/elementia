@@ -483,7 +483,7 @@ func _show_trio() -> void:
 	if _trio.is_empty():
 		return
 	const GAP := 8.0
-	var w := minf(150.0, (size.x - 16 - 2 * GAP) / 3)  # 150: HandView.lifted_w
+	var w := minf(150.0, (size.x - 16 - 2 * GAP) / 3)  # 150: HandView.full_w
 	var shared := {}
 	for k in _trio.size():
 		var e = Catalog.entry(_trio[k])

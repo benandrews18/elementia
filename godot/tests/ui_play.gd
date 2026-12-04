@@ -786,7 +786,7 @@ func _cards(app: App) -> void:
 		check(ci.size() == 1 and ComboInfo.cards_for("station", Game.ctx.current).size() >= 3, "a tap on a combo chip lists the cards making it")
 		for c in ci:
 			c.queue_free()
-	var trophy := _find_meta(app.panel_node, "inv:collections")
+	var trophy := _find_meta(app.panel_node, "hand:collections")
 	if trophy:
 		Tap._down = null
 		trophy.gui_input.emit(_release())
@@ -795,12 +795,11 @@ func _cards(app: App) -> void:
 			c.queue_free()
 	else:
 		check(false, "the Inventory's 🏆 is there")
-	# Under the line (the user, 2026-11-28): the view buttons, Collections and
-	# "?" in a row, above the search bar; the filter in the bottom-right corner.
+	# As at a challenge (the user, 2026-12-03): the view buttons, the filter and
+	# "?" in a row under the mat; Collections in the bottom-left corner.
 	var dmi := app.panel_node as DisplayMatScreen
-	var line_y: float = _find_meta(dmi, "mat:fold").position.y
-	check(_find_meta(dmi, "tab:Elements").position.y > line_y and trophy.position.y > line_y and _find_meta(dmi, "btn:rules").position.x > trophy.position.x,
-		"the view buttons, Collections and ? under the line, ? last")
+	check(_find_meta(dmi, "tab:Elements").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "inv:filter").position.y == _find_meta(dmi, "btn:rules").position.y and trophy.position.x < 20 and trophy.position.y > dmi._scroll.position.y,
+		"as at a challenge: the views, the filter and ? in a row under the mat, Collections in the corner")
 	var shown_n: int = dmi._inv_cards.size()
 	_find_meta(dmi, "inv:filter").gui_input.emit(_release())
 	var names0: Array = dmi._inv_cards.keys()
@@ -1080,7 +1079,7 @@ func _collections(app: App) -> void:
 	var it: String = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))[0]
 	ldm._on_card_input(_release(), it)
 	await get_tree().process_frame
-	check(Game.state.mat.has(it) and _find_meta(ldm, "mat:bench") != null and _find_meta(ldm, "mat:add") == null, "the lab: a tap puts a card on the mat and in its compact row (no Add / Remove)")
+	check(Game.state.mat.has(it) and _find_meta(ldm, "hand:viewer:" + it) != null and _find_meta(ldm, "mat:add") == null, "the lab: a tap puts a card on the mat and in its compact row (no Add / Remove)")
 	ldm._on_card_input(_release(), it)
 	check(not Game.state.mat.has(it) and ldm.selected == it, "a second tap takes it off; it stays on the bench")
 	ldm._on_card_input(_release(), it)
@@ -1112,7 +1111,8 @@ func _collections(app: App) -> void:
 	_find_meta(dm, "hand:deck").gui_input.emit(_release())
 	check(dm.browsing and dm._scroll.visible and _find_meta(dm, "hand") == null, "the deck tapped: the whole Inventory, no hand")
 	check(_find_meta(dm, "mat:add") == null, "browsing: no Add / Remove (the mat changes only by playing)")
-	(_find_meta(dm, "hand:back") as Button).pressed.emit()
+	check(app.hub.face == "hand" and not app.hub.muted, "the hub's middle button: Back to Hand")
+	app.hub.pressed.emit("home")
 	check(not dm.browsing and not dm._scroll.visible and _find_meta(dm, "hand:deck") != null, "Back to your hand")
 	var page_was: Panel = dm._page
 	var first: String = hd.hand[0]
@@ -1216,9 +1216,10 @@ func _collections(app: App) -> void:
 	var two: Array = hd.hand.slice(0, 2)
 	dm._lift(two[0])
 	dm._lift(two[1])
-	check(dm.picks == two and dm.lifted == two[1] and _find_meta(dm._hand_view, "hand:lifted") != null, "two hand cards picked: both raised, the last tapped shows its full card")
+	check(dm.picks == two and _find_meta(dm, "hand:viewer:" + two[1]) != null, "two hand cards picked: both raised, the last tapped in the row above")
+	check(dm._hand_view.get_child(-1).get_meta("hand") == two[1], "and over the other hand cards")
 	dm._lift(two[1])
-	check(dm.picks == [two[0]] and dm.lifted == "", "a picked card tapped again goes back; the other stays picked, not big")
+	check(dm.picks == [two[0]] and dm._hand_view.top == "", "a picked card tapped again goes back; the other stays picked")
 	dm._lift(two[1])
 	var tosses: int = hd.tosses
 	var held: Array = hd.hand.duplicate()
@@ -1230,11 +1231,11 @@ func _collections(app: App) -> void:
 	_find_meta(dm, "hand:deck").gui_input.emit(_release())
 	var faded := func(n): return _find_meta(dm, "inv:" + n) != null and _find_meta(dm, "inv:" + n).modulate != Color.WHITE
 	check(faded.call(two[0]) and faded.call(first) and not faded.call(hd.hand[0]), "browsing: the mat's cards and the discards faded, the rest not")
-	(_find_meta(dm, "hand:back") as Button).pressed.emit()
+	app.hub.pressed.emit("home")
 	dm = app.panel_node as DisplayMatScreen
 	dm._lift(hd.hand[0])
 	dm._blank_tap(_release())
-	check(dm.picks.is_empty() and dm.lifted == "", "a tap on a blank space lets go of the picks")
+	check(dm.picks.is_empty(), "a tap on a blank space lets go of the picks")
 	dm._on_card_input(_press(Vector2.ZERO), first)
 	dm._on_card_input(_release(), first)
 	var big := _find_meta(app, "mat:big")
@@ -1381,10 +1382,10 @@ func _layouts(app: App) -> void:
 	app.open_panel("drawer")
 	await get_tree().process_frame
 	var locked_mat := app.panel_node as DisplayMatScreen
-	check(locked_mat.locked() and _find_meta(locked_mat, "btn:💾") == null and _find_meta(locked_mat, "btn:Clear") == null and _find_meta(locked_mat, "btn:Combo Lab") != null,
+	check(locked_mat.locked() and _find_meta(locked_mat, "btn:💾") == null and _find_meta(locked_mat, "btn:Clear") == null and _find_meta(locked_mat, "hand:lab") != null,
 		"between checks the mat is locked: no 💾, Clear or Last, a Combo Lab button")
 	var run_items: Array = Game.state.items.duplicate()
-	_find_meta(locked_mat, "btn:Combo Lab").pressed.emit()
+	_find_meta(locked_mat, "hand:lab").gui_input.emit(_release())
 	check(Game.ctx.get("comboLab") and Game.state.items == run_items and Game.state.mat.size() > 0, "the Inventory's Combo Lab: this run's items and mat")
 	await get_tree().process_frame
 	var mat_before: Array = Game.state.mat.duplicate()
@@ -1410,14 +1411,14 @@ func _layouts(app: App) -> void:
 	check(Progress.prefs.savedMatLayouts.is_empty(), "then deletes it")
 	lw.close()
 	await get_tree().process_frame
-	check(app.get_node_or_null("LabBar") == null and _find_meta(app.panel_node, "btn:Exit") != null, "a run's lab: no top bar, an Exit button by Clear")
-	app.panel_node.find_children("*", "Button", true, false).filter(func(b): return b.get_meta("cmp", "") == "btn:Exit")[0].pressed.emit()
+	check(app.get_node_or_null("LabBar") == null and _find_meta(app.panel_node, "hand:exit") != null, "a run's lab: no top bar, an exit in the corner")
+	_find_meta(app.panel_node, "hand:exit").gui_input.emit(_release())
 	await get_tree().process_frame
 	check(not Game.ctx.get("comboLab") and app.panel == "drawer" and (app.panel_node as DisplayMatScreen).locked(), "Exit: back to the run's Inventory")
 	var inv_mat := app.panel_node as DisplayMatScreen
 	inv_mat._on_card_input(_release(), run_items[0])
 	await get_tree().process_frame
-	check(_find_meta(app.panel_node, "mat:bench") != null, "the Inventory: a tapped card shows its compact row")
+	check(_find_meta(app.panel_node, "hand:viewer:" + run_items[0]) != null, "the Inventory: a tapped card shows its compact row")
 	finished.layouts = true
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://ui/screens/display_mat.gd" id="1"]
 
@@ -33,21 +33,6 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="fold"]
-bg_color = Color(0.0862745, 0.207843, 0.266667, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.886275, 0.698039, 0.352941, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 3
-shadow_offset = Vector2(0, 2)
-
 [node name="DisplayMat" type="Control"]
 layout_mode = 3
 offset_right = 390.0
@@ -55,7 +40,6 @@ offset_bottom = 844.0
 script = ExtResource("1")
 mat_page = SubResource("mat_page")
 elements_page = SubResource("elements_page")
-fold_style = SubResource("fold")
 
 [node name="Bg" type="ColorRect" parent="."]
 layout_mode = 1
