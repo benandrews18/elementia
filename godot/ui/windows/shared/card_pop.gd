@@ -321,7 +321,7 @@ func _put_bench() -> void:
 	_hub_over(not $Actions/Pin.visible)
 	if $Actions/Pin.visible:
 		return
-	var row := ShopRow.make(entry, size.x - 36, App.current.craft_tap, func(n): App.pin(n))
+	var row := ShopRow.make(entry, size.x - 36, App.current.craft_flow.craft_tap, func(n): App.pin(n))
 	_bench = StationScreen.drawer(row, size)
 	_bench.set_meta("item", entry.name)
 	_bench.size = size

@@ -662,13 +662,13 @@ func _station() -> StationScreen:
 	return _app._screen as StationScreen if is_instance_valid(_app._screen) else null
 
 
-## The challenge's Lock In (App.hand_lock_in, once the mat is full): the
+## The challenge's Lock In (CheckFlow.hand_lock_in, once the mat is full): the
 ## real count, then the Bonus Dice it earned (Next goes on, not its Nice).
 func lock_in() -> void:
 	if _locked:
 		return
 	_locked = true
-	_app._count_then(func():
+	_app.check_flow._count_then(func():
 		var total: float = Game.mat_score().total
 		var reward := Game.reward_of(Orders.reward_for(total, check_round))
 		var dlg := LockInReward.make()

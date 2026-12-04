@@ -188,7 +188,7 @@ func _foot(inner: float) -> Control:
 	go_on.gui_input.connect(func(ev): if Tap.tap(ev): queue_free())
 	$Window/Foot/NewGame.gui_input.connect(func(ev): if Tap.tap(ev):
 		queue_free()
-		App.current.new_game())
+		App.current.run_flow.new_game())
 	review.gui_input.connect(func(ev): if Tap.tap(ev):
 		queue_free()
 		App.current.open_panel("drawer"))

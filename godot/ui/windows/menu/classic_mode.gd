@@ -38,9 +38,9 @@ func _on_pressed(button: String) -> void:
 		"Continue":  # continueRun(): the save, or a fresh start (a run still at visit 0 restarts its opening)
 			_done()
 			if not Progress.has_save() or int(Game.state.get("visits", 0)) == 0:
-				app.new_game()
+				app.run_flow.new_game()
 			elif Draft.phase(Game.state) == "ready":  # its next challenge, curtain and all
-				app._draft_home()
+				app.draft_flow._draft_home()
 		"History":
 			HistoryWindow.show_on(app)
 		"HowToPlay":
@@ -50,11 +50,11 @@ func _on_pressed(button: String) -> void:
 		"NewGame":
 			if not Progress.has_save():
 				_done()
-				app.new_game()
+				app.run_flow.new_game()
 			else:
 				ConfirmDialog.ask(app, "Start a new run? Your current save will be erased.", func():
 					_done()
-					app.new_game())
+					app.run_flow.new_game())
 
 
 func _done() -> void:

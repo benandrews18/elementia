@@ -2,7 +2,7 @@
 ## starting station, its first two packs; after them only what's behind the Display Mat, which has
 ## the challenges and the choices (packs, cards, stations), one straight after
 ## the other (the user, 2026-12-04). A station visited is StationScreen, with a
-## shorter header. The hub's middle button does each step (App._draft_home()).
+## shorter header. The hub's middle button does each step (DraftFlow._draft_home()).
 ## The titles, the wood and the background are ui/screens/draft.tscn.
 class_name DraftScreen
 extends Control
@@ -108,7 +108,7 @@ func _packs() -> void:
 		Juice._ignore_mouse(p)
 		p.mouse_filter = MOUSE_FILTER_STOP
 		p.set_meta("cmp", "draft:pack")
-		p.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.draft_pack(i))
+		p.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.draft_flow.draft_pack(i))
 		page.add_child(p)
 
 
@@ -180,5 +180,5 @@ static func buy(n: String, at: Rect2) -> void:
 			Juice.buzz()
 			app.open_panel("drawer")  # 1 of its 3 cards
 		else:
-			app.draft_got(n)
+			app.draft_flow.draft_got(n)
 	app.add_child(b)

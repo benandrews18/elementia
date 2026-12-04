@@ -42,7 +42,7 @@ var muted := false  # Play with nothing to play: its colour faded (the user, 202
 var active := {}  # id -> true for a lit side button (its panel is open)
 var badges := {}  # id -> text of its red badge ("!")
 var via_air := false  # Travel by helicopter (off the paths): 🚁 instead of 🥾
-var hand := false  # a check with cards (App._hand_tap() takes some taps)
+var hand := false  # a check with cards (CheckFlow._hand_tap() takes some taps)
 var off := {}  # id -> true for a greyed side button (its tap still comes, the screen says why)
 
 static var _ball: Shader

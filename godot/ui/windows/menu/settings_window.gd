@@ -73,4 +73,4 @@ func _on_pressed(button: String) -> void:
 			ConfirmDialog.ask(on, "Start a new run? Your inventory and visits will be cleared.", func():
 				app.leave_quick_rules()
 				close()
-				app.new_game())
+				app.run_flow.new_game())

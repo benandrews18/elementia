@@ -207,7 +207,7 @@ func _ready() -> void:
 			var by: Dictionary = Data.t("UNLOCKED_BY")
 			UnlockReveal.show_on(app, "Metropolis", by.keys().filter(func(n): return by[n] == "Metropolis"))
 		"craft_peek":  # the small card after a craft, before it flies (--wait under 0.7)
-			app._craft_peek("Glass")
+			app.craft_flow._craft_peek("Glass")
 		"capstone", "capstone_confirm":
 			var c := CapstoneChoice.make()
 			c.size = app.size
@@ -223,7 +223,7 @@ func _ready() -> void:
 			app.open_card("Skyscraper")
 			await get_tree().process_frame
 			var row := (app._screen as StationScreen).find_tagged("row:Skyscraper") as ShopRow
-			app.craft_tap("Skyscraper", row._tax_anchor(row.get_node("Craft")) if row else Rect2(240, 600, 60, 35))
+			app.craft_flow.craft_tap("Skyscraper", row._tax_anchor(row.get_node("Craft")) if row else Rect2(240, 600, 60, 35))
 		"expand":  # the mat grown from 1.5 rows to 2 (the reveal as played)
 			app.open_panel("drawer")
 			await get_tree().process_frame
@@ -262,7 +262,7 @@ func _ready() -> void:
 			ModePick.ask(app, func(_m): pass)
 		"missions":
 			Progress.prefs.missions = {"idea": 3, "apple": 2, "show": 1}
-			app._start_mode("mission")
+			app.run_flow._start_mode("mission")
 		"mission_map":
 			Game.start_mission("apple")
 			Game.go_map()
@@ -293,7 +293,7 @@ func _ready() -> void:
 				return
 			Draft.begin(Game.state, "The Ocean")
 			if state == "draft_open":
-				app.draft_pack()
+				app.draft_flow.draft_pack()
 			if not state in ["draft_packs", "draft_open"]:
 				for i in 2:
 					Game.draft_do(Draft.open_start_pack)
@@ -512,7 +512,7 @@ Challenge Success!" % Game.state.draft.rival.station
 			match state:
 				"layouts":  # the Combo Lab's (the run's mat is locked in)
 					Game.ctx.travelPromptFor = null
-					app.open_combo_lab(true)
+					app.lab_flow.open_combo_lab(true)
 					LayoutsWindow.show_on(app)
 				"coll_run":
 					app.open_panel("drawer")
@@ -535,21 +535,21 @@ Challenge Success!" % Game.state.draft.rival.station
 				app.show_card("Metropolis")
 				(app.get_children().filter(func(c): return c is CardPop)[0] as CardPop).show_tracking()
 		"combo_lab":  # the sandbox mat over the real run
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 		"lab_bench":  # a lab tap: the card on the mat and on the Crafting Bench
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			var it: String = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))[0]
 			app.panel_node.selected = it
 			Game.toggle_mat_card(it)
 		"lab_mat":  # the lab's mat: Cruise Ship and Planet (their suit stacks inside the card), no names; Homestead switched off
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			for n in ["Cruise Ship", "Planet", "Steel", "Car"]:
 				if not Game.state.items.has(n):
 					Game.state.items.append(n)
 				Game.toggle_mat_card(n)
 			Game.toggle_mat_card("Homestead")
 		"mat_caps", "mat_caps5":  # the Capstones tab: two picked; mat_caps5: others picked
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			if state == "mat_caps5":
 				for n in ["Homestead", "Robot", "Metropolis"]:
 					Game.toggle_mat_card(n)
@@ -557,12 +557,12 @@ Challenge Success!" % Game.state.draft.rival.station
 			matc.view = "caps"
 			matc._redraw()
 		"challenge_pick":  # the lab's Challenge Test: pick a check round
-			app.open_combo_lab()
-			app._challenge_pick()
+			app.lab_flow.open_combo_lab()
+			app.lab_flow._challenge_pick()
 		"challenge_hand":  # the test at round 12: the hand fanned, a card lifted (Rng fed: the same every time)
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(12)
+			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -571,9 +571,9 @@ Challenge Success!" % Game.state.draft.rival.station
 			mat._redraw()
 			mat.hand._lift(Game.state.hand.hand[2])
 		"combo_info":  # the test's mat: a combo chip tapped lists the cards making it
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(12)
+			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -596,8 +596,8 @@ Challenge Success!" % Game.state.draft.rival.station
 			if not combos.is_empty():
 				ComboInfo.open_for(app, combos[0])
 		"together_all":  # the play's own combos window, every kind of line
-			app.open_combo_lab()
-			app.start_challenge_test(12)
+			app.lab_flow.open_combo_lab()
+			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -608,9 +608,9 @@ Challenge Success!" % Game.state.draft.rival.station
 				"complete": ["Bridge"], "cols": [Mat.collections()[0]]})
 			await get_tree().create_timer(1.0).timeout
 		"play_together", "hand_preview":  # a station's three cards picked: the preview's combo and score (hand_preview); Play: their own combo shows before they fly
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(12)
+			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -631,16 +631,16 @@ Challenge Success!" % Game.state.draft.rival.station
 				mat4.hand.hand_play()
 				await get_tree().create_timer(0.5).timeout
 		"mat_grand":  # the final check: one bar to the Grand Exhibition's target, no dice
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(int(Data.t("RUN_COMPLETE_VISIT")))
+			app.lab_flow.start_challenge_test(int(Data.t("RUN_COMPLETE_VISIT")))
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
 		"hand_combo", "hand_glow", "mat_big", "coll_focus":  # a check: a station combo on the mat (gold borders), a known collection the hand can finish (⭐), one card picked (big, in the fan)
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(12)
+			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -688,9 +688,9 @@ Challenge Success!" % Game.state.draft.rival.station
 			elif state == "coll_focus":  # a ⭐ tapped: Collections on its collection
 				CollectionsWindow.show_on(app, false, col3.id)
 		"chips_full":  # a check whose mat makes a pile of combos: the chip row closes up on one line (the user, 2026-11-29)
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(24)
+			app.lab_flow.start_challenge_test(24)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -708,9 +708,9 @@ Challenge Success!" % Game.state.draft.rival.station
 				many.append(MatChips._counted(MatChips._icon_circle(Catalog.station(sts[i % 8]).emoji, Tok.station_color(sts[i % 8]), Color.TRANSPARENT, 0, true), 3 + i * 2))
 			dm._place_chips(many, Vector2(dm.side, dm._qm.position.y + dm._qm.size.y + 4), dm.size.x - 2 * dm.side)
 		"hand_inventory":  # a check: the deck's count tapped, the whole Inventory to plan with
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(12)
+			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -729,9 +729,9 @@ Challenge Success!" % Game.state.draft.rival.station
 			Juice.craft_keep(app, ["Water", "Steel", "Glass", "Clay"], app.hub, 2.0)
 			await get_tree().create_timer(0.75).timeout
 		"hand_full":  # the most a hand holds, the mat fully grown
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(20)
+			app.lab_flow.start_challenge_test(20)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -741,9 +741,9 @@ Challenge Success!" % Game.state.draft.rival.station
 			mat10._redraw()
 			mat10.hand._lift("Plastic")
 		"hand_picks":  # two hand cards picked: raised and ticked, Play in full colour
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(12)
+			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -753,9 +753,9 @@ Challenge Success!" % Game.state.draft.rival.station
 			mat3.hand._lift("Cloud")
 			mat3.hand._lift("Rubber")
 		"element_pick":  # an element tapped in a check: its suit's deck cards to pick from
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(12)
+			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -766,9 +766,9 @@ Challenge Success!" % Game.state.draft.rival.station
 			Game.state.elements = {sy: 2}
 			CardPick.show_on(app, sy)
 		"challenge_elements":  # the test's Elements tab: a tap spends one on a card of its suit
-			app.open_combo_lab()
+			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-			app.start_challenge_test(12)
+			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
@@ -823,9 +823,9 @@ static func _all(n: Node) -> Array:
 
 ## A challenge test at round r, its mat 10 cards that make combos (no OrderInfo).
 func _combo_mat(app: App, r: int) -> void:
-	app.open_combo_lab()
+	app.lab_flow.open_combo_lab()
 	Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
-	app.start_challenge_test(r)
+	app.lab_flow.start_challenge_test(r)
 	for c in app.get_children():
 		if c is OrderInfo:
 			c.queue_free()

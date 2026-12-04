@@ -302,7 +302,7 @@ func _shop_title(y: float) -> float:
 ## (tests), the simulator's picks.
 func _craft(n: String, at: Rect2) -> void:
 	if App.current:
-		App.current.craft_tap(n, at)
+		App.current.craft_flow.craft_tap(n, at)
 	else:
 		Game.craft(n, Game.suggest_suit_picks(n))
 
@@ -476,7 +476,7 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	row.mouse_filter = MOUSE_FILTER_PASS
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), 45)
 	ic.position = Vector2(6, (WIDE_ROW_H - 45) / 2)
-	ic.set_meta("glow", "component:" + name)  # DisplayMatScreen._show_glow
+	ic.set_meta("glow", "component:" + name)  # MatHand._show_glow
 	row.add_child(ic)
 	if uses and Game.uses_left(name) >= 0:  # Hard Mode, in lists of what's owned
 		var ut := Tok.uses_tag(Game.uses_left(name), 22)

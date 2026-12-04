@@ -164,7 +164,7 @@ func _chosen() -> void:
 	if Draft.phase(Game.state) == "shop":
 		App.current.close_panel()
 	else:
-		App.current._draft_next()
+		App.current.draft_flow._draft_next()
 
 
 ## While they choose (the user, 2026-12-03): all but the mat
@@ -239,7 +239,7 @@ func _take() -> void:
 	_deck_list(mat._scroll.position.y)
 	var row: Control = mat._inv_cards[n]
 	row.modulate.a = 0
-	App.current.draft_got(n, false)
+	App.current.draft_flow.draft_got(n, false)
 	await get_tree().process_frame  # the list's new height
 	if not is_instance_valid(row):
 		return

@@ -13,7 +13,7 @@ const INK2 := Color("#5e4026")
 
 static func show_on(on: App) -> MissionsWindow:
 	var w := ParchDialog.open(on, SCENE) as MissionsWindow
-	w.closed.connect(func(): ModePick.ask(on, on.mode_picked))
+	w.closed.connect(func(): ModePick.ask(on, on.run_flow.mode_picked))
 	return w
 
 
@@ -66,7 +66,7 @@ func _row(m: Dictionary, can: bool) -> Control:
 
 func _pick(id: String) -> void:
 	queue_free()  # not close(): that goes back to the mode pick
-	App.current.start_mission(id)
+	App.current.run_flow.start_mission(id)
 
 
 ## The list takes what's left of the screen above the hub, and scrolls.

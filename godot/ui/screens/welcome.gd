@@ -27,7 +27,7 @@ func _ready() -> void:
 	$Actions/Play.gui_input.connect(func(ev): if Tap.tap(ev): ClassicMode.show_on(get_parent(), self))
 	$Actions/Row1/ComboLab.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:  # leaves the title screen for the lab
 		queue_free()
-		App.current.open_combo_lab())
+		App.current.lab_flow.open_combo_lab())
 	$Actions/Row2/Collections.gui_input.connect(func(ev): if Tap.tap(ev): CollectionsWindow.show_on(get_parent(), true))
 	$Actions/Row2/Trophies.gui_input.connect(func(ev): if Tap.tap(ev): TrophiesWindow.show_on(get_parent()))
 	$Actions/Settings.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.open_settings())

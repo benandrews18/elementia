@@ -16,7 +16,7 @@ const SET_NAMES := {3: "Triplet", 4: "Quadruplet", 5: "Quintuplet", 6: "Hextuple
 ## challenge on its chip above the mat); no Lock In: the check
 ## ends itself once nothing in the hand or deck fits; the hand
 ## fanned in two rows below. Picked hand cards play together from the hub's
-## middle button (App._hand_tap), packed onto the mat automatically; what
+## middle button (CheckFlow._hand_tap), packed onto the mat automatically; what
 ## they'd add shows over the mat.
 func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	mat.picks = mat.picks.filter(func(n): return h.hand.has(n))
@@ -33,7 +33,7 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 		row_y = _add_viewer(row_y + DisplayMatScreen.ROW + 6)
 	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
 		_ending = true
-		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.auto_lock_in())  # no node captured: a freed one errors
+		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.check_flow.auto_lock_in())  # no node captured: a freed one errors
 	var top_y := row_y + DisplayMatScreen.PICKS
 	mat._hand_view = keep if keep else HandView.new()
 	if not keep:
@@ -110,9 +110,9 @@ func hand_pass() -> void:
 		mat._browse(false)
 	var app := App.current
 	if Game.check_hand().hand.any(func(n): return Hand.fits(Game.state, [n])):
-		ConfirmDialog.ask(app, "Finish this check now?\nSome cards in your hand still fit on the mat.", app.hand_lock_in)
+		ConfirmDialog.ask(app, "Finish this check now?\nSome cards in your hand still fit on the mat.", app.check_flow.hand_lock_in)
 	else:
-		app.hand_lock_in()
+		app.check_flow.hand_lock_in()
 
 
 ## Pass lit (the user, 2026-11-28): every tier 1 card played or discarded
@@ -374,7 +374,7 @@ func _hand_rects(names: Array) -> Dictionary:
 
 ## Play (the hub's middle button): the picked cards onto the mat, packed
 ## automatically; each flies from the hand into its place. A mat with no
-## room left for anything ends the check (App.hand_lock_in).
+## room left for anything ends the check (CheckFlow.hand_lock_in).
 func hand_play() -> void:
 	var h = Game.check_hand()
 	if h == null or mat.playing:

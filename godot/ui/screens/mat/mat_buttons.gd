@@ -70,9 +70,9 @@ func _tool_row(y: float) -> void:
 		Tok.grow_hit(lab, 3)
 		lab.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:
 			if out:
-				App.current.exit_run_lab()
+				App.current.lab_flow.exit_run_lab()
 			else:
-				App.current.open_combo_lab(true))
+				App.current.lab_flow.open_combo_lab(true))
 		mat._body.add_child(lab)
 		x2 -= 6
 	if mat.locked() or mat.view != "mat":

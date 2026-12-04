@@ -50,7 +50,7 @@ func _run(app: App) -> void:
 	# The opening: New Game, pick Coral Reef, confirm; the gift flies in and
 	# the run starts at its station.
 	Progress.prefs.hiddenTips = []
-	app.new_game()
+	app.run_flow.new_game()
 	await get_tree().process_frame
 	await get_tree().process_frame  # its _process has run
 	check(app._gear.is_visible_in_tree(), "New Game: the Settings gear over everything from the start")
@@ -148,7 +148,7 @@ func _run(app: App) -> void:
 			check(await _until(func(): return app.panel == "drawer" and not _busy(app)), "the Final Score shutter opens the mat")
 			_dismiss(app)
 			check(app.home_face() == "play" and Game.check_hand() != null, "the final check is played with a hand")
-			app.hand_lock_in()
+			app.check_flow.hand_lock_in()
 			await _medal(app)
 			check(await _until(func(): return Game.state.get("runComplete")), "the final count ends the run")
 			break
@@ -207,7 +207,7 @@ func _run(app: App) -> void:
 			if mat != null:
 				mat.picks = []
 			var final_chk: bool = Game.state.get("finalCheckPending") == true
-			app.hand_lock_in()
+			app.check_flow.hand_lock_in()
 			var ask := app.get_children().filter(func(c): return c is ConfirmDialog)
 			if final_chk:
 				await _medal(app)
@@ -249,7 +249,7 @@ func _run(app: App) -> void:
 		if c is EndGame:
 			c.queue_free()
 	Progress.hide_tip("classicTut")  # "✕ Hide" was tapped: no slides this time
-	app.new_game()
+	app.run_flow.new_game()
 	# A normal game is finished now: New Game offers the modes first (Hard Mode).
 	check(await _until(func(): return shown.call(ModePick)) and not shown.call(EndGame) and not shown.call(HowToPlay) and Progress.finished_classic(),
 		"New Game after a finished game: the mode pick (slides hidden for good), not the end screen")
@@ -325,10 +325,10 @@ func _draft(app: App) -> void:
 			for card in h.hand.duplicate():
 				Hand.play(h, Game.state, [card])
 		Game.state_changed.emit()
-		app.hand_lock_in()
+		app.check_flow.hand_lock_in()
 		for c in app.get_children().filter(func(c): return c is ConfirmDialog):  # a card left that still fits
 			c.queue_free()
-			app._draft_lock_in(true)
+			app.draft_flow._draft_lock_in(true)
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
 			c._done()
@@ -359,7 +359,7 @@ func _draft(app: App) -> void:
 		app._on_hub("inv")
 		check(app.panel == "drawer", "draft %d: closing a panel is back on the mat" % (n + 1))
 		app.close_panel(false)
-		app._draft_resume()
+		app.draft_flow._draft_resume()
 		check(app.panel == "drawer" and app.panel_node.draft.choosing(), "draft %d: a saved run opens on the mat" % (n + 1))
 		app.panel_node.choice = pack
 		app.sync_hub()
@@ -433,7 +433,7 @@ func _draft(app: App) -> void:
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	real[3] = [100000, 100001, 100002, 100003]
 	check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft 4: the hand")
-	app._draft_lock_in(true)
+	app.draft_flow._draft_lock_in(true)
 	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)), "draft: a miss ends the run")
 	for i in 4:
 		real[i] = keep[i]
@@ -450,7 +450,7 @@ func _missions(app: App) -> void:
 	for c in app.get_children().filter(func(c): return c is EndGame or c is CapstoneChoice):
 		c.queue_free()
 	app.end_run()
-	app._start_mode("mission")
+	app.run_flow._start_mode("mission")
 	await get_tree().process_frame
 	var win: MissionsWindow = app.get_children().filter(func(c): return c is MissionsWindow)[0]
 	win._pick("idea")
@@ -505,7 +505,7 @@ func _final_score(app: App) -> void:
 	check(await _until(func(): return app.get_children().any(func(c): return c is OrderInfo)), "turn 24: the Grand Exhibition shows")
 	_dismiss(app)
 	check(app.home_face() == "play" and Game.check_hand() != null, "turn 24: the final check is played with a hand")
-	app.hand_lock_in()
+	app.check_flow.hand_lock_in()
 	await _medal(app)
 	check(await _until(func(): return Game.state.get("runComplete") == true), "turn 24: the count completes the run")
 	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame and c._completing)), "turn 24: Run Complete shows")
@@ -644,7 +644,7 @@ func _market(app: App) -> void:
 	# The tray closed in the middle of its bounces: the sequence still ends
 	# (it used to stop on the freed tray, its tap blocker left on screen).
 	var kids := app.get_child_count()
-	app._market_sequence([0], [])
+	app.market_flow._market_sequence([0], [])
 	app.close_panel()
 	check(await _until(func(): return not app.market_playing) and app.get_child_count() <= kids, "a tray closed mid-bounce: the sequence still ends, nothing left blocking taps")
 	app.close_panel()
@@ -784,7 +784,7 @@ func _cards(app: App) -> void:
 		app._on_hub("home") if p != "drawer" else app.close_panel()
 		check(app.panel == "drawer" and app.hand_mat() != null, "a challenge: Back from %s is the challenge, never the map" % p)
 	var next_turn := Orders.check_round(Game.state) + int(Data.t("MAT_CHECK_EVERY"))
-	app.auto_lock_in()
+	app.check_flow.auto_lock_in()
 	await get_tree().process_frame
 	var said: String = app.mouse.get_node("Bubble/Text").get_parsed_text()
 	check(app.mouse.showing and said.begins_with("Looks like you haven't crafted") and app.mouse.get_node("Bubble/Tour/Step").text == "1/2" and app.has_node("EmptyCheckBlock"), "an empty first check: Mouse says so (1/2), the game waits")
@@ -1173,7 +1173,7 @@ func _collections(app: App) -> void:
 	check(top.call(ClueOpen).is_empty(), "Done closes it")
 	cw.close()
 	var real := Game.state
-	app.open_combo_lab()
+	app.lab_flow.open_combo_lab()
 	check(Game.ctx.get("comboLab") == true and Game.state != real and Game.state.items.size() > real.items.size() and not app.hub.visible, "Combo Lab: a sandbox run, every item, no hub")
 	var ldm := app.panel_node as DisplayMatScreen
 	var it: String = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))[0]
@@ -1183,12 +1183,12 @@ func _collections(app: App) -> void:
 	ldm._on_card_input(_release(), it)
 	check(not Game.state.mat.has(it) and ldm.selected == it, "a second tap takes it off; it stays on the bench")
 	ldm._on_card_input(_release(), it)
-	app.close_combo_lab()
+	app.lab_flow.close_combo_lab()
 	check(Game.state == real and app.hub.visible and not Game.ctx.get("comboLab", false), "Exit puts the real run back")
 	# The Challenge Test (card playing, tried in the lab): a copy of the run at
 	# the picked check, a hand to play; Lock In goes back to the lab.
 	var real_mat: Array = real.mat.duplicate()
-	app.open_combo_lab()
+	app.lab_flow.open_combo_lab()
 	var lab := Game.state
 	app.get_node("LabBar/Test").gui_input.emit(_release())
 	var pick: Array = top.call(ParchDialog).filter(func(d): return d.has_node("Window/Content/Rounds/R12"))
@@ -1474,7 +1474,7 @@ func _collections(app: App) -> void:
 	top.call(LockInReward)[0].on_done.call()
 	top.call(LockInReward)[0].queue_free()
 	check(Game.state == lab and not Game.state.has("hand") and app.get_node("LabBar/Test").text.contains("Challenge") and not app.hub.visible, "then back to the lab")
-	app.close_combo_lab()
+	app.lab_flow.close_combo_lab()
 	check(Game.state == real and real.mat == real_mat, "the real run is untouched")
 	finished.collections = true
 
@@ -1718,7 +1718,7 @@ func _welcome(app: App) -> void:
 	top.call(ClassicMode)[0].get_node("Window/Content/Card/Body/Buttons/Continue").gui_input.emit(_release())
 	await get_tree().process_frame
 	check(top.call(ClassicMode).is_empty() and top.call(WelcomeScreen).is_empty(), "Continue closes the window and the title screen")
-	app._show_end(false)
+	app.run_flow._show_end(false)
 	top.call(EndGame)[0].get_node("Window/Foot/MainMenu").gui_input.emit(_release())
 	await get_tree().process_frame
 	check(top.call(WelcomeScreen).size() == 1 and top.call(EndGame).is_empty(), "the end screen's Main Menu: the title screen")
@@ -1828,7 +1828,7 @@ func _quick(app: App) -> void:
 		w.queue_free()
 	# The first New Game plays Quick Rules (no choice), then goes into that game.
 	Progress.prefs.erase("tutorialSeen")
-	app.new_game()
+	app.run_flow.new_game()
 	check(await _until(func(): return QuickRules.running()), "the first New Game plays Quick Rules")
 	check(Progress.prefs.tutorialSeen and not app.tutorial.running(), "once only, and not the Guided Tutorial")
 	QuickRules.current.finish()
@@ -1996,9 +1996,9 @@ func _dev(app: App) -> void:
 	dp.get_node("V/Scroll/Body").get_child(0).get_child(2).pressed.emit()  # Set
 	check(int(Game.state.visits) == 9 and Game.state.dev and (dp.get_node("V/Head/Flag") as Label).text == "dev run", "Jump's Set: turn 9, a dev run")
 	dp.hide()
-	app.open_combo_lab()
+	app.lab_flow.open_combo_lab()
 	var lab_hides: bool = not (app.get_node("Dev") as CanvasLayer).visible
-	app.close_combo_lab()
+	app.lab_flow.close_combo_lab()
 	check(lab_hides and (app.get_node("Dev") as CanvasLayer).visible, "Combo Lab hides the 🛠 button (its panel could save over the real run); Exit brings it back")
 	app.open_settings()
 	sw = top.call(SettingsWindow)[0]
@@ -2047,7 +2047,7 @@ func _tutorial(app: App) -> void:
 	Progress.prefs.erase("tutorialSeen")
 	Progress.prefs.hints = true  # the 💡 hints stay quiet while it runs
 	Progress.prefs.hiddenTips = []
-	app.new_game(true)  # out of the menus for now (the user, 2026-11-27)
+	app.run_flow.new_game(true)  # out of the menus for now (the user, 2026-11-27)
 	var tut := app.tutorial
 	check(await _until(func(): return tut.running()), "the Guided Tutorial starts")
 	check(not app.get_children().any(func(c): return c is HowToPlay), "no how-to-play slides in the tutorial")
@@ -2069,7 +2069,7 @@ func _tutorial(app: App) -> void:
 				await _until(func(): return app.get_children().any(func(c): return c is OrderInfo or c is MatExpand) or Tutorial.met("settled"))
 				_dismiss(app)
 			else:  # Lock In, the Bonus Dice window, the fade
-				app.hand_lock_in()
+				app.check_flow.hand_lock_in()
 				check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "tutorial: Lock In counts, then the Bonus Dice window")
 				for c in app.get_children():
 					if c is LockInReward:
@@ -2106,7 +2106,7 @@ func _tutorial(app: App) -> void:
 	check(not tut.running() and Game.state.visits == 4 and Game.state.items.has("Soil") and Game.state.items.has("Limestone"), "the tutorial runs to the first Lock In (visit %d)" % Game.state.visits)
 	check(int(Progress.prefs.tutorialStep) == -1 and Progress.prefs.tutorialSeen and not app.mouse.showing, "then it's over for good")
 	# Skip: asks, then ends it.
-	app.new_game(true)
+	app.run_flow.new_game(true)
 	check(await _until(func(): return tut.running()), "a fresh Guided Tutorial")
 	app.mouse.skip.emit()
 	var ask := app.get_children().filter(func(c): return c is ConfirmDialog)
@@ -2219,7 +2219,7 @@ func _settle_market(app: App) -> bool:
 
 func _squares_reset(app: App) -> void:
 	app._squares_card = ""
-	app._market_check()
+	app.market_flow._market_check()
 
 
 ## Is the shutter still playing?
@@ -2267,7 +2267,7 @@ func _craft_through_balloon(app: App) -> bool:
 		var need := Game.suit_cost_need(e.name)
 		for su in need:
 			spend += need[su]
-		app.craft_tap(e.name, Rect2(100, 400, 60, 35))
+		app.craft_flow.craft_tap(e.name, Rect2(100, 400, 60, 35))
 		var bl: Array = app.get_children().filter(func(c): return c is SuitSpend)
 		check(bl.size() == 1 and need.keys().all(func(su): return _find_meta(bl[0], "suitspend:need:" + su) != null), "the balloon's title: Choose, with each suit still to pay")
 		_pay_balloon(app, need)

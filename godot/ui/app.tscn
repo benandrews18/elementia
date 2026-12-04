@@ -1,6 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/app.gd" id="1"]
+[ext_resource type="Script" path="res://ui/flow/run_flow.gd" id="RunF"]
+[ext_resource type="Script" path="res://ui/flow/craft_flow.gd" id="CraftF"]
+[ext_resource type="Script" path="res://ui/flow/market_flow.gd" id="MarketF"]
+[ext_resource type="Script" path="res://ui/flow/check_flow.gd" id="CheckF"]
+[ext_resource type="Script" path="res://ui/flow/draft_flow.gd" id="DraftF"]
+[ext_resource type="Script" path="res://ui/flow/lab_flow.gd" id="LabF"]
 [ext_resource type="PackedScene" path="res://ui/theme/juice.tscn" id="juice"]
 [ext_resource type="Script" path="res://ui/theme/drag_scroll.gd" id="drag"]
 [ext_resource type="PackedScene" path="res://ui/components/hub_bar.tscn" id="hub"]
@@ -45,6 +51,24 @@ layer = 3
 layout_mode = 3
 anchors_preset = 0
 mouse_filter = 2
+
+[node name="RunFlow" type="Node" parent="."]
+script = ExtResource("RunF")
+
+[node name="CraftFlow" type="Node" parent="."]
+script = ExtResource("CraftF")
+
+[node name="MarketFlow" type="Node" parent="."]
+script = ExtResource("MarketF")
+
+[node name="CheckFlow" type="Node" parent="."]
+script = ExtResource("CheckF")
+
+[node name="DraftFlow" type="Node" parent="."]
+script = ExtResource("DraftF")
+
+[node name="LabFlow" type="Node" parent="."]
+script = ExtResource("LabF")
 
 [node name="Hints" parent="." instance=ExtResource("hints")]
 

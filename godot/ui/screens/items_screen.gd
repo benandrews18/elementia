@@ -157,7 +157,7 @@ func _book() -> void:
 		wood.set_meta("cmp", "recipe:" + n)
 		wood.draw.connect(func(): Frame9.draw_frame(wood, Rect2(Vector2.ZERO, wood.size), preload("res://assets/ui/hub_frame.webp")))
 		var row := ShopRow.make(Catalog.entry(n), w - 28,
-			func(m, at: Rect2): if App.current: App.current.craft_tap(m, at), func(m): App.pin(m))
+			func(m, at: Rect2): if App.current: App.current.craft_flow.craft_tap(m, at), func(m): App.pin(m))
 		row.position = Vector2(14, 9)
 		row.mouse_filter = MOUSE_FILTER_PASS
 		wood.add_child(row)
