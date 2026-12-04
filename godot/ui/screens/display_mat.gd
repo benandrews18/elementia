@@ -119,6 +119,7 @@ func _redraw() -> void:
 		_body.add_child(gear)
 	var choosing := _draft_cards()
 	if choosing:
+		view = "mat"
 		_cap_chips = []  # the title's there instead (_spotlight)
 	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w - 48 if gear_on else w)
 	var edge := CAP_EDGE if not _cap_chips.is_empty() else 0.0  # the capstones ride the page's top edge
@@ -172,8 +173,10 @@ func _redraw() -> void:
 		_place_caps(page)
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
-			y = _choice_bar(y)
-			_spotlight.call_deferred(page, y)  # over all the rest
+			_scroll.visible = true
+			_deck_list(y + 6)
+			_spotlight(page)
+			return
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
@@ -237,7 +240,6 @@ func _redraw() -> void:
 	fold.position = Vector2((size.x - 38) / 2, line_y + 1 - 10)
 	fold.add_child(_chevron())
 	fold.set_meta("cmp", "mat:fold")
-	fold.visible = not choosing
 	fold.gui_input.connect(func(ev): if Tap.tap(ev):
 		collapsed = not collapsed
 		_redraw())
@@ -526,7 +528,7 @@ func _tool_row(y: float) -> float:
 
 ## Draft & Craft: 1 of 3 cards to choose, on the mat once the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) == "cards" and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab") and view == "mat"
+	return Draft.phase(Game.state) == "cards" and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
 
 
 const CHOICE_GAP := 10.0
@@ -559,6 +561,11 @@ func _choice(page: Control) -> void:
 			ring.size = card.size + Vector2(12, 12)
 			ring.mouse_filter = MOUSE_FILTER_IGNORE
 			card.add_child(ring)
+			var add := _round_button("Add", Vector2(56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
+			add.position = Vector2((cw - 56) / 2, -DraftScreen.OVER)
+			add.set_meta("cmp", "choice:take")
+			add.pressed.connect(_take)
+			card.add_child(add)
 		page.add_child(card)
 		var wait := 0.3 + i * 0.14 - (Time.get_ticks_msec() - _jumped_at) / 1000.0
 		if Juice.on() and wait > 0:  # as in New Items Unlocked (UnlockReveal)
@@ -568,12 +575,10 @@ func _choice(page: Control) -> void:
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## While they choose (the user, 2026-12-03): all but the mat and its button
+## While they choose (the user, 2026-12-03): all but the mat
 ## dark, a gold glow round the mat, the title over it. Taps go through: the
 ## deck below can still be looked through.
-func _spotlight(page: Control, end: float) -> void:
-	if not is_instance_valid(page) or page.is_queued_for_deletion():
-		return
+func _spotlight(page: Control) -> void:
 	var spot := Control.new()
 	spot.size = Vector2(size.x, size.y - _hub_h)
 	spot.mouse_filter = MOUSE_FILTER_IGNORE
@@ -582,10 +587,10 @@ func _spotlight(page: Control, end: float) -> void:
 	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Color("#ffe08a"), 12, 0, Color("#ffd35a", 0.6))
 	glow.draw_center = false  # round the mat, not over it
 	spot.draw.connect(func():
-		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.75)
+		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, size.x, r.position.y), dark)
-		spot.draw_rect(Rect2(0, end, size.x, spot.size.y - end), dark)
-		spot.draw_style_box(glow, r.grow(2)))
+		spot.draw_rect(Rect2(0, r.end.y, size.x, spot.size.y - r.end.y), dark)
+		spot.draw_style_box(glow, r.grow(4)))
 	var t := Tok.label("Choose a New Card!", 26, Color("#ffe08a"), 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
@@ -594,29 +599,70 @@ func _spotlight(page: Control, end: float) -> void:
 	t.size = Vector2(size.x, 36)
 	spot.add_child(t)
 	_body.add_child(spot)
+	_body.move_child(spot, page.get_index())  # behind the mat: Add stands over its edge
 	if Juice.on() and Time.get_ticks_msec() - _jumped_at < 100:
 		spot.modulate.a = 0
 		spot.create_tween().tween_property(spot, "modulate:a", 1.0, 0.3)
 
 
-## Under them: the picked card's row, and the button that takes it.
-func _choice_bar(y: float) -> float:
-	if not Game.state.draft.opts.has(choice):
-		choice = ""
-	last_tap = choice
-	y = _add_viewer(y) + 8
-	var b := _round_button("Choose a card" if choice == "" else "Add %s to your deck" % choice, Vector2(260, 40), 15, Tok.GOLD)
-	b.position = Vector2((size.x - 260) / 2, y)
-	b.disabled = choice == ""
-	b.modulate.a = 0.5 if choice == "" else 1.0
-	b.set_meta("cmp", "choice:take")
-	b.pressed.connect(func():
-		var n := choice
-		playing = true  # stays as it is while the card flies into the deck
-		if Game.draft_do(Draft.choose_card, [n]) and App.current:
-			App.current.draft_got(n))
-	_body.add_child(b)
-	return y + 50
+## The deck under them, as rows by points, lowest first (the user, 2026-12-03).
+func _deck_list(y: float) -> void:
+	selected = ""
+	_scroll.position = Vector2(0, y)
+	_scroll.size = Vector2(size.x, size.y - _hub_h - y)
+	var key := "deck|%d|%d" % [Game.state.items.size(), int(size.x)]
+	if key == _inv_key:
+		return
+	_inv_key = key
+	for c in _scroll.get_children():
+		_scroll.remove_child(c)
+		c.queue_free()
+	_inv_cards.clear()
+	var inv: Array = Game.state.items.map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null)
+	inv = Util.stable_sort(inv, func(a, b): return a.points - b.points if b.points != a.points else a.name.nocasecmp_to(b.name))
+	var list := Control.new()
+	list.mouse_filter = MOUSE_FILTER_PASS
+	_scroll.add_child(_inv_list(list, inv, 18, size.x - 36, 8, size.x))
+
+
+## The picked card taken: it swooshes down to its place in the deck's list,
+## and is a row there.
+func _take() -> void:
+	var n := choice
+	var card := _find_cmp(_page, "choice:" + n)
+	playing = true  # stays as it is till the next challenge's curtain
+	if card == null or not Game.draft_do(Draft.choose_card, [n]):
+		playing = false
+		return
+	var fly := ItemCard.make(n, {"size": true})
+	fly.size = card.size
+	fly.position = card.global_position - global_position
+	Juice._ignore_mouse(fly)
+	add_child(fly)
+	card.modulate.a = 0
+	var from := _scroll.scroll_vertical
+	_deck_list(_scroll.position.y)
+	var row: Control = _inv_cards[n]
+	row.modulate.a = 0
+	App.current.draft_got(n, false)
+	await get_tree().process_frame  # the list's new height
+	if not is_instance_valid(row):
+		return
+	var to := clampf(row.position.y - _scroll.size.y / 2, 0, maxf(0, row.get_parent().size.y - _scroll.size.y))
+	_scroll.scroll_vertical = from
+	var t := 0.5 if Juice.on() else 0.0
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_scroll, "scroll_vertical", int(to), t)
+	tw.tween_property(fly, "position", _scroll.position + row.position - Vector2(0, to), t)
+	tw.tween_property(fly, "scale", Vector2.ONE * row.size.y / fly.size.y, t)
+	var spot := _find_cmp(_body, "choice:spot")
+	if spot:
+		tw.tween_property(spot, "modulate:a", 0.0, t * 0.6)
+	tw.chain().tween_callback(func():
+		fly.queue_free()
+		if is_instance_valid(row):
+			row.modulate.a = 1
+			Juice.pop_in(row))
 
 
 ## The run's mat between checks (card playing, the user 2026-11-23): locked
@@ -880,6 +926,9 @@ func _on_card_input(ev: InputEvent, name: String) -> void:
 		last_tap = name
 		_show_viewer()
 		enlarge(name)
+		return
+	if _draft_cards():
+		App.current.show_card(name)
 		return
 	if not locked():
 		selected = name

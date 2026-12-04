@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- Draft & Craft: while you choose a new card, your deck is listed below by points, and the card you add swooshes down into its place.
 - Draft & Craft: when you choose a new card, the Display Mat lights up and the 3 cards jump out.
 - Full cards: no more Item Info button, and the pin is on the Crafting Bench's corner.
 - A shop item's full card has the Crafting Bench below it, ready to craft (every mode).

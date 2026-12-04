@@ -493,3 +493,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-03: Draft & Craft shop: the capstone as its full card (CardPop.full_side, no rule line), packs as the deck button on the bottom row; the 3 card choices span the mat.
 - 2026-12-03: A shop item's full card carries the Crafting Bench (CardPop._put_bench; only straight from the shop, never over a panel); ShopRow shows Draft & Craft's prices. Reviewed since 479ec7a. Next: the 3 card choices jump out like New Items Unlocked, the Display Mat lit.
 - 2026-12-03: Draft & Craft's card choice: the mat lit (DisplayMatScreen._spotlight), the 3 cards jump out once. Item Info gone from the full card (and ItemsScreen.jump_to); its pin is the bench's. Ghosts on hold; H is next, to talk through first.
+- 2026-12-03: Draft & Craft's card choice: only the mat and the deck as rows by points (DisplayMatScreen._deck_list); Add is on the picked card; it flies into its row (_take).

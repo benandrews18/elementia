@@ -1422,14 +1422,15 @@ func draft_pack() -> void:
 		UnlockReveal.show_on(self, "", got, "Card Pack!").tree_exited.connect(func(): _draft_next.call_deferred())
 
 
-## A card bought or chosen flies into the deck (a capstone: its card and confetti).
-func draft_got(name: String) -> void:
+## A card bought flies into the deck (a capstone: its card and confetti); one
+## chosen on the mat flies there itself.
+func draft_got(name: String, flies := true) -> void:
 	Juice.buzz()
 	if Data.t("ITEM_TIER").get(name) == "CAPSTONE":
 		_celebrate(name)
-	else:
+	elif flies:
 		_craft_peek(name)
-	create_tween().tween_callback(_draft_next).set_delay(1.2)  # a chosen card: once it's in the deck (a shop's: nothing)
+	create_tween().tween_callback(_draft_next).set_delay(1.8)  # a chosen card: once it's in the deck (a shop's: nothing)
 
 
 ## Its Lock In: the count, the reward, then the elements to gather; the card

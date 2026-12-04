@@ -311,7 +311,11 @@ func _draft(app: App) -> void:
 			await get_tree().process_frame
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
 			check(Game.state.items.size() == 11, "draft 2: one taken")
-			await get_tree().create_timer(1.5).timeout  # it flies into the deck, then the next one starts
+			var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Data.t("ITEM_POINTS")[x])
+			var sorted := rows.duplicate()
+			sorted.sort()
+			check(rows.size() == 11 and rows == sorted, "draft 2: it's in the deck's list, lowest points first")
+			await get_tree().create_timer(2.1).timeout  # it flies into the deck, then the next one starts
 	var st: String = Game.state.draft.opts[0]
 	_find_meta(app._screen, "draft:" + st).gui_input.emit(_release())
 	Game.state.elements = {}
