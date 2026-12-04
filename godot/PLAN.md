@@ -507,3 +507,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-03: My Recipes: benches only for broken items, Crafted Items (folded) under them in the list view's rows (ItemsScreen._book).
 - 2026-12-03: A play's combos window (_together_banner): mid-screen, a line's own icons before its name, fewest on top, one after another. The deck's way back reads Hand.
 - 2026-12-03: The Inventory opens as the list with the mat minimised (list_mode, collapsed; _folded: never at a challenge, in a lab or a tutorial); the filter in the corner, Combo Lab beside "?", the fold mid-row. Hard Mode's uses in the lists of what's owned (wide_row's uses).
+- 2026-12-04: A challenge's rule big mid-row under the mat (_check_row; Pass beside "?"), restrictions crossed out on both chips (_order_chip). Collections' star stays over its window to close it (CollectionsWindow.from_button).

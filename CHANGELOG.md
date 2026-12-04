@@ -7,6 +7,10 @@ project in `godot/` (the HTML entries before 2026-11-21 are history). See
 Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
+## 2026-12-04
+- Challenges: the request or restriction shows big under the Display Mat, crossed out when it's something you can't use.
+- Collections: tap its star again to put the window away.
+
 ## 2026-12-03
 - Inventory: opens as a compact list with the Display Mat minimized. The filter is back in the bottom-right corner, opposite a matching Collections button; the Combo Lab is beside "?".
 - Fixed: the Discard count could show a decimal point ("3.0") in a continued game.

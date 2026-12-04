@@ -817,6 +817,8 @@ func _cards(app: App) -> void:
 		Tap._down = null
 		trophy.gui_input.emit(_release())
 		check(open.call(CollectionsWindow).size() == 1, "the Inventory's 🏆 opens Collections")
+		var away := _find_meta(open.call(CollectionsWindow)[0], "coll:away")
+		check(away != null and away.position.distance_to(app.local_rect(trophy.get_global_rect()).position) < 1, "its star stays over the window, to put it away")
 		for c in open.call(CollectionsWindow):
 			c.queue_free()
 	else:
@@ -1388,7 +1390,7 @@ func _collections(app: App) -> void:
 	dm._lift(hd.hand[0])
 	check(dm.view == "mat" and dm.picks.size() == 1, "picking a card on the Elements page turns back to the mat")
 	dm._lift("")
-	check(_find_meta(dm, "hand:pass") != null, "Pass in the middle")
+	check(_find_meta(dm, "hand:pass") != null, "Pass in the row")
 	Tap._down = null
 	_find_meta(dm, "hand:pass").gui_input.emit(_release())
 	var done_ask: Array = top.call(ConfirmDialog)

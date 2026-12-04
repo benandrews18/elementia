@@ -466,7 +466,7 @@ func _ready() -> void:
 					LayoutsWindow.show_on(app)
 				"coll_run":
 					app.open_panel("drawer")
-					CollectionsWindow.show_on(app)
+					CollectionsWindow.from_button(DisplayMatScreen._find_cmp(app.panel_node._body, "hand:collections").get_global_rect())
 				"coll_menu":
 					CollectionsWindow.show_on(app, true)
 				"coll_found":  # Alloys complete on the mat, never found

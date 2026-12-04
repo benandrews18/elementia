@@ -219,19 +219,25 @@ func _name_box(text: String, one_line: bool, width: float) -> Control:
 ## 2026-11-26): a gold star in 🔍's round rim, on the item picture's top
 ## right. A tap opens Collections on that collection (col_id), lit.
 static func star_button(px: float, col_id: String) -> Control:
+	var b := round_star(px)
+	b.set_meta("cmp", "card:star")
+	b.set_meta("collection", col_id)
+	b.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:
+		CollectionsWindow.show_on(App.current, false, col_id))
+	return b
+
+
+## The star in the round rim alone: the Collections buttons too.
+static func round_star(px: float) -> TextureRect:
 	var b := TextureRect.new()
 	b.texture = ROUND
 	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	b.size = Vector2(px, px)
 	b.mouse_filter = MOUSE_FILTER_STOP  # its tap isn't the card's
-	b.set_meta("cmp", "card:star")
-	b.set_meta("collection", col_id)
 	var st := Tok.star(Color("#ffd166"), px * 0.56)
 	st.position = (b.size - st.size) / 2
 	b.add_child(st)
-	b.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:
-		CollectionsWindow.show_on(App.current, false, col_id))
 	return b
 
 

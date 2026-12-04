@@ -38,13 +38,10 @@ func _redraw() -> void:
 		_: _ladder()
 	StationScreen.corner_buttons(self, true)
 	if Draft.phase(Game.state) == "shop":  # what to buy for (the user, 2026-12-03)
-		var b := _pic(load("res://assets/ui/btn_round.webp"), 58, Vector2(App.EDGE, size.y - HubBar.H - 14 - 58))
-		b.mouse_filter = MOUSE_FILTER_STOP
+		var b := ItemCard.round_star(58)
+		b.position = Vector2(App.EDGE, size.y - HubBar.H - 14 - 58)
 		b.set_meta("cmp", "draft:collections")
-		var star := Tok.star(Color("#ffd166"), 32)
-		star.position = Vector2(13, 13)
-		b.add_child(star)
-		b.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: CollectionsWindow.show_on(App.current))
+		b.gui_input.connect(func(ev): if Tap.tap(ev): CollectionsWindow.from_button(b.get_global_rect()))
 		add_child(b)
 
 

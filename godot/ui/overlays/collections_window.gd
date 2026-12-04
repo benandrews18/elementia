@@ -28,6 +28,20 @@ static func show_on(on: Control, menu := false, focus_id := "") -> CollectionsWi
 	return d
 
 
+## From its star button (its place, global): the button stays, over the window,
+## and puts it away again (the user, 2026-12-04).
+static func from_button(at: Rect2) -> void:
+	if App.current == null:
+		return
+	var d := show_on(App.current)
+	var r := App.current.local_rect(at)
+	var b := ItemCard.round_star(r.size.x)
+	b.position = r.position
+	b.set_meta("cmp", "coll:away")
+	b.gui_input.connect(func(ev): if Tap.tap(ev): d.close())
+	d.add_child(b)
+
+
 func _ready() -> void:
 	$Window.icon = Data.icon("🏆")
 	var shop: Control = $Window/Content/Shop

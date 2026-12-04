@@ -376,11 +376,22 @@ func _beat_pop(on: Control, b: Dictionary) -> void:
 
 
 ## The row right under the mat (the user, 2026-12-03): the page's views on
-## the left, "?" on the right, all its size; a challenge's Pass between.
+## the left, "?" on the right, all its size; a challenge's Pass beside it and its
+## rule in the middle, bigger (the user, 2026-12-04).
 func _check_row(y: float) -> void:
 	var h = Game.check_hand()
 	if h != null:
-		_hand_button("pass", null, Vector2((size.x - ROW) / 2, y), ROW, hand_pass, pass_hint(h))
+		_hand_button("pass", null, Vector2(size.x - side - 2 * ROW - 6, y), ROW, hand_pass, pass_hint(h))
+		var o = Orders.current(Game.state)
+		if o != null:
+			var k := ORDER_SCALE * 1.5
+			var rule := _bigger(_order_chip(o, _sc), k)
+			rule.size = rule.custom_minimum_size
+			rule.position = Vector2(size.x / 2, y + ROW / 2 - 2) - Vector2(3 + 13.5, 6 + 13.5) * k  # its circle's middle there
+			rule.set_meta("cmp", "hand:rule")
+			rule.get_child(0).modulate.a = 1.0  # the small one over the mat dims while it has no effect
+			rule.get_child(0).gui_input.connect(func(ev): if Tap.tap(ev) and App.current: OrderInfo.open(App.current))
+			_body.add_child(rule)
 	var help := _help_button()
 	help.position = Vector2(size.x - side - ROW, y)
 	_body.add_child(help)
@@ -1267,18 +1278,23 @@ static func _card_icon(n: String) -> TextureRect:
 
 ## In a bottom corner, as 🔍 and Convert elsewhere (the user, 2026-12-03):
 ## Collections left; right the deck (or the Inventory's filter).
-func _corner(id: String, x: float, rides: Control = null, fn := func(): if App.current: CollectionsWindow.show_on(App.current)) -> void:
-	if id == "collections":
-		rides = Tok.star(Color("#ffd166"), CORNER * 0.56)
-		rides.position = Vector2(CORNER, CORNER) * 0.22
-	_hand_button(id, rides, Vector2(x, size.y - _hub_h - 6 - CORNER), CORNER, fn)
+func _corner(id: String, x: float, rides: Control = null, fn := Callable()) -> void:
+	var at := Vector2(x, size.y - _hub_h - 6 - CORNER)
+	if id != "collections":
+		_hand_button(id, rides, at, CORNER, fn)
+		return
+	var b := ItemCard.round_star(CORNER)
+	b.position = at
+	b.set_meta("cmp", "hand:collections")
+	b.gui_input.connect(func(ev): if Tap.tap(ev): CollectionsWindow.from_button(b.get_global_rect()))
+	_body.add_child(b)
 
 
-## Pass / Collections / the deck: the user's square tile (assets/icons/v2/
-## card_<id>.png, the picture is the button; Collections: the filter's round one), what rides on it (the deck's count).
+## Pass / the deck: the user's square tile (assets/icons/v2/
+## card_<id>.png, the picture is the button), what rides on it (the deck's count).
 func _hand_button(id: String, rides: Control, at: Vector2, px: float, fn: Callable, lit := false) -> void:
 	var b := TextureRect.new()
-	b.texture = load("res://assets/ui/btn_round.webp" if id == "collections" else "res://assets/icons/v2/card_%s.png" % id)
+	b.texture = load("res://assets/icons/v2/card_%s.png" % id)
 	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	b.position = at
@@ -2069,7 +2085,7 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 		_:
 			var glyph: String = {"grand": "🏛️", "collector": "★", "fullRecipe": "🧩", "commonThread": "🧵", "freshFaces": "🆕",
 				"rainbow": Data.t("ITEM_EMOJI")["Rainbow"], "grandTour": "🗺️",
-				"shortTable": "🪑", "thinStock": "📦", "spreadOut": "↔️"}.get(o.id, "?")
+				"shortTable": "🪑", "thinStock": "📦", "spreadOut": "🏠"}.get(o.id, "?")
 			if o.id == "collector":  # ★: drawn (not in Nunito)
 				circle = _icon_circle("", Color("#fff3c4"), Tok.GOLD, 2)
 				var st := Tok.star(Tok.GOLD, 15)
@@ -2077,6 +2093,8 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 				circle.add_child(st)
 			else:  # an emoji: its Noto image
 				circle = _icon_circle(glyph, Color("#fff3c4"), Tok.GOLD, 2)
+	if o.id in ["closedStation", "trendShift", "drought", "doubleDrought", "spreadOut"]:  # crossed out, as in its window (OrderInfo._rule)
+		circle.add_child(Tok.icon("🚫", 27))
 	var bad: bool = kind == "restriction" and not ok
 	if bad:
 		circle.get_meta("box").border_color = Tok.BAD
