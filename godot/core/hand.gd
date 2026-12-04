@@ -27,7 +27,7 @@ static func most() -> int:  # the most a hand holds
 static func deal(s: Dictionary) -> Dictionary:
 	s.mat = []
 	s.matPlays = []
-	var ok := func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)) and s.items.has(n)  # capstones: always on
+	var ok := func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)) and s.items.has(n)  # capstones: beside the mat
 	var fresh: Array = []
 	for v in Util.get_or(s, "visitLog", []).slice(maxi(0, int(s.visits) - int(Data.t("MAT_CHECK_EVERY"))), int(s.visits)):
 		for n in v.items:
@@ -99,8 +99,9 @@ static func score_after(s: Dictionary, ctx: Dictionary, names: Array) -> Variant
 	if mat is String:
 		return null
 	var after := s.duplicate()
+	after.mat = mat
 	after.matPlays = Util.get_or(s, "matPlays", []) + [names]
-	return Mat.score(Mat.on_mat({"mat": mat, "items": s.items}), after, ctx)
+	return Mat.score(Mat.on_mat(after), after, ctx)
 
 
 ## What playing `names` would add to the mat's score, or null if they don't

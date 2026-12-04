@@ -411,7 +411,7 @@ func _ready() -> void:
 					Game.state.items.append(n)
 				Game.toggle_mat_card(n)
 			Game.toggle_mat_card("Homestead")
-		"mat_caps", "mat_caps5":  # the Capstones tab: the lab's capstones (all 8: 4 by 2; 5: 3 by 2)
+		"mat_caps", "mat_caps5":  # the Capstones tab: two picked; mat_caps5: others picked
 			app.open_combo_lab()
 			if state == "mat_caps5":
 				for n in ["Homestead", "Robot", "Metropolis"]:
@@ -555,14 +555,13 @@ func _ready() -> void:
 			var dm := app.panel_node as DisplayMatScreen
 			dm._redraw()
 			# More combos than any test run makes: the row's own chips swapped for every station (some 2-digit counts): a full row on a phone after the challenge.
-			var at: Vector2 = dm._chip_nodes.order.position
-			for k in dm._chip_nodes.keys().filter(func(k): return not k.begins_with("cap:")):
+			for k in dm._chip_nodes.keys().filter(func(k): return not k.begins_with("cap:") and k != "order"):
 				dm._chip_nodes[k].free()
-			var many: Array = [DisplayMatScreen._bigger(DisplayMatScreen._order_chip(Game.state.order, dm._sc), DisplayMatScreen.ORDER_SCALE)]
+			var many: Array = []
 			var sts: Array = Data.t("STATION_TRACKER_ORDER")
-			for i in sts.size():
-				many.append(DisplayMatScreen._counted(DisplayMatScreen._icon_circle(Catalog.station(sts[i]).emoji, Tok.station_color(sts[i]), Color.TRANSPARENT, 0, true), 3 + i * 2))
-			dm._place_chips(many, Vector2(dm.side, at.y - (40 - many[0].custom_minimum_size.y) / 2), dm.size.x - 2 * dm.side)
+			for i in 12:  # as many as fit at full size
+				many.append(DisplayMatScreen._counted(DisplayMatScreen._icon_circle(Catalog.station(sts[i % 8]).emoji, Tok.station_color(sts[i % 8]), Color.TRANSPARENT, 0, true), 3 + i * 2))
+			dm._place_chips(many, Vector2(dm.side, dm._qm.position.y + dm._qm.size.y + 4), dm.size.x - 2 * dm.side)
 		"hand_inventory":  # a check: the deck's count tapped, the whole Inventory to plan with
 			app.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

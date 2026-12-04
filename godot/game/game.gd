@@ -207,6 +207,8 @@ func craft_raw(name: String) -> bool:
 	state.items.append(name)
 	if state.get("mode") == "hard":
 		_wear(n.items.map(func(it): return it.name), name)
+	if e.tier == "CAPSTONE" and state.get("capsOn") != null and state.capsOn.size() < int(Data.t("MAT_CAPSTONE_SLOTS")):  # room: on the mat at once
+		state.capsOn.append(name)
 	if e.tier == "CAPSTONE" and not Progress.prefs.capstonesEverCrafted.has(name):
 		Progress.prefs.capstonesEverCrafted.append(name)
 	if Progress.is_pinned(name):
@@ -693,17 +695,27 @@ func toggle_mat_card(name: String) -> String:
 	if card == null or not Catalog.owns(state, name):
 		return "Not owned."
 	if Mat.is_capstone(card):
-		if state.has("labCapsOff"):  # the menu's Combo Lab: a capstone switches on and off (no slot either way)
-			if state.labCapsOff.has(name):
-				state.labCapsOff.erase(name)
-			else:
-				state.labCapsOff.append(name)
-			_changed()
-			return ""
-		return "Capstones are always on: they count without taking a slot."
+		return toggle_capstone(name)
 	if not Mat.fits(Mat.on_mat(state) + [card], st):
 		return "The display mat is full."
 	state.mat.append(name)
+	_changed()
+	return ""
+
+
+## Puts an owned capstone on the mat or takes it off; with the most on, the
+## one picked first makes way. Not once a challenge's first card is played
+## (the user, 2026-12-03). "" or why not.
+func toggle_capstone(name: String) -> String:
+	if check_hand() != null and not state.mat.is_empty():
+		return "Your capstones are set for this challenge."
+	var on := Mat.caps_on(state).duplicate()
+	if on.has(name):
+		on.erase(name)
+	else:
+		on.append(name)
+		on = on.slice(-int(Data.t("MAT_CAPSTONE_SLOTS")))
+	state.capsOn = on
 	_changed()
 	return ""
 

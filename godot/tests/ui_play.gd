@@ -1089,7 +1089,7 @@ func _collections(app: App) -> void:
 		big.get_node("Close").gui_input.emit(_release())
 		await get_tree().process_frame
 		check(not is_instance_valid(big) or big.is_queued_for_deletion(), "a tap anywhere puts it back")
-	# An owned capstone: always on, its chip beside the mat; a tap shows its card.
+	# An owned capstone: its chip beside the mat; a tap shows its card.
 	var cap: String = Data.t("CAPSTONES").filter(func(c): return not Catalog.owns(Game.state, c))[0]
 	Game.state.items.append(cap)
 	dm._redraw()
@@ -1097,27 +1097,24 @@ func _collections(app: App) -> void:
 	check(cap_chip != null and not dm._mat_nodes.has(cap), "an owned capstone: a chip beside the mat, no slot")
 	if cap_chip != null:
 		Tap._down = null
-		cap_chip.gui_input.emit(_release())
+		cap_chip.get_child(0).gui_input.emit(_release())
 	check(top.call(CardPop).size() == 1 and top.call(CardPop)[0].entry.name == cap, "a capstone's chip tapped: its card")
 	for c in top.call(CardPop):
 		c.queue_free()
-	# The Capstones tab: 2 columns, 3 from 5 capstones, 4 from 7.
-	var caps_all: Array = Data.t("CAPSTONES").filter(func(c): return not Catalog.owns(Game.state, c))
-	var grid_ok := func(extra: int) -> bool:  # the columns used, for the cards shown
-		for c in caps_all.slice(0, extra):
-			Game.state.items.append(c)
-		dm.view = "caps"
-		dm._redraw()
-		var xs := {}
-		var n := 0
-		for c in dm._page.get_children():
-			if str(c.get_meta("cmp", "")).begins_with("caps:"):
-				xs[c.position.x] = true
-				n += 1
-		for c in caps_all.slice(0, extra):
-			Game.state.items.erase(c)
-		return n > 0 and xs.size() == mini(n, 2 if n <= 4 else 3 if n <= 6 else 4)
-	check([0, 2, 3, 4, 5, 6].all(func(k): return grid_ok.call(k)), "the Capstones tab: 2 by 2, 3 by 2 from 5, 4 by 2 from 7")
+	# The Capstones tab: each capstone owned; a tap takes it off the mat (before the first play).
+	dm.view = "caps"
+	var mat_then: Array = Game.state.mat
+	Game.state.mat = []
+	dm._redraw()
+	var cap_card := _find_meta(dm, "caps:" + cap) as Control
+	check(cap_card != null, "the Capstones tab shows an owned capstone")
+	if cap_card != null:
+		var was_on := Mat.caps_on(Game.state).has(cap)
+		Tap._down = null
+		cap_card.gui_input.emit(_release())
+		check(Mat.caps_on(Game.state).has(cap) != was_on, "a tap there puts it on the mat, or takes it off")
+	Game.state.erase("capsOn")
+	Game.state.mat = mat_then
 	dm.view = "mat"
 	Game.state.items.erase(cap)
 	dm._redraw()

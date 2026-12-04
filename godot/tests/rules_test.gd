@@ -94,13 +94,22 @@ func _ready() -> void:
 	for i in 8:
 		check(Game.toggle_mat_card(t2[i]) == "", "place card %d" % i)
 	check(Game.toggle_mat_card(t2[8]) == "The display mat is full.", "9th card refused")
-	check(Game.toggle_mat_card(cap).begins_with("Capstones are always on") and not s.mat.has(cap), "a capstone takes no slot")
-	check(Mat.has(Mat.on_mat(s), cap) and Mat.on_mat(s).size() == 9, "an owned capstone always counts, beside the full mat")
+	check(Mat.has(Mat.on_mat(s), cap) and Mat.on_mat(s).size() == 9, "an owned capstone counts, beside the full mat")
 	check(Mat.on_mat({"mat": [cap], "items": []}).is_empty(), "a capstone in an old save's mat, not owned: gone")
-	s.labCapsOff = []  # the menu's Combo Lab: capstones switch off and on
-	check(Game.toggle_mat_card(cap) == "" and not Mat.has(Mat.on_mat(s), cap), "the lab: a capstone switched off leaves the mat")
-	check(Game.toggle_mat_card(cap) == "" and Mat.has(Mat.on_mat(s), cap), "the lab: and back on")
-	s.erase("labCapsOff")
+	check(Game.toggle_mat_card(cap) == "" and not Mat.has(Mat.on_mat(s), cap) and not s.mat.has(cap), "a capstone taken off the mat")
+	check(Game.toggle_mat_card(cap) == "" and Mat.has(Mat.on_mat(s), cap), "and put back")
+	var caps3: Array = Data.t("CAPSTONES").slice(0, 3)
+	check(Mat.caps_on({"items": caps3}) == caps3.slice(0, 2), "three capstones, none picked: the first two count")
+	s.items += caps3.slice(1)
+	Game.toggle_capstone(caps3[1])
+	check(Game.toggle_capstone(caps3[2]) == "" and Mat.caps_on(s) == caps3.slice(1), "a third picked: the first makes way")
+	s.hand = {"hand": []}
+	Game.ctx.challengeTest = 12
+	check(Game.toggle_capstone(cap) != "" and Mat.caps_on(s) == caps3.slice(1), "no swapping once a challenge's card is played")
+	s.erase("hand")
+	Game.ctx.erase("challengeTest")
+	s.items = t2 + [cap]
+	s.erase("capsOn")
 	check(Game.toggle_mat_card(t2[0]) == "" and Game.toggle_mat_card(t2[1]) == "", "cards come off")
 	s.lastCheckedMat = [t2[0]]
 	var before: Array = s.mat.duplicate()

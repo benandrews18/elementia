@@ -117,6 +117,13 @@ func show_score(total: float, tiers: Dictionary) -> void:
 	_layout()
 
 
+## The Display Mat's challenge sits there instead (same room, a little wider).
+func hide_icon() -> void:
+	_icon.texture = null
+	_icon.custom_minimum_size.x = 34
+	_layout()
+
+
 func total_label() -> Control:
 	return _total
 

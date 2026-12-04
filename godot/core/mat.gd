@@ -5,17 +5,26 @@ class_name Mat
 static var _collections: Array  # MAT_COLLECTIONS: the raw list minus any with a missing card
 
 
-## The cards that count: those played (s.mat) and every owned capstone,
-## always on beside the mat, in no slot (the user, 2026-11-26). An old
+## The cards that count: those played (s.mat) and the picked capstones
+## (caps_on()), beside the mat in no slot (the user, 2026-11-26). An old
 ## save's capstone in s.mat is dropped.
 static func on_mat(s: Dictionary) -> Array:
 	var out: Array = s.mat.map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null and not is_capstone(c))
-	var off: Array = Util.get_or(s, "labCapsOff", [])  # the menu's Combo Lab: capstones switched off (the user, 2026-11-27)
-	for n in Util.get_or(s, "items", []):
-		var c = Catalog.mat_card(n)
-		if c != null and is_capstone(c) and not off.has(n):
-			out.append(c)
-	return out
+	return out + caps_on(s).map(func(n): return Catalog.mat_card(n))
+
+
+## The owned capstones, in the order they were made.
+static func caps_owned(s: Dictionary) -> Array:
+	return Util.get_or(s, "items", []).filter(func(n): return Data.t("ITEM_TIER").get(n) == "CAPSTONE")
+
+
+## The capstones on the mat, at most MAT_CAPSTONE_SLOTS (the user,
+## 2026-12-03): those picked (s.capsOn, Game.toggle_capstone()); with none
+## picked yet, the first ones made.
+static func caps_on(s: Dictionary) -> Array:
+	var owned := caps_owned(s)
+	var picked = s.get("capsOn")
+	return owned.slice(0, int(Data.t("MAT_CAPSTONE_SLOTS"))) if picked == null else picked.filter(func(n): return owned.has(n))
 
 
 static func has(cards: Array, name: String) -> bool:

@@ -8,6 +8,9 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-03
+- Only 2 capstones count on your Display Mat now. Pick which on its Capstones tab (the trophy), any time before a challenge's first play.
+- Display Mat: the challenge's icon sits beside the Quark meter, combo icons always stay on one row, and your capstones peek out from behind the mat.
+- Looking through your deck during a challenge, a tapped card shows in the same compact row as on the hand's screen.
 - Fixed: closing and reopening the game could pay the Marketplace's Unknown Elements again for items you'd already been paid for.
 - Banana Bread, Apple Pie, Fruit Cake, Éclair and Pretzel now need a Clock, and score 2 more points. Clocks are made with Glass instead of Tools.
 - Plastic is now a tier 1 item, worth 9 points.

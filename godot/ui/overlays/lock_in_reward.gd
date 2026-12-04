@@ -115,15 +115,17 @@ func _chip_row(bar: Control, w: float, y: float) -> float:
 	var sum := 0.0
 	for c: Control in chips:
 		sum += c.custom_minimum_size.x
-	var gap := 6.0 if chips.size() < 2 else clampf((w - sum) / (chips.size() - 1), DisplayMatScreen.MIN_GAP, 6.0)
-	var x := 12 + maxf(0.0, (w - sum - gap * (chips.size() - 1)) / 2)  # shortcut: one row; past ~12 chips it runs off the strip
+	var fit := DisplayMatScreen.row_fit(chips, w, 6.0)
+	var x := 12 + maxf(0.0, (w - (sum + fit.gap * (chips.size() - 1)) * fit.k) / 2)
 	var row_h := 0.0
 	for c: Control in chips:
+		if fit.k < 1.0:
+			c = DisplayMatScreen._bigger(c, fit.k)
 		c.size = c.custom_minimum_size
 		c.position = Vector2(x, y)
 		Juice._ignore_mouse(c)
 		bar.add_child(c)
-		x += c.size.x + gap
+		x += c.size.x + fit.gap * fit.k
 		row_h = maxf(row_h, c.size.y)
 	return row_h + 4
 

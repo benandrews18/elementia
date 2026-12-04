@@ -127,11 +127,11 @@ func _redraw() -> void:
 	var rows_b: float = 0.0 if st < 2 else (4.0 if st == 2 else cols_gap)
 	var mat_h: float = row_h * rows_k + rows_b
 	var pw := w
-	if Game.check_hand() != null and not browsing:
-		# The hand never moves mid-check (the user, 2026-11-28): a second row of
-		# combos and the capstones' edge come out of the mat, which shrinks
-		# (narrower, centred) instead. The tabs (always there) come out of the hand.
-		var shrink := chips_h - 40 + edge
+	if Game.check_hand() != null:
+		# The hand never moves mid-check (the user, 2026-11-28): the capstones'
+		# edge comes out of the mat, which shrinks (narrower, centred) instead.
+		# The tabs (always there) come out of the hand.
+		var shrink := edge
 		# Wider than a phone (an iPad): the hand has the screen's lower half at
 		# least, its two rows of 5 spanning the width (the user, 2026-11-28); the
 		# mat takes what's above. A phone keeps its own split.
@@ -169,8 +169,11 @@ func _redraw() -> void:
 	if hv_keep:
 		hv_keep.queue_free()
 	lifted = ""
-	last_tap = ""
 	picks = []
+	if h == null:
+		last_tap = ""
+	else:  # the deck, at a check: the same row for the card tapped, in the same place (the user, 2026-12-03)
+		y = _add_viewer(_page.position.y + _page.size.y + 8) + 4
 	# The gold line between the mat and the item list, with the fold button.
 	var line := ColorRect.new()
 	line.color = line_color
@@ -838,14 +841,7 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	selected = ""
 	var bottom := size.y - _hub_h - 18  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + 8  # right under the page (no tabs: the mat's room)
-	_viewer = Control.new()  # the last card tapped, its compact row; empty, the same room (the user, 2026-11-29: no jumping)
-	_viewer.position = Vector2(side, row_y)
-	_viewer.size = Vector2(size.x - 2 * side, StationScreen.WIDE_ROW_H)
-	_viewer.mouse_filter = MOUSE_FILTER_IGNORE
-	_viewer.set_meta("cmp", "hand:viewer")
-	_body.add_child(_viewer)
-	_show_viewer()
-	row_y += StationScreen.WIDE_ROW_H + 6
+	row_y = _add_viewer(row_y) + 6
 	# The square tiles (the user, 2026-11-28): the page's three views far left,
 	# Pass in the middle, Collections and the deck far right; Discard and Draw
 	# are on the hub, the challenge on its chip above the mat.
@@ -905,6 +901,19 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
+
+
+## The last card tapped, its compact row, at y; empty, the same room (the
+## user, 2026-11-29: no jumping). Returns its bottom.
+func _add_viewer(y: float) -> float:
+	_viewer = Control.new()
+	_viewer.position = Vector2(side, y)
+	_viewer.size = Vector2(size.x - 2 * side, StationScreen.WIDE_ROW_H)
+	_viewer.mouse_filter = MOUSE_FILTER_IGNORE
+	_viewer.set_meta("cmp", "hand:viewer")
+	_body.add_child(_viewer)
+	_show_viewer()
+	return y + _viewer.size.y
 
 
 ## The viewer's row: the last card tapped at this check, or a faint empty
@@ -999,8 +1008,8 @@ static func pass_hint(h: Dictionary) -> bool:
 ## what's left shows what can still be drawn (the user, 2026-11-24).
 func _spent(n: String) -> bool:
 	var h = Game.check_hand()
-	if Game.state.has("labCapsOff") and Data.t("ITEM_TIER").get(n, "") == "CAPSTONE":  # the menu's lab: a capstone switched on
-		return not Game.state.labCapsOff.has(n)
+	if Data.t("ITEM_TIER").get(n, "") == "CAPSTONE":
+		return Mat.caps_on(Game.state).has(n)
 	return Game.state.mat.has(n) or (browsing and h != null and h.discards.has(n))
 
 
@@ -1517,34 +1526,71 @@ func _lab_bench(y: float) -> float:
 	return y + bench.size.y
 
 
-## The Elements page: every element held, 8 to a row (elementsGridHTML()).
-## The Capstones tab (the user, 2026-11-28): the capstones in play, 2 by 2;
-## 3 by 2 from 5 of them, 4 by 2 from 7. A tap shows the card.
+## The Capstones tab: every capstone owned, two to a row with its power,
+## scrolling; a tap puts it on the mat or takes it off (2 at most: the user,
+## 2026-12-03).
 func _caps(page: Control) -> void:
-	var caps: Array = Mat.on_mat(Game.state).filter(Mat.is_capstone)
-	if caps.is_empty():
-		var l := Tok.label("Capstones you craft show here. They're always in play.", 13, Tok.CARD_INK, 800)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.position = Vector2(14, 7)
-		l.size = page.size - Vector2(28, 14)
-		l.set_meta("cmp", "caps:none")
-		page.add_child(l)
+	var owned := Mat.caps_owned(Game.state)
+	var on := Mat.caps_on(Game.state)
+	var most := int(Data.t("MAT_CAPSTONE_SLOTS"))
+	var l := Tok.label("Capstones you craft show here. Pick up to %d for your mat." % most if owned.is_empty() else "Pick up to %d capstones (%d of %d)" % [most, on.size(), most], 13, Tok.CARD_INK, 800)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.position = Vector2(14, 4)
+	l.size = page.size - Vector2(28, 14) if owned.is_empty() else Vector2(page.size.x - 28, 20)
+	l.set_meta("cmp", "caps:none" if owned.is_empty() else "caps:head")
+	page.add_child(l)
+	if owned.is_empty():
 		return
-	var cols := 2 if caps.size() <= 4 else 3 if caps.size() <= 6 else 4
-	var gap := 7.0
-	var cell := Vector2((page.size.x - 14 - (cols - 1) * gap) / cols, (page.size.y - 14 - gap) / 2)
-	for k in caps.size():
-		var nm: String = caps[k].name
-		var card := ItemCard.make(nm, {"tag": "caps:" + nm, "in_grid": false, "no_name": true})  # as on the mat: no names
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.position = Vector2(4, 26)
+	scroll.size = page.size - Vector2(8, 31)
+	page.add_child(scroll)
+	var list := Control.new()
+	list.mouse_filter = MOUSE_FILTER_PASS
+	scroll.add_child(list)
+	var gap := 8.0
+	var cell := Vector2((scroll.size.x - 8 - gap) / 2, 84)
+	var text_h := 46.0
+	for k in owned.size():
+		var nm: String = owned[k]
+		var card := ItemCard.make(nm, {"in_grid": false, "no_name": true})  # as on the mat: no names
 		card.size = cell
-		card.position = Vector2(7 + (k % cols) * (cell.x + gap), 7 + floorf(float(k) / cols) * (cell.y + gap))
-		card.mouse_filter = MOUSE_FILTER_STOP
-		card.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(nm))
-		page.add_child(card)
+		card.position = Vector2(4 + (k % 2) * (cell.x + gap), 5 + floorf(k / 2.0) * (cell.y + text_h + gap))
+		card.set_meta("cmp", "caps:" + nm)
+		card.mouse_filter = MOUSE_FILTER_PASS
+		card.gui_input.connect(func(ev): if Tap.tap(ev):
+			last_tap = nm
+			_caps_at = scroll.scroll_vertical
+			var msg := Game.toggle_capstone(nm)
+			if msg != "":
+				_show_toast(msg)
+				_show_viewer())
+		list.add_child(card)
+		if on.has(nm):
+			card.add_child(_selected_ring(-Vector2(2, 2), cell + Vector2(4, 4)))
+			var t := Tok.tick(Color.WHITE, 24, Tok.OK, Tok.CARD)
+			t.position = Vector2(cell.x - 22, cell.y - 22)
+			card.add_child(t)
+		var power := Tok.label(Data.t("CAPSTONE_SIGNATURES").get(nm, ""), 11, Tok.CARD_INK, 700)
+		power.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		power.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		power.add_theme_constant_override("line_spacing", -3)
+		power.position = card.position + Vector2(0, cell.y + 3)
+		power.size = Vector2(cell.x, text_h)
+		power.mouse_filter = MOUSE_FILTER_IGNORE
+		list.add_child(power)
+	list.custom_minimum_size = Vector2(scroll.size.x, 5 + ceilf(owned.size() / 2.0) * (cell.y + text_h + gap))
+	scroll.set_deferred("scroll_vertical", _caps_at)
 
 
+var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick's redraw
+
+
+## The Elements page: every element held, 8 to a row (elementsGridHTML()).
 func _elements(page: Control) -> void:
 	var hand = Game.check_hand()
 	var held: Array = Game.state.elements.keys().filter(func(k): return Game.state.elements[k] > 0)
@@ -1636,17 +1682,27 @@ func _show_toast(msg: String) -> void:
 	get_tree().create_timer(2.0).timeout.connect(t.queue_free)
 
 
-## The combo row: the challenge in force, capstone effects, station / suit /
-## component groups, then the collections star. Returns its height.
+## The challenge's chip in the Quark icon's place, left of the meter (the
+## user, 2026-12-03: the combo row is all combos).
+func _order_spot(c: Control) -> void:
+	var chip := _bigger(c, ORDER_SCALE)
+	chip.position = _qm.position + Vector2(-5, -6)
+	chip.set_meta("cmp", "chip_order")
+	_chip_nodes["order"] = chip
+	_qm.hide_icon()
+	_body.add_child(chip)
+
+
+## The combo row: station / suit / component groups, then the collections
+## star (minimised: the capstones first). Returns its height.
 func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
 	var chips := combo_chips(sc)
 	_cap_chips = []
 	if not (collapsed and Game.check_hand() == null):  # the capstones go on the page's top edge (_place_caps)
 		_cap_chips = chips.filter(func(c): return c.has_meta("cap"))
 		chips = chips.filter(func(c): return not c.has_meta("cap"))
-	for i in chips.size():  # the challenge a little bigger (the user, 2026-11-28)
-		if chips[i].get_meta("combo", "") == "order":
-			chips[i] = _bigger(chips[i], ORDER_SCALE)
+	if not chips.is_empty() and chips[0].get_meta("combo", "") == "order":
+		_order_spot(chips.pop_front())
 	if chips.is_empty():  # .mm-combo-none, centred in the row's 40px
 		var hint := Tok.label("Three cards alike start a combo", 11.5, Tok.MUTE)
 		hint.position = at + Vector2(0, (40 - hint.get_minimum_size().y) / 2)
@@ -1666,7 +1722,7 @@ static func combo_chips(sc: Dictionary, live := true) -> Array:
 		chips[-1].set_meta("combo", "order")
 		chips[-1].set_meta("tip", "order")  # the challenge hint's 💡
 		chips[-1].gui_input.connect(func(ev): if Tap.tap(ev) and App.current: OrderInfo.open(App.current))
-	for g in sc.sigs:  # every owned capstone (always on) and a Cruise Ship on the mat: a tap shows its card (the user, 2026-11-26)
+	for g in sc.sigs:  # the picked capstones and a Cruise Ship on the mat: a tap shows its card (the user, 2026-11-26)
 		var cap := _chip(_icon_circle(Data.t("ITEM_EMOJI")[g.name], Tok.PARCHMENT, Tok.GOLD, 2), "" if live else g.label, 0.45 if not g.on else 1.0)  # the mat's own: no number (the user, 2026-11-29)
 		cap.set_meta("cap", g.name)
 		Juice._ignore_mouse(cap)
@@ -1702,7 +1758,8 @@ static func combo_chips(sc: Dictionary, live := true) -> Array:
 	return chips
 
 
-const CAP_EDGE := 16.0  # room over the page for the capstone chips on its top edge
+const CAP_PX := 36.0  # a capstone's circle behind the page's top edge, its lower quarter hidden (the user, 2026-12-03)
+const CAP_EDGE := 22.0  # room for them over the page
 const ORDER_SCALE := 1.25
 var _cap_chips: Array = []  # the capstone chips, for the page's top edge
 
@@ -1713,7 +1770,7 @@ static func _bigger(c: Control, k: float) -> Control:
 	var hold := Control.new()
 	hold.mouse_filter = MOUSE_FILTER_PASS
 	hold.custom_minimum_size = c.custom_minimum_size * k
-	for m in ["combo", "tip"]:
+	for m in ["combo", "tip", "cap"]:
 		if c.has_meta(m):
 			hold.set_meta(m, c.get_meta(m))
 	c.scale = Vector2(k, k)
@@ -1721,40 +1778,33 @@ static func _bigger(c: Control, k: float) -> Control:
 	return hold
 
 
-## The capstone chips along the page's top edge, left to right, their
-## circles centred on it (the user, 2026-11-28: set apart from the combos).
+## The capstones peeking out from behind the page's top edge, side by side
+## (the user, 2026-12-03).
 func _place_caps(page: Control) -> void:
-	var x := page.position.x + 10
-	for c: Control in _cap_chips:
+	var k := CAP_PX / 27.0
+	var x := page.position.x + 10 - 3 * k
+	for chip: Control in _cap_chips:
+		var c := _bigger(chip, k)
 		c.size = c.custom_minimum_size
-		c.position = Vector2(x, page.position.y - (6 + 13.5))
+		c.position = Vector2(x, page.position.y - CAP_PX * 0.75 - 6 * k)
 		c.set_meta("cmp", "capchip:" + str(c.get_meta("cap")))
 		_body.add_child(c)
+		_body.move_child(c, page.get_index())
 		_chip_nodes["cap:" + c.get_meta("cap")] = c
-		x += c.size.x + chip_gap
+		x += CAP_PX
 
 
-## Lays chips out under at, w wide; returns their height. One row as long
-## as it can (the user, 2026-11-29): the gaps close up as chips pile on,
-## down to MIN_GAP (a circle just clear of the last one's number); past
-## that, wrapping rows.
-const MIN_GAP := -5.0
+## Lays chips out under at in one row, always (the user, 2026-12-03); returns
+## its height.
 func _place_chips(chips: Array, at: Vector2, w: float) -> float:
-	var sum := 0.0
-	for c: Control in chips:
-		sum += c.custom_minimum_size.x
-	var gap := chip_gap if chips.size() < 2 else clampf((w - sum) / (chips.size() - 1), MIN_GAP, chip_gap)
+	var fit := row_fit(chips, w, chip_gap)
 	var x := 0.0
-	var y := 0.0
-	var row_h := 0.0
 	for i in chips.size():
 		var c: Control = chips[i]
+		if fit.k < 1.0:
+			c = _bigger(c, fit.k)
 		var sz := c.custom_minimum_size
-		if x > 0 and x + sz.x > w:
-			x = 0
-			y += row_h + chip_gap
-			row_h = 0
-		c.position = at + Vector2(x, y + 0)
+		c.position = at + Vector2(x, (40 - sz.y) / 2)
 		c.size = sz
 		c.set_meta("cmp", "chip%d" % i)
 		_body.add_child(c)
@@ -1763,24 +1813,24 @@ func _place_chips(chips: Array, at: Vector2, w: float) -> float:
 		if c.has_meta("combo"):
 			_chip_nodes[c.get_meta("combo")] = c
 			var combo: String = c.get_meta("combo")
-			if combo != "order":  # the challenge opens its own window; the rest: who makes the combo (the user, 2026-11-23)
-				Juice._ignore_mouse(c)  # its circle and count take no taps: the chip does
-				c.mouse_filter = MOUSE_FILTER_STOP
-				c.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: ComboInfo.open_for(App.current, combo))
-		x += sz.x + gap
-		row_h = maxf(row_h, sz.y)
-	# Chips in a row stretch to its tallest (flex align-items:stretch).
-	var tallest := {}
-	for c in chips:
-		tallest[c.position.y] = maxf(tallest.get(c.position.y, 0.0), c.size.y)
-	for c in chips:
-		c.size.y = tallest[c.position.y]
-	var h := y + row_h
-	# align-items:center within the 40px minimum.
-	if h < 40:
-		for c in chips:
-			c.position.y += (40 - h) / 2
-	return maxf(40, h)
+			Juice._ignore_mouse(c)  # its circle and count take no taps: the chip does
+			c.mouse_filter = MOUSE_FILTER_STOP
+			c.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: ComboInfo.open_for(App.current, combo))  # who makes the combo (the user, 2026-11-23)
+		x += sz.x + fit.gap * fit.k
+	return 40.0
+
+
+## How chips fit on one row w wide: the gap closes up as they pile on, down
+## to MIN_GAP (a circle just clear of the last one's number); past that they
+## shrink. {gap, k}
+const MIN_GAP := -5.0
+static func row_fit(chips: Array, w: float, most: float) -> Dictionary:
+	var sum := 0.0
+	for c: Control in chips:
+		sum += c.custom_minimum_size.x
+	var n := chips.size() - 1
+	var gap := most if n < 1 else clampf((w - sum) / n, MIN_GAP, most)
+	return {"gap": gap, "k": minf(1.0, w / maxf(1.0, sum + gap * n))}
 
 
 ## .mm-combo: an icon circle, padding 6px 7px 2px 3px; its label (a count,
