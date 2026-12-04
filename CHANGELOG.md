@@ -7,6 +7,17 @@ project in `godot/` (the HTML entries before 2026-11-21 are history). See
 Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
+## 2026-12-03
+- Fixed: closing and reopening the game could pay the Marketplace's Unknown Elements again for items you'd already been paid for.
+- Banana Bread, Apple Pie, Fruit Cake, Éclair and Pretzel now need a Clock, and score 2 more points. Clocks are made with Glass instead of Tools.
+- Plastic is now a tier 1 item, worth 9 points.
+- The Sunflower and Telescope cards have their old pictures back.
+- Items your tracked item needs are marked with the gold-rimmed magnifying glass in station shops, easier to see.
+- Marketplace squares are now only tier 2 and tier 3 items (from your next run).
+- Elements on the Display Mat's element page look like the ones in the Convert tray.
+- A collection found by a play is unlocked right away, however you close its window.
+- Hard Mode: the shields in the Inventory sit in the middle of each card.
+
 ## 2026-11-29
 - A play that makes the challenge's request or breaks its restriction no longer reopens the challenge window.
 - Tapping an item in the Inventory now shows its compact one-line row (as in the 📋 list view) instead of the Crafting Bench. During a display challenge, the same row sits under the mat for the last card you tapped, with an empty space when none is, so the screen doesn't jump. The hand is a little smaller to make room: its back row now tucks further behind the front one.

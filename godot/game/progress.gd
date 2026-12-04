@@ -253,8 +253,9 @@ func undiscovered_on_mat() -> Variant:
 
 ## "Add to Collections": discovered for good, one Star.
 func discover_collection(id: String) -> void:
-	if not _found().has(id):
-		_found().append(id)
+	if _found().has(id):
+		return
+	_found().append(id)
 	if prefs.get("collectionClues") is Dictionary:
 		prefs.collectionClues.erase(id)
 	grant_stars(int(Data.t("STARS_DISCOVERY")))

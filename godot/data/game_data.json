@@ -219,15 +219,15 @@
       "🕐",
       "Clock",
       "COMPONENT",
-      "🔋 Battery + 🛠️ Tools + 🔌 Wire",
+      "🔋 Battery + 🪟 Glass + 🔌 Wire",
       10
      ],
      [
       "🥤",
       "Plastic",
-      "COMPONENT",
+      "MATERIAL",
       "🛢️ Natural Gas + __FURNACE__ Furnace",
-      10
+      9
      ],
      [
       "__FIBERGLASS__",
@@ -375,7 +375,7 @@
     ],
     "unlock": [
      [
-      "🌻",
+      "__SUNFLOWER__",
       "Sunflower",
       "CREATION",
       "⭐ Star + 🌱 Soil + ♻️ Fertilizer",
@@ -679,23 +679,23 @@
       "🥧",
       "Apple Pie",
       "CREATION",
-      "🫓 Dough + 🍎 Apple + __FURNACE__ Furnace",
-      24
+      "🫓 Dough + 🍎 Apple + __FURNACE__ Furnace + 🕐 Clock",
+      26
      ],
      [
       "__BANANABREAD__",
       "Banana Bread",
       "CREATION",
-      "🫓 Dough + __FURNACE__ Furnace + 🍌 Banana",
-      24
+      "🫓 Dough + __FURNACE__ Furnace + 🍌 Banana + 🕐 Clock",
+      26
      ]
     ],
     "capstone": [
      "🎂",
      "Fruit Cake",
      "CAPSTONE",
-     "🫓 Dough + 🍬 Sugar + 🥚 Egg + __FURNACE__ Furnace + 🍎 Apple + 🍌 Banana",
-     36
+     "🫓 Dough + 🍬 Sugar + 🥚 Egg + __FURNACE__ Furnace + 🍎 Apple + 🍌 Banana + 🕐 Clock",
+     38
     ],
     "unlock": [
      [
@@ -716,15 +716,15 @@
       "🥨",
       "Pretzel",
       "CREATION",
-      "🫓 Dough + K + __FURNACE__ Furnace",
-      23
+      "🫓 Dough + K + __FURNACE__ Furnace + 🕐 Clock",
+      25
      ],
      [
       "🍩",
       "Éclair",
       "CREATION",
-      "🫓 Dough + 🥚 Egg + 🥛 Milk + 🍫 Chocolate + __FURNACE__ Furnace",
-      25
+      "🫓 Dough + 🥚 Egg + 🥛 Milk + 🍫 Chocolate + __FURNACE__ Furnace + 🕐 Clock",
+      27
      ]
     ]
    },
@@ -906,7 +906,7 @@
       20
      ],
      [
-      "🔭",
+      "__TELESCOPE__",
       "Telescope",
       "CREATION",
       "🪟 Glass + 🦾 Aluminum Alloy + Ag",
@@ -953,14 +953,14 @@
       "☀️",
       "Solar System",
       "CREATION",
-      "⭐ Star + 🌎 Planet + 🔭 Telescope",
+      "⭐ Star + 🌎 Planet + __TELESCOPE__ Telescope",
       29
      ],
      [
       "🎓",
       "University",
       "CREATION",
-      "🏢 Building + 🔭 Telescope + 💻 Computer + __DIAMOND__ Diamond",
+      "🏢 Building + __TELESCOPE__ Telescope + 💻 Computer + __DIAMOND__ Diamond",
       29
      ]
     ]
@@ -2328,9 +2328,6 @@
    "earth"
   ],
   "Clock": [
-   "reactive"
-  ],
-  "Plastic": [
    "reactive"
   ],
   "Flour": [

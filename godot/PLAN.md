@@ -16,7 +16,8 @@ mechanics. The 2026-11-27 whole-game review is in `REVIEW.md`.
 One step at a time, in this order unless the user says otherwise.
 
 **First: the 2026-12-03 batch** (the user's ideas; the sub-plans for C to G are
-in `MECHANICS.md`, "The 2026-12-03 batch"). A and B wait for the user's go.
+in `MECHANICS.md`, "The 2026-12-03 batch"). Go given for A to F (the user,
+2026-12-03); G and H come last, after more talk.
 
 A. **Quick fixes**
    - Bug: "?" paid again for every owned Market square after a reload
@@ -30,7 +31,7 @@ A. **Quick fixes**
      as station icons.
    - Station shops: the tracked-item mark uses the "tracked item" magnifier icon.
    - Marketplace: only tier 2 and 3 items; no tier 1 (the capstone's own row
-     lets them in now), no capstones (the list below the squares goes too).
+     lets them in now), no capstones (the list below stays: Quick Rules teaches from it).
    - The mat's Elements tab: squares as in the Convert tray, no names below.
    - Inventory: Hard Mode shields centred on the card, same height.
    - A collection first completed by a play: its "unlocked" window opens right
@@ -42,11 +43,12 @@ B. **Display Mat layout**
    - Capstone icons slightly larger (8 touch across the mat's top edge), behind
      the mat with their lower quarter hidden.
    - The deck view at a challenge: a tapped card shows in the same compact row.
-C. **Two capstones, Mega Projects** (simulations later, the user).
+C. **Two capstones** on the mat at most (no combining yet; simulations later).
 D. **Hard Mode and the Item Reference.**
 E. **Zen Mode.**
 F. **Draft & Craft.**
-G. **Adventure Mode** (station leaders), then Missions, then ghosts.
+G. Missions, then ghosts.
+H. Last, to talk through first: **Mega Projects** and **Adventure Mode**.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.

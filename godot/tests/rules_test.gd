@@ -117,10 +117,10 @@ func _ready() -> void:
 	var gift := Catalog.sorted_dice(Catalog.station(home))
 	check(int(s.visits) == 1 and Game.ctx.current == home, "run starts at the capstone's station")
 	var homes: Dictionary = Data.t("CORE_ITEM_STATION")
-	check(s.bingoCard.size() == 12 and not s.bingoCard.has(capstone) and s.bingoCard.slice(0, 4).all(func(n): return homes[n] == home) and s.bingoCenterChosen,
+	check(s.bingoCard.size() == 12 and not s.bingoCard.has(capstone) and s.bingoCard.slice(0, 4).filter(func(n): return homes[n] == home).size() >= 3 and s.bingoCenterChosen,
 		"Market rows drawn around the capstone: its station's row, the capstone itself not on the card")
-	var short := Market.capstone_choices().filter(func(c): var card := Market.draw_row_card(c); return card.size() != 12 or card.any(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE"))
-	check(short.is_empty(), "every capstone's Market: 12 squares, no capstones (%s)" % [short])
+	var short := Market.capstone_choices().filter(func(c): var card := Market.draw_row_card(c); return card.size() != 12 or card.any(func(n): return not Data.t("ITEM_TIER")[n] in ["COMPONENT", "CREATION"]))
+	check(short.is_empty(), "every capstone's Market: 12 squares, tier 2 and 3 only (%s)" % [short])
 	check(Progress.is_pinned(capstone), "capstone pinned")
 	var logged := 0
 	for k in s.visitLog[0].elements:
@@ -547,9 +547,12 @@ func _ready() -> void:
 	ms.items = ms.bingoCard.slice(0, 3)
 	Market.check_lines(ms)  # an older save: what's owned was paid already, but the last craft
 	check(ms.pendingBingoClears == [2] and ms.marketSquaresPaid.size() == 3, "Market: an old save pays only the square just made")
+	ms = JSON.parse_string(JSON.stringify(ms))  # saved and loaded
+	Market.check_lines(ms)
+	check(ms.pendingBingoClears.size() == 1, "Market: a loaded save pays no square twice")
 	ms.items.append(ms.bingoCard[3])
 	Market.check_lines(ms)
-	check(ms.pendingBingoClears == [2, 3] and ms.bingoLinesCompleted.has(0), "Market: a square pays; its finished row pays nothing more")
+	check(ms.pendingBingoClears.map(func(x): return int(x)) == [2, 3] and ms.bingoLinesCompleted.has(0), "Market: a square pays; its finished row pays nothing more")
 
 	s.visits = 20
 	s.mat = [big[5]]

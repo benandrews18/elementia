@@ -28,12 +28,13 @@ static func capstone_choices() -> Array:
 	return eligible().filter(func(n): return _tier(n) == "CAPSTONE")
 
 
-## drawRowCard(): 3 rows of three tier 3 + one tier 2; given a capstone, the
-## first row is four of its station's items, the ones feeding it first. The
+## drawRowCard(): 3 rows of three tier 3 + one tier 2 (never tier 1: the user,
+## 2026-12-03); given a capstone, the first row is four of its station's
+## items, the ones feeding it first (a short station: its other parts). The
 ## capstone itself isn't on the card (the user, 2026-11-28: only in the
 ## Capstones list below the squares).
 static func draw_row_card(capstone: Variant) -> Array:
-	var el := eligible().filter(func(n): return _tier(n) != "CAPSTONE")
+	var el := eligible().filter(func(n): return _tier(n) in ["COMPONENT", "CREATION"])
 	var home: Dictionary = Data.t("CORE_ITEM_STATION")
 	var row_len := int(Data.t("MARKET_ROW_LEN"))
 	var used := {}
@@ -43,6 +44,7 @@ static func draw_row_card(capstone: Variant) -> Array:
 		var rank := func(n): return (0 if feeds.has(n) else 2) + (0 if _tier(n) == "CREATION" else 1)
 		var mates := Util.stable_sort(shuffle(el.filter(func(n): return home[n] == home[capstone])),
 			func(a, b): return rank.call(a) - rank.call(b)).slice(0, row_len)
+		mates += el.filter(func(n): return feeds.has(n) and not mates.has(n)).slice(0, row_len - mates.size())
 		for n in mates:
 			used[n] = true
 		rows.append(shuffle(mates))
@@ -103,6 +105,7 @@ static func check_lines(s: Dictionary) -> void:
 	if s.get("marketSquaresPaid") == null:  # an older save: what's owned was paid by its rows (the last craft wasn't)
 		var last = s.items.back() if not s.items.is_empty() else null
 		s.marketSquaresPaid = range(s.bingoCard.size()).filter(func(i): return s.bingoCard[i] != last and Catalog.owns(s, s.bingoCard[i]))
+	s.marketSquaresPaid = s.marketSquaresPaid.map(func(x): return int(x))  # a loaded save's are floats, which has(i) misses: every square paid again
 	for i in s.bingoCard.size():
 		if not s.marketSquaresPaid.has(i) and Catalog.owns(s, s.bingoCard[i]):
 			s.marketSquaresPaid.append(i)

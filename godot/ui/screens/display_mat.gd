@@ -1564,29 +1564,16 @@ func _elements(page: Control) -> void:
 		row0 = 28.0
 	for i in held.size():
 		var sym: String = held[i]
-		var color := Color(Data.t("ELEMENT_COLOR").get(sym, "#8a94a6"))
 		var at := Vector2(7 + (i % 8) * (cw + 5), row0 + (i / 8) * (cw + 3 + 12 + 6))
-		var box := Panel.new()
-		box.add_theme_stylebox_override("panel", Tok.box(Color.WHITE, 8, 5, color))
+		var box := ConvertTray.box(sym, cw, str(int(Game.state.elements[sym])))  # as in the Convert tray (the user, 2026-12-03)
+		box.get_child(box.get_child_count() - 1).add_theme_color_override("font_color", Color("#3b2412"))
 		box.position = at
-		box.size = Vector2(cw, cw)
 		box.mouse_filter = MOUSE_FILTER_IGNORE
 		if hand != null:  # a check with cards: 1 of it draws a card of its suit
 			box.mouse_filter = MOUSE_FILTER_STOP
 			box.set_meta("cmp", "el:" + sym)
 			box.gui_input.connect(func(ev): if Tap.tap(ev): _element_draw(hand, sym))
 		page.add_child(box)
-		var l := Tok.label(sym, 13, Color("#221f1a"), 800)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.position = at
-		l.size = box.size
-		page.add_child(l)
-		var q := Tok.label(str(int(Game.state.elements[sym])), 9, Color("#3b2412"), 800)
-		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		q.position = at + Vector2(0, cw + 3)
-		q.size = Vector2(cw, 12)
-		page.add_child(q)
 	var unknown := int(Util.get_or(Game.state, "emptyElements", 0))
 	if hand != null and unknown > 0:  # a check with cards: an Unknown Element picks any deck card
 		var at := Vector2(7 + (held.size() % 8) * (cw + 5), row0 + (held.size() / 8) * (cw + 3 + 12 + 6))
@@ -1600,7 +1587,7 @@ func _elements(page: Control) -> void:
 			elif App.current:
 				CardPick.show_on(App.current))
 		page.add_child(sq)
-		var q := Tok.label(str(unknown), 9, Color("#3b2412"), 800)
+		var q := Tok.label(str(unknown), 11, Color("#3b2412"), 800)
 		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		q.position = at + Vector2(0, cw + 3)
 		q.size = Vector2(cw, 12)

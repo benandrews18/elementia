@@ -74,5 +74,5 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
 theme_override_constants/shadow_offset_y = 1
 theme_override_fonts/font = ExtResource("f8")
 theme_override_font_sizes/font_size = 15
-text = "Add to Collections"
+text = "Nice!"
 vertical_alignment = 1

@@ -413,11 +413,14 @@ func _pin_slot(item: String, page: Control, pos: Vector2, card_size: Vector2, t1
 	var feeds := Game.feeds_tracked(item)
 	var pinned := Progress.is_pinned(item)
 	var b := Panel.new()
-	b.add_theme_stylebox_override("panel", Tok.box(Color("#163544") if feeds else Color("#3a2e14"), d / 2, 2, Tok.GOLD if feeds or pinned else Color("#b9b0a0")))
+	b.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if feeds else Tok.box(Color("#3a2e14"), d / 2, 2, Tok.GOLD if pinned else Color("#b9b0a0")))
 	b.size = Vector2(d, d)
 	b.position = pos + Vector2(-5, card_size.y - d + 5)  # straddling the corner, like the points badge
 	b.set_meta("cmp", "st:slot:" + item)
-	var ic := Tok.icon("🔍" if feeds else "📌", d * 0.6)  # 🔍: the tracking mark, not the tracked item (the user, 2026-11-26)
+	var ic := Tok.icon("📌", d * 0.6)
+	if feeds:  # the tracked pill's own 🔍 button, easier to see (the user, 2026-12-03)
+		ic.texture = preload("res://assets/ui/btn_search.webp")
+		ic.size = Vector2(d + 4, d + 4)
 	ic.position = (b.size - ic.size) / 2
 	ic.mouse_filter = MOUSE_FILTER_IGNORE
 	if not feeds and not pinned:
