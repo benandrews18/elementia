@@ -137,15 +137,13 @@ func _redraw() -> void:
 	if choosing:  # the 3 cards span the mat (the user, 2026-12-03)
 		mat_h = minf((w - 4 * CHOICE_GAP) / 3 * card_ratio, size.y * 0.4) + 2 * CHOICE_GAP - 14
 	if Game.check_hand() != null:
-		# The hand never moves mid-check (the user, 2026-11-28): the capstones'
-		# edge comes out of the mat, which shrinks (narrower, centred) instead.
-		# The tabs (always there) come out of the hand.
-		var shrink := edge
+		# The mat spans the screen, the hand takes what's left (the user,
+		# 2026-12-03); the combo icons keep to their one row.
 		# Wider than a phone (an iPad): the hand has the screen's lower half at
 		# least, its two rows of 5 spanning the width (the user, 2026-11-28); the
 		# mat takes what's above. A phone keeps its own split.
 		var most := size.y * 0.5 - BTN - 38 - 14 - y if size.x / size.y > 0.5 else INF
-		mat_h = minf(mat_h - shrink, most)
+		mat_h = minf(mat_h, most)
 		row_h = (mat_h - rows_b) / rows_k
 		pw = row_h / card_ratio * open + 14 + (open - 1) * cols_gap
 	if collapsed and Game.check_hand() == null and not choosing:  # minimised: the mat's icons in a row, how full it is

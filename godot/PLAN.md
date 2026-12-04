@@ -496,3 +496,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-03: Draft & Craft's card choice: only the mat and the deck as rows by points (DisplayMatScreen._deck_list); Add is on the picked card; it flies into its row (_take).
 - 2026-12-03: List view rows (StationScreen.wide_row): icons 1.5x, points by the name, parts under it; 66px tall (was 42), so a challenge's hand starts 24px lower.
 - 2026-12-03: 10 early-game collections (77 in all), every collection's bonus at least 5 (Mat.collections).
+- 2026-12-03: A challenge's mat spans the screen; capstones' edge now comes out of the hand, not the mat.
