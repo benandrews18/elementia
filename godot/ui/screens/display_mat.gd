@@ -1185,6 +1185,13 @@ func _hand_button(id: String, rides: Control, at: Vector2, px: float, fn: Callab
 	b.set_meta("cmp", "hand:" + id)
 	if lit:
 		b.add_child(_lit_ring(px))
+	if px == CORNER:  # a gold border on the tile, which fills this part of its square picture
+		var gold := Panel.new()
+		gold.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 8, 2.5, Tok.GOLD))
+		gold.position = Vector2(0.025, 0.1) * px
+		gold.size = Vector2(0.97, 0.775) * px
+		gold.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(gold)
 	if rides:
 		b.add_child(rides)
 	b.gui_input.connect(func(ev): if Tap.tap(ev): fn.call())

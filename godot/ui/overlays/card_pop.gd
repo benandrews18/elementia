@@ -275,7 +275,8 @@ func show_item(name: String, keep_back := false) -> void:
 	card.add_child(sb)
 	# Centred in the screen above the hub (and the bench); the buttons 12px under the card.
 	var sold := not side and _sold_here()
-	var total := card.size.y + (0.0 if sold and _back.is_empty() else 12 + 34.9)
+	var acts_h := 34.9 if side or _back.is_empty() else _show_prev(card.size.x - (0 if sold else 34 + 10))
+	var total := card.size.y + (0.0 if sold and _back.is_empty() else 12 + acts_h)
 	card.position = Vector2((size.x - card.size.x) / 2, maxf(8, (size.y - HubBar.H - (StationScreen.DRAWER + 14 if sold else 0) - total) / 2))
 	if side:
 		card.position = Vector2.ZERO
@@ -283,18 +284,25 @@ func show_item(name: String, keep_back := false) -> void:
 		return
 	var acts: Control = $Actions
 	acts.position = Vector2(0, card.position.y + card.size.y + 12)
-	acts.size.x = size.x
-	_show_pin()
 	$Actions/Back.visible = not _back.is_empty()
+	acts.size = Vector2(size.x, acts_h)
+	_show_pin()
 	_put_bench()
-	if not _back.is_empty():
-		var prev: Panel = $Actions/Back/Prev
-		for c in prev.get_children():
-			c.queue_free()
-		prev.add_theme_stylebox_override("panel", Tok.box(Color.WHITE, 17, 2, Color.BLACK))
-		var pi := Tok.icon(_back.back().emoji, 21)
-		pi.position = Vector2(6.5, 6.5)
-		prev.add_child(pi)
+
+
+## The card Back returns to: its list row, small, that with the arrow is w wide. Its height.
+func _show_prev(w: float) -> float:
+	var prev: Panel = $Actions/Back/Prev
+	for c in prev.get_children():
+		c.queue_free()
+	var k := 0.85  # its text stays 11px
+	var row := StationScreen.wide_row(_back.back().name, (w - 24 - 6) / k)
+	row.scale = Vector2(k, k)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	prev.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	prev.custom_minimum_size = row.size * k
+	prev.add_child(row)
+	return row.size.y * k
 
 
 ## In Draft & Craft's shop: no special effects (the user, 2026-12-03).

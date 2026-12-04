@@ -500,3 +500,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-03: The mat's Capstones tab: no effect text.
 - 2026-12-03: The shop's Crafting Bench is a drawer behind the hub (StationScreen.drawer; the corner buttons sit on its wood; the hub stays lit and working over a full card's), also under a shop item's full card. The mat is edge to edge; small hand cards leave out their names.
 - 2026-12-03: Reviewed since d25aed0, fixed: the hub left over everything after a craft from a full card; a part tapped on that card's bench opened a second card; a shop card hidden by the drawer; Add tapped twice. Challenge buttons: one row under the mat (_check_row), Collections and the deck in the corners.
+- 2026-12-03: A full card's Back shows the previous card's list row, small (CardPop._show_prev); gold borders on a challenge's corner buttons.
