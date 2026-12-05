@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-05
+- Draft & Craft, run badges: Ore Cart (a Metal element after each challenge), Fertilizer (your lowest-point card played grows +2), Seed Tray (choose from 4 cards) and Star Chart (see the cards in each pack before you open it).
 - Draft & Craft, hand badges: High Tide, Low Tide, Hibernation (your best card waits for the next challenge), Corner Lot (a slot more) and Wormhole (discards go under your deck) work. Message in a Bottle, Dig Deeper, Wishing Star, Second Helping and Telescope are buttons on the mat's Elements page during a challenge.
 
 ## 2026-12-04

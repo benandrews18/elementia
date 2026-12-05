@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_packs", "draft_open", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_badges", "draft_tools", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_over", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_packs", "draft_open", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_badges", "draft_tools", "draft_chart", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_over", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -283,7 +283,7 @@ func _ready() -> void:
 			busy = true
 			await get_tree().create_timer(2.5).timeout
 			busy = false
-		"draft_start", "draft_packs", "draft_open", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_badges", "draft_tools", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_over":
+		"draft_start", "draft_packs", "draft_open", "draft_hand", "draft_picks", "draft_boosters", "draft_cards", "draft_stations", "draft_badges", "draft_tools", "draft_chart", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_over":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()
 			if state == "draft_start":
@@ -297,7 +297,9 @@ func _ready() -> void:
 			if not state in ["draft_packs", "draft_open"]:
 				for i in 2:
 					Game.draft_do(Draft.open_start_pack)
-			var want: String = {"draft_boosters": "pick", "draft_cards": "cards", "draft_stations": "stations", "draft_badges": "badges"}.get(state, "")
+			var want: String = {"draft_boosters": "pick", "draft_cards": "cards", "draft_stations": "stations", "draft_badges": "badges", "draft_chart": "pick"}.get(state, "")
+			if state == "draft_chart":  # Star Chart and Seed Tray: the packs' 4 cards seen
+				Game.state.draft.badges = ["star_chart", "seed_tray"]
 			var to: int = 3 if state == "draft_badges" else 0 if want == "" and not state in ["draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten"] else 2
 			for i in to:
 				Game.start_draft_check()
@@ -353,13 +355,13 @@ Challenge Success!" % Game.state.draft.rival.station
 				big.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
 				app.panel_node.picks = big.slice(0, 3)
 				app.panel_node._redraw()
-			elif state in ["draft_boosters", "draft_cards", "draft_stations", "draft_badges"]:
+			elif state in ["draft_boosters", "draft_cards", "draft_stations", "draft_badges", "draft_chart"]:
 				if state == "draft_cards":  # one to upgrade, and a gold one
 					Game.state.draft.opts[0] = Game.state.items[0]
 					Game.state.draft.opts[2] = Game.state.items[1]
 					Game.state.ups = {Game.state.items[1]: 2}
 				app.open_panel("drawer")
-				app.panel_node.choice = Game.state.draft.opts[1] if state != "draft_boosters" else Game.state.draft.opts[1].name
+				app.panel_node.choice = Game.state.draft.opts[1] if not state in ["draft_boosters", "draft_chart"] else Game.state.draft.opts[1].name
 				app.sync_hub()
 				app.panel_node._redraw()
 			elif state == "draft_over":

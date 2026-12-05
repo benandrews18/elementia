@@ -48,7 +48,8 @@ func take_choice() -> void:
 
 func _choice(page: Control) -> void:
 	var opts: Array = Game.state.draft.opts
-	var cw := (page.size.y - 2 * DisplayMatScreen.CHOICE_GAP) / mat.card_ratio
+	var cw := minf((page.size.y - 2 * DisplayMatScreen.CHOICE_GAP) / mat.card_ratio,  # 4 with Seed Tray: narrower
+		(page.size.x - (opts.size() + 1) * DisplayMatScreen.CHOICE_GAP) / maxf(1, opts.size()))
 	if _jumped != opts:
 		_jumped = opts.duplicate()
 		_jumped_at = Time.get_ticks_msec()
@@ -138,7 +139,7 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	if not pack:
 		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
 	var foe: bool = not pack and Util.get_or(Game.state.draft, "rivals", {}).has(n)
-	var px := minf(sz.x - 20, sz.y - (88 if foe else 56 if kind == "suit" else 70))
+	var px := minf(sz.x - 20, sz.y - (88 if foe else 56 if kind == "suit" else 70) - (26 if pack and o.has("cards") else 0))
 	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit" else Data.t("ITEM_EMOJI")[n], px)
 	ic.position = Vector2((sz.x - px) / 2, 19)
 	p.add_child(ic)
@@ -151,6 +152,14 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	l.position = Vector2(6, 19 + px)
 	l.size = Vector2(sz.x - 12, sz.y - px - 19 - (17 if pack else 6))
 	p.add_child(l)
+	if pack and o.has("cards"):  # Star Chart: what's inside, small along its foot
+		var k: int = o.cards.size()
+		var ipx := minf(26, (sz.x - 12) / k)
+		for i in k:
+			var ci := Tok.icon(Data.t("ITEM_EMOJI")[o.cards[i]], ipx)
+			ci.position = Vector2((sz.x - k * ipx) / 2 + i * ipx, sz.y - ipx - 18)
+			p.add_child(ci)
+		l.size.y -= ipx
 	if pack and tier > 0:  # on its corner, where a card's points are (the user, 2026-12-04)
 		var rim := ItemCard.round_rim(38)
 		rim.position = Vector2(-9, -11)

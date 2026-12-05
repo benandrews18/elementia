@@ -208,11 +208,17 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 	if phase(s) != "pick" or not s.draft.opts.any(func(p): return p.name == name):
 		return false
 	var pack: Dictionary = s.draft.opts.filter(func(p): return p.name == name)[0]
-	s.draft.opts = _draw(s, pack, int(s.draft.tier), 3)
+	s.draft.opts = pack.cards if pack.has("cards") else _draw(s, pack, int(s.draft.tier), choice_size(s))  # Star Chart: drawn when offered
+	pack.erase("cards")
 	s.draft.from = pack
 	s.draft.shine = _shine(s, s.draft.opts)
 	s.draft.phase = "cards"
 	return true
+
+
+## Cards to choose from: 3, or 4 with Seed Tray.
+static func choice_size(s: Dictionary) -> int:
+	return PACK + (1 if Badges.has(s, "seed_tray") else 0)
 
 
 ## Silver and gold cards in packs (the user, 2026-12-04; gold rare): from 8%
@@ -330,6 +336,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.ended = true
 		s.draft.won = n == FINAL
 		return []
+	var got := _badges_after(s)
 	var foe = rival(s, round_of(n))
 	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04)
 		s.draft.n = n + 1
@@ -338,8 +345,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.draft.phase = "badges"
 		if s.draft.opts.is_empty():
 			_display_cards(s)
-		return []
-	var got := []
+		return got
 	for i in mini(tier, 3):  # only what the breakpoint earned (the user, 2026-12-03)
 		var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS"))
 		s.elements[sym] = Catalog.count(s, sym) + 1
@@ -367,7 +373,7 @@ static func _display_cards(s: Dictionary) -> void:
 	var foe: Dictionary = s.draft.rival
 	var offer: Array = foe.cards.filter(func(c): return can_take(s, c))
 	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")
-	s.draft.opts = cap + _take(offer.filter(func(c): return not cap.has(c)), PACK - cap.size())
+	s.draft.opts = cap + _take(offer.filter(func(c): return not cap.has(c)), choice_size(s) - cap.size())
 	s.draft.from = {"kind": "station", "name": foe.station}
 	s.draft.shine = {}
 	s.draft.phase = "cards"
@@ -375,8 +381,26 @@ static func _display_cards(s: Dictionary) -> void:
 		_after_cards(s)
 
 
+## A challenge passed: the run badges' doing. Fertilizer: the lowest-point
+## card played +2 for good; Ore Cart: a Metal element (in the elements got).
+static func _badges_after(s: Dictionary) -> Array:
+	if Badges.has(s, "fertilizer") and not s.mat.is_empty():
+		var low: Array = s.mat.duplicate()
+		low.sort_custom(func(a, b): return Mat.card(s, a).points < Mat.card(s, b).points)
+		s.cardBonus = Util.get_or(s, "cardBonus", {})
+		s.cardBonus[low[0]] = int(s.cardBonus.get(low[0], 0)) + 2
+	if not Badges.has(s, "ore_cart"):
+		return []
+	var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS").filter(func(e): return Data.t("ELEMENT_SUIT").get(e) == "metal"))
+	s.elements[sym] = Catalog.count(s, sym) + 1
+	return [{"face": 1 + int(floor(Rng.next() * 6)), "sym": sym}]
+
+
 static func _offer_packs(s: Dictionary) -> void:
 	s.draft.opts = packs(s, int(s.draft.tier))
+	if Badges.has(s, "star_chart"):  # what's inside, seen before choosing
+		for p in s.draft.opts:
+			p.cards = _draw(s, p, int(s.draft.tier), choice_size(s))
 	s.draft.phase = "pick"
 	if s.draft.opts.is_empty():
 		_after_cards(s)

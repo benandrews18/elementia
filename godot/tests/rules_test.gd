@@ -923,3 +923,17 @@ func _badge_tests() -> void:
 	var lot := Mat.layout([], 0, Mat.mods(hs.call(["corner_lot"])))
 	check(lot.cols == Mat.layout([], 0).cols + 1 and lot.kinds.filter(func(x): return x != "locked").size() == Mat.layout([], 0).kinds.filter(func(x): return x != "locked").size() + 1,
 		"badges: Corner Lot, one more slot")
+	# The run badges.
+	var rs: Dictionary = hs.call(["seed_tray", "star_chart", "fertilizer", "ore_cart"])
+	rs.draft.merge({"phase": "check", "opts": [], "caps": []}, true)
+	rs.mat = deck.slice(0, 3)
+	var low: String = rs.mat.duplicate().reduce(func(a, n): return n if Mat.card(rs, n).points < Mat.card(rs, a).points else a)
+	var low_pts: float = Mat.card(rs, low).points
+	var metal_before: int = rs.elements.keys().filter(func(e): return Data.t("ELEMENT_SUIT").get(e) == "metal").map(func(e): return int(rs.elements[e])).reduce(func(a, b): return a + b, 0)
+	var rgot := Draft.finish(rs, 1)
+	check(Mat.card(rs, low).points == low_pts + 2, "badges: Fertilizer, the lowest-point card played +2 for good")
+	check(rgot.any(func(g): return Data.t("ELEMENT_SUIT").get(g.sym) == "metal") and rs.elements.keys().filter(func(e): return Data.t("ELEMENT_SUIT").get(e) == "metal").map(func(e): return int(rs.elements[e])).reduce(func(a, b): return a + b, 0) >= metal_before + 1,
+		"badges: Ore Cart, a Metal element")
+	check(Draft.phase(rs) == "pick" and rs.draft.opts.all(func(p): return p.has("cards") and p.cards.size() == 4), "badges: Star Chart, packs' cards seen; Seed Tray, 4 of them")
+	var seen: Array = rs.draft.opts[0].cards
+	check(Draft.choose_pack(rs, rs.draft.opts[0].name) and rs.draft.opts == seen, "badges: Star Chart, the pack holds the cards seen")
