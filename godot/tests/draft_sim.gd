@@ -2,7 +2,7 @@
 ## simulator's card player, its elements kept for the shops.
 ##   Godot_console.exe --headless --path godot res://tests/draft_sim.tscn -- --runs 100
 ## Prints, per challenge, the scores every run would reach (no run ends:
-## 20th, 50th, 75th and 92nd percentile: the four breakpoints to copy), then
+## 10th, 20th, 50th, 75th and 92nd percentile: the breakpoints to copy), then
 ## how many runs the breakpoints in the data now would let through.
 extends "res://tests/sim.gd"
 
@@ -22,10 +22,14 @@ func _ready() -> void:
 		while Draft.phase(s) == "packs":
 			Draft.open_start_pack(s)
 		var ok := true
-		for i in Draft.FINAL:
+		while not s.ended:
 			for c in Draft.caps(s).duplicate():  # built as soon as it's paid for
 				if Draft.can_build(s, c):
 					Draft.build(s, c, _picks(Draft.build_price(c)))
+					_settle(args)  # its bonus may come first (Fruit Cake's badges, Maglev's skip)
+			if s.ended:
+				break
+			var i := int(s.draft.n) - 1  # Maglev's skip moves it on
 			Game.start_draft_check()
 			_play_hand(false)
 			var total: float = Game.mat_score().total
@@ -35,20 +39,10 @@ func _ready() -> void:
 			alive[i] += int(ok)
 			s.erase("hand")
 			Draft.finish(s, maxi(1, tier))
-			while not s.ended and Draft.phase(s) != "ready":
-				match Draft.phase(s):
-					"pick": Draft.choose_pack(s, s.draft.opts.filter(func(p): return p.kind != "galactic")[0].name)  # shortcut: galactic packs not played yet
-					"cards":  # the most points it can pay for, else skip
-						var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c) and Draft.can_pay(s, Draft.price(s, c)))
-						best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
-						if best.is_empty():
-							Draft.skip(s)
-						else:
-							Draft.choose_card(s, best[0], _picks(Draft.price(s, best[0])))
-					"stations": Draft.choose_station(s, s.draft.opts[int(_arg(args, "--hard", "1"))])
+			_settle(args)
 	for i in Draft.FINAL:
 		scores[i].sort()
-		print("%2d  [%s]  now %s  still in: %d%%" % [i + 1, ", ".join([0.2, 0.5, 0.75, 0.92].map(func(p): return str(int(scores[i][int(p * (runs - 1))])))),
+		print("%2d  [%s]  now %s  still in: %d%%" % [i + 1, ", ".join([0.1, 0.2, 0.5, 0.75, 0.92].map(func(p): return str(int(scores[i][int(p * (runs - 1))])))),
 			Data.t("DRAFT_TIERS")[i].map(func(x): return int(x)), 100 * alive[i] / runs])
 	get_tree().quit(0)
 
@@ -68,3 +62,28 @@ func _picks(p: Dictionary) -> Dictionary:
 				picks[sym] = k
 				left -= k
 	return picks
+
+
+## Every choice made until the next challenge waits.
+func _settle(args: PackedStringArray) -> void:
+	while not s.ended and Draft.phase(s) != "ready":
+		match Draft.phase(s):
+			"pick": Draft.choose_pack(s, s.draft.opts[0].name)
+			"badges":  # a scoring one if there is one
+				var sc: Array = s.draft.opts.filter(func(b): return Data.t("BADGE_BY_ID")[b].kind == "score")
+				Draft.choose_badge(s, (sc if not sc.is_empty() else s.draft.opts)[0])
+			"galactic":  # the first effect; its cards: the best ones (Black Hole: the worst)
+				Draft.choose_galactic(s, s.draft.opts[0])
+				while s.draft.has("cosmic") and not Draft.cosmic_cards(s).is_empty():
+					var cs: Array = Draft.cosmic_cards(s)
+					cs.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
+					Draft.cosmic_card(s, cs[-1] if s.draft.cosmic.id == "black_hole" else cs[0])
+				Draft.cosmic_done(s)
+			"cards":  # the most points it can pay for, else skip
+				var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c) and Draft.can_pay(s, Draft.price(s, c)))
+				best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
+				if best.is_empty():
+					Draft.skip(s)
+				else:
+					Draft.choose_card(s, best[0], _picks(Draft.price(s, best[0])))
+			"stations": Draft.choose_station(s, s.draft.opts[int(_arg(args, "--hard", "1"))])
