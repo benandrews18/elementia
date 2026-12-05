@@ -1,8 +1,8 @@
 ## Draft & Craft (MECHANICS.md "F", the user 2026-12-03): 12 challenges, no
 ## map. The run's own part is s.draft:
-##   {phase, n, opts, caps, from, shine, tier, rivals, rival}
+##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival}
 ## phase: "start" (choose 1 of 3 capstones), "packs" (2 to open), "ready" (the next challenge waits), "check"
-## (it's being played), "pick" (choose 1 of 3 packs), "cards" (1 of 3 cards,
+## (it's being played), "badges" (a station beaten: 1 of 3 of its badges), "pick" (choose 1 of 3 packs), "cards" (1 of 3 cards,
 ## paid, or skip), "stations" (choose 1 of 3). n: the challenge faced, 1 to 12
 ## (every 3rd a station's display to beat), then the Grand Exhibition.
 ## Second version (MECHANICS.md "F2", the user 2026-12-04): no shops; caps
@@ -331,17 +331,13 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.draft.won = n == FINAL
 		return []
 	var foe = rival(s, round_of(n))
-	if foe != null:  # a station beaten: 1 of 3 of its display's cards (the user, 2026-12-04)
+	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04)
 		s.draft.n = n + 1
 		_round(s)
-		var offer: Array = foe.cards.filter(func(c): return can_take(s, c))
-		var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")  # always offered
-		s.draft.opts = cap + _take(offer.filter(func(c): return not cap.has(c)), PACK - cap.size())
-		s.draft.from = {"kind": "station", "name": foe.station}
-		s.draft.shine = {}
-		s.draft.phase = "cards"
+		s.draft.opts = Badges.offer(s, foe.station)
+		s.draft.phase = "badges"
 		if s.draft.opts.is_empty():
-			_after_cards(s)
+			_display_cards(s)
 		return []
 	var got := []
 	for i in mini(tier, 3):  # only what the breakpoint earned (the user, 2026-12-03)
@@ -355,6 +351,28 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	s.draft.tier = tier
 	_offer_packs(s)
 	return got
+
+
+## The badge taken (MECHANICS.md "F2"): held for the rest of the run.
+static func choose_badge(s: Dictionary, id: String) -> bool:
+	if phase(s) != "badges" or not s.draft.opts.has(id):
+		return false
+	s.draft.badges = Util.get_or(s.draft, "badges", []) + [id]
+	_display_cards(s)
+	return true
+
+
+## 1 of 3 of the beaten station's display cards; its capstone always among them.
+static func _display_cards(s: Dictionary) -> void:
+	var foe: Dictionary = s.draft.rival
+	var offer: Array = foe.cards.filter(func(c): return can_take(s, c))
+	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")
+	s.draft.opts = cap + _take(offer.filter(func(c): return not cap.has(c)), PACK - cap.size())
+	s.draft.from = {"kind": "station", "name": foe.station}
+	s.draft.shine = {}
+	s.draft.phase = "cards"
+	if s.draft.opts.is_empty():
+		_after_cards(s)
 
 
 static func _offer_packs(s: Dictionary) -> void:

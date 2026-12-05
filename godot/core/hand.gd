@@ -37,6 +37,10 @@ static func deal(s: Dictionary) -> Dictionary:
 	var h := {"deck": _shuffled(fresh) + _shuffled(rest), "hand": [], "discards": [], "fresh": fresh,
 		"tosses": int(Data.t("HAND_DISCARDS"))}
 	draw(h, start())
+	if Badges.has(s, "savings_bank"):  # the elements held as it starts
+		h.bank = s.get("elements", {}).values().reduce(func(a, n): return a + int(n), 0)
+	if Badges.has(s, "shooting_star") and not h.deck.is_empty():  # its x3 card, this challenge
+		h.star = Rng.pick(h.hand + h.deck)
 	return h
 
 
@@ -201,6 +205,8 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 		s.elements.erase(sym)
 	h.deck.erase(card)
 	h.hand.append(card)
+	if Badges.has(s, "full_charge"):
+		h.drawn = h.get("drawn", []) + [card]
 	return ""
 
 
@@ -237,4 +243,6 @@ static func pick_draw(h: Dictionary, s: Dictionary, name: String) -> String:
 	s.emptyElements = int(s.emptyElements) - 1
 	h.deck.erase(name)
 	h.hand.append(name)
+	if Badges.has(s, "full_charge"):
+		h.drawn = h.get("drawn", []) + [name]
 	return ""

@@ -644,13 +644,17 @@ func _ready() -> void:
 	check(r_bakery.cards.has("Fruit Cake"), "draft: from challenge 9 a display holds its station's capstone")
 	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(9)})}, true)
 	Draft.finish(r_ds, 4)
+	Draft.choose_badge(r_ds, r_ds.draft.opts[0])
 	check(r_ds.draft.opts.has("Fruit Cake") and Draft.choose_card(r_ds, "Fruit Cake") and Draft.caps(r_ds).has("Fruit Cake") and not r_ds.items.has("Fruit Cake"),
 		"draft: its capstone always offered once beaten, taken free and unbuilt")
 	r_ds.draft.n = 6
 	check(Draft.station_order(r_ds, "The Power Plant").p == "reactive", "draft: a request that suits it at 3 and 6")
 	var d_had: Dictionary = ds.elements.duplicate()
 	var d_shown: Array = ds.draft.rival.cards
-	check(Draft.finish(ds, 4).is_empty() and ds.elements == d_had and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
+	check(Draft.finish(ds, 4).is_empty() and ds.elements == d_had and Draft.phase(ds) == "badges" and ds.draft.opts.size() == 3
+		and ds.draft.opts.all(func(b): return Data.t("BADGE_BY_ID")[b].station == "The Ocean"), "draft: a station beaten: 1 of 3 of its badges, no elements")
+	var d_badge: String = ds.draft.opts[0]
+	check(not Draft.choose_badge(ds, "nothing") and Draft.choose_badge(ds, d_badge) and Badges.has(ds, d_badge) and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
 		and ds.draft.opts.all(func(n): return d_shown.has(n)) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 of its display's cards, no elements")
 	check(Mat.stage(ds) == 1, "draft: the mat grows with the next group")
 	Draft.skip(ds)
@@ -673,7 +677,8 @@ func _ready() -> void:
 	Game.state = ds
 	Draft._round(ds)
 	Draft.finish(ds, 4)
-	check(not ds.ended and Draft.phase(ds) == "ready", "draft: the 4th station beaten, nothing of it to take: on")
+	Draft.choose_badge(ds, ds.draft.opts[0])
+	check(not ds.ended and Draft.phase(ds) == "ready", "draft: the 4th station beaten, nothing of its display to take: on")
 	Game.start_draft_check()
 	var d_few: Dictionary = ds.duplicate(true)
 	var d_earth := {"kind": "suit", "name": "earth"}
@@ -840,5 +845,51 @@ func _ready() -> void:
 	var ins: Vector2 = load("res://main.gd").safe_insets(Rect2i(0, 96, 1080, 2400 - 96 - 48), Vector2i.ZERO, Vector2i(1080, 2400), Vector2(390, 866.7))
 	check(ins.distance_to(Vector2(96, 48) * 866.7 / 2400) < 0.01, "safe area insets: %s" % ins)
 	check(load("res://main.gd").safe_insets(Rect2i(0, 0, 390, 844), Vector2i.ZERO, Vector2i(390, 844), Vector2(390, 844)) == Vector2.ZERO, "a desktop window: no inset")
+	_badge_tests()
 	print("rules_test: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
+
+## Draft & Craft's score badges (core/badges.gd): each alone, on a mat it
+## suits, scores more than no badge.
+func _badge_tests() -> void:
+	var cards: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null)
+	var row := func(n): return Catalog.mat_card(n)
+	var of_pip := func(su: String, t1 := false) -> Array:
+		return cards.filter(func(n): return row.call(n).pips == [su] and Mat.is_tier1(row.call(n)) == t1 and row.call(n).stations.size() == 1)
+	var react: Array = of_pip.call("reactive")
+	var t1s: Array = cards.filter(func(n): return Mat.is_tier1(row.call(n)) and row.call(n).points < 20)
+	var top: String = cards.filter(func(n): return row.call(n).tier == "CREATION")[0]
+	var two_parts: String = cards.filter(func(n): return Mat.direct_items(row.call(n)).size() >= 2 and Mat.direct_items(row.call(n)).all(func(i): return Catalog.mat_card(i) != null))[0]
+	var part: String = Mat.direct_items(row.call(two_parts))[0]
+	# a mat of 5 plays' worth: a 5-card play then a 3-card one
+	var mat: Array = [t1s[0], react[0], of_pip.call("organic")[0], of_pip.call("metal")[0], of_pip.call("earth")[0], top, two_parts, part]
+	var base := {"mode": "draft", "visits": Draft.round_of(4), "demoStage": 3, "mat": mat, "items": mat.duplicate(), "elements": {"H": 3},
+		"matPlays": [mat.slice(0, 5), mat.slice(5)], "lastCheckedMat": [mat[3]], "ups": {mat[4]: 1}, "draft": {"n": 4, "phase": "check", "badges": []},
+		"hand": {"deck": [], "hand": [], "discards": ["x"], "tosses": 1, "drawn": [mat[1]], "bank": 3, "star": mat[2]}}
+	var more := func(id: String, s: Dictionary) -> bool:
+		var with: Dictionary = s.duplicate(true)
+		with.draft.badges = [id]
+		return Mat.score(Mat.on_mat(with), with, {}).total > Mat.score(Mat.on_mat(s), s, {}).total
+	var failed := []
+	for id in ["treasure_chest", "ripples", "chain_reaction", "power_surge", "spare_battery", "live_wire", "full_charge", "sprout",
+			"prize_crop", "green_thumb", "cross_pollination", "bedrock", "rough_diamond", "metal_detector", "deep_roots", "quiet_forest",
+			"food_chain", "tree_rings", "forest_floor", "bakers_dozen", "fresh_oven", "layers", "high_rise", "savings_bank", "shooting_star", "constellation"]:
+		if not more.call(id, base):
+			failed.append(id)
+	check(failed.is_empty(), "badges: each scores more on a mat that suits it (not: %s)" % [failed])
+	var pair := func(a: String, b: String) -> Dictionary:  # 2 cards, played together
+		return base.merged({"mat": [a, b], "items": [a, b], "matPlays": [[a, b]], "ups": {}}, true)
+	var same_station: Array = cards.filter(func(n): return not Mat.is_tier1(row.call(n)) and row.call(n).stations == row.call(react[0]).stations and row.call(n).pips != row.call(react[0]).pips)
+	check(more.call("small_school", pair.call(react[0], same_station[0])), "badges: Small School, 2 of a station a combo")
+	check(more.call("booster", pair.call(react[0], react[1])), "badges: Booster, 2 Reactive cards a combo")
+	check(more.call("secret_recipe", pair.call(two_parts, part)), "badges: Secret Recipe, one part missing")
+	var full: Dictionary = base.merged({"demoStage": 0, "mat": mat.slice(1, 4), "items": mat.slice(1, 4), "matPlays": [mat.slice(1, 4)]}, true)
+	check(more.call("rush_hour", full) and more.call("sugar_rush", full), "badges: Rush Hour and Sugar Rush, a full mat")
+	var stacks: Dictionary = base.merged({"mat": t1s.slice(0, 6), "items": t1s.slice(0, 6), "matPlays": [t1s.slice(0, 6)]}, true)
+	check(more.call("under_pressure", stacks), "badges: Under Pressure, 3 full stacks")
+	var col: Array = Mat.collections()[0].items
+	check(more.call("grand_opening", base.merged({"mat": col, "items": col, "matPlays": [col]}, true)), "badges: Grand Opening, a collection")
+	var ruled: Dictionary = base.merged({"order": {"id": "lowBranches", "p": "Old Growth Forest", "round": Draft.round_of(4)}}, true)
+	check(more.call("building_permit", ruled), "badges: Building Permit, one card free of the rule")
+	check(Mat.card(base.merged({"draft": {"badges": ["prize_crop"]}}, true), mat[4]).points == row.call(mat[4]).points * 3, "badges: Prize Crop, silver x3")
+	check(Mat.score(Mat.on_mat(base), base, {}).total == Mat.score(Mat.on_mat(base), base.merged({"draft": {"n": 4}}, true), {}).total, "badges: none held, nothing changes")

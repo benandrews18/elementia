@@ -83,7 +83,7 @@ static func ok(id: String, cards: Array, p: Variant, s: Dictionary) -> bool:
 	match id:
 		"stationWeek": return _station_count(cards, p) >= 3
 		"collector": return not Mat.completed_in(cards).is_empty()
-		"fullRecipe": return cards.any(func(c): return Mat.is_complete(c, cards))
+		"fullRecipe": return cards.any(func(c): return Mat.is_complete(c, cards, Badges.spare(s)))
 		"suitSet": return _suit_cards(cards, p) >= 3
 		"commonThread": return Mat.groups(cards).cp.values().any(func(n): return n >= 3)
 		"rainbow": return _suits().all(func(su): return _suit_cards(cards, su) >= 1)

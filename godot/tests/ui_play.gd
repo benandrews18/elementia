@@ -333,8 +333,15 @@ func _draft(app: App) -> void:
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
 			c._done()
-		if n == 2:  # the station beaten: its display's cards on the mat, then Skip for an element
-			check(await _until(func(): return app.panel == "drawer" and app.panel_node.draft._draft_cards()), "draft 3: the station's cards to choose from")
+		if n == 2:  # the station beaten: 1 of 3 of its badges, then its display's cards on the mat, then Skip for an element
+			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 3: the station's badges to choose from")
+			var badge: String = Game.state.draft.opts[0]
+			check(_find_meta(app.panel_node, "choice:" + badge) != null, "draft 3: its badges on the mat")
+			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
+			await get_tree().process_frame
+			_find_meta(app.panel_node, "choice:take").pressed.emit()
+			check(Badges.has(Game.state, badge), "draft 3: the badge taken")
+			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:skip") != null), "draft 3: the station's cards to choose from")
 			check(Game.state.draft.opts.all(func(x): return Game.state.draft.rival.cards.has(x)), "draft 3: from its display")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
 			_find_meta(app.panel_node, "choice:skip").pressed.emit()

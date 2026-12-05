@@ -37,7 +37,8 @@ static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	var pts: float = (c.points + bonus + (METEORITE if mark == "meteorite" else 0)) * (2 if mark == "crystal" else 1)
 	var pips: Array = [] if mark == "meteorite" else Data.t("ELEMENT_SUIT_LABEL").keys() if mark == "prism" \
 		else c.pips + gains.filter(func(su): return not c.pips.has(su))
-	return c.merged({"points": pts * (1 + lv), "pips": pips}, true)
+	var prize := 1 if lv > 0 and Badges.has(s, "prize_crop") else 0  # silver x3, gold x4
+	return c.merged({"points": pts * (1 + lv + prize), "pips": pips}, true)
 
 
 const METEORITE := 25  # a Meteorite mark's points (a galactic pack)
@@ -224,9 +225,11 @@ static func combo_bonus(counts: Dictionary) -> int:
 
 
 ## matIsComplete(): the card's whole direct recipe is on the mat too.
-static func is_complete(c: Dictionary, cards: Array) -> bool:
+## `spare`: ingredients that may be missing (Secret Recipe), one at least there.
+static func is_complete(c: Dictionary, cards: Array, spare := 0) -> bool:
 	var need := direct_items(c)
-	return not need.is_empty() and need.all(func(n): return has(cards, n))
+	var missing := need.filter(func(n): return not has(cards, n)).size()
+	return not need.is_empty() and missing <= mini(spare, need.size() - 1)
 
 
 static func collections() -> Array:
@@ -257,13 +260,13 @@ static func together(cards: Array, s: Dictionary) -> Dictionary:
 		var pc: Array = cards.filter(func(c): return names.has(c.name))
 		if pc.size() != names.size() or pc.size() < 2:
 			continue  # a play not on this mat (a saved layout), or one card alone
-		var g := _ruled(groups(pc), rule)
+		var g := Badges.groups(_ruled(groups(pc), rule), s)
 		out.combo += combo_bonus(g.st) + combo_bonus(g.su) + combo_bonus(g.cp)
 		for kind in [["station", g.st], ["suit", g.su], ["component", g.cp]]:
 			for x in all_groups(kind[1]):
 				out.combos.append({"kind": kind[0], "name": x.name, "k": x.k, "bonus": x.bonus})
 		for c in pc:
-			if is_complete(c, pc) and not out.complete.has(c.name):
+			if is_complete(c, pc, Badges.spare(s)) and not out.complete.has(c.name):
 				out.complete.append(c.name)
 		out.cols += completed_in(pc)
 	return out
@@ -278,13 +281,16 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var homestead := has(cards, "Homestead")
 	var tg := together(cards, s)
 	var rule := Draft.rule(s)
-	var base := 0.0
+	var k := Badges.context(s, cards)
+	var spare := Badges.spare(s)
+	var permit := Badges.permit(s, cards, rule)
+	var base := Badges.flat(s)
 	for c in cards:
 		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
-		if is_complete(c, cards):
+		if is_complete(c, cards, spare):
 			p *= (3 if homestead else 2) + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
-		base += _ruled_points(c, p, rule)
-	var g := _ruled(groups(cards), rule)
+		base += _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule)
+	var g := Badges.groups(_ruled(groups(cards), rule), s)
 	var combo: int = combo_bonus(g.st) + combo_bonus(g.su) + combo_bonus(g.cp) + tg.combo
 	var col_bonus := 0.0
 	for col in completed_in(cards) + tg.cols:
@@ -300,12 +306,12 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	# Space Station's Mission Control (the user, 2026-12-04; was Orbit): +1 per tier 3 card.
 	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if has(cards, "Space Station") else 0
 	var crops: int = groups(cards).su.size() if rule == "cropRotation" else 0  # Crop Rotation: +1 per colour
-	var mult := 1 + combo + coral + eco + voyage + mission + crops
+	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, completed_in(cards).size())
 	var layered: bool = has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult
 	var order_mult := Orders.mult_for(cards, s)
-	var complete := cards.filter(func(c): return is_complete(c, cards)).map(func(c): return c.name)
+	var complete := cards.filter(func(c): return is_complete(c, cards, spare)).map(func(c): return c.name)
 	# What each capstone on the mat is doing right now (the combo-row chips).
 	var sigs := []
 	if has(cards, "Coral Reef"): sigs.append({"name": "Coral Reef", "label": "+%d" % coral, "on": true})

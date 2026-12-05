@@ -140,7 +140,7 @@ static func score_beats(cards: Array, sc: Dictionary) -> Array:
 	for c in cards:
 		beats.append({"cards": [c.name], "points": c.points, "mult": 0})
 	for c in cards:
-		if Mat.is_complete(c, cards):
+		if sc.completeNames.has(c.name):  # Secret Recipe's too
 			var need := Mat.direct_items(c)
 			beats.append({"cards": [c.name] + cards.filter(func(m): return need.has(m.name)).map(func(m): return m.name), "points": c.points, "mult": 0})
 	for col in sc.cols:
@@ -157,7 +157,7 @@ static func score_beats(cards: Array, sc: Dictionary) -> Array:
 			else c.pips.has(g.name) if g.kind == "suit" else c.name == g.name or Mat.direct_items(c).has(g.name)))
 		beats.append({"cards": members.map(func(c): return c.name), "points": 0, "mult": g.bonus, "chip": g.kind + ":" + g.name})
 	for c in cards:
-		if tg.complete.has(c.name) and Mat.is_complete(c, cards):
+		if tg.complete.has(c.name) and sc.completeNames.has(c.name):
 			beats.append({"cards": [c.name] + Mat.direct_items(c).filter(func(n): return Mat.has(cards, n)), "points": c.points, "mult": 0})
 	for col in tg.cols:
 		beats.append({"cards": cards.filter(func(c): return col.items.has(c.name)).map(func(c): return c.name), "points": col.bonus, "mult": 0, "chip": "collection"})
