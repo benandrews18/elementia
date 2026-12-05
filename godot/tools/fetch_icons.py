@@ -22,13 +22,16 @@ def file_name(emoji: str) -> str:  # Data.icon(): codepoints without FE0F
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    data = json.loads((ROOT / "data/game_data.json").read_text(encoding="utf-8"))["DATA"]
+    full = json.loads((ROOT / "data/game_data.json").read_text(encoding="utf-8"))
+    data = full["DATA"]
     mapped = json.loads((ROOT / "assets/icons/icons.json").read_text(encoding="utf-8"))
     wanted = set()
     for s in data["stations"]:
         wanted.add(s["emoji"])
         for row in s["shop"] + [s["capstone"]] + s.get("unlock", []):
             wanted.add(row[0])
+    for g in full.get("GALACTIC", []):  # Draft & Craft's galactic packs
+        wanted.add(g["emoji"])
     missing = [e for e in sorted(wanted) if not e.startswith("__") and e not in mapped
                and e + "️" not in mapped and not (ROOT / "assets/emoji" / file_name(e)).exists()]
     for e in missing:

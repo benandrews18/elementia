@@ -178,6 +178,10 @@ static func shows(name: String, pack: Dictionary) -> bool:
 
 ## What a pack of this tier (1-4) can hold.
 static func pack_pool(s: Dictionary, pack: Dictionary, tier: int, owned := false) -> Array:
+	if pack.kind == "top":  # Tier IV: the top quarter of tier 3 cards by points, those opened later too
+		return top_cards().filter(func(n): return owned or not s.items.has(n))
+	if pack.kind == "galactic":
+		return []
 	return pool(s, PLAIN, "", owned).filter(func(n): return shows(n, pack) \
 		and (tier > 1 or Data.t("ITEM_TIER")[n] == "MATERIAL" or Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= (ITEM_MOST if pack.kind == "item" else FIRST_MOST)))
 
@@ -208,6 +212,11 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 	if phase(s) != "pick" or not s.draft.opts.any(func(p): return p.name == name):
 		return false
 	var pack: Dictionary = s.draft.opts.filter(func(p): return p.name == name)[0]
+	if pack.kind == "galactic":  # 2 effects to choose from (choose_galactic)
+		s.draft.opts = _take(Data.t("GALACTIC").map(func(g): return g.id), 2)
+		s.draft.from = pack
+		s.draft.phase = "galactic"
+		return true
 	s.draft.opts = pack.cards if pack.has("cards") else _draw(s, pack, int(s.draft.tier), choice_size(s))  # Star Chart: drawn when offered
 	pack.erase("cards")
 	s.draft.from = pack
@@ -321,6 +330,10 @@ static func choose_card(s: Dictionary, name: String, picks := {}) -> bool:
 ## Nothing taken (the user, 2026-12-04): 1 element of the pack's colour, or
 ## of one of the station's colours. Returns it, [{face, sym}] for RollPopup.
 static func skip(s: Dictionary) -> Array:
+	if phase(s) == "galactic":  # free, so nothing for skipping it
+		s.draft.erase("cosmic")
+		_after_cards(s)
+		return []
 	if phase(s) != "cards":
 		return []
 	var from: Dictionary = Util.get_or(s.draft, "from", {})
@@ -396,11 +409,16 @@ static func _display_cards(s: Dictionary) -> void:
 ## A challenge passed: the run badges' doing. Fertilizer: the lowest-point
 ## card played +2 for good; Ore Cart: a Metal element (in the elements got).
 static func _badges_after(s: Dictionary) -> Array:
-	if Badges.has(s, "fertilizer") and not s.mat.is_empty():
-		var low: Array = s.mat.duplicate()
+	var played: Array = Util.get_or(s, "mat", [])
+	if Badges.has(s, "fertilizer") and not played.is_empty():
+		var low: Array = played.duplicate()
 		low.sort_custom(func(a, b): return Mat.card(s, a).points < Mat.card(s, b).points)
 		s.cardBonus = Util.get_or(s, "cardBonus", {})
 		s.cardBonus[low[0]] = int(s.cardBonus.get(low[0], 0)) + 2
+	for n in played:  # a galactic pack's Crystal: 1 in 4 it breaks
+		if Util.get_or(s, "marks", {}).get(n) == "crystal" and Rng.next() < 0.25:
+			s.items.erase(n)
+			s.marks.erase(n)
 	if not Badges.has(s, "ore_cart"):
 		return []
 	var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS").filter(func(e): return Data.t("ELEMENT_SUIT").get(e) == "metal"))
@@ -408,10 +426,133 @@ static func _badges_after(s: Dictionary) -> Array:
 	return [{"face": 1 + int(floor(Rng.next() * 6)), "sym": sym}]
 
 
+# ---- Tier IV and galactic packs (MECHANICS.md "F2")
+
+const TOP := {"kind": "top", "name": "Tier IV"}
+const GALACTIC := {"kind": "galactic", "name": "Galactic Pack"}
+const TOP_ODDS := [[4, 0.05], [7, 0.45], [10, 1.0]]  # [from the challenge just played, the chance], once a run
+const GALACTIC_FROM := 2
+const GALACTIC_ODDS := 0.10
+
+
+## The tier 3 cards with the most points: the top quarter.
+static func top_cards() -> Array:
+	var all: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and Catalog.mat_card(n) != null)
+	all.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
+	return all.slice(0, ceili(all.size() / 4.0))
+
+
+## Now and then one of the packs on offer is Tier IV's or a galactic one.
+static func _special_packs(s: Dictionary, out: Array) -> void:
+	var done := int(s.draft.n) - 1  # the challenge just played
+	var top := 0.0
+	for r in TOP_ODDS:
+		if done >= r[0]:
+			top = r[1]
+	if top > 0 and not s.draft.get("topSeen") and Rng.next() < top and not pack_pool(s, TOP, 4).is_empty():
+		s.draft.topSeen = true
+		if out.is_empty():
+			out.append(TOP.duplicate())
+		else:
+			out[-1] = TOP.duplicate()
+	if done >= GALACTIC_FROM and Rng.next() < GALACTIC_ODDS:
+		if out.is_empty():
+			out.append(GALACTIC.duplicate())
+		else:
+			out[0] = GALACTIC.duplicate()
+
+
+## A galactic pack's effect chosen: done at once, or its cards to pick next (cosmic_card).
+static func choose_galactic(s: Dictionary, id: String) -> bool:
+	if phase(s) != "galactic" or not s.draft.opts.has(id):
+		return false
+	var g: Dictionary = Data.t("GALACTIC_BY_ID")[id]
+	if int(g.cards) > 0:
+		if s.draft.get("cosmic", {}).get("id") != id:
+			s.draft.cosmic = {"id": id, "left": int(g.cards)}
+		return true
+	match id:
+		"comet":
+			var left: Array = Data.t("BADGES").map(func(b): return b.id).filter(func(b): return not Badges.has(s, b))
+			if not left.is_empty():
+				s.draft.badges = Util.get_or(s.draft, "badges", []) + [Rng.pick(left)]
+		"solar_flare":  # each element held once more, 5 at most
+			var more := 0
+			for sym in s.elements.keys():
+				var k := mini(int(s.elements[sym]), 5 - more)
+				s.elements[sym] = Catalog.count(s, sym) + k
+				more += k
+		"lucky_star":
+			var cards: Array = s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) and Mat.level(s, n) < GOLD)
+			if not cards.is_empty() and Rng.next() < 0.25:
+				s.ups = Util.get_or(s, "ups", {})
+				s.ups[Rng.pick(cards)] = GOLD
+	_after_cards(s)
+	return true
+
+
+## The deck cards the effect being used can change.
+static func cosmic_cards(s: Dictionary) -> Array:
+	var c = s.draft.get("cosmic")
+	if c == null:
+		return []
+	return s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) \
+		and (c.id != "nebula" or Mat.level(s, n) < GOLD) and (c.id != "supernova" or not _nova(s, n).is_empty()))
+
+
+const PLANETS := {"mercury": "metal", "venus": "organic", "earth": "earth", "jupiter": "reactive"}
+
+
+## A card changed by the effect being used; the pack's done when no more are left.
+static func cosmic_card(s: Dictionary, name: String) -> bool:
+	if phase(s) != "galactic" or not cosmic_cards(s).has(name):
+		return false
+	var id: String = s.draft.cosmic.id
+	match id:
+		"black_hole":
+			s.items.erase(name)
+			Util.get_or(s, "ups", {}).erase(name)
+		"nebula":
+			s.ups = Util.get_or(s, "ups", {})
+			s.ups[name] = Mat.level(s, name) + 1
+		"supernova":
+			var to: String = Rng.pick(_nova(s, name))
+			s.items[s.items.find(name)] = to
+			Util.get_or(s, "ups", {}).erase(name)
+		"pulsar":
+			s.cardBonus = Util.get_or(s, "cardBonus", {})
+			s.cardBonus[name] = int(s.cardBonus.get(name, 0)) + 10
+		"quasar", "prism", "crystal", "meteorite":
+			s.marks = Util.get_or(s, "marks", {})
+			s.marks[name] = id
+		_:  # a planet: its colour's icon
+			s.gains = Util.get_or(s, "gains", {})
+			s.gains[name] = s.gains.get(name, []) + [PLANETS[id]]
+	s.draft.cosmic.left -= 1
+	if s.draft.cosmic.left <= 0:
+		cosmic_done(s)
+	return true
+
+
+## Picking stopped (all done, or fewer taken): on.
+static func cosmic_done(s: Dictionary) -> void:
+	if phase(s) == "galactic" and s.draft.has("cosmic"):
+		s.draft.erase("cosmic")
+		_after_cards(s)
+
+
+## Supernova's: cards of its station one tier up (the same tier at the top), not owned.
+static func _nova(s: Dictionary, name: String) -> Array:
+	var c: Dictionary = Catalog.mat_card(name)
+	var up: String = {"MATERIAL": "COMPONENT", "COMPONENT": "CREATION"}.get(c.tier, "CREATION")
+	return pool(s, [up]).filter(func(n): return n != name and Catalog.mat_card(n).stations.any(func(st): return c.stations.has(st)))
+
+
 static func _offer_packs(s: Dictionary) -> void:
 	s.draft.opts = packs(s, int(s.draft.tier))
+	_special_packs(s, s.draft.opts)
 	if Badges.has(s, "star_chart"):  # what's inside, seen before choosing
-		for p in s.draft.opts:
+		for p in s.draft.opts.filter(func(p): return p.kind != "galactic"):
 			p.cards = _draw(s, p, int(s.draft.tier), choice_size(s))
 	s.draft.phase = "pick"
 	if s.draft.opts.is_empty():

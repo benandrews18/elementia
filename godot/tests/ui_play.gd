@@ -358,7 +358,7 @@ func _draft(app: App) -> void:
 		app._on_hub("home")
 		check(await _until(func(): return not app.get_children().any(func(c): return c is RollPopup)), "draft %d: gathered" % (n + 1))
 		await get_tree().process_frame
-		var pack: String = Game.state.draft.opts[0].name
+		var pack: String = Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name
 		check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + pack) != null, "draft %d: 3 packs on the mat" % (n + 1))
 		_find_meta(app.panel_node, "choice:" + pack).gui_input.emit(_release())
 		app._on_hub("codex")

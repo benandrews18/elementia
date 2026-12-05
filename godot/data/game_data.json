@@ -2123,6 +2123,23 @@
   "keepOffGrass": {"name": "Keep Off the Grass", "text": "Organic and Reactive cards score half."},
   "eclipse": {"name": "Eclipse", "text": "Tier 1 cards score 0."}
  },
+ "GALACTIC": [
+  {"id": "black_hole", "name": "Black Hole", "emoji": "🕳️", "cards": 2, "text": "Take up to 2 cards out of your deck."},
+  {"id": "nebula", "name": "Nebula", "emoji": "🌌", "cards": 2, "text": "Upgrade up to 2 cards one step."},
+  {"id": "supernova", "name": "Supernova", "emoji": "💥", "cards": 1, "text": "Turn a card into a random card one tier up from its station."},
+  {"id": "mercury", "name": "Mercury", "emoji": "🪐", "cards": 3, "text": "Up to 3 cards gain a Metal icon."},
+  {"id": "venus", "name": "Venus", "emoji": "🪐", "cards": 3, "text": "Up to 3 cards gain an Organic icon."},
+  {"id": "earth", "name": "Earth", "emoji": "🪐", "cards": 3, "text": "Up to 3 cards gain an Earth icon."},
+  {"id": "jupiter", "name": "Jupiter", "emoji": "🪐", "cards": 3, "text": "Up to 3 cards gain a Reactive icon."},
+  {"id": "comet", "name": "Comet", "emoji": "☄️", "cards": 0, "text": "A random badge."},
+  {"id": "solar_flare", "name": "Solar Flare", "emoji": "☀️", "cards": 0, "text": "Double your elements (up to 5 more)."},
+  {"id": "lucky_star", "name": "Lucky Star", "emoji": "⭐", "cards": 0, "text": "1 in 4: a random card turns gold."},
+  {"id": "pulsar", "name": "Pulsar", "emoji": "💫", "cards": 1, "text": "A card scores +10 for good."},
+  {"id": "quasar", "name": "Quasar", "emoji": "🔆", "cards": 1, "text": "A card gives +1 multiplier when it's on your mat."},
+  {"id": "prism", "name": "Prism", "emoji": "🌈", "cards": 1, "text": "A card counts as every color."},
+  {"id": "crystal", "name": "Crystal", "emoji": "💎", "cards": 1, "text": "A card scores double. 1 in 4 it breaks after a challenge."},
+  {"id": "meteorite", "name": "Meteorite", "emoji": "🪨", "cards": 1, "text": "A card scores +25 but loses its color icons."}
+ ],
  "BADGES": [
   {"id": "high_tide", "station": "The Ocean", "name": "High Tide", "kind": "hand", "text": "Start each challenge with 2 more cards."},
   {"id": "low_tide", "station": "The Ocean", "name": "Low Tide", "kind": "hand", "text": "2 more discards."},

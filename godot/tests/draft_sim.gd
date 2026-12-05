@@ -37,7 +37,7 @@ func _ready() -> void:
 			Draft.finish(s, maxi(1, tier))
 			while not s.ended and Draft.phase(s) != "ready":
 				match Draft.phase(s):
-					"pick": Draft.choose_pack(s, s.draft.opts[0].name)
+					"pick": Draft.choose_pack(s, s.draft.opts.filter(func(p): return p.kind != "galactic")[0].name)  # shortcut: galactic packs not played yet
 					"cards":  # the most points it can pay for, else skip
 						var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c) and Draft.can_pay(s, Draft.price(s, c)))
 						best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)

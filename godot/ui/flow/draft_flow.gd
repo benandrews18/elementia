@@ -27,7 +27,7 @@ func _draft_home() -> void:
 					app.panel_node._redraw(), "THE FINALE" if final else "")
 			if foe != null:
 				sh.tree_exited.connect(_station_display)
-		"check", "pick", "badges", "cards", "stations": app.open_panel("drawer")  # back to it (the app was closed in between)
+		"check", "pick", "badges", "galactic", "cards", "stations": app.open_panel("drawer")  # back to it (the app was closed in between)
 
 
 ## The station shows its display and counts it (the user, 2026-12-04); then
@@ -45,7 +45,7 @@ func _station_display() -> void:
 
 ## Draft & Craft is on the mat all along, but for its start and first packs.
 func _draft_mat() -> bool:
-	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and Draft.phase(Game.state) in ["check", "pick", "badges", "cards", "stations"]
+	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "stations"]
 
 
 ## A saved run: straight back to the mat.
@@ -89,8 +89,9 @@ func draft_got(name: String, flies := true) -> void:
 func draft_skip() -> void:
 	var pop := RollPopup.make()
 	pop.roll = Game.draft_do(Draft.skip)
-	if pop.roll.is_empty():
+	if pop.roll.is_empty():  # a galactic pack skipped: nothing to roll
 		pop.free()
+		_draft_next()
 		return
 	if app.panel_node is DisplayMatScreen:
 		app.panel_node.choice = ""

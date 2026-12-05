@@ -12,7 +12,7 @@ const TIERS := ["I", "II", "III", "IV"]
 ## Draft & Craft: 1 of 3 packs, cards or stations to choose, on the mat once
 ## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) in ["pick", "badges", "cards", "stations"] and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
+	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "stations"] and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
 
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
@@ -58,7 +58,7 @@ func _choice(page: Control) -> void:
 		var n: String = opts[i].name if phase == "pick" else opts[i]
 		var sz := Vector2(cw, cw * mat.card_ratio)
 		var up: bool = phase == "cards" and Game.state.items.has(n)  # in the deck already: taken again, it's upgraded (the user, 2026-12-04)
-		var card: Control = ItemCard.make(n, {"size": true, "level": Draft.next_level(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
+		var card: Control = ItemCard.make(n, {"size": true, "level": Draft.next_level(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
 		card.size = sz
 		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * DisplayMatScreen.CHOICE_GAP) / 2 + i * (cw + DisplayMatScreen.CHOICE_GAP), (page.size.y - card.size.y) / 2)
 		Juice._ignore_mouse(card)
@@ -94,7 +94,7 @@ func _choice(page: Control) -> void:
 			var add := Button.new()
 			add.theme_type_variation = &"ReadyButton"
 			add.add_theme_font_size_override("font_size", 14)
-			add.text = {"pick": "Open", "badges": "Take", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase]
+			add.text = {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase]
 			if phase == "cards" and not Draft.can_pay(Game.state, Draft.price(Game.state, n)):
 				add.disabled = true  # not enough elements of its colours
 			add.size = Vector2(84 if up else 62 if phase != "cards" else 56, DraftScreen.BUY)  # where the shop's Craft is
@@ -139,11 +139,13 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	if not pack:
 		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
 	var foe: bool = not pack and Util.get_or(Game.state.draft, "rivals", {}).has(n)
-	var px := minf(sz.x - 20, sz.y - (88 if foe else 56 if kind == "suit" else 70) - (26 if pack and o.has("cards") else 0))
-	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit" else Data.t("ITEM_EMOJI")[n], px)
+	var seen: bool = pack and o.has("cards") and Draft.phase(Game.state) == "pick"  # Star Chart's (a starting pack holds its cards too)
+	var px := minf(sz.x - 20, sz.y - (88 if foe else 56 if kind == "suit" else 70) - (26 if seen else 0))
+	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit"
+		else {"top": "⭐", "galactic": "🌌"}.get(kind, Data.t("ITEM_EMOJI").get(n, "")), px)
 	ic.position = Vector2((sz.x - px) / 2, 19)
 	p.add_child(ic)
-	var l := Tok.label({"station": n, "suit": n.capitalize()}.get(kind, "Contains
+	var l := Tok.label({"station": n, "suit": n.capitalize(), "top": "Top Cards", "galactic": n}.get(kind, "Contains
 " + n), 14, Color.WHITE, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -152,7 +154,7 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	l.position = Vector2(6, 19 + px)
 	l.size = Vector2(sz.x - 12, sz.y - px - 19 - (17 if pack else 6))
 	p.add_child(l)
-	if pack and o.has("cards"):  # Star Chart: what's inside, small along its foot
+	if seen:  # Star Chart: what's inside, small along its foot
 		var k: int = o.cards.size()
 		var ipx := minf(26, (sz.x - 12) / k)
 		for i in k:
@@ -160,6 +162,7 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 			ci.position = Vector2((sz.x - k * ipx) / 2 + i * ipx, sz.y - ipx - 18)
 			p.add_child(ci)
 		l.size.y -= ipx
+	tier = 4 if kind == "top" else 0 if kind == "galactic" else tier  # Tier IV's own; a galactic pack has none
 	if pack and tier > 0:  # on its corner, where a card's points are (the user, 2026-12-04)
 		var rim := ItemCard.round_rim(38)
 		rim.position = Vector2(-9, -11)
@@ -177,6 +180,30 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 		sc.position = Vector2(6, sz.y - 32)
 		sc.size = Vector2(sz.x - 12, 24)
 		p.add_child(sc)
+	return p
+
+
+## A galactic pack's effect on offer: its picture, name and what it does.
+static func galactic_tile(id: String, sz: Vector2) -> Panel:
+	var g: Dictionary = Data.t("GALACTIC_BY_ID")[id]
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Tok.box(Color("#1d1846"), 12, 4, Tok.GOLD, 5, 3))
+	var px := minf(sz.x - 30, sz.y * 0.4)
+	var ic := Tok.icon(g.emoji, px)
+	ic.position = Vector2((sz.x - px) / 2, 12)
+	p.add_child(ic)
+	var name := Tok.label(g.name, 15, Tok.GLOW, 900)
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name.position = Vector2(4, 16 + px)
+	name.size = Vector2(sz.x - 8, 20)
+	p.add_child(name)
+	var t := Tok.label(g.text, 11, Color.WHITE, 700)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.add_theme_constant_override("line_spacing", -4)
+	t.position = Vector2(4, 38 + px)
+	t.size = Vector2(sz.x - 8, sz.y - px - 42)
+	p.add_child(t)
 	return p
 
 
@@ -212,6 +239,11 @@ func _chosen() -> void:
 	if Draft.phase(Game.state) == "pick":
 		Game.draft_do(Draft.choose_pack, [n])
 		return
+	if Draft.phase(Game.state) == "galactic":  # done, or its cards to pick
+		Game.draft_do(Draft.choose_galactic, [n])
+		if Game.state.draft.has("cosmic") and App.current:
+			CardPick.show_on(App.current, "", "", "cosmic")
+		return
 	if Draft.phase(Game.state) == "badges":  # then the display's cards, on the same mat
 		Game.draft_do(Draft.choose_badge, [n])
 		return
@@ -236,18 +268,18 @@ func _spotlight(page: Control) -> void:
 		spot.draw_rect(Rect2(0, 0, mat.size.x, r.position.y), dark)
 		spot.draw_rect(Rect2(0, r.end.y, mat.size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "badges": "Choose a Badge!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Tok.GLOW, 900)
+	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "badges": "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.position = Vector2(0, r.position.y - 46)
 	t.size = Vector2(mat.size.x, 36)
 	spot.add_child(t)
-	if Draft.phase(Game.state) == "cards":  # nothing taken: an element instead (the user, 2026-12-04)
+	if Draft.phase(Game.state) in ["cards", "galactic"]:  # nothing taken: an element instead (the user, 2026-12-04); a galactic pack's free
 		var skip := Button.new()
 		skip.theme_type_variation = &"ReadyButton"
 		skip.add_theme_font_size_override("font_size", 15)
-		skip.text = "Skip: +1 element"
+		skip.text = "Skip: +1 element" if Draft.phase(Game.state) == "cards" else "Skip"
 		skip.size = Vector2(170, 36)
 		skip.position = Vector2((mat.size.x - skip.size.x) / 2, r.end.y + 10)
 		skip.set_meta("cmp", "choice:skip")

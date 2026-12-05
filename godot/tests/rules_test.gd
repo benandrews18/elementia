@@ -591,7 +591,7 @@ func _ready() -> void:
 	Game.start_draft_check()
 	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 2nd is a request")
 	Draft.finish(ds, 4)
-	check(not Draft.choose_pack(ds, "Nothing") and Draft.choose_pack(ds, ds.draft.opts[0].name) and ds.emptyElements >= 1, "draft: a tier IV pack, an Unknown Element")
+	check(not Draft.choose_pack(ds, "Nothing") and Draft.choose_pack(ds, ds.draft.opts.filter(func(p): return p.kind != "galactic")[0].name) and ds.emptyElements >= 1, "draft: a tier IV pack, an Unknown Element")
 	ds.draft.shine = {}
 	var d_free_one = ds.draft.opts.filter(func(n): return Draft.can_take(ds, n) and Draft.price(ds, n).need.is_empty())
 	if d_free_one.is_empty():
@@ -936,9 +936,10 @@ func _badge_tests() -> void:
 	check(Mat.card(rs, low).points == low_pts + 2, "badges: Fertilizer, the lowest-point card played +2 for good")
 	check(rgot.any(func(g): return Data.t("ELEMENT_SUIT").get(g.sym) == "metal") and rs.elements.keys().filter(func(e): return Data.t("ELEMENT_SUIT").get(e) == "metal").map(func(e): return int(rs.elements[e])).reduce(func(a, b): return a + b, 0) >= metal_before + 1,
 		"badges: Ore Cart, a Metal element")
-	check(Draft.phase(rs) == "pick" and rs.draft.opts.all(func(p): return p.has("cards") and p.cards.size() == 4), "badges: Star Chart, packs' cards seen; Seed Tray, 4 of them")
-	var seen: Array = rs.draft.opts[0].cards
-	check(Draft.choose_pack(rs, rs.draft.opts[0].name) and rs.draft.opts == seen, "badges: Star Chart, the pack holds the cards seen")
+	check(Draft.phase(rs) == "pick" and rs.draft.opts.all(func(p): return p.kind == "galactic" or p.has("cards") and p.cards.size() == 4), "badges: Star Chart, packs' cards seen; Seed Tray, 4 of them")
+	var rpack: Dictionary = rs.draft.opts.filter(func(p): return p.kind != "galactic")[0]
+	var seen: Array = rpack.cards
+	check(Draft.choose_pack(rs, rpack.name) and rs.draft.opts == seen, "badges: Star Chart, the pack holds the cards seen")
 	# The capstones' one-time bonuses when built (MECHANICS.md "F2").
 	var bs0: Dictionary = hs.call([])
 	bs0.draft.merge({"phase": "ready", "caps": Data.t("CAPSTONES").duplicate(), "opts": [], "n": 4}, true)
@@ -975,3 +976,60 @@ func _badge_tests() -> void:
 	coral.draft.merge({"phase": "cards", "opts": t1s.slice(0, 3), "shine": {}}, true)  # tier 1: free
 	check(Draft.choose_card(coral, t1s[0]) and Draft.phase(coral) == "cards" and coral.draft.opts.size() == 2
 		and Draft.choose_card(coral, t1s[1]) and Draft.phase(coral) != "cards" and coral.items.has(t1s[1]), "draft: Coral Reef built, 2 cards from the next choice")
+	# Tier IV and galactic packs (MECHANICS.md "F2").
+	var tops := Draft.top_cards()
+	check(not tops.is_empty() and tops.all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION") and Draft.pack_pool(hs.call([]), Draft.TOP, 4) == tops.filter(func(n): return not deck.has(n)),
+		"packs: Tier IV holds the top tier 3 cards")
+	var late: Dictionary = hs.call([])
+	late.draft.n = 11
+	var offer := [{"kind": "suit", "name": "earth"}, {"kind": "suit", "name": "metal"}, {"kind": "suit", "name": "organic"}]
+	Draft._special_packs(late, offer)
+	check(offer.any(func(p): return p.kind == "top") and late.draft.topSeen, "packs: Tier IV certain at 10-12 if not seen yet")
+	offer = [{"kind": "suit", "name": "earth"}]
+	Draft._special_packs(late, offer)
+	check(not offer.any(func(p): return p.kind == "top"), "packs: Tier IV once a run")
+	var gal := func(id: String) -> Dictionary:
+		var g: Dictionary = hs.call([])
+		g.draft.merge({"phase": "galactic", "opts": [id], "caps": []}, true)
+		g.elements = {"H": 2.0, "Fe": 1.0}
+		check(Draft.choose_galactic(g, id), "galactic: %s chosen" % id)
+		return g
+	var g0: Dictionary = hs.call([])
+	g0.draft.merge({"phase": "pick", "opts": [Draft.GALACTIC.duplicate()]}, true)
+	check(Draft.choose_pack(g0, "Galactic Pack") and Draft.phase(g0) == "galactic" and g0.draft.opts.size() == 2
+		and g0.draft.opts.all(func(id): return Data.t("GALACTIC_BY_ID").has(id)), "galactic: a pack of 2 effects")
+	check(Draft.skip(g0).is_empty() and Draft.phase(g0) != "galactic", "galactic: skipped, free and nothing given")
+	var bh: Dictionary = gal.call("black_hole")
+	var c0: String = deck[0]
+	check(Draft.phase(bh) == "galactic" and Draft.cosmic_card(bh, c0) and not bh.items.has(c0) and Draft.cosmic_card(bh, deck[1]) and Draft.phase(bh) != "galactic",
+		"galactic: Black Hole, 2 cards out, then on")
+	var neb: Dictionary = gal.call("nebula")
+	Draft.cosmic_card(neb, c0)
+	Draft.cosmic_done(neb)
+	check(Mat.level(neb, c0) == 1 and Draft.phase(neb) != "galactic", "galactic: Nebula, a card upgraded; fewer picked, on")
+	var nova: Dictionary = gal.call("supernova")
+	var nova_from: String = Draft.cosmic_cards(nova)[0]
+	Draft.cosmic_card(nova, nova_from)
+	check(not nova.items.has(nova_from) and nova.items.size() == deck.size(), "galactic: Supernova, a card turned into another")
+	var ven: Dictionary = gal.call("venus")
+	Draft.cosmic_card(ven, c0)
+	check(Mat.card(ven, c0).pips.has("organic"), "galactic: Venus, an Organic icon gained")
+	var pul: Dictionary = gal.call("pulsar")
+	Draft.cosmic_card(pul, c0)
+	check(Mat.card(pul, c0).points == row.call(c0).points + 10, "galactic: Pulsar, +10 for good")
+	var pri: Dictionary = gal.call("prism")
+	Draft.cosmic_card(pri, c0)
+	check(Mat.card(pri, c0).pips.size() == 4, "galactic: Prism, every colour")
+	var cry: Dictionary = gal.call("crystal")
+	Draft.cosmic_card(cry, c0)
+	check(Mat.card(cry, c0).points == row.call(c0).points * 2, "galactic: Crystal, double points")
+	var met: Dictionary = gal.call("meteorite")
+	Draft.cosmic_card(met, c0)
+	check(Mat.card(met, c0).points == row.call(c0).points + 25 and Mat.card(met, c0).pips.is_empty(), "galactic: Meteorite, +25 and no icons")
+	var qua: Dictionary = gal.call("quasar")
+	Draft.cosmic_card(qua, c0)
+	check(Mat.score([Mat.card(qua, c0)], qua, {}).mult == Mat.score([row.call(c0)], {"visits": 0}, {}).mult + 1, "galactic: Quasar, +1 multiplier on the mat")
+	var com: Dictionary = gal.call("comet")
+	check(Badges.held(com).size() == 1 and Draft.phase(com) != "galactic", "galactic: Comet, a random badge")
+	var sun: Dictionary = gal.call("solar_flare")
+	check(sun.elements.values().reduce(func(a, n): return a + n, 0.0) == 6.0, "galactic: Solar Flare, the elements doubled")

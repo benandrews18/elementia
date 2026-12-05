@@ -105,6 +105,9 @@ static func derive(t: Dictionary) -> Dictionary:
 	d.BADGE_BY_ID = {}
 	for b in t.BADGES:
 		d.BADGE_BY_ID[b.id] = b
+	d.GALACTIC_BY_ID = {}
+	for g in t.GALACTIC:
+		d.GALACTIC_BY_ID[g.id] = g
 	return d
 
 

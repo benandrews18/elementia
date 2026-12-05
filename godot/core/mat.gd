@@ -38,7 +38,7 @@ static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	var pips: Array = [] if mark == "meteorite" else Data.t("ELEMENT_SUIT_LABEL").keys() if mark == "prism" \
 		else c.pips + gains.filter(func(su): return not c.pips.has(su))
 	var prize := 1 if lv > 0 and Badges.has(s, "prize_crop") else 0  # silver x3, gold x4
-	return c.merged({"points": pts * (1 + lv + prize), "pips": pips}, true)
+	return c.merged({"points": pts * (1 + lv + prize), "pips": pips, "mark": mark}, true)
 
 
 const METEORITE := 25  # a Meteorite mark's points (a galactic pack)
@@ -317,6 +317,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	# Space Station's Mission Control (the user, 2026-12-04; was Orbit): +1 per tier 3 card.
 	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if has(cards, "Space Station") else 0
 	var crops: int = groups(cards).su.size() if rule == "cropRotation" else 0  # Crop Rotation: +1 per colour
+	crops += cards.filter(func(c): return c.get("mark") == "quasar").size()  # a galactic pack's Quasar: +1 each
 	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, completed_in(cards).size())
 	var layered: bool = has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))

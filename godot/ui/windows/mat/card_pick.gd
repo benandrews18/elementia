@@ -12,14 +12,14 @@ const SCENE := "res://ui/windows/mat/card_pick.tscn"
 
 var sym := ""  # the element spent; "": an Unknown Element
 var badge := ""  # or a badge used (Hand.use_badge); Telescope's only shows
-var removing := false  # or cards to take out of the deck (Draft.remove_card: Ecosystem's)
+var deck := ""  # or the deck's cards to change: "remove" (Ecosystem's, Draft.remove_card), "cosmic" (a galactic pack's, Draft.cosmic_card)
 
 
-static func show_on(on: Control, element := "", badge_id := "", remove := false) -> CardPick:
+static func show_on(on: Control, element := "", badge_id := "", deck_mode := "") -> CardPick:
 	var d: CardPick = Tok.make(SCENE)
 	d.sym = element
 	d.badge = badge_id
-	d.removing = remove
+	d.deck = deck_mode
 	d.size = on.size
 	on.add_child(d)
 	return d
@@ -28,8 +28,9 @@ static func show_on(on: Control, element := "", badge_id := "", remove := false)
 func _ready() -> void:
 	var h = Game.check_hand()
 	var grid: GridContainer = $Window/Content/Scroll/Cards
-	if removing:
-		$Window/Content/Message.text = "Tap a card to take it out of your deck for good (%d left)." % int(Game.state.draft.get("removes", 0))
+	if deck != "":
+		_say()
+		tree_exiting.connect(func(): if deck == "cosmic": Game.draft_do(Draft.cosmic_done))  # fewer picked: on
 	elif badge != "":
 		var row: Dictionary = Data.t("BADGE_BY_ID")[badge]
 		$Window/Content/Message.text = "%s: %s" % [row.name, row.text]
@@ -78,9 +79,22 @@ func _ready() -> void:
 	super()
 
 
+## What picking does, and how many are left.
+func _say() -> void:
+	var msg: Label = $Window/Content/Message
+	if deck == "remove":
+		msg.text = "Tap a card to take it out of your deck for good (%d left)." % int(Game.state.draft.get("removes", 0))
+	else:
+		var c: Dictionary = Game.state.draft.get("cosmic", {})
+		var g: Dictionary = Data.t("GALACTIC_BY_ID").get(c.get("id", ""), {})
+		msg.text = "%s: %s (%d left)" % [g.get("name", ""), g.get("text", ""), int(c.get("left", 0))]
+
+
 func _names(h: Variant) -> Array:
-	if removing:
+	if deck == "remove":
 		return Game.state.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)))
+	if deck == "cosmic":
+		return Draft.cosmic_cards(Game.state)
 	if h != null and badge != "":
 		return Hand.badge_cards(h, badge)
 	return [] if h == null else Hand.suit_cards(h, sym, Game.state) if sym != "" else h.deck
@@ -126,11 +140,15 @@ func _process(_d: float) -> void:
 
 
 func _take(name: String) -> void:
-	if removing:  # one out; the window again while there are more
-		if Game.draft_do(Draft.remove_card, [name]):
+	if deck != "":  # one changed: its place goes; done when there are no more to pick
+		if not Game.draft_do(Draft.remove_card if deck == "remove" else Draft.cosmic_card, [name]):
+			return
+		for slot in find_children("*", "Control", true, false).filter(func(c): return c.get_meta("card", "") == name):
+			slot.queue_free()
+		if (deck == "remove" and not Game.state.draft.has("removes")) or (deck == "cosmic" and not Game.state.draft.has("cosmic")):
 			close()
-			if Game.state.draft.has("removes") and App.current:
-				CardPick.show_on(App.current, "", "", true)
+		else:
+			_say()
 		return
 	var h: Dictionary = Game.state.hand
 	if badge == "telescope":  # only to see
