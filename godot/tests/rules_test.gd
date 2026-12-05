@@ -957,8 +957,11 @@ func _badge_tests() -> void:
 	check(Util.get_or(robot, "ups", {}).size() == 2, "draft: Robot built, the 2 best cards upgraded")
 	var home: Dictionary = built.call("Homestead")
 	check(home.elements.values().reduce(func(a, n): return a + n, 0.0) == bs0.elements.values().reduce(func(a, n): return a + n, 0.0) - 3 + 4, "draft: Homestead built, 4 elements")
+	bs0.items.append(Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" and Catalog.mat_card(n) != null)[0])  # a tier 1 card for Freight
 	var mag: Dictionary = built.call("Maglev Train")
-	check(int(mag.draft.n) == 5 and Draft.phase(mag) == "pick" and mag.draft.skipped == [4], "draft: Maglev Train built, the next regular challenge passed, its reward given")
+	var t1: Array = mag.items.filter(func(n): return Mat.is_tier1(Catalog.mat_card(n)))
+	check(not t1.is_empty() and t1.all(func(n): return int(mag.cardBonus.get(n, 0)) == int(Util.get_or(bs0, "cardBonus", {}).get(n, 0)) + Draft.FREIGHT) and int(mag.draft.n) == 4,
+		"draft: Maglev Train built, Freight: the deck's tier 1 cards +3")
 	var eco: Dictionary = built.call("Ecosystem")
 	var gone: String = eco.items[0]
 	check(Draft.remove_card(eco, gone) and not eco.items.has(gone) and Draft.remove_card(eco, eco.items[0]) and not Draft.remove_card(eco, eco.items[0]), "draft: Ecosystem built, up to 2 cards removed")

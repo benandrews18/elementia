@@ -583,8 +583,7 @@ static func _after_cards(s: Dictionary) -> void:
 
 
 ## On to the next challenge, unless a capstone's bonus comes first: Fruit
-## Cake's badges to choose from, or Maglev Train's skip (a regular challenge
-## passed as if its 2nd breakpoint were reached; MECHANICS.md "F2").
+## Cake's badges to choose from (MECHANICS.md "F2").
 static func _now_ready(s: Dictionary) -> void:
 	s.draft.phase = "ready"
 	var gift: Array = s.draft.get("gift", [])
@@ -594,11 +593,6 @@ static func _now_ready(s: Dictionary) -> void:
 		s.draft.from = {"kind": "gift"}
 		s.draft.phase = "badges"
 		return
-	var n := int(s.draft.n)
-	if s.draft.get("maglev") and not station(n) and n != FINAL:
-		s.draft.erase("maglev")
-		s.draft.skipped = Util.get_or(s.draft, "skipped", []) + [n]
-		finish(s, 2)
 
 
 # ---- rival stations (the user, 2026-12-03: a first test of station leaders)
@@ -735,6 +729,8 @@ static func build(s: Dictionary, name: String, picks: Dictionary) -> bool:
 	return true
 
 
+const FREIGHT := 3
+
 ## A capstone's one-time bonus when built (the user, 2026-12-04; MECHANICS.md "F2").
 static func _built(s: Dictionary, name: String) -> void:
 	match name:
@@ -749,7 +745,10 @@ static func _built(s: Dictionary, name: String) -> void:
 			for su in Data.t("ELEMENT_SUIT_LABEL"):
 				var sym: String = Rng.pick(Data.t("SUIT_CORE_ELEMENTS")[su])
 				s.elements[sym] = Catalog.count(s, sym) + 1
-		"Maglev Train": s.draft.maglev = true  # the next regular challenge skipped (_now_ready)
+		"Maglev Train":  # Freight (the user, 2026-12-05): the deck's tier 1 cards +3 points for the run
+			s.cardBonus = Util.get_or(s, "cardBonus", {})
+			for n in s.items.filter(func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))):
+				s.cardBonus[n] = int(s.cardBonus.get(n, 0)) + FREIGHT
 		"Ecosystem": s.draft.removes = 2  # up to 2 cards out of the deck (remove_card)
 		"Fruit Cake": s.draft.gift = Draft._take(Data.t("BADGES").map(func(b): return b.id).filter(func(b): return not Badges.has(s, b)), 3)
 		"Metropolis": s.draft.metro = true  # the next station's whole display to choose from

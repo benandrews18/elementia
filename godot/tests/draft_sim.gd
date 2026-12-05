@@ -26,10 +26,10 @@ func _ready() -> void:
 			for c in Draft.caps(s).duplicate():  # built as soon as it's paid for
 				if Draft.can_build(s, c):
 					Draft.build(s, c, _picks(Draft.build_price(c)))
-					_settle(args)  # its bonus may come first (Fruit Cake's badges, Maglev's skip)
+					_settle(args)  # its bonus may come first (Fruit Cake's badges)
 			if s.ended:
 				break
-			var i := int(s.draft.n) - 1  # Maglev's skip moves it on
+			var i := int(s.draft.n) - 1
 			Game.start_draft_check()
 			_play_hand(false)
 			var total: float = Game.mat_score().total
