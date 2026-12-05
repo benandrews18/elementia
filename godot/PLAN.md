@@ -49,7 +49,7 @@ E. **Zen Mode.**
 F. **Draft & Craft: first version built** (2026-12-03; A to E done too). The design is in MECHANICS.md, "F. Draft & Craft". Next: the user plays it; then G.
 G. **Missions: first version built** (2026-12-03; MECHANICS.md "Missions"). Next: ghosts.
 H. Last, to talk through first: **Mega Projects** and **Adventure Mode**.
-I. **Draft & Craft, second version** (go given 2026-12-04; decisions: MECHANICS.md "F2";
+I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; decisions: MECHANICS.md "F2";
    the plan reviewed 2026-12-04 and reworked from it). Every step is one commit that
    leaves the game playable: `check.py fast` plus `--only draft` of ui_play, its rules
    tests, and a sim where the numbers move. Every new rule is a no-op when its key is
@@ -596,3 +596,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-04: Draft & Craft (the user): a station's elements show in the gathering window (RollPopup.pool, StationScreen.element_row), not in its shop; no bulbs or Collections there; tier 1 cards sell for nothing, others for an element per suit on them (Draft.pays).
 - 2026-12-04: the project audit's fixes (the user: "fix everything"): App and DisplayMatScreen split into child nodes (`app.check_flow`, `mat.hand`, ...): shared state stays on the parent, a part holds one job. Not chosen: a feature-per-autoload event bus (the parts share too much state). theme.tres styles don't apply to a label measured before it's in the tree: such labels keep their own font. A tapped shop card updates only its ring, the bench and Sell (StationScreen.select).
 - 2026-12-04: The Display Mat's redraw (the user: "optimize the display mat redraw"): nodes that still look the same are kept in place (DisplayMatScreen.keep: cards by name, look and size; the chip row by what it shows; meter, page, hand); a full check 33 to 11 ms. Not chosen: drawing each part by its own signal (each part must then know every rule that changes it). Its buttons, chips and slots are scenes (put() places the scene's own nodes), a sample mat shows in the editor (EditorSample); shared boxes in ui/theme/styles, 16 repeated colours named in tokens. Left: the 80 or so one-off colours and boxes, where they're used.
+- 2026-12-05: Draft & Craft second version built (item I): capstone start, paid cards, station requests and rules (rival orders), 48 badges (core/badges.gd), the capstones' bonuses, Tier IV and galactic packs (a galactic pack never takes Tier IV's place), DRAFT_TIERS retuned on 150-run sims: 82% past 3, 66% past 6, 55% past 9, 47% past 12, 32% a medal. Left: Maglev's skip re-runs Fertilizer/Crystal on the old mat and isn't shown rolling; badges have no chips in the count.

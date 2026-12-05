@@ -460,7 +460,7 @@ static func _special_packs(s: Dictionary, out: Array) -> void:
 			out.append(TOP.duplicate())
 		else:
 			out[-1] = TOP.duplicate()
-	if done >= GALACTIC_FROM and Rng.next() < GALACTIC_ODDS:
+	if done >= GALACTIC_FROM and Rng.next() < GALACTIC_ODDS and not (out.size() == 1 and out[0].kind == "top"):  # never in Tier IV's place
 		if out.is_empty():
 			out.append(GALACTIC.duplicate())
 		else:
