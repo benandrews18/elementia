@@ -49,6 +49,43 @@ E. **Zen Mode.**
 F. **Draft & Craft: first version built** (2026-12-03; A to E done too). The design is in MECHANICS.md, "F. Draft & Craft". Next: the user plays it; then G.
 G. **Missions: first version built** (2026-12-03; MECHANICS.md "Missions"). Next: ghosts.
 H. Last, to talk through first: **Mega Projects** and **Adventure Mode**.
+I. **Draft & Craft, second version** (go given 2026-12-04; decisions: MECHANICS.md "F2").
+   Each step: one commit, `check.py fast`, its rules tests; a sim where the numbers move.
+   1. **Badge art.** Cut the user's sheet (`assets/badges/Colorful Casual Game Icon
+      Asset Sheet.png`: row 1 the 8 frames, rows 2-9 the 6 icons per station, in the
+      prompts' order) into `assets/badges/<id>.png`, as `tools/sheet_icons.py` does.
+      `BADGES` in game_data.json: id, station, name, text. A Badge scene: frame + icon.
+   2. **State and saves.** New run fields: `draft.caps` (drafted, unbuilt), `badges`,
+      `marks` (card: mark), `gains` (card: extra suit icons). `Mat.card()` applies
+      marks and gains as it does upgrades. An old run still loads: a "shop"
+      phase turns "ready", "start" offers capstones.
+   3. **Core rules, no badges yet.** Shops, rolls, selling and shop packs gone
+      (`Draft._open_shop`, `roll`, `sell`, `buy` of packs; station.gd's draft branches,
+      CardSell, `DraftScreen.pack_sale`). Start: 1 of 3 capstones; its station's
+      starting packs. Building (`Draft.build`, its 3 elements) and the 8 one-time
+      bonuses. Pack cards paid by suit icons (tier 1 free), skip pays 1 element.
+      Silver and gold in packs. Ecosystem grows each challenge. Mission Control
+      replaces Orbit in every mode (rules lock re-recorded, said why).
+   4. **Stations.** Requests at 3 and 6 by station; the 8 station rules at 9 and 12
+      (new order kinds, scored in `Mat.score`); the display scored under the same
+      request or rule. Beaten: 1 of 3 badges, then 1 of 3 display cards (paid).
+      Harder rivals keep stronger displays; later displays hold their capstone.
+   5. **Badges' rules** (`core/badges.gd`, by id; a rules test each), in three
+      groups by where they hook: the score (Mat.score), the hand (Hand: hold,
+      discards, take-backs, Dig Deeper, Wishing Star, Telescope, Wormhole, Second
+      Helping, Hibernation, Corner Lot), the run (Ore Cart, Fertilizer, Seed Tray,
+      Star Chart, Sprout).
+   6. **Packs.** Tier IV pack and its odds; galactic packs (1 of 2 effects, marks,
+      gained icons, removal); a capstone taking 2 of the 3 card places.
+   7. **Screens.** Capstone choice at the start; the Capstones tab's Build and
+      price; prices and Skip in the card choice; the badge choice on the mat; held
+      badges on the mat with their info; the galactic choice and its deck picker
+      (CardPick, as CardSell used it); the station's rule in OrderInfo; buttons
+      for the hand badges at a challenge.
+   8. **Tuning.** draft_sim plays it all (builds, badges, galactic packs);
+      DRAFT_TIERS retuned: the first breakpoint generous, 2 and up hard at 1-3.
+   9. **Finish.** ui_play and screens for the new states, a godot-code-review,
+      CHANGELOG, this log; `check.py full`; phone and website.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
