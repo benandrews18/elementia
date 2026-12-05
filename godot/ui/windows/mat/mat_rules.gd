@@ -80,7 +80,7 @@ static func _recipe_tree(item: String) -> Control:
 	t.custom_minimum_size = Vector2(0, 14 + BIG + DROP + SMALL + 4)
 	var tile := func(n: String, px: float) -> Control:
 		var p := Panel.new()
-		p.add_theme_stylebox_override("panel", Tok.box(Color("#f3e6c8"), px * 0.22, 2, Color.BLACK, 3, 2, Color(0, 0, 0, 0.3)))  # a card's parchment
+		p.add_theme_stylebox_override("panel", Tok.box(Tok.ROW_FACE, px * 0.22, 2, Color.BLACK, 3, 2, Color(0, 0, 0, 0.3)))  # a card's parchment
 		p.size = Vector2(px, px)
 		p.mouse_filter = MOUSE_FILTER_IGNORE
 		var ic := Tok.icon(Data.t("ITEM_EMOJI").get(n, ""), px * 0.7)

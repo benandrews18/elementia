@@ -367,8 +367,8 @@ static func track_button(name: String, at: Vector2, px := 40.0) -> Control:
 	if px < 40:
 		b.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD if on else Color(1, 1, 1, 0.08), px / 2))
 	else:
-		b.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD if on else Color("#e9e4da"), 8, 2,
-			Color.BLACK if on else Color("#b9b0a0"), 3, 2, Color(0, 0, 0, 0.3)))
+		b.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD if on else Tok.PIN_FACE, 8, 2,
+			Color.BLACK if on else Tok.PIN_LINE, 3, 2, Color(0, 0, 0, 0.3)))
 	b.size = Vector2(px, px)
 	b.position = at
 	b.set_meta("cmp", "todo:track:" + name)

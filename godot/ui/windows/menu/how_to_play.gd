@@ -217,7 +217,7 @@ func _gather(slide: Control, w: float) -> float:
 	spent.size = Vector2(cx - 6, 50)
 	var kept := Control.new()
 	var item := Panel.new()
-	item.add_theme_stylebox_override("panel", Tok.box(Color("#16301f"), 10, 2, Tok.READY))
+	item.add_theme_stylebox_override("panel", Tok.box(Tok.HAVE_FILL, 10, 2, Tok.READY))
 	item.size = Vector2(52, 52)
 	var ic := Tok.icon(ex.emoji, 34)
 	ic.position = Vector2(9, 9)
@@ -353,5 +353,5 @@ static func _coin(r: float) -> Control:
 	c.size = Vector2(r * 2, r * 2)
 	c.draw.connect(func():
 		c.draw_circle(Vector2(r, r), r, Tok.GOLD)
-		c.draw_arc(Vector2(r, r), r * 0.62, 0, TAU, 20, Color("#a8730f"), 1.5, true))
+		c.draw_arc(Vector2(r, r), r * 0.62, 0, TAU, 20, Tok.BRONZE, 1.5, true))
 	return c

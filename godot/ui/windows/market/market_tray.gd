@@ -120,7 +120,7 @@ func _stations(at: Vector2, w: float) -> float:
 	for i in ORDER.size():
 		var v: bool = visited.has(ORDER[i])
 		var c := Panel.new()
-		c.add_theme_stylebox_override("panel", Tok.box(Color("#16301f") if v else Color(1, 1, 1, 0.12), d / 2, 1.5, Tok.OK if v else Color(1, 1, 1, 0.3)))
+		c.add_theme_stylebox_override("panel", Tok.box(Tok.HAVE_FILL if v else Color(1, 1, 1, 0.12), d / 2, 1.5, Tok.OK if v else Color(1, 1, 1, 0.3)))
 		c.position = at + Vector2(i * (d + 5), 20)
 		c.size = Vector2(d, d)
 		var ic := Tok.icon(Catalog.station(ORDER[i]).emoji, d * 0.6)
@@ -160,7 +160,7 @@ func _cell(name: String, sz: float, inspect: bool) -> Control:
 	var owned := Catalog.owns(s, name)
 	var craftable: bool = not inspect and not owned and e != null and Catalog.can_craft(s, e)
 	var c := Panel.new()
-	var sb := Tok.box(Color("#16301f") if owned else Tok.PARCHMENT, 16, 3 if owned or craftable else 0, Tok.READY, 6, 4, Color(0, 0, 0, 0.4))
+	var sb := Tok.box(Tok.HAVE_FILL if owned else Tok.PARCHMENT, 16, 3 if owned or craftable else 0, Tok.READY, 6, 4, Color(0, 0, 0, 0.4))
 	c.add_theme_stylebox_override("panel", sb)
 	c.size = Vector2(sz, sz)
 	c.mouse_filter = MOUSE_FILTER_PASS  # taps still land; a drag scrolls the tray

@@ -33,3 +33,21 @@ extends Resource
 @export var parch_note := Color("#8a6a48")  ## small notes on parchment
 @export var glow := Color("#ffe08a")  ## pale gold: titles on dark, lit edges
 @export var ready := Color("#4fe583")  ## bright green: picked, ready to do
+
+@export_group("Shared by several screens")
+@export var have_fill := Color("#16301f")  ## dark green fill: owned, switched on
+@export var cream := Color("#fff3c4")  ## a challenge's round picture
+@export var element_ink := Color("#221f1a")  ## an element's letters on its tile
+@export var star_gold := Color("#ffd166")  ## stars and gold numbers on dark
+@export var star_deep := Color("#f5b400")  ## stars on parchment
+@export var gold_bright := Color("#ffd35a")  ## the brightest gold: glows, upgraded points
+@export var bronze := Color("#a8730f")  ## dark gold edges on parchment
+@export var brown_ink := Color("#2a1f14")  ## the darkest text on parchment
+@export var need_ink := Color("#a3311d")  ## dark red: a part you lack, on parchment
+@export var ivory := Color("#fff7e0")  ## titles on dark wood
+@export var wood_dark := Color("#2b1d0e")  ## dark wood boxes
+@export var wood_edge := Color("#d9a441")  ## the gold edge on wood and picked rows
+@export var row_face := Color("#f3e6c8")  ## a list row's parchment
+@export var row_line := Color("#c9a571")  ## its edge
+@export var pin_face := Color("#e9e4da")  ## a pin button
+@export var pin_line := Color("#b9b0a0")  ## its edge

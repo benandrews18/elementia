@@ -6,8 +6,9 @@
 extends Node
 
 const TAP_MS := 30.0  # a check's hand: picking a card
+const CHECK_MS := 20.0  # a check's whole mat drawn again (its cards, chips and hand are kept)
 const CARD_MS := 10.0  # a station's shop: a card onto the Crafting Bench
-const BUDGET_MS := {"map": 20.0, "station": 40.0, "drawer": 30.0, "market": 35.0, "todo": 20.0, "codex": 35.0}
+const BUDGET_MS := {"map": 20.0, "station": 40.0, "drawer": 15.0, "market": 35.0, "todo": 20.0, "codex": 35.0}
 
 
 func _ready() -> void:
@@ -72,5 +73,13 @@ func _ready() -> void:
 	var tap_ok := best_tap <= TAP_MS
 	failed += 0 if tap_ok else 1
 	print("%s  check tap %.1f ms (budget %.0f)" % ["ok  " if tap_ok else "FAIL", best_tap, TAP_MS])
+	var best_check := 1e9
+	for i in 5:
+		var t := Time.get_ticks_usec()
+		Game.state_changed.emit()
+		best_check = minf(best_check, (Time.get_ticks_usec() - t) / 1000.0)
+		await get_tree().process_frame
+	failed += 0 if best_check <= CHECK_MS else 1
+	print("%s  check redraw %.1f ms (budget %.0f)" % ["ok  " if best_check <= CHECK_MS else "FAIL", best_check, CHECK_MS])
 	print("perf: PASS" if failed == 0 else "perf: %d over budget" % failed)
 	get_tree().quit()

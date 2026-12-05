@@ -50,7 +50,7 @@ func _row(m: Dictionary, can: bool) -> Control:
 	var n := Progress.mission_stars(m.id)
 	if can:
 		for i in 3:
-			var st := Tok.star(Color("#f5b400") if i < n else Color("#dccba8"), 20)
+			var st := Tok.star(Tok.STAR_DEEP if i < n else Color("#dccba8"), 20)
 			st.size_flags_vertical = SIZE_SHRINK_CENTER
 			line.add_child(st)
 	else:

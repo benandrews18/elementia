@@ -36,7 +36,7 @@ static func make() -> CapstoneChoice:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var star := Tok.star(Color("#f5b400"), 14)  # drawn: Nunito has no ★
+	var star := Tok.star(Tok.STAR_DEEP, 14)  # drawn: Nunito has no ★
 	$Confirm/Star.add_child(star)
 	$Confirm/Back.gui_input.connect(func(ev): if Tap.tap(ev) and not _busy: _choice())
 	$Confirm/Start.set_meta("cmp", "cap:start")
@@ -198,11 +198,11 @@ func _components(box: Control, e: Dictionary, y: float, w: float, tree_from := -
 		var el: bool = r.kind == "element"
 		var p := Panel.new()
 		p.add_theme_stylebox_override("panel", Tok.box(Color.WHITE, 12, 4, Color(Data.t("ELEMENT_COLOR").get(r.name, "#8a94a6"))) if el
-			else Tok.box(Color("#ead9b4"), 12, 2, Color("#c9a571")))
+			else Tok.box(Color("#ead9b4"), 12, 2, Tok.ROW_LINE))
 		p.size = Vector2(sq, sq)
 		p.position = Vector2(x + (col - sq) / 2, y)
 		if el:
-			var s := Tok.label(r.name, 18, Color("#221f1a"), 800)
+			var s := Tok.label(r.name, 18, Tok.ELEMENT_INK, 800)
 			s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			s.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			s.size = p.size

@@ -263,7 +263,7 @@ func _glow(on: Control) -> void:
 	if on == null or mat._glows.any(func(g): return is_instance_valid(g) and g.get_parent() == on):
 		return
 	var g := Panel.new()
-	g.add_theme_stylebox_override("panel", Tok.box(Color("#ffd35a"), 30, 0, Color.BLACK, 7, 0, Color("#ffc21a", 0.9)))
+	g.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD_BRIGHT, 30, 0, Color.BLACK, 7, 0, Color("#ffc21a", 0.9)))
 	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -2)
 	g.show_behind_parent = true
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE

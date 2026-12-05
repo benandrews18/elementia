@@ -91,4 +91,4 @@ func _paint() -> void:
 	draw_rect(Rect2(r.end.x, r.position.y, size.x - r.end.x, r.size.y), dark)
 	for k in range(8, 0, -1):  # the glow, fading out over 16px
 		draw_style_box(Tok.box(Color.TRANSPARENT, 14 + k * 2, 2, Color(1, 0.88, 0.54, 0.5 * (1 - k / 9.0))), r.grow(k * 2))
-	draw_style_box(Tok.box(Color.TRANSPARENT, 14, 3, Tok.GLOW), r)
+	draw_style_box(preload("res://ui/theme/styles/ring_lit.tres"), r)

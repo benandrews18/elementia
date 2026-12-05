@@ -254,7 +254,7 @@ static func star_button(px: float, col_id: String) -> Control:
 ## The star in the round rim alone: the Collections buttons too.
 static func round_star(px: float) -> TextureRect:
 	var b := round_rim(px)
-	var st := Tok.star(Color("#ffd166"), px * 0.56)
+	var st := Tok.star(Tok.STAR_GOLD, px * 0.56)
 	st.position = (b.size - st.size) / 2
 	b.add_child(st)
 	return b

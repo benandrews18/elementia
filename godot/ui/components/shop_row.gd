@@ -153,7 +153,7 @@ func _recipe_rows(els: Array, n: Dictionary, at: Vector2) -> void:
 	for i in els.size():
 		var sym: String = els[i].name
 		var have: bool = plain or Catalog.count(s, sym) >= n.els[sym]
-		var color := Color("#1c2b3d") if have else Color("#a3311d")
+		var color := Color("#1c2b3d") if have else Tok.NEED_INK
 		var chip := Tok.label(sym, px, color, 800)
 		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -216,7 +216,7 @@ func _recipe(at: Vector2) -> void:
 		var w: float
 		if r.kind == "element":
 			have = plain or Catalog.count(s, r.name) >= n.els[r.name]
-			var color := Color("#1c2b3d") if have else Color("#a3311d")
+			var color := Color("#1c2b3d") if have else Tok.NEED_INK
 			var tw := Tok.font(800).get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			w = tw + 22 + 3
 			var chip := Label.new()

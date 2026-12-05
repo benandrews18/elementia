@@ -86,7 +86,7 @@ static func together_plays(k: String, name: String) -> Array:
 ## combo counts on it (its station, suit or ingredient).
 func _row(c: Dictionary, w: float) -> Control:
 	var row := Panel.new()
-	row.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.35), 10, 1.5, Color("#c9a571")))
+	row.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.35), 10, 1.5, Tok.ROW_LINE))
 	row.custom_minimum_size = Vector2(w, row_px + 12)
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(c.name, ""), row_px)
 	ic.position = Vector2(8, 6)

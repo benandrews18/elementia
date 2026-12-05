@@ -200,7 +200,7 @@ func _clock(top: float) -> void:
 ## A mission: "Turn 3 / 8" in place of the clock; a tap says its goal.
 func _mission_turn(m: Dictionary, top: float) -> void:
 	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", Tok.box(Color("#2b1d0e"), 16, 2, Tok.GOLD, 6, 3, Color(0, 0, 0, 0.4)))
+	p.add_theme_stylebox_override("panel", Tok.box(Tok.WOOD_DARK, 16, 2, Tok.GOLD, 6, 3, Color(0, 0, 0, 0.4)))
 	p.position = Vector2(10, top + 10)
 	p.size = Vector2(112, 44)
 	p.set_meta("cmp", "clock")
@@ -273,7 +273,7 @@ func _say(at: Control, text: String) -> void:
 	if is_instance_valid(_bubble):
 		_bubble.queue_free()
 	var box := PanelContainer.new()
-	var sb := Tok.box(Color("#2b1d0e"), 14, 2, Tok.GOLD, 6, 4, Color(0, 0, 0, 0.4))
+	var sb := Tok.box(Tok.WOOD_DARK, 14, 2, Tok.GOLD, 6, 4, Color(0, 0, 0, 0.4))
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 7
@@ -378,7 +378,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	var em := Tok.icon(st.emoji, 31 * k)
 	em.position = Vector2(19, y + 0.8)
 	card.add_child(em)
-	var h2 := Tok.label(name, 19 * k, Color("#fff7e0"), 800)
+	var h2 := Tok.label(name, 19 * k, Tok.IVORY, 800)
 	h2.position = Vector2(30 + 31 * k, y + 1 + 4 * (k - 1))
 	card.add_child(h2)
 	var tname = Game.ctx.get("tracked")
@@ -406,7 +406,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	if elements_only:  # Quick Rules: the card down to its elements
 		card.size = Vector2(w, y + 3)
 		card.draw.connect(func():
-			var sb := Tok.box(Color("#4a2b13"), 16, 3, Color("#d9a441"), 10, 6, Color(0, 0, 0, 0.45))
+			var sb := Tok.box(Color("#4a2b13"), 16, 3, Tok.WOOD_EDGE, 10, 6, Color(0, 0, 0, 0.45))
 			sb.border_width_top = 0
 			sb.corner_radius_top_left = 0
 			sb.corner_radius_top_right = 0
@@ -459,7 +459,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	cem.position = Vector2(19, y + 10 + 1.4)
 	card.add_child(cem)
 	_opens(cem, cap[1])
-	var cn := Tok.label(cap[1], 20, Tok.OK if done else Color("#fff7e0"), 700)
+	var cn := Tok.label(cap[1], 20, Tok.OK if done else Tok.IVORY, 700)
 	_opens(cn, cap[1])
 	cn.visible = not boxed
 	cn.position = Vector2(19 + 28.5 + 12, y + 10 + 2)
@@ -467,7 +467,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	y += 0.0 if boxed else 41.3 + 14
 	card.size = Vector2(w, y)
 	card.draw.connect(func():
-		var sb := Tok.box(Color("#4a2b13"), 16, 3, Color("#d9a441"), 10, 6, Color(0, 0, 0, 0.45))
+		var sb := Tok.box(Color("#4a2b13"), 16, 3, Tok.WOOD_EDGE, 10, 6, Color(0, 0, 0, 0.45))
 		if not boxed or flat_top:  # at the screen's top edge
 			sb.border_width_top = 0
 			sb.corner_radius_top_left = 0

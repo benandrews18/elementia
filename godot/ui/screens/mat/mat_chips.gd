@@ -79,7 +79,7 @@ static func combo_chips(sc: Dictionary, live := true) -> Array:
 	var known: Array = sc.cols.filter(func(c): return found.has(c.id))
 	if not known.is_empty():
 		var star := _icon_circle("", Color("#241c3a"), Color("#8a5ce0"), 1.5)
-		var st_ic := Tok.star(Color("#ffd166"), 15)
+		var st_ic := Tok.star(Tok.STAR_GOLD, 15)
 		st_ic.position = Vector2(6, 5.5)
 		star.add_child(st_ic)
 		chips.append(_counted(star, known.size(), Color("#8a5ce0"), Color.WHITE))
@@ -154,11 +154,11 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 	var circle: Control
 	match o.id:
 		"stationWeek", "closedStation", "trendShift":
-			circle = _icon_circle(Catalog.station(o.p).emoji, Color("#fff3c4"), Tok.GOLD, 2)
+			circle = _icon_circle(Catalog.station(o.p).emoji, Tok.CREAM, Tok.GOLD, 2)
 		"suitSet", "drought":
-			circle = _icon_circle("suit:" + o.p, Color("#fff3c4"), Tok.GOLD, 2)
+			circle = _icon_circle("suit:" + o.p, Tok.CREAM, Tok.GOLD, 2)
 		"doubleDrought":  # both banned suits, side by side
-			circle = _icon_circle("", Color("#fff3c4"), Tok.GOLD, 2)
+			circle = _icon_circle("", Tok.CREAM, Tok.GOLD, 2)
 			var two: PackedStringArray = o.p.split("|")
 			for i in 2:
 				var ic := Tok.icon("suitdisc:" + two[i], 11)
@@ -169,12 +169,12 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 				"rainbow": Data.t("ITEM_EMOJI")["Rainbow"], "grandTour": "🗺️",
 				"shortTable": "🪑", "thinStock": "📦", "spreadOut": "🏠"}.get(o.id, "?")
 			if o.id == "collector":  # ★: drawn (not in Nunito)
-				circle = _icon_circle("", Color("#fff3c4"), Tok.GOLD, 2)
+				circle = _icon_circle("", Tok.CREAM, Tok.GOLD, 2)
 				var st := Tok.star(Tok.GOLD, 15)
 				st.position = Vector2(6, 5.5)
 				circle.add_child(st)
 			else:  # an emoji: its Noto image
-				circle = _icon_circle(glyph, Color("#fff3c4"), Tok.GOLD, 2)
+				circle = _icon_circle(glyph, Tok.CREAM, Tok.GOLD, 2)
 	if o.id in ["closedStation", "trendShift", "drought", "doubleDrought", "spreadOut"]:  # crossed out, as in its window (OrderInfo._rule)
 		circle.add_child(Tok.icon("🚫", 27))
 	var bad: bool = kind == "restriction" and not ok

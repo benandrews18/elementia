@@ -138,7 +138,7 @@ func _chip(r: Dictionary) -> Control:
 	sq.add_theme_stylebox_override("panel", Tok.box(Color.WHITE, 12, 6, color))
 	sq.size = Vector2(CHIP, CHIP)
 	c.add_child(sq)
-	var s := Tok.label(sym, 32, Color("#221f1a"), 800)
+	var s := Tok.label(sym, 32, Tok.ELEMENT_INK, 800)
 	Tok.centre_name(s, CHIP, 18, 36)
 	face.add_child(s)
 	var num := Tok.label(str(int(Data.t("ATOMIC_NUMBER").get(sym, 0))), 12, color, 800)

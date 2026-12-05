@@ -712,7 +712,7 @@ func _corner(what: String) -> Control:
 		r.size = Vector2(58, 58)
 		return r
 	var b := Panel.new()  # the clock's look: a cream disc in a gold ring
-	b.add_theme_stylebox_override("panel", Tok.box(Color("#fff7e0"), 29, 3, Color("#a8730f"), 4, 2, Color(0, 0, 0, 0.3)))
+	b.add_theme_stylebox_override("panel", Tok.box(Tok.IVORY, 29, 3, Tok.BRONZE, 4, 2, Color(0, 0, 0, 0.3)))
 	b.size = Vector2(58, 58)
 	var ic := Tok.icon(what, 38)
 	ic.position = (b.size - Vector2(38, 38)) / 2

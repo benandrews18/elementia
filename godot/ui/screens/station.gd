@@ -138,7 +138,7 @@ func _ring() -> void:
 			name_l = c
 		elif c is ItemCard and c.item == open_card:
 			_sel = Panel.new()
-			_sel.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 15 if c.opts.mini else 17, 4, Color("#d9a441")))
+			_sel.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 15 if c.opts.mini else 17, 4, Tok.WOOD_EDGE))
 			_sel.position = c.position - Vector2(6, 6)
 			_sel.size = c.size + Vector2(12, 12)
 			_sel.mouse_filter = MOUSE_FILTER_IGNORE
@@ -449,7 +449,7 @@ func _shop_list(page: Control, station: String, w: float, y: float) -> float:
 			row.position = Vector2(6, y)
 			row.set_meta("cmp", "st:" + e.name)
 			if e.name == open_card:
-				row.add_theme_stylebox_override("panel", Tok.box(Color("#f3e6c8"), 10, 3, Color("#d9a441"), 2, 1, Color(0, 0, 0, 0.25)))
+				row.add_theme_stylebox_override("panel", Tok.box(Tok.ROW_FACE, 10, 3, Tok.WOOD_EDGE, 2, 1, Color(0, 0, 0, 0.25)))
 			if owned:
 				row.modulate = Color(0.7, 0.7, 0.7)
 				var tick := Tok.tick(Color.WHITE, 16, Tok.OK)
@@ -472,7 +472,7 @@ const ROW_ICONS := 1.5  # row_parts' size here
 static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	var row := Panel.new()
 	var level := Mat.level(Game.state, name)
-	row.add_theme_stylebox_override("panel", Tok.box(Color("#f3e6c8") if level == 0 else ItemCard.LEVELS[level], 10, 1.5, Color("#c9a571"), 2, 1, Color(0, 0, 0, 0.25)))
+	row.add_theme_stylebox_override("panel", Tok.box(Tok.ROW_FACE if level == 0 else ItemCard.LEVELS[level], 10, 1.5, Tok.ROW_LINE, 2, 1, Color(0, 0, 0, 0.25)))
 	row.mouse_filter = MOUSE_FILTER_PASS
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), 45)
 	ic.position = Vector2(6, (WIDE_ROW_H - 45) / 2)
@@ -488,7 +488,7 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	pts.size = Vector2(28, 28)
 	pts.position = Vector2(57, 1)
 	pts.mouse_filter = MOUSE_FILTER_IGNORE
-	var num := Tok.label(str(int(Data.t("ITEM_POINTS").get(name, 0)) * (1 + level)), 13, Color("#ffd35a"), 900)
+	var num := Tok.label(str(int(Data.t("ITEM_POINTS").get(name, 0)) * (1 + level)), 13, Tok.GOLD_BRIGHT, 900)
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	num.size = pts.size
@@ -605,7 +605,7 @@ func _pin_slot(item: String, page: Control, pos: Vector2, card_size: Vector2, t1
 	var feeds := Game.feeds_tracked(item)
 	var pinned := Progress.is_pinned(item)
 	var b := Panel.new()
-	b.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if feeds else Tok.box(Tok.GOLD_SOFT, d / 2, 2, Tok.GOLD if pinned else Color("#b9b0a0")))
+	b.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if feeds else Tok.box(Tok.GOLD_SOFT, d / 2, 2, Tok.GOLD if pinned else Tok.PIN_LINE))
 	b.size = Vector2(d, d)
 	b.position = pos + Vector2(-5, card_size.y - d + 5)  # straddling the corner, like the points badge
 	b.set_meta("cmp", "st:slot:" + item)
@@ -685,7 +685,7 @@ static func element_chip(sym: String, w: float, big := false) -> Control:
 func _round_btn(at: Vector2, fold: bool) -> Control:
 	var on: bool = fold and Game.state.get("collapseCraftedItems", false)
 	var b := Panel.new()
-	b.add_theme_stylebox_override("panel", Tok.box(Color("#16301f") if on else Color(1, 1, 1, 0.1), 15 if fold else 8, 1.5,
+	b.add_theme_stylebox_override("panel", Tok.box(Tok.HAVE_FILL if on else Color(1, 1, 1, 0.1), 15 if fold else 8, 1.5,
 		Color("#2c5c3c") if on else Color(1, 1, 1, 0.25)))
 	b.position = at
 	b.size = Vector2(30, 30)

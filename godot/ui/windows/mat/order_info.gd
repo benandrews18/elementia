@@ -314,7 +314,7 @@ static func _thread_trees() -> Control:
 	var c := Control.new()
 	c.size = Vector2(TW * 3 + 16, H)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
-	var ink := Color("#2a1f14")
+	var ink := Tok.BROWN_INK
 	var trees := [["square", "circle"], ["circle", "triangle"], ["triangle", "square"]]  # each card's shape, its other part's
 	var draw_shape := func(kind: String, at: Vector2, r: float) -> void:
 		match kind:
@@ -363,8 +363,8 @@ static func _clock(n: int) -> Control:
 		var k := 58.0 / 60.0
 		var o := Vector2(30, 30) * k
 		c.draw_circle(o + Vector2(0, 2), 28 * k, Color(0, 0, 0, 0.3))
-		c.draw_circle(o, 28 * k, Color("#fff7e0"))
-		c.draw_arc(o, 28 * k, 0, TAU, 48, Color("#a8730f"), 3 * k, true)
+		c.draw_circle(o, 28 * k, Tok.IVORY)
+		c.draw_arc(o, 28 * k, 0, TAU, 48, Tok.BRONZE, 3 * k, true)
 		for i in 12:
 			var a := i * PI / 6
 			var r1 := (22.0 if i % 3 else 19.0) * k

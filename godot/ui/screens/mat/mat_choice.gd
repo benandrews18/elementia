@@ -139,7 +139,7 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	if pack and tier > 0:  # on its corner, where a card's points are (the user, 2026-12-04)
 		var rim := ItemCard.round_rim(38)
 		rim.position = Vector2(-9, -11)
-		var t := Tok.label(TIERS[tier - 1], 16, Color("#ffd166"), 900)
+		var t := Tok.label(TIERS[tier - 1], 16, Tok.STAR_GOLD, 900)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		t.size = rim.size
@@ -180,7 +180,7 @@ func _spotlight(page: Control) -> void:
 	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.set_meta("cmp", "choice:spot")
 	var r := page.get_rect()
-	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Tok.GLOW, 12, 0, Color("#ffd35a", 0.6))
+	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Tok.GLOW, 12, 0, Color(Tok.GOLD_BRIGHT, 0.6))
 	glow.draw_center = false  # round the mat, not over it
 	spot.draw.connect(func():
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)

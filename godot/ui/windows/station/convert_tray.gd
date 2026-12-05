@@ -141,10 +141,10 @@ func _big_box(sym: String, sz: float) -> Control:
 		return b
 	var color := Color(Data.t("ELEMENT_COLOR").get(sym, "#8a94a6"))
 	b.add_theme_stylebox_override("panel", Tok.box(Color.WHITE, 14, 8, color, 6, 3, Color(0, 0, 0, 0.35)))
-	var s := Tok.label(sym, 28, Color("#221f1a"), 900)
+	var s := Tok.label(sym, 28, Tok.ELEMENT_INK, 900)
 	Tok.centre_name(s, sz, sz * 0.22, 34)
 	b.add_child(s)
-	var n := Tok.label(Data.t("ELEMENT_NAMES").get(sym, sym), 14, Color("#221f1a"), 800)
+	var n := Tok.label(Data.t("ELEMENT_NAMES").get(sym, sym), 14, Tok.ELEMENT_INK, 800)
 	Tok.centre_name(n, sz, sz * 0.22 + 36, 20)
 	b.add_child(n)
 	# Its atomic number (top-left) and suit badge (top-right), as on the

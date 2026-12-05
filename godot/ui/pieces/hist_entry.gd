@@ -25,7 +25,7 @@ func fill(h: Dictionary, open: bool) -> void:
 	row.get_node("Visits").text = "%d / %d" % [v, Draft.LAST] if h.get("mode") == "draft" else "%d turn%s" % [v, "" if v == 1 else "s"]
 	if h.get("mode") in ["hard", "zen", "draft"]:  # the mode's badge after the turns (MECHANICS.md)
 		var badge := Tok.label(String(h.mode).to_upper(), 11, Color("#fff4dc"), 900)
-		var sb := Tok.box({"hard": Color("#a3311d"), "zen": Color("#2c7a5c"), "draft": Color("#6a3fb5")}[h.mode], 6)
+		var sb := Tok.box({"hard": Tok.NEED_INK, "zen": Color("#2c7a5c"), "draft": Color("#6a3fb5")}[h.mode], 6)
 		sb.content_margin_left = 6
 		sb.content_margin_right = 6
 		badge.add_theme_stylebox_override("normal", sb)

@@ -113,6 +113,8 @@ Screens and windows are added to it while you play.
   ```
   This lists every file that uses it. Run it again without `--dry-run` to change them. Each copy keeps its own transparency. Re-open scenes in the editor afterwards.
 - **A kind of text everywhere at once:** `ui/theme/theme.tres`. Open it and pick a style: `ParchText` (text on parchment), `ParchValue` (big numbers), `ParchNote` (small notes), `WindowTitle`, ... A label's style is its Theme → Type Variation in the Inspector. Some labels set their own font instead; change those on the label.
+- **A box several screens share:** `ui/theme/styles/` (`tile` the mat's blue buttons, `ring_selected` the green ring, `pin_on`, `row_dark`, ...). Round gold and green buttons: `GoldButton` and `ReadyButton` in `ui/theme/theme.tres`. A box only one scene uses is in that scene.
+- **The Display Mat:** its buttons are in `ui/screens/display_mat.tscn`, under `Body`; the game places them and hides those not in use, so change their look, not their place. The cards, empty slots and combo chips you see there are a sample: edit `ui/components/item_card.tscn`, `ui/screens/mat/empty_slot.tscn` and `ui/screens/mat/combo_chip.tscn`. A chip's circle colour and a card's picture come from the game.
 - `ui/theme/tokens.tres`: the base colours the code draws with (rings, ticks, chips). They apply when the game starts, so press F5. To change one of them in the scenes too, use `recolour.py`.
 - **Fonts:** `ui/theme/fonts/` has the Nunito weights.
 
@@ -131,7 +133,7 @@ Screens and windows are added to it while you play.
 - **Button widths:** buttons fit their text.
 - **Anything built from the data:** which cards, chips, squares and rows appear, and in what order.
 - **Holders:** nodes named `Grid`, `Chips`, `Rows`, `Shop`, `Content` or `Items` start empty in the editor. The game fills them.
-- **Still drawn in code:** the Quark Meter, combo chips, To-Do trees, Market squares, the shutter and the animations.
+- **Still drawn in code:** the Quark Meter, To-Do trees, Market squares, the shutter and the animations.
 
 ## What lives in the data instead
 

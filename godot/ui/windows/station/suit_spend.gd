@@ -145,7 +145,7 @@ func _pick(sym: String, avail: int, have: int, suit: String, view := false) -> C
 	box.size = Vector2(pick, pick)
 	box.mouse_filter = MOUSE_FILTER_IGNORE
 	c.add_child(box)
-	var l := Tok.label(sym, 23, Color("#221f1a"), 800)
+	var l := Tok.label(sym, 23, Tok.ELEMENT_INK, 800)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size = box.size

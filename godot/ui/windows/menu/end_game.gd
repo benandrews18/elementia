@@ -136,7 +136,7 @@ func _trophy_section(won: Array, stars: int) -> void:
 	var pill: Control = $Window/Scroll/Body/Trophies/Head/Stars
 	pill.visible = stars > 0
 	pill.get_node("Row/Text").text = "+%d" % stars
-	var star := Tok.star(Color("#f5b400"), 13)  # drawn: Nunito has no ★
+	var star := Tok.star(Tok.STAR_DEEP, 13)  # drawn: Nunito has no ★
 	star.size_flags_vertical = SIZE_SHRINK_CENTER
 	pill.get_node("Row").add_child(star)
 	var title: Label = $Window/Scroll/Body/Trophies/Head/Title
