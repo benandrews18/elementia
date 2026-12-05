@@ -122,15 +122,17 @@ static func _chip(circle: Control, label: String, alpha := 1.0, color := Tok.GOL
 	circle.position = Vector2(3, 6)
 	c.add_child(circle)
 	c.custom_minimum_size = Vector2(37, 6.0 + 27.0 + 2.0)
-	if label != "":
-		var num := Tok.label(label, 10.5, ink if ink.a > 0 else (Color.WHITE if color == Tok.BAD else Tok.CARD_INK), 900)
-		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var num: Label = circle.get_node("Count")
+	num.visible = label != ""
+	if num.visible:
+		num.text = label
+		num.add_theme_color_override("font_color", ink if ink.a > 0 else (Color.WHITE if color == Tok.BAD else Tok.CARD_INK))
+		num.remove_theme_stylebox_override("normal")  # measured without it
 		var w := maxf(17, num.get_minimum_size().x + 6 + 3)
 		num.add_theme_stylebox_override("normal", Tok.box(color, 9, 1.5))
 		num.size = Vector2(w, 17)
 		num.position = Vector2(maxf(27 + 8 - w, 13), -6)  # a count overhangs the corner; a wider label (+55, ×0.75) runs on right, clear of the icon
-		circle.add_child(num)
+		circle.move_child(num, -1)
 		c.custom_minimum_size.x = maxf(37, 3 + num.position.x + w + 2)
 	c.modulate.a = alpha
 	c.set_meta("alpha", alpha)
@@ -190,21 +192,21 @@ static func _num(x: float) -> String:
 ## A 27px circle holding an icon (.mm-cico). outline: the dark icon edge
 ## used on station and item icons.
 static func _icon_circle(key: String, bg: Color, border := Color.TRANSPARENT, bw := 0.0, outline := false) -> Panel:
-	var p := Panel.new()
+	var p: Panel = Tok.make("res://ui/screens/mat/combo_chip.tscn")
+	p.get_node("Count").visible = false
+	var ic: TextureRect = p.get_node("Icon")
 	var sb := Tok.box(bg, 13.5, bw, border)
 	p.add_theme_stylebox_override("panel", sb)
 	p.set_meta("box", sb)
-	p.size = Vector2(27, 27)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if key.begins_with("suit:"):  # the suit disc fills the circle (the user, 2026-11-28)
 		sb.bg_color = Color.TRANSPARENT
-		p.add_child(Tok.icon("suitdisc:" + key.substr(5), 27))
-	elif key != "":
-		var ic := Tok.icon(key, 18)
-		ic.position = Vector2(4.5, 4.5)
-		if outline:
+		ic.texture = Data.icon("suitdisc:" + key.substr(5))
+		ic.position = Vector2.ZERO
+		ic.size = p.size
+	else:
+		ic.texture = Data.icon(key) if key != "" else null
+		if outline or Tok._is_item(key):
 			ic.material = Tok.outline(18)
-		p.add_child(ic)
 	return p
 
 

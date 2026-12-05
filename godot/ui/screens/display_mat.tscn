@@ -7,6 +7,23 @@
 [ext_resource type="Script" path="res://ui/screens/mat/mat_choice.gd" id="Choice"]
 [ext_resource type="Script" path="res://ui/screens/mat/mat_count.gd" id="Count"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/btn_quark.webp" id="t_quark"]
+[ext_resource type="Texture2D" path="res://assets/ui/card.png" id="t_card"]
+[ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f3c6.png" id="t_cup"]
+[ext_resource type="Texture2D" path="res://assets/icons/u1f9ea.png" id="t_lab"]
+[ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f4be.png" id="t_disk"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_help.webp" id="t_help"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_round.webp" id="t_round"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_filter.webp" id="t_filter"]
+[ext_resource type="Texture2D" path="res://assets/icons/v2/card_pass.png" id="t_pass"]
+[ext_resource type="Texture2D" path="res://assets/icons/v2/card_deck.png" id="t_deck"]
+[ext_resource type="StyleBox" path="res://ui/theme/styles/tile.tres" id="tile"]
+[ext_resource type="StyleBox" path="res://ui/theme/styles/ring_lit.tres" id="lit"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f900"]
+
+[ext_resource type="Script" path="res://ui/components/editor_sample.gd" id="sample"]
+[ext_resource type="PackedScene" path="res://ui/screens/mat/mat_sample.tscn" id="mat_sample"]
+
 [sub_resource type="StyleBoxFlat" id="drawer"]
 bg_color = Color(0.0862745, 0.207843, 0.266667, 1)
 border_width_top = 3
@@ -37,6 +54,18 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="deck_edge"]
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.886275, 0.698039, 0.352941, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="DisplayMat" type="Control"]
 layout_mode = 3
@@ -73,6 +102,313 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="Page" type="Panel" parent="Body"]
+layout_mode = 0
+offset_top = 100.0
+offset_right = 390.0
+offset_bottom = 404.0
+theme_override_styles/panel = SubResource("mat_page")
+metadata/cmp = "mat:page"
+
+[node name="Elements" type="Panel" parent="Body"]
+layout_mode = 0
+offset_left = 6
+offset_top = 406
+offset_right = 40
+offset_bottom = 440
+theme_override_styles/panel = ExtResource("tile")
+metadata/cmp = "tab:Elements"
+
+[node name="Icon" type="TextureRect" parent="Body/Elements"]
+layout_mode = 0
+offset_left = 4.76
+offset_top = 4.76
+offset_right = 29.24
+offset_bottom = 29.24
+mouse_filter = 2
+texture = ExtResource("t_quark")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Hit" type="Control" parent="Body/Elements"]
+layout_mode = 0
+offset_left = -3
+offset_top = -3
+offset_right = 37
+offset_bottom = 37
+mouse_filter = 1
+
+[node name="Mat" type="Panel" parent="Body"]
+layout_mode = 0
+offset_left = 44
+offset_top = 406
+offset_right = 78
+offset_bottom = 440
+theme_override_styles/panel = ExtResource("tile")
+metadata/cmp = "tab:Display Mat"
+
+[node name="Icon" type="TextureRect" parent="Body/Mat"]
+layout_mode = 0
+offset_left = 4.76
+offset_top = 4.76
+offset_right = 29.24
+offset_bottom = 29.24
+mouse_filter = 2
+texture = ExtResource("t_card")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Hit" type="Control" parent="Body/Mat"]
+layout_mode = 0
+offset_left = -3
+offset_top = -3
+offset_right = 37
+offset_bottom = 37
+mouse_filter = 1
+
+[node name="Capstones" type="Panel" parent="Body"]
+layout_mode = 0
+offset_left = 82
+offset_top = 406
+offset_right = 116
+offset_bottom = 440
+theme_override_styles/panel = ExtResource("tile")
+metadata/cmp = "tab:Capstones"
+
+[node name="Icon" type="TextureRect" parent="Body/Capstones"]
+layout_mode = 0
+offset_right = 34.0
+offset_bottom = 34.0
+mouse_filter = 2
+texture = ExtResource("t_cup")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Hit" type="Control" parent="Body/Capstones"]
+layout_mode = 0
+offset_left = -3
+offset_top = -3
+offset_right = 37
+offset_bottom = 37
+mouse_filter = 1
+
+[node name="Fold" type="Panel" parent="Body"]
+layout_mode = 0
+offset_left = 178
+offset_top = 406
+offset_right = 212
+offset_bottom = 440
+theme_override_styles/panel = ExtResource("tile")
+metadata/cmp = "mat:fold"
+
+[node name="Chevron" type="Line2D" parent="Body/Fold"]
+position = Vector2(17, 17)
+points = PackedVector2Array(-6, 3, 0, -3, 6, 3)
+width = 2.5
+default_color = Color(0.886275, 0.698039, 0.352941, 1)
+antialiased = true
+
+[node name="Hit" type="Control" parent="Body/Fold"]
+layout_mode = 0
+offset_left = -3
+offset_top = -3
+offset_right = 37
+offset_bottom = 37
+mouse_filter = 1
+
+[node name="Layouts" type="Button" parent="Body"]
+layout_mode = 0
+offset_left = 220
+offset_top = 408
+offset_right = 250
+offset_bottom = 438
+theme_type_variation = &"GoldButton"
+metadata/cmp = "btn:💾"
+
+[node name="Icon" type="TextureRect" parent="Body/Layouts"]
+layout_mode = 0
+offset_left = 7.5
+offset_top = 7.5
+offset_right = 22.5
+offset_bottom = 22.5
+mouse_filter = 2
+texture = ExtResource("t_disk")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Clear" type="Button" parent="Body"]
+layout_mode = 0
+offset_left = 253
+offset_top = 406
+offset_right = 308
+offset_bottom = 440
+theme_type_variation = &"GoldButton"
+text = "Clear"
+metadata/cmp = "btn:Clear"
+
+[node name="Lab" type="Panel" parent="Body"]
+layout_mode = 0
+offset_left = 310
+offset_top = 406
+offset_right = 344
+offset_bottom = 440
+theme_override_styles/panel = ExtResource("tile")
+metadata/cmp = "hand:lab"
+
+[node name="Icon" type="TextureRect" parent="Body/Lab"]
+layout_mode = 0
+offset_left = 5
+offset_top = 5
+offset_right = 29
+offset_bottom = 29
+mouse_filter = 2
+texture = ExtResource("t_lab")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Hit" type="Control" parent="Body/Lab"]
+layout_mode = 0
+offset_left = -3
+offset_top = -3
+offset_right = 37
+offset_bottom = 37
+mouse_filter = 1
+
+[node name="Help" type="TextureRect" parent="Body"]
+layout_mode = 0
+offset_left = 350
+offset_top = 406
+offset_right = 384
+offset_bottom = 440
+mouse_filter = 0
+texture = ExtResource("t_help")
+expand_mode = 1
+stretch_mode = 5
+metadata/cmp = "btn:rules"
+
+[node name="Pass" type="TextureRect" parent="Body"]
+layout_mode = 0
+offset_left = 310
+offset_top = 450
+offset_right = 344
+offset_bottom = 484
+mouse_filter = 0
+texture = ExtResource("t_pass")
+expand_mode = 1
+stretch_mode = 5
+metadata/cmp = "hand:pass"
+
+[node name="Hit" type="Control" parent="Body/Pass"]
+layout_mode = 0
+offset_left = -5
+offset_top = -5
+offset_right = 39
+offset_bottom = 39
+mouse_filter = 1
+
+[node name="Lit" type="Panel" parent="Body/Pass"]
+layout_mode = 0
+offset_left = -3
+offset_top = -3
+offset_right = 37
+offset_bottom = 37
+mouse_filter = 2
+visible = false
+theme_override_styles/panel = ExtResource("lit")
+
+[node name="Collections" type="TextureRect" parent="Body"]
+layout_mode = 0
+offset_left = 3
+offset_top = 694
+offset_right = 53
+offset_bottom = 744
+mouse_filter = 0
+texture = ExtResource("t_round")
+expand_mode = 1
+stretch_mode = 5
+metadata/cmp = "hand:collections"
+
+[node name="Star" type="Polygon2D" parent="Body/Collections"]
+position = Vector2(11, 11)
+color = Color(1, 0.819608, 0.4, 1)
+polygon = PackedVector2Array(14, 1.12, 17.2916, 10.5895, 27.3148, 10.7938, 19.3259, 16.8505, 22.229, 26.4462, 14, 20.72, 5.77101, 26.4462, 8.67408, 16.8505, 0.685209, 10.7938, 10.7084, 10.5895)
+
+[node name="Deck" type="TextureRect" parent="Body"]
+layout_mode = 0
+offset_left = 337
+offset_top = 694
+offset_right = 387
+offset_bottom = 744
+mouse_filter = 0
+texture = ExtResource("t_deck")
+expand_mode = 1
+stretch_mode = 5
+metadata/cmp = "hand:deck"
+
+[node name="Hit" type="Control" parent="Body/Deck"]
+layout_mode = 0
+offset_left = -5
+offset_top = -5
+offset_right = 55
+offset_bottom = 55
+mouse_filter = 1
+
+[node name="Edge" type="Panel" parent="Body/Deck"]
+layout_mode = 0
+offset_left = 1.25
+offset_top = 5
+offset_right = 49.75
+offset_bottom = 43.75
+mouse_filter = 2
+theme_override_styles/panel = SubResource("deck_edge")
+
+[node name="Count" type="Label" parent="Body/Deck"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 50
+offset_bottom = 44
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.164706, 0.25098, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("f900")
+theme_override_font_sizes/font_size = 17
+text = "12"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Filter" type="TextureRect" parent="Body"]
+layout_mode = 0
+offset_left = 337
+offset_top = 638
+offset_right = 387
+offset_bottom = 688
+mouse_filter = 0
+texture = ExtResource("t_filter")
+expand_mode = 1
+stretch_mode = 5
+metadata/cmp = "inv:filter"
+
+[node name="Lit" type="Panel" parent="Body/Filter"]
+layout_mode = 0
+offset_left = -3
+offset_top = -3
+offset_right = 53
+offset_bottom = 53
+mouse_filter = 2
+visible = false
+theme_override_styles/panel = ExtResource("lit")
+
+[node name="EditorSample" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("sample")
+sample = ExtResource("mat_sample")
 
 [node name="Buttons" type="Node" parent="."]
 script = ExtResource("Buttons")

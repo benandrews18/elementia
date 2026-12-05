@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="StyleBox" path="res://ui/theme/styles/mask_round.tres" id="s_mask_round"]
 [ext_resource type="Script" path="res://ui/windows/menu/settings_window.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="r1"]
 [ext_resource type="Texture2D" path="res://assets/icons/u2699.png" id="r2"]
@@ -18,13 +19,6 @@ gradient = SubResource("red_g")
 width = 4
 height = 64
 fill_to = Vector2(0, 1)
-
-[sub_resource type="StyleBoxFlat" id="mask14"]
-bg_color = Color(1, 1, 1, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
 
 [sub_resource type="StyleBoxFlat" id="redge"]
 draw_center = false
@@ -171,7 +165,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("mask14")
+theme_override_styles/panel = ExtResource("s_mask_round")
 
 [node name="Grad" type="TextureRect" parent="Window/Content/Buttons/Reset/Face"]
 layout_mode = 1

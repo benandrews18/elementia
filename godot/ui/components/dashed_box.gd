@@ -1,9 +1,10 @@
 ## A rounded 2px dashed outline (CSS border:2px dashed), for empty slots.
+@tool  # drawn in the editor too
 class_name DashedBox
 extends Control
 
-var radius := 12.0
-var color := Tok.LINE
+@export var radius := 12.0
+@export var color := Color("#2a5a72")
 
 
 func _draw() -> void:

@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f900"]
+[ext_resource type="Texture2D" path="res://assets/icons/u1f9ea.png" id="pic"]
+
+[sub_resource type="StyleBoxFlat" id="circle"]
+bg_color = Color(0.94902, 0.901961, 0.8, 1)
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_right = 13
+corner_radius_bottom_left = 13
+
+[sub_resource type="StyleBoxFlat" id="count"]
+bg_color = Color(0.886275, 0.698039, 0.352941, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[node name="ComboChip" type="Panel"]
+offset_right = 27.0
+offset_bottom = 27.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("circle")
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 4.5
+offset_top = 4.5
+offset_right = 22.5
+offset_bottom = 22.5
+mouse_filter = 2
+texture = ExtResource("pic")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="."]
+layout_mode = 0
+offset_left = 18.0
+offset_top = -6.0
+offset_right = 35.0
+offset_bottom = 11.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
+theme_override_fonts/font = ExtResource("f900")
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("count")
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1

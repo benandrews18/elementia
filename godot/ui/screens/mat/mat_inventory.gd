@@ -4,31 +4,26 @@ class_name MatInventory
 extends Node
 
 @onready var mat: DisplayMatScreen = get_parent()
+@onready var _filter: Control = $"../Body/Filter"
 ## The 📋 view: the station list view's one-line rows, across the screen
 ## (picture, name, suit icons, parts; the user, 2026-11-27); a tap puts the
 ## item on the Crafting Bench above, as in the card view.
 const ROW_FIT := 0.99  # row_parts' shared size: every row fits at it but Car, Fruit Cake (0.82) and Planet, which shrink
 
 
+func _ready() -> void:
+	_filter.gui_input.connect(func(ev): if Tap.tap(ev):
+		DisplayMatScreen.filter_open = not DisplayMatScreen.filter_open
+		mat._redraw())
+
+
 ## The Inventory's filter, in the bottom-right corner: its tray over it toggles stations
 ## and suits (lit: shown; none lit: everything). The button glows gold while
 ## a filter is on.
 func _filter_button() -> void:
-	var at := Vector2(mat.size.x - 3 - DisplayMatScreen.CORNER, mat.size.y - mat._hub_h - 6 - DisplayMatScreen.CORNER)
-	var on := not (DisplayMatScreen.filt_st.is_empty() and DisplayMatScreen.filt_su.is_empty())
-	var b := TextureRect.new()
-	b.texture = load("res://assets/ui/btn_filter.webp")
-	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	b.size = Vector2(DisplayMatScreen.CORNER, DisplayMatScreen.CORNER)
-	b.position = at
-	b.set_meta("cmp", "inv:filter")
-	if on:
-		b.add_child(MatButtons._lit_ring(DisplayMatScreen.CORNER))
-	b.gui_input.connect(func(ev): if Tap.tap(ev):
-		DisplayMatScreen.filter_open = not DisplayMatScreen.filter_open
-		mat._redraw())
-	mat._body.add_child(b)
+	var at := Vector2(mat.size.x - 3 - DisplayMatScreen.CORNER, mat.buttons.corner_y())
+	mat.put(_filter, at)
+	_filter.get_node("Lit").visible = not (DisplayMatScreen.filt_st.is_empty() and DisplayMatScreen.filt_su.is_empty())
 	if not DisplayMatScreen.filter_open:
 		return
 	var catch := Control.new()  # a tap outside closes it
@@ -37,7 +32,7 @@ func _filter_button() -> void:
 		DisplayMatScreen.filter_open = false
 		mat._redraw())
 	mat._body.add_child(catch)
-	mat._body.move_child(catch, b.get_index())
+	mat._body.move_child(catch, _filter.get_index())
 	var stations: Array = Data.t("STATION_TRACKER_ORDER")
 	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
 	const CELL := 40.0

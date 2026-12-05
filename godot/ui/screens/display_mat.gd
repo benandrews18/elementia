@@ -23,7 +23,9 @@ const HUB_H := HubBar.H  # the drawer ends at the hub bar's top
 
 @onready var _drawer: Panel = $Drawer
 @onready var _scroll: ScrollContainer = $Scroll
-@onready var _body: Control = $Body  # the mat half, rebuilt on every change (drawn over the list)
+@onready var _body: Control = $Body  # the mat half, drawn again on every change (over the list)
+@onready var _page_node: Panel = $Body/Page
+@onready var _own := _body.get_children()  # the scene's own nodes there: off the tree while they don't show
 @onready var buttons: MatButtons = $Buttons  # the rows of buttons under the mat and in its corners
 @onready var hand: MatHand = $Hand  # a check's hand: picking, playing, discarding
 @onready var inventory: MatInventory = $Inventory  # the list of your items, and its filter
@@ -73,6 +75,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_drawer.gui_input.connect(_blank_tap)  # a blank space: let go of what's picked (the user, 2026-11-23)
 	Game.state_changed.connect(_redraw)
+	_page_node.gui_input.connect(_blank_tap)
 	resized.connect(_redraw)  # e.g. Safari's bar collapsing makes the screen wider
 	_redraw()
 
@@ -97,7 +100,8 @@ func _redraw() -> void:
 	for c: Node in _old:
 		_cards.erase(c.get_meta("look", ""))
 		c.get_parent().remove_child(c)
-		c.queue_free()
+		if not _own.has(c):
+			c.queue_free()
 	_old.clear()
 
 
@@ -111,7 +115,22 @@ func keep(n: Variant) -> bool:
 	return true
 
 
+## One of the scene's own nodes shows, at at.
+func put(n: Control, at: Vector2) -> void:
+	if not keep(n):
+		_body.add_child(n)
+	n.position = at
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for n in _own:
+			if is_instance_valid(n) and n.get_parent() == null:
+				n.free()
+
+
 func _draw_mat() -> void:
+	_page = null
 	_mat_nodes.clear()
 	_empties.clear()
 	_chip_nodes.clear()
@@ -179,15 +198,11 @@ func _draw_mat() -> void:
 	if _folded() and not choosing:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
 	else:
-		if not keep(_page):
-			_page = Panel.new()
-			_page.set_meta("cmp", "mat:page")
-			_page.gui_input.connect(_blank_tap)
-			_body.add_child(_page)
+		_page = _page_node
 		var page := _page
 		var elements := view == "elements"
 		page.add_theme_stylebox_override("panel", elements_page if elements else mat_page)
-		page.position = Vector2((size.x - pw) / 2, y)
+		put(page, Vector2((size.x - pw) / 2, y))
 		page.size = Vector2(pw, mat_h + 14)
 		page.clip_contents = elements
 		if elements:
@@ -204,7 +219,7 @@ func _draw_mat() -> void:
 			_scroll.visible = true
 			draft._deck_list(y + 6)
 			draft._spotlight(page)
-			buttons._corner("collections", 3)  # what to choose for
+			buttons._show_collections()  # what to choose for
 			return
 	if not rival.is_empty():
 		count._rival_head()
@@ -247,7 +262,7 @@ func _draw_mat() -> void:
 			var c: Control = _inv_cards[selected]
 			_inv_ring.position = c.position - Vector2(6, 6)
 			_inv_ring.size = c.size + Vector2(12, 12)
-	buttons._corner("collections", 3)
+	buttons._show_collections()
 	inventory._filter_button()
 
 
@@ -802,7 +817,7 @@ func grow(secs := 0.9) -> Array:
 ## .mm-card.selected: a 4px green outline, 2px out.
 static func _selected_ring(pos: Vector2, sz: Vector2) -> Panel:
 	var r := Panel.new()
-	r.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 17, 4, Tok.OK))
+	r.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_selected.tres"))
 	r.position = pos - Vector2(6, 6)
 	r.size = sz + Vector2(12, 12)
 	r.mouse_filter = MOUSE_FILTER_IGNORE
@@ -811,9 +826,8 @@ static func _selected_ring(pos: Vector2, sz: Vector2) -> Panel:
 
 ## An empty slot: a 2px dashed outline (.mm-slot.empty, .mm-mini-empty).
 static func _dashed(r: Rect2, radius: float) -> Control:
-	var d := DashedBox.new()
+	var d: DashedBox = Tok.make("res://ui/screens/mat/empty_slot.tscn")
 	d.position = r.position
 	d.size = r.size
 	d.radius = radius
-	d.mouse_filter = MOUSE_FILTER_IGNORE  # a tap on an empty slot is a blank tap (the page's)
 	return d

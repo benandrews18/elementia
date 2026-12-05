@@ -6,6 +6,66 @@
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f800"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f900"]
 
+[sub_resource type="StyleBoxFlat" id="GoldButton"]
+bg_color = Color(0.886275, 0.698039, 0.352941, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.360784, 0.290196, 0.12549, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="GoldButton_pressed"]
+bg_color = Color(0.815686, 0.643137, 0.32549, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.360784, 0.290196, 0.12549, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="ReadyButton"]
+bg_color = Color(0.309804, 0.898039, 0.513725, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.360784, 0.290196, 0.12549, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="ReadyButton_pressed"]
+bg_color = Color(0.286275, 0.827451, 0.47451, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.360784, 0.290196, 0.12549, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 3)
+
 [resource]
 WindowTitle/base_type = &"Label"
 WindowTitle/colors/font_color = Color(1, 0.968627, 0.878431, 1)
@@ -59,3 +119,25 @@ ParchRulesBold/font_sizes/bold_font_size = 15
 ParchRulesBold/font_sizes/normal_font_size = 15
 ParchRulesBold/fonts/bold_font = ExtResource("f700")
 ParchRulesBold/fonts/normal_font = ExtResource("f600")
+GoldButton/base_type = &"Button"
+GoldButton/colors/font_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
+GoldButton/colors/font_focus_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
+GoldButton/colors/font_hover_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
+GoldButton/colors/font_pressed_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
+GoldButton/font_sizes/font_size = 12
+GoldButton/fonts/font = ExtResource("f800")
+GoldButton/styles/focus = SubResource("GoldButton")
+GoldButton/styles/hover = SubResource("GoldButton")
+GoldButton/styles/normal = SubResource("GoldButton")
+GoldButton/styles/pressed = SubResource("GoldButton_pressed")
+ReadyButton/base_type = &"Button"
+ReadyButton/colors/font_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
+ReadyButton/colors/font_focus_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
+ReadyButton/colors/font_hover_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
+ReadyButton/colors/font_pressed_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
+ReadyButton/font_sizes/font_size = 12
+ReadyButton/fonts/font = ExtResource("f800")
+ReadyButton/styles/focus = SubResource("ReadyButton")
+ReadyButton/styles/hover = SubResource("ReadyButton")
+ReadyButton/styles/normal = SubResource("ReadyButton")
+ReadyButton/styles/pressed = SubResource("ReadyButton_pressed")

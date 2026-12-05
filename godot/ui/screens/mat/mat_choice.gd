@@ -71,13 +71,17 @@ func _choice(page: Control) -> void:
 			card.opts.up = true
 		if n == mat.choice:
 			var ring := Panel.new()
-			ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 4, Tok.READY))
+			ring.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_picked.tres"))
 			ring.position = Vector2(-6, -6)
 			ring.size = card.size + Vector2(12, 12)
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(ring)
 			card.move_child(ring, 0)  # under a pack's tier
-			var add := mat.buttons._round_button({"pick": "Open", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase], Vector2(84 if up else 62 if phase != "cards" else 56, DraftScreen.BUY), 14, Tok.READY)  # where the shop's Craft is
+			var add := Button.new()
+			add.theme_type_variation = &"ReadyButton"
+			add.add_theme_font_size_override("font_size", 14)
+			add.text = {"pick": "Open", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase]
+			add.size = Vector2(84 if up else 62 if phase != "cards" else 56, DraftScreen.BUY)  # where the shop's Craft is
 			add.position = Vector2((cw - add.size.x) / 2, -DraftScreen.OVER)
 			add.set_meta("cmp", "choice:take")
 			add.pressed.connect(take_choice)

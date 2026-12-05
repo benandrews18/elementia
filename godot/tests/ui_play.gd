@@ -1228,6 +1228,13 @@ func _collections(app: App) -> void:
 	check(flying.call() == 1 and dm._mat_nodes[first].modulate.a == 0.0, "the played card flies to its slot (hidden there until it lands)")
 	check(HandView._arrive.has(hd.hand[-1]), "the refill rises from below")
 	check(await _until(func(): return flying.call() == 0 and dm._mat_nodes[first].modulate.a == 1.0), "the flight ends: its copy freed, the card shows in its slot")
+	dm._redraw()
+	var afresh := DisplayMatScreen.make()
+	app.add_child(afresh)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(_mat_look(dm) == _mat_look(afresh), "the mat kept from one redraw to the next looks like a new one")
+	afresh.free()
 	dm.hand._lift(hd.hand[0])
 	var on_mat: Array = dm._mat_nodes.values().map(func(c): return Rect2(c.position, c.size).grow(-2))
 	var lit: Array = []
@@ -2149,6 +2156,11 @@ func _vtap(at: Vector2) -> void:
 	for ev in [_press(at), _release(at)]:
 		ev.position = at
 		get_viewport().push_input(ev, true)  # in the viewport's own coordinates
+
+
+## All a Display Mat shows but the hand: what, where, its text and shade.
+func _mat_look(dm: DisplayMatScreen) -> Array:
+	return dm._body.find_children("*", "Control", true, false).filter(func(c): return not dm._hand_view.is_ancestor_of(c)) 		.map(func(c): return [c.get_class(), c.get_meta("cmp", ""), c.get_global_rect(), c.modulate, c.get("text"), c.is_visible_in_tree()])
 
 
 ## The first node under n tagged with meta "cmp" == tag (or null).

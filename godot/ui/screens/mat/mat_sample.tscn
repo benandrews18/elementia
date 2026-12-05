@@ -1,0 +1,145 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/components/item_card.tscn" id="card"]
+[ext_resource type="PackedScene" path="res://ui/screens/mat/empty_slot.tscn" id="empty"]
+[ext_resource type="PackedScene" path="res://ui/screens/mat/combo_chip.tscn" id="chip"]
+[ext_resource type="Texture2D" path="res://assets/icons/u1f4a7.png" id="p0"]
+[ext_resource type="Texture2D" path="res://assets/icons/u1f95a.png" id="p1"]
+[ext_resource type="Texture2D" path="res://assets/icons/u1f333.png" id="p2"]
+[ext_resource type="Texture2D" path="res://assets/icons/u1f50c.png" id="p3"]
+
+[node name="MatSample" type="Control"]
+offset_right = 390.0
+offset_bottom = 844.0
+mouse_filter = 2
+
+[node name="Card1" parent="." instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 7
+offset_top = 107
+offset_right = 129
+offset_bottom = 249
+
+[node name="Picture" type="TextureRect" parent="Card1"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("p0")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Card2" parent="." instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 134
+offset_top = 107
+offset_right = 256
+offset_bottom = 249
+
+[node name="Picture" type="TextureRect" parent="Card2"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("p1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Card3" parent="." instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 261
+offset_top = 107
+offset_right = 383
+offset_bottom = 249
+
+[node name="Picture" type="TextureRect" parent="Card3"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("p2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Card4" parent="." instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 7
+offset_top = 254
+offset_right = 129
+offset_bottom = 396
+
+[node name="Picture" type="TextureRect" parent="Card4"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = ExtResource("p3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Empty5" parent="." instance=ExtResource("empty")]
+layout_mode = 0
+offset_left = 134
+offset_top = 254
+offset_right = 256
+offset_bottom = 396
+
+[node name="Empty6" parent="." instance=ExtResource("empty")]
+layout_mode = 0
+offset_left = 261
+offset_top = 254
+offset_right = 383
+offset_bottom = 396
+
+[node name="Chip1" parent="." instance=ExtResource("chip")]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 55.0
+offset_right = 39.0
+offset_bottom = 82.0
+
+[node name="Chip2" parent="." instance=ExtResource("chip")]
+layout_mode = 0
+offset_left = 55.0
+offset_top = 55.0
+offset_right = 82.0
+offset_bottom = 82.0
+
+[node name="Chip3" parent="." instance=ExtResource("chip")]
+layout_mode = 0
+offset_left = 98.0
+offset_top = 55.0
+offset_right = 125.0
+offset_bottom = 82.0
+
+[node name="Chip4" parent="." instance=ExtResource("chip")]
+layout_mode = 0
+offset_left = 141.0
+offset_top = 55.0
+offset_right = 168.0
+offset_bottom = 82.0
+

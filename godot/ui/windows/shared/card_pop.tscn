@@ -1,5 +1,7 @@
 [gd_scene load_steps=16 format=3]
 
+[ext_resource type="StyleBox" path="res://ui/theme/styles/pin_on.tres" id="s_pin_on"]
+[ext_resource type="StyleBox" path="res://ui/theme/styles/pin_off.tres" id="s_pin_off"]
 [ext_resource type="Script" path="res://ui/windows/shared/card_pop.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_700.tres" id="f7"]
@@ -53,36 +55,6 @@ shadow_color = Color(0, 0, 0, 0.3)
 shadow_size = 3
 shadow_offset = Vector2(0, 2)
 
-[sub_resource type="StyleBoxFlat" id="pin_off"]
-bg_color = Color(0.0862745, 0.207843, 0.266667, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.164706, 0.352941, 0.447059, 1)
-corner_radius_top_left = 9
-corner_radius_top_right = 9
-corner_radius_bottom_right = 9
-corner_radius_bottom_left = 9
-shadow_color = Color(0, 0, 0, 0.25)
-shadow_size = 1
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="pin_on"]
-bg_color = Color(0.227451, 0.180392, 0.0784314, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.886275, 0.698039, 0.352941, 1)
-corner_radius_top_left = 9
-corner_radius_top_right = 9
-corner_radius_bottom_right = 9
-corner_radius_bottom_left = 9
-shadow_color = Color(0, 0, 0, 0.25)
-shadow_size = 1
-shadow_offset = Vector2(0, 2)
-
 [sub_resource type="FontVariation" id="label_font"]
 base_font = ExtResource("nunito")
 variation_opentype = {2003265652: 800}
@@ -109,8 +81,8 @@ layout_mode = 3
 offset_right = 390.0
 offset_bottom = 844.0
 script = ExtResource("1")
-pin_on = SubResource("pin_on")
-pin_off = SubResource("pin_off")
+pin_on = ExtResource("s_pin_on")
+pin_off = ExtResource("s_pin_off")
 
 [node name="Dim" parent="." instance=ExtResource("dim")]
 layout_mode = 1
@@ -280,7 +252,7 @@ mouse_filter = 2
 custom_minimum_size = Vector2(34, 34)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_styles/panel = SubResource("pin_off")
+theme_override_styles/panel = ExtResource("s_pin_off")
 metadata/cmp = "cp:pin"
 
 [node name="Icon" type="TextureRect" parent="Actions/Pin"]

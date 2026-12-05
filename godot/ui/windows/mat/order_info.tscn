@@ -1,5 +1,6 @@
 [gd_scene load_steps=10 format=3]
 
+[ext_resource type="StyleBox" path="res://ui/theme/styles/parch_box.tres" id="s_parch_box"]
 [ext_resource type="Script" path="res://ui/windows/mat/order_info.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="3"]
@@ -7,18 +8,6 @@
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u269b.png" id="atom"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="x"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
-
-[sub_resource type="StyleBoxFlat" id="sunken"]
-bg_color = Color(0.901961, 0.811765, 0.623529, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.788235, 0.647059, 0.443137, 1)
-corner_radius_top_left = 11
-corner_radius_top_right = 11
-corner_radius_bottom_right = 11
-corner_radius_bottom_left = 11
 
 [node name="OrderInfo" type="Control"]
 layout_mode = 3
@@ -111,7 +100,7 @@ offset_left = 90.0
 offset_top = 162.0
 offset_right = 192.0
 offset_bottom = 208.0
-theme_override_styles/panel = SubResource("sunken")
+theme_override_styles/panel = ExtResource("s_parch_box")
 
 [node name="OK" parent="Window" instance=ExtResource("3")]
 layout_mode = 1

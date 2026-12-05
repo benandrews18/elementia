@@ -46,17 +46,11 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat._hand_view.position = Vector2(0, top_y)
 	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
 	if wide:
-		mat.buttons._corner("collections", mat.side, null, Callable(), block_y + DisplayMatScreen.ROW + 4, DisplayMatScreen.ROW)
+		mat.buttons._show_collections(block_y + DisplayMatScreen.ROW + 4)
+		mat.buttons._show_deck(h.deck.size(), block_y + (DisplayMatScreen.WIDE_BLOCK - DisplayMatScreen.CORNER) / 2)
 	else:
-		mat.buttons._corner("collections", 3)
-	var dn := Tok.label(str(h.deck.size()), 17, Color.WHITE, 900)
-	dn.add_theme_color_override("font_outline_color", Color("#0b2a40"))
-	dn.add_theme_constant_override("outline_size", 6)
-	dn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dn.size = Vector2(DisplayMatScreen.CORNER, DisplayMatScreen.CORNER - 6)
-	dn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mat.buttons._corner("deck", mat.size.x - (mat.side if wide else 3.0) - DisplayMatScreen.CORNER, dn, mat._browse.bind(true), block_y + (DisplayMatScreen.WIDE_BLOCK - DisplayMatScreen.CORNER) / 2 if wide else -1.0)
+		mat.buttons._show_collections()
+		mat.buttons._show_deck(h.deck.size())
 	mat._hand_view.show_hand(h.hand, mat.picks, MatChips.starred(h), mat.last_tap)
 	_show_preview()
 	if App.current:
