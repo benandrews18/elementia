@@ -1,5 +1,5 @@
-"""The user's badge sheet (assets/badges/Colorful Casual Game Icon Asset
-Sheet.png, transparent, 2026-12-04) cut into the game's badge pictures:
+"""The user's badge sheet (art_reference/badge_sheet.png, transparent,
+2026-12-04) cut into the game's badge pictures:
 row 1 the 8 station frames, rows 2-9 the 6 badge icons of each station, in
 BADGES' order (game_data.json). Writes assets/badges/frame_<suit>.png and
 <id>.png (256 px, square, transparent) and their keys in icons.json
@@ -15,7 +15,7 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets/badges"
-SHEET = DIR / "Colorful Casual Game Icon Asset Sheet.png"
+SHEET = ROOT.parent / "art_reference/badge_sheet.png"
 ICONS = ROOT / "assets/icons/icons.json"
 PX = 256
 FRAME_ROW = (0, 176)
