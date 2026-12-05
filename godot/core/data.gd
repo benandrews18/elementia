@@ -102,6 +102,9 @@ static func derive(t: Dictionary) -> Dictionary:
 	var half := int(t.BINGO_SIZE) / 2
 	d.BINGO_CENTER_IDX = half * t.BINGO_SIZE + half
 	d.MAX_VISITS = t.DEFAULT_MAX_VISITS
+	d.BADGE_BY_ID = {}
+	for b in t.BADGES:
+		d.BADGE_BY_ID[b.id] = b
 	return d
 
 
