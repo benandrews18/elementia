@@ -66,7 +66,7 @@ static func fresh_left(h: Dictionary) -> int:
 ## The mat with `names` added, or why they don't fit.
 static func _after(s: Dictionary, names: Array) -> Variant:
 	var mat: Array = s.mat + names
-	if Mat.fits(Mat.on_mat({"mat": mat, "items": s.items}), Mat.stage(s)):
+	if Mat.fits(Mat.on_mat(s.merged({"mat": mat}, true)), Mat.stage(s)):  # the whole state: upgrades, the picked capstones
 		return mat
 	return "There's no room for %s on the mat." % ("that" if names.size() == 1 else "all of those")
 

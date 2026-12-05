@@ -615,6 +615,11 @@ func _ready() -> void:
 	ds.mat = []
 	Game.finish_draft_check()
 	check(ds.ended and ds.draft.won and Draft.beaten(ds) == 12, "draft: the run is won, medal or not")
+	ds.merge({"ended": false, "ecoStreak": 1, "mat": []}, true)
+	ds.items.append("Ecosystem")
+	ds.draft.merge({"n": 4, "phase": "check"}, true)
+	Game.finish_draft_check()
+	check(ds.ecoStreak == 2 and ds.lastCheckedMat == [], "draft: Ecosystem grows with each challenge, as in Classic")
 	ds.ended = false
 	ds.draft.n = 4
 	Draft.finish(ds, 0)

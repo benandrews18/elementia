@@ -415,16 +415,8 @@ func _finish_lock_in(reward: int) -> void:
 	if state.get("checkLog") == null:
 		state.checkLog = []
 	state.checkLog.append(entry)
-	# Trend Shift's station: the biggest station combo (first one on a tie).
-	var top = null
-	var st: Dictionary = Mat.groups(cards).st
-	for k in st:
-		if st[k] >= 3 and (top == null or st[k] > st[top]):
-			top = k
-	state.lastTopStation = top
-	state.lastCheckedMat = state.mat.duplicate()
+	_note_check_end(cards)
 	_note_mat_feats()
-	state.ecoStreak = int(Util.get_or(state, "ecoStreak", 0)) + 1 if Mat.has(cards, "Ecosystem") else 0
 	var delta: int = reward_of(reward).dice
 	state.matChecked = true
 	state.matBonusDice = delta
@@ -434,6 +426,20 @@ func _finish_lock_in(reward: int) -> void:
 	var dest = ctx.selectedMapStation
 	ctx.travelPromptFor = null
 	go_station(dest)
+
+
+## What a scored challenge leaves for the next, in every mode: Trend Shift's
+## station (the biggest station combo, the first on a tie), the cards it
+## scored, and Ecosystem's count (Draft & Craft too: it never grew there).
+func _note_check_end(cards: Array) -> void:
+	var top = null
+	var st: Dictionary = Mat.groups(cards).st
+	for k in st:
+		if st[k] >= 3 and (top == null or st[k] > st[top]):
+			top = k
+	state.lastTopStation = top
+	state.lastCheckedMat = state.mat.duplicate()
+	state.ecoStreak = int(Util.get_or(state, "ecoStreak", 0)) + 1 if Mat.has(cards, "Ecosystem") else 0
 
 
 ## The Display Mat trophies' feats this run (noteMatFeats()).
@@ -505,6 +511,7 @@ func finish_draft_check() -> Array:
 	state.bestMatScore = maxf(Util.get_or(state, "bestMatScore", 0), total)
 	state.lastCheck = {"v": int(state.visits), "total": total, "mult": Orders.mult_for(Mat.on_mat(state), state), "mat": names}
 	state.checkLog.append({"v": state.visits, "q": total, "m": names})
+	_note_check_end(Mat.on_mat(state))
 	state.erase("hand")
 	var got := Draft.finish(state, tier)
 	_changed()
