@@ -85,7 +85,7 @@ static func flat(s: Dictionary) -> float:
 	var h = s.get("hand")
 	var plays: Array = Util.get_or(s, "matPlays", [])
 	var out := 0.0
-	if bs.has("treasure_chest") and h is Dictionary: out += 2 * h.discards.size()
+	if bs.has("treasure_chest") and h is Dictionary: out += 2 * int(h.get("thrown", h.discards.size()))
 	if bs.has("bakers_dozen"): out += 13 * plays.filter(func(p): return p.size() >= 4).size()
 	if bs.has("savings_bank") and h is Dictionary: out += 2 * int(h.get("bank", 0))
 	return out
@@ -98,7 +98,7 @@ static func mult(s: Dictionary, cards: Array, cols: int) -> int:
 		return 0
 	var h = s.get("hand")
 	var plays: Array = Util.get_or(s, "matPlays", [])
-	var pk := Mat.pack(cards, Mat.stage(s), Mat.caved(s))
+	var pk := Mat.pack(cards, Mat.stage(s), Mat.mods(s))
 	var full: bool = not pk.slot.any(func(x): return x.kind != "locked" and not x.has("card") and not x.has("stack"))
 	var stations := {}
 	for c in cards:

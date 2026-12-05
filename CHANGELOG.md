@@ -7,6 +7,9 @@ project in `godot/` (the HTML entries before 2026-11-21 are history). See
 Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
+## 2026-12-05
+- Draft & Craft, hand badges: High Tide, Low Tide, Hibernation (your best card waits for the next challenge), Corner Lot (a slot more) and Wormhole (discards go under your deck) work. Message in a Bottle, Dig Deeper, Wishing Star, Second Helping and Telescope are buttons on the mat's Elements page during a challenge.
+
 ## 2026-12-04
 - Draft & Craft, badges: beat a station to choose 1 of 3 of its badges, held for the rest of the run, before choosing from its display. The badges that change your score work now (such as Live Wire, Ripples, Rush Hour, Secret Recipe, Prize Crop); the ones for your hand and between challenges come next.
 - Draft & Craft, station challenges: at 3 and 6 a request that suits the station (its display faces it too); at 9 and 12 the station's own rule, such as Flood (only shared-part combos count), Cave-In (2 slots blocked) or Oven Timer (2 plays). From challenge 9 a display holds its station's capstone, always offered once you beat it. A station's challenge can't be swapped with "?".

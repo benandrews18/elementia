@@ -633,7 +633,7 @@ func _ready() -> void:
 	var r_crop := Mat.score(r_three, r_of.call("cropRotation"), {})
 	check(r_crop.combos.suit.is_empty() and r_crop.mult == Mat.score(r_three, r_of.call("flood"), {}).mult + 1 + Mat.combo_bonus(Mat.groups(r_three).st),
 		"station rule: Crop Rotation, no colour combos, +1 per colour")
-	check(Mat.layout([], 3, Mat.caved(r_of.call("caveIn"))).kinds.count("locked") == Mat.layout([], 3).kinds.count("locked") + 2, "station rule: Cave-In, 2 slots blocked")
+	check(Mat.layout([], 3, Mat.mods(r_of.call("caveIn"))).kinds.count("locked") == Mat.layout([], 3).kinds.count("locked") + 2, "station rule: Cave-In, 2 slots blocked")
 	var r_oven: Dictionary = r_of.call("ovenTimer")
 	r_oven.matPlays = [["a"], ["b"]]
 	check(Hand._after(r_oven, ["x"]) is String and Hand._after(r_of.call("ovenTimer"), [r_t1.name]) is Array, "station rule: Oven Timer, 2 plays")
@@ -893,3 +893,33 @@ func _badge_tests() -> void:
 	check(more.call("building_permit", ruled), "badges: Building Permit, one card free of the rule")
 	check(Mat.card(base.merged({"draft": {"badges": ["prize_crop"]}}, true), mat[4]).points == row.call(mat[4]).points * 3, "badges: Prize Crop, silver x3")
 	check(Mat.score(Mat.on_mat(base), base, {}).total == Mat.score(Mat.on_mat(base), base.merged({"draft": {"n": 4}}, true), {}).total, "badges: none held, nothing changes")
+	# The hand badges.
+	var deck: Array = cards.filter(func(n): return not Mat.is_tier1(row.call(n))).slice(0, 30)
+	var hs := func(ids: Array) -> Dictionary:
+		return {"mode": "draft", "visits": Draft.round_of(4), "items": deck.duplicate(), "elements": {"H": 2}, "draft": {"n": 4, "badges": ids}}
+	var plain := Hand.deal(hs.call([]))
+	var s1: Dictionary = hs.call(["high_tide", "low_tide"])
+	var h1 := Hand.deal(s1)
+	check(h1.hand.size() == plain.hand.size() + 2 and h1.tosses == plain.tosses + 2, "badges: High Tide 2 more cards, Low Tide 2 more discards")
+	var s2: Dictionary = hs.call(["wormhole", "message_bottle", "dig_deeper", "wishing_star", "second_helping"])
+	var h2 := Hand.deal(s2)
+	var out: String = h2.hand[0]
+	check(Hand.discard(h2, [out], s2) == "" and h2.deck.back() == out and h2.discards.is_empty(), "badges: Wormhole, a discard under the deck")
+	h2.discards = [out]
+	h2.deck.erase(out)
+	check(Hand.use_badge(h2, s2, "message_bottle", out) == "" and h2.hand.has(out) and Hand.use_badge(h2, s2, "message_bottle", out) != "", "badges: Message in a Bottle, once a challenge")
+	var fifth: String = h2.deck[4]
+	check(Hand.use_badge(h2, s2, "dig_deeper", h2.deck[5]) != "" and Hand.use_badge(h2, s2, "dig_deeper", fifth) == "" and h2.hand.has(fifth), "badges: Dig Deeper, one of the next 5")
+	var last: String = h2.deck.back()
+	check(Hand.use_badge(h2, s2, "wishing_star", last) == "" and h2.hand.has(last), "badges: Wishing Star, any card")
+	var was: Array = h2.hand.duplicate()
+	check(Hand.use_badge(h2, s2, "second_helping") == "" and h2.hand.size() == was.size() and not h2.hand.any(func(n): return was.has(n)), "badges: Second Helping, a new hand")
+	check(Hand.use_badge(plain, hs.call([]), "wishing_star", plain.deck[0]) != "", "badges: none without the badge")
+	var s3: Dictionary = hs.call(["hibernation"])
+	var h3 := Hand.deal(s3)
+	Hand.hibernate(h3, s3)
+	var kept: String = s3.draft.kept
+	check(Hand.deal(s3).hand.has(kept) and not s3.draft.has("kept"), "badges: Hibernation, the best card kept for the next hand")
+	var lot := Mat.layout([], 0, Mat.mods(hs.call(["corner_lot"])))
+	check(lot.cols == Mat.layout([], 0).cols + 1 and lot.kinds.filter(func(x): return x != "locked").size() == Mat.layout([], 0).kinds.filter(func(x): return x != "locked").size() + 1,
+		"badges: Corner Lot, one more slot")

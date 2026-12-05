@@ -82,23 +82,34 @@ static func stage(s: Dictionary) -> int:
 	return n
 
 
-## Slots a station rule blocks (Deep Mine's Cave-In): 0 or CAVE_IN.
+## What changes the mat's slots in Draft & Craft (layout()'s `mods`):
+## {caved: slots a station rule blocks (Deep Mine's Cave-In), corner: Corner
+## Lot's column}; {} otherwise.
 const CAVE_IN := 2
-static func caved(s: Dictionary) -> int:
-	return CAVE_IN if Draft.rule(s) == "caveIn" else 0
+static func mods(s: Dictionary) -> Dictionary:
+	var out := {}
+	if Draft.rule(s) == "caveIn":
+		out.caved = CAVE_IN
+	if Badges.has(s, "corner_lot"):
+		out.corner = true
+	return out
 
 
-## `caved`: that many of the last open slots blocked (caved()).
-static func layout(cards: Array, st: int, caved := 0) -> Dictionary:
+## `mods` (mods()): the last open slots blocked; an extra column, its top slot only.
+static func layout(cards: Array, st: int, mods := {}) -> Dictionary:
 	var extra := 1 if has(cards, "Metropolis") else 0
-	var cols := int(Data.t("MAT_SLOTS_COLS")) + extra
+	var corner: bool = mods.get("corner", false)
+	var cols := int(Data.t("MAT_SLOTS_COLS")) + extra + (1 if corner else 0)
 	var kinds := []
 	for r in int(Data.t("MAT_SLOTS_ROWS")):
 		for c in cols:
-			if r == 0:
+			if corner and c == cols - 1:
+				kinds.append("full" if r == 0 else "locked")
+			elif r == 0:
 				kinds.append("locked" if st == 0 and c >= 3 + extra else "full")
 			else:
 				kinds.append("full" if st >= 3 else "top" if st == 2 else "locked")
+	var caved := int(mods.get("caved", 0))
 	for i in range(kinds.size() - 1, -1, -1):
 		if caved > 0 and kinds[i] != "locked":
 			kinds[i] = "locked"
@@ -109,8 +120,8 @@ static func layout(cards: Array, st: int, caved := 0) -> Dictionary:
 
 ## matPack(): bigger cards first into open slots, then tier 1 cards
 ## stacked; capstones take no slot (on_mat()). Returns {slot, overflow}.
-static func pack(cards: Array, st: int, caved := 0) -> Dictionary:
-	var L := layout(cards, st, caved)
+static func pack(cards: Array, st: int, mods := {}) -> Dictionary:
+	var L := layout(cards, st, mods)
 	var slot: Array = L.kinds.map(func(k): return {"kind": k})
 	var free := func(x) -> bool:
 		return x.kind == "full" and not x.has("card") and not x.has("stack")
@@ -157,12 +168,12 @@ static func pack(cards: Array, st: int, caved := 0) -> Dictionary:
 	return {"L": L, "slot": slot, "overflow": overflow}
 
 
-static func fits(cards: Array, st: int, caved := 0) -> bool:
-	return pack(cards, st, caved).overflow.is_empty()
+static func fits(cards: Array, st: int, mods := {}) -> bool:
+	return pack(cards, st, mods).overflow.is_empty()
 
 
-static func has_empty_slot(cards: Array, st: int, caved := 0) -> bool:
-	return pack(cards, st, caved).slot.any(func(x): return x.kind != "locked" and not x.has("card") and not x.has("stack"))
+static func has_empty_slot(cards: Array, st: int, mods := {}) -> bool:
+	return pack(cards, st, mods).slot.any(func(x): return x.kind != "locked" and not x.has("card") and not x.has("stack"))
 
 
 static func direct_items(c: Dictionary) -> Array:

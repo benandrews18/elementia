@@ -448,7 +448,7 @@ func _note_mat_feats() -> void:
 	var sc := mat_score()
 	var feats: Array = Util.get_or(state, "matFeats", []).duplicate()
 	var add := func(f): if not feats.has(f): feats.append(f)
-	var full: bool = Mat.stage(state) == Data.t("MAT_GROW_ROUNDS").size() and not Mat.has_empty_slot(cards, Mat.stage(state), Mat.caved(state))
+	var full: bool = Mat.stage(state) == Data.t("MAT_GROW_ROUNDS").size() and not Mat.has_empty_slot(cards, Mat.stage(state), Mat.mods(state))
 	if full: add.call("full")
 	if sc.mult >= 5: add.call("combo5")
 	if cards.any(func(c): return Mat.is_complete(c, cards)): add.call("recipe")
@@ -512,6 +512,8 @@ func finish_draft_check() -> Array:
 	state.lastCheck = {"v": int(state.visits), "total": total, "mult": Orders.mult_for(Mat.on_mat(state), state), "mat": names}
 	state.checkLog.append({"v": state.visits, "q": total, "m": names})
 	_note_check_end(Mat.on_mat(state))
+	if state.get("hand") is Dictionary:
+		Hand.hibernate(state.hand, state)
 	state.erase("hand")
 	var got := Draft.finish(state, tier)
 	_changed()

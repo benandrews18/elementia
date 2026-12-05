@@ -176,7 +176,7 @@ func _draw_mat() -> void:
 	# The mat page: as many columns as are open, and one row, a row and a
 	# half-height strip, or two, as the mat has grown.
 	var st := _stage()
-	var L := Mat.layout(cards, st, Mat.caved(Game.state))
+	var L := Mat.layout(cards, st, Mat.mods(Game.state))
 	var open: int = L.kinds.slice(0, L.cols).filter(func(k): return k != "locked").size()
 	var row_h := ((size.x - 14 - (open - 1) * cols_gap) / open) * card_ratio
 	var rows_k: float = 1.0 if st < 2 else (1.5 if st == 2 else 2.0)
@@ -600,12 +600,23 @@ func _elements(page: Control) -> void:
 		q.position = at + Vector2(0, cw + 3)
 		q.size = Vector2(cw, 12)
 		page.add_child(q)
+	if hand != null:  # Draft & Craft: the badges used in a challenge, after the elements
+		var k := held.size() + (1 if unknown > 0 else 0)
+		for id in Badges.held(Game.state).filter(func(b): return Hand.ONCE.has(b) or b == "telescope"):
+			var b := BadgeView.make(id, cw)
+			b.position = Vector2(7 + (k % 8) * (cw + 5), row0 + (k / 8) * (cw + 3 + 12 + 6))
+			var why := "" if id == "telescope" else Hand.badge_why(hand, Game.state, id)
+			b.modulate.a = 0.4 if why != "" else 1.0
+			b.mouse_filter = MOUSE_FILTER_STOP
+			b.gui_input.connect(func(ev): if Tap.tap(ev): _use_badge(hand, id))
+			page.add_child(b)
+			k += 1
 	if hand != null:  # Convert at the page's lower right (the user, 2026-11-26)
 		var conv := StationScreen.convert_button(46)
 		if conv:
 			conv.position = page.size - Vector2(46 + 8, 46 + 8)
 			page.add_child(conv)
-	if held.is_empty():
+	if held.is_empty() and not page.get_children().any(func(c): return c is BadgeView):
 		var none := Tok.label("No loose elements — visit a station and roll.", 14, Tok.PARCH_NOTE, 400)
 		none.position = Vector2(12, 12)
 		page.add_child(none)
@@ -618,6 +629,18 @@ func _element_draw(hand: Dictionary, sym: String) -> void:
 		_show_toast(Hand.suit_draw(hand, Game.state, sym))  # why not (spends nothing)
 		return
 	CardPick.show_on(App.current if App.current else self, sym)
+
+
+## A badge tapped in a challenge: Second Helping at once, the others their cards to pick.
+func _use_badge(hand: Dictionary, id: String) -> void:
+	var why := "" if id == "telescope" else Hand.badge_why(hand, Game.state, id)
+	if why != "":
+		_show_toast(why)
+	elif id == "second_helping":
+		Hand.use_badge(hand, Game.state, id)
+		Game._changed()
+	elif App.current:
+		CardPick.show_on(App.current, "", id)
 
 
 ## The mat's red message pill (.mat-toast), for 2 seconds.
@@ -739,7 +762,7 @@ func _place_chips(chips: Array, at: Vector2, w: float) -> float:
 ## shows a dashed square where another fits.
 func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int) -> void:
 	var st := _stage()
-	var pack := Mat.pack(cards, st, Mat.caved(Game.state))
+	var pack := Mat.pack(cards, st, Mat.mods(Game.state))
 	var L: Dictionary = pack.L
 	var cols: int = L.cols
 	var inner := page.size.x - 2 * (page_pad + 2)

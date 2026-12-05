@@ -420,7 +420,7 @@ static func rival(s: Dictionary, round: int) -> Variant:
 static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
 	var want: float = Data.t("DRAFT_TIERS")[int(s.draft.n) - 1][0] * hard
 	var order := station_order(s, station)
-	var caved := Mat.caved({"visits": s.visits, "order": order})
+	var mods := Mat.mods({"visits": s.visits, "order": order})
 	var all := pool(s, PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station))  # its cards are the reward once beaten
 	if hard != 1.0:  # a hard one's from the better two thirds of its cards, an easy one's from the other end
 		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
@@ -435,7 +435,7 @@ static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
 		var cards := with_cap.duplicate()
 		for n in _take(all, size):
 			var c: Dictionary = Catalog.mat_card(n)
-			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s), caved):
+			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s), mods):
 				cards.append(c)
 		if cards.size() - with_cap.size() < 3:  # too big to fit: more to pick from
 			size = mini(size + 1, 13)
