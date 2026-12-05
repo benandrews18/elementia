@@ -225,6 +225,49 @@ Defaults to build with, unless the user says otherwise:
 - Opens from New Game's mode pick.
 - Later: a full 3-at-a-time draft; building a deck from cards crafted before.
 
+### F2. Draft & Craft, second version (godot-grill with the user, 2026-12-04)
+Replaces the first version's start, shops, selling and station rewards.
+
+| Decision | Choice | Why | Revisit when |
+|---|---|---|---|
+| Start | Choose 1 of 3 capstones, unbuilt, in the mat's Capstones tab; its station gives the starting packs | A plan and an identity from turn one | |
+| Building a capstone | Pay its usual suit cost (3 elements) from the Capstones tab, any time outside a challenge's plays; then its power, points and icons count | The user: elements need a job without shops | builds come too early (sims: one capstone takes 13% to 90%+) |
+| One-time bonus on building | Coral Reef: take 2 cards from the next choice. Robot: upgrade the 2 best cards. Homestead: 4 elements of your choice. Maglev Train: skip the next regular challenge, keep its reward. Ecosystem: remove up to 2 cards. Fruit Cake: a badge from any station. Metropolis: any card from the next station's display. Space Station: choose from 4 stations next time | The user liked them | |
+| More capstones | On rival displays in later rounds (their own station's), and now and then in the card choice after a challenge, where one takes 2 of the 3 places; same price; 2 on the mat at most (the toggle picks) | 7 Wonders Duel's wonders | |
+| Paying for cards | Every card from a pack or display costs an element per suit icon on it; tier 1 free; silver and gold cost the same | Elements' job | |
+| Nothing taken | Skipping is always allowed and pays 1 element of the pack's colour (a display: of the station's colours) | The user | |
+| Silver and gold in packs | Mixed in all run; gold rare | The user | playtests |
+| Shops | Gone: no station shop, roll, selling or shop packs | Streamlines the mode | |
+| After a regular challenge | Elements, then 1 of 3 packs, then 1 of its 3 cards | Kept | |
+| After a station | 1 of 3 badges, then 1 of 3 cards from its display | The user | |
+| Rival difficulty | Easy / Medium / Hard kept; a harder display has stronger cards to take afterwards; every station offers 3 badges | The user: good players will go for it | |
+| Station challenges | 3 and 6: a request that suits the station's own cards; 9 and 12: the station's rule; the display gets the same request or rule | The user | |
+| Station rules | Ocean Flood (only ingredient combos count); Power Plant High Voltage (Reactive cards +5); Greenhouse Crop Rotation (no colour combos; +1 multiplier per colour); Deep Mine Cave-In (2 slots blocked); Forest Low Branches (tier 3 cards score half); Bakery Oven Timer (2 plays); City Keep Off the Grass (Organic and Reactive cards score half); Observatory Eclipse (tier 1 cards score 0) | Each station's cards dodge its own rule | |
+| Badges | All 48 (6 per station, the list below); held for the rest of the run | The user | |
+| Tier IV pack | The highest-point tier 3 cards (many capstone special cards). Never before challenge 4; rare at 4-6; likely at 7-9; certain at 10-12 if not seen yet; once a run | The user | |
+| Galactic packs | Rare among the pack choices, free; they change the deck, after Balatro's Tarot cards; card removal is one of them | The user | |
+| Space Station | Mission Control: +1 multiplier for each tier 3 card on your mat, in every mode | The user disliked Orbit | |
+| Ecosystem | Grows each challenge in Draft & Craft too (it never did: a bug) | | |
+| Early elements | Breakpoints 2 and up hard to reach in challenges 1-3, so 1-2 elements each; the first breakpoint generous | The user | playtests |
+
+Badges (6 per station; art prompts in `assets/badges/prompts.md`):
+- Ocean: High Tide (hold 2 more cards), Low Tide (2 more discards), Treasure Chest (each discarded card +2 points), Message in a Bottle (once a challenge, take back a discarded card), Ripples (your first play's cards score double), Small School (2 cards of one station already make a combo).
+- Power Plant: Chain Reaction (+1 multiplier for each play after the first, up to +3), Power Surge (5+ cards in one play: +3 multiplier), Spare Battery (each unused discard +1 multiplier), Live Wire (Reactive cards +5), Full Charge (cards drawn with an element +5), Booster (Reactive combos count one card bigger).
+- Greenhouse: Sprout (+1 multiplier, +1 more after each station beaten), Fertilizer (after each challenge a card you played gains +2 points for good), Seed Tray (card choices of 4), Prize Crop (silver x3, gold x4), Green Thumb (Organic cards +5), Cross-Pollination (ingredient combos count one card bigger).
+- Deep Mine: Bedrock (tier 1 cards +3), Rough Diamond (your first tier 1 card scores 20), Under Pressure (3 full stacks: +3 multiplier), Dig Deeper (once a challenge, look at your next 5 cards and take one), Metal Detector (Metal cards +5), Ore Cart (+1 Metal element after each challenge).
+- Forest: Deep Roots (starting cards +8), Quiet Forest (deck of 14 or fewer: +3 multiplier), Food Chain (a card that's an ingredient of another on the mat +5), Tree Rings (cards played last challenge +4), Hibernation (keep one hand card for the next challenge), Forest Floor (Earth cards +5).
+- Bakery: Baker's Dozen (4+ cards in one play: +13 points), Secret Recipe (a recipe counts with one ingredient missing), Fresh from the Oven (your 2 newest cards score double), Layers (+1 multiplier per colour on the mat), Sugar Rush (finish in 2 plays: +4 multiplier), Second Helping (once a challenge, swap your whole hand).
+- City: Corner Lot (1 extra slot), Rush Hour (a full mat: +3 multiplier), Grand Opening (each collection +2 multiplier), High-Rise (tier 3 cards +8), Savings Bank (+2 points per element held), Building Permit (one card a challenge ignores the station's rule).
+- Observatory: Telescope (see your next 3 cards), Star Chart (see inside packs before choosing), Wishing Star (once a challenge, draw any card from your deck), Shooting Star (a random card scores x3 each challenge), Constellation (+1 multiplier per 3 different stations on the mat), Wormhole (once a challenge, take a card back off the mat).
+
+#### Open / deferred (assumed until the user says otherwise)
+- **assumed** Silver: 8% of pack cards at challenge 1 rising to 20% by 12; gold 1% rising to 5%.
+- **assumed** Galactic packs: from challenge 2, a 10% chance that one of the 3 pack choices is galactic; it shows 2 effects, take 1 or skip. Effects (Tarot model): Black Hole (remove up to 2 cards: Hanged Man), Nebula (upgrade up to 2 cards one step: Strength), Supernova (turn a card into a random card one tier up from its station: Death), Mercury / Venus / Earth / Jupiter (up to 3 cards gain a Metal / Organic / Earth / Reactive icon: Star, Moon, Sun, World), Comet (a random badge: Judgement), Solar Flare (double your elements, up to +5: Hermit), Lucky Star (1 in 4: a random card turns gold: Wheel of Fortune), and a card's own mark: Pulsar (+10 points: Hierophant), Quasar (+1 multiplier: Empress), Prism (counts as every colour: Lovers), Crystal (x2 points, 1 in 4 it breaks after the challenge: Glass), Meteorite (+25 points, no icons: Tower).
+- **assumed** Tier IV pack odds per pack choice: 5% at challenges 4-6, 45% at 7-9, then certain.
+- **assumed** A capstone in the card choice: from challenge 7, 15% after a regular challenge (one not owned); on displays from challenge 9.
+- **assumed** Station requests: Ocean and Forest Common Thread; Power Plant Reactive Set; Greenhouse Rainbow; Deep Mine and Bakery Full Recipe; City and Observatory Metal Set.
+- **assumed** Mission Control replaces Orbit in Classic too: the rules lock is re-recorded.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its
