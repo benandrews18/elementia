@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-05
+- Draft & Craft: from challenge 7 a capstone sometimes turns up in a pack's card choice, taking 2 of its 3 places. It's free to take and built later.
 - Draft & Craft, special packs: a Tier IV pack of the top tier 3 cards can turn up from challenge 4 (it's certain at 10-12 if you haven't seen one), once a run. Rare, free galactic packs offer 1 of 2 effects that change your deck: remove cards, upgrade them, give them new color icons, or marks such as Crystal (double points) and Meteorite (+25 points).
 - Draft & Craft, run badges: Ore Cart (a Metal element after each challenge), Fertilizer (your lowest-point card played grows +2), Seed Tray (choose from 4 cards) and Star Chart (see the cards in each pack before you open it).
 - Draft & Craft, hand badges: High Tide, Low Tide, Hibernation (your best card waits for the next challenge), Corner Lot (a slot more) and Wormhole (discards go under your deck) work. Message in a Bottle, Dig Deeper, Wishing Star, Second Helping and Telescope are buttons on the mat's Elements page during a challenge.

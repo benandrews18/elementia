@@ -154,6 +154,8 @@ static func _take(from: Array, n: int) -> Array:
 
 const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
 const CAP_DISPLAY := 9  # displays hold their capstone from this challenge
+const CAP_CHOICE_FROM := 7  # from this challenge a capstone may come in a pack's card choice,
+const CAP_CHOICE := 0.15  # this often
 
 
 # The choice after a challenge (the user, 2026-12-03): 1 of 3 packs, then 1 of
@@ -219,6 +221,9 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 		return true
 	s.draft.opts = pack.cards if pack.has("cards") else _draw(s, pack, int(s.draft.tier), choice_size(s))  # Star Chart: drawn when offered
 	pack.erase("cards")
+	var caps_left: Array = Data.t("CAPSTONES").filter(func(c): return can_take(s, c))
+	if int(s.draft.n) - 1 >= CAP_CHOICE_FROM and not caps_left.is_empty() and Rng.next() < CAP_CHOICE:  # a capstone takes 2 of the places
+		s.draft.opts = [Rng.pick(caps_left)] + s.draft.opts.slice(0, maxi(1, s.draft.opts.size() - 2))
 	s.draft.from = pack
 	s.draft.shine = _shine(s, s.draft.opts)
 	s.draft.phase = "cards"
