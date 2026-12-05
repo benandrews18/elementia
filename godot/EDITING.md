@@ -21,41 +21,69 @@ How to change how the game looks in the Godot editor, without code.
 
 ## Which file is which
 
+In the FileSystem dock the folders are coloured: **orange** screens, **purple**
+windows, **yellow** the items and rules' numbers, **green** the rules' code.
+
+**The whole game** is `ui/app.tscn`: the bottom bar, Professor Mouse and the
+layers, with the parts of the game's flow (`RunFlow`, `CheckFlow`, ...) as nodes.
+Screens and windows are added to it while you play.
+
 **Screens** (`ui/screens/`):
 
 | What you see | Scene |
 |---|---|
+| The title screen | `welcome.tscn` |
 | The map, and where each station sits | `map.tscn` |
 | A station: the art, header, labels and shop heading | `station.tscn` |
-| The Display Mat drawer and the item list | `display_mat.tscn` |
+| The Display Mat and the Inventory (its parts' scripts: `mat/`) | `display_mat.tscn` |
+| The Items button's list | `items_screen.tscn` |
+| Draft & Craft's first choices | `draft.tscn` |
 
-**Shell and trays:**
-
-| What you see | Scene |
-|---|---|
-| The bottom bar: its buttons, the Home circle's faces | `ui/components/hub_bar.tscn` |
-| The Quark bar along the top | `ui/components/quark_top_bar.tscn` |
-| The To-Do List | `ui/windows/todo/todo_tray.tscn` |
-| The Market | `ui/windows/market/market_tray.tscn` |
-| Convert | `ui/windows/station/convert_tray.tscn` |
-
-**Windows** (`ui/overlays/`):
+**Always on screen** (`ui/components/`):
 
 | What you see | Scene |
 |---|---|
-| "Are you sure?" | `confirm.tscn` |
-| End of the run | `end_game.tscn` |
-| Bonus Dice | `lock_in_reward.tscn` |
-| The challenge | `order_info.tscn` |
-| The opening slides | `how_to_play.tscn` |
-| Choose a capstone | `capstone_choice.tscn` |
-| The pinning tip | `pin_tip.tscn` |
-| Row complete | `row_reward.tscn` |
-| "?" pick | `unknown_pick.tscn` |
-| Element picker | `element_picker.tscn` |
-| The roll | `roll_popup.tscn` |
-| Suit-cost balloon | `suit_spend.tscn` |
-| Craft from the Market | `market_craft.tscn` |
+| The bottom bar: its buttons, the Home circle's faces | `hub_bar.tscn` |
+| The Quark bar along the top | `quark_top_bar.tscn` |
+
+**Windows** (`ui/windows/`), by where you meet them:
+
+| Folder | What you see | Scene |
+|---|---|---|
+| `menu` | Play | `classic_mode.tscn` |
+| | Choose a Mode | `mode_pick.tscn` |
+| | Missions | `missions_window.tscn` |
+| | The opening slides; the elements; the tutorial's first window | `how_to_play.tscn`, `tut_elements.tscn`, `tut_intro.tscn` |
+| | Settings, its Game Rules and Tutorial Messages | `settings_window.tscn`, `game_rules.tscn`, `tutorial_messages.tscn` |
+| | Trophies, and one tapped | `trophies_window.tscn`, `trophy_detail.tscn` |
+| | History | `history_window.tscn` |
+| | Run Complete / Game Over | `end_game.tscn` |
+| | Developer tools | `dev_tools.tscn`, `dev_panel.tscn` |
+| `station` | Choose a capstone | `capstone_choice.tscn` |
+| | The roll | `roll_popup.tscn` |
+| | Convert, and its element picker | `convert_tray.tscn`, `element_picker.tscn` |
+| | An element's card | `element_card.tscn` |
+| | Suit-cost balloon | `suit_spend.tscn` |
+| | "?": what it is, picking one | `unknown_tip.tscn`, `unknown_pick.tscn` |
+| | The turn clock | `clock_info.tscn` |
+| `market` | The Market, crafting from it | `market_tray.tscn`, `market_craft.tscn` |
+| | Clue gifts | `clue_open.tscn` |
+| `mat` | The challenge, its tip and its practice test | `order_info.tscn`, `order_tip.tscn`, `challenge_test.tscn` |
+| | The Display Mat's rules | `mat_rules.tscn` |
+| | After a challenge | `lock_in_reward.tscn` |
+| | A Market square's reward | `row_reward.tscn` |
+| | A combo tapped | `combo_info.tscn` |
+| | Collections, and one found | `collections_window.tscn`, `collection_found.tscn` |
+| | Saved layouts | `layouts_window.tscn` |
+| | Picking a card from the deck | `card_pick.tscn` |
+| `draft` | Draft & Craft: selling cards | `card_sell.tscn` |
+| `todo` | The To-Do List, its pins and tip | `todo_tray.tscn`, `pins_tray.tscn`, `pin_tip.tscn` |
+| `shared` | "Are you sure?" | `confirm.tscn` |
+| | An item's big card | `card_pop.tscn` |
+| | Professor Mouse | `mouse_tip.tscn` |
+
+**Tutorials** (`ui/tutorial/`): `quick_rules.tscn` (each step is in the Inspector),
+`tutorial.tscn` (the guided one), `hints.tscn` (the light bulbs).
 
 **Pieces.** An edit to one of these changes every copy in the game:
 
@@ -68,6 +96,13 @@ How to change how the game looks in the Godot editor, without code.
 | Every window's frame and title banner | `ui/pieces/parchment_window.tscn` |
 | Green button | `ui/pieces/pill_button.tscn` |
 | Tan button | `ui/pieces/parch_button.tscn` |
+| A trophy (Trophies, Run Complete) | `ui/pieces/trophy_tile.tscn` |
+| A row in the Items list | `ui/pieces/ref_row.tscn` |
+| A switch or button row in Settings | `ui/pieces/setting_row.tscn`, `plain_row.tscn` |
+| A run in History | `ui/pieces/hist_entry.tscn`, `hist_turn.tscn` |
+| A pin, and the tracked item's pill | `ui/pieces/pin_chip.tscn`, `tracked_pill.tscn` |
+| A collection, a saved layout, a clue | `ui/pieces/collection_row.tscn`, `layout_row.tscn`, `clue_card.tscn` |
+| How buttons press, bounce and fly | `ui/theme/juice.tscn` |
 
 **Colours and fonts:**
 - **A colour in one place:** select the node and change it in the Inspector (a label's Theme Overrides, a panel's style).
@@ -77,6 +112,7 @@ How to change how the game looks in the Godot editor, without code.
   python godot/tools/recolour.py "#e2b25a" "#f0c060" --dry-run
   ```
   This lists every file that uses it. Run it again without `--dry-run` to change them. Each copy keeps its own transparency. Re-open scenes in the editor afterwards.
+- **A kind of text everywhere at once:** `ui/theme/theme.tres`. Open it and pick a style: `ParchText` (text on parchment), `ParchValue` (big numbers), `ParchNote` (small notes), `WindowTitle`, ... A label's style is its Theme → Type Variation in the Inspector. Some labels set their own font instead; change those on the label.
 - `ui/theme/tokens.tres`: the base colours the code draws with (rings, ticks, chips). They apply when the game starts, so press F5. To change one of them in the scenes too, use `recolour.py`.
 - **Fonts:** `ui/theme/fonts/` has the Nunito weights.
 
@@ -95,14 +131,21 @@ How to change how the game looks in the Godot editor, without code.
 - **Button widths:** buttons fit their text.
 - **Anything built from the data:** which cards, chips, squares and rows appear, and in what order.
 - **Holders:** nodes named `Grid`, `Chips`, `Rows`, `Shop`, `Content` or `Items` start empty in the editor. The game fills them.
-- **Still drawn in code:** the Quark Meter, combo chips, To-Do trees, Market squares, the shutter and the animations. Animations move to the editor in M8.
+- **Still drawn in code:** the Quark Meter, combo chips, To-Do trees, Market squares, the shutter and the animations.
 
 ## What lives in the data instead
 
-Items, recipes, points, stations' elements and shop items come from the HTML game (`game/js/data.js`) and are exported into Godot. Change them there, never in Godot.
+Items, recipes, points, stations' dice and shop items are in `godot/data/game_data.json`: open it in any text editor. An item is five lines under its station: emoji, name, tier, recipe, points. Then:
+
+- **A new emoji** needs its picture: `python godot/tools/fetch_icons.py`.
+- **Check it:** `python godot/tools/check.py fast`. "Rules parity" fails when a rule or an item changed; if you meant it, ask Claude to record it as the new rules.
 
 ## After a session
 
-- **To keep your changes:** save, then `git -C "C:/Users/benan/Documents/Elementia-v2" commit -am "My edits in the Godot editor"`. The editor also adds `.uid` and `.import` files and may rewrite scenes; commit those too.
+- **To keep your changes:** save, then run these two (the first also takes in new files, such as the `.uid` and `.import` files the editor adds):
+  ```
+  git -C "C:/Users/benan/Documents/Elementia-v2" add godot
+  git -C "C:/Users/benan/Documents/Elementia-v2" commit -m "My edits in the Godot editor"
+  ```
 - **To throw everything away:** `git -C "C:/Users/benan/Documents/Elementia-v2" checkout -- godot`
 - **If something you changed doesn't take,** tell Claude which node and setting: the code is probably overriding it.

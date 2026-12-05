@@ -57,14 +57,9 @@ H. Last, to talk through first: **Mega Projects** and **Adventure Mode**.
    Impact. One `Sfx` autoload with a voice pool, `data/sounds.json`, SFX/UI
    buses with a limiter, a Sound switch in Settings. Plan in REVIEW.md.
    Skill: audio-system.
-3. **Split the big files by job:** `display_mat.gd` (mat grid, combo chips,
-   Lock-In count, hand play, bench, Inventory list), `app.gd` (router,
-   CheckFlow, MarketFlow). Skill: scene-organization.
-4. **Theme resource:** `Tok.box` styles into a `theme.tres` with type
-   variations, editable in the Inspector. Skill: godot-ui.
-5. **Folders by feature** (`ui/check/`, `ui/station/`, `ui/market/`,
-   `ui/windows/` ...), moved in the editor so `.uid`s follow; comments lose
-   their "(the user, date)" history notes (git has it).
+3. Done 2026-12-04: **the big files split by job** (the parts are nodes in their scenes).
+4. Done 2026-12-04: **theme.tres** (text styles). Panels' styles are still in their scenes and `Tok.box`.
+5. Done 2026-12-04: **windows in folders** (`ui/windows/*`).
 6. **New mechanics (draft ideas: MECHANICS.md), designed first with godot-grill:** Catalysts (a choice
    of 2-4 passive rule-benders, awarded at points in the run), Stakes
    (difficulty the player picks at the start, like Balatro's), Mission mode
@@ -198,12 +193,14 @@ godot/
   game/                 autoloads: Game (the run, actions, signals),
                         Progress (prefs, trophies, history, saving), Rng, Dev
   ui/
-    app.gd              the root: screens, panels, the hub, the run's flows
+    app.tscn            the root: screens, panels, the hub; its flows are nodes on it
+    flow/               those flows: run, craft, market, check, draft, lab
     theme/              Tok (styles, labels, icons, the scene cache), Juice
-                        (press feedback, motions), tokens.tres, fonts, shaders
+                        (press feedback, motions), tokens.tres,
+                        theme.tres (text styles), fonts, shaders
     components/         ItemCard, ShopRow, HubBar, RefTree ...
     pieces/             small scenes (chips, pills, rows)
-    screens/            map, station, display_mat, items_screen, welcome
+    screens/            map, station, display_mat (its parts: mat/), items_screen, draft, welcome
     windows/            windows, trays, pop-ups, by where they show (menu, station, market, mat, draft, todo, shared)
     tutorial/           the scripted first run, hints, Professor Mouse
   assets/               icons, backdrops, banners, frames, fonts
@@ -522,3 +519,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-04: Draft & Craft, ideas from The Bazaar (the user): a starting station (Draft.begin), cards taken again are upgraded (s.ups, Mat.card), Easy / Medium / Hard rivals whose cards their shop then sells, selling cards (Draft.sell, CardSell). Not wanted yet: special abilities, extra lives. DRAFT_TIERS retuned; 100-run sims, a medium station each time: 53% past challenge 3, 36% past 6, 25% past 9, 18% past 12 (just before the last small rise in goals, always easy won 36%, always hard 10%).
 - 2026-12-04: iPad layouts (the user played it at that size): Tok.wide() / Tok.up(); the challenge hand one row (HandView.one_row), its buttons and the last card's row in one strip over it, the mat edge to edge with cards down to 1.15 tall (WIDE_*). New Game: the mode, then the slides (RunFlow.mode_picked).
 - 2026-12-04: Draft & Craft (the user): a station's elements show in the gathering window (RollPopup.pool, StationScreen.element_row), not in its shop; no bulbs or Collections there; tier 1 cards sell for nothing, others for an element per suit on them (Draft.pays).
+- 2026-12-04: the project audit's fixes (the user: "fix everything"): App and DisplayMatScreen split into child nodes (`app.check_flow`, `mat.hand`, ...): shared state stays on the parent, a part holds one job. Not chosen: a feature-per-autoload event bus (the parts share too much state). theme.tres styles don't apply to a label measured before it's in the tree: such labels keep their own font. A tapped shop card updates only its ring, the bench and Sell (StationScreen.select).
