@@ -146,7 +146,7 @@ static func draws_left(h: Dictionary, s: Dictionary) -> int:
 		held[su] = held.get(su, 0) + int(s.elements[sym])
 	var opts := []  # per deck card: the suits that can draw it
 	for n in h.deck:
-		var c = Catalog.mat_card(n)
+		var c = Mat.card(s, n)
 		opts.append([] if c == null else held.keys() if Mat.is_tier1(c) else c.pips.filter(func(su): return held.has(su)))
 	var by := {}  # suit -> the cards it's matched to
 	var matched := 0
@@ -185,10 +185,10 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 		return "You have no %s." % sym
 	if h.hand.size() >= most():
 		return "Your hand is full."
-	if card != "" and not suit_cards(h, sym).has(card):
+	if card != "" and not suit_cards(h, sym, s).has(card):
 		return "That card isn't in the deck."
 	if card == "":
-		card = suit_card(h, sym)
+		card = suit_card(h, sym, s)
 	if card == "":
 		return "No %s or tier 1 cards left in the deck." % Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)
 	s.elements[sym] = Catalog.count(s, sym) - 1
@@ -201,10 +201,10 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 
 ## The deck's first card with this element's suit pip, else its first tier 1
 ## card ("" if neither).
-static func suit_card(h: Dictionary, sym: String) -> String:
+static func suit_card(h: Dictionary, sym: String, s := {}) -> String:
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
 	for n in h.deck:
-		var c = Catalog.mat_card(n)
+		var c = Mat.card(s, n)  # gained icons count
 		if c != null and c.pips.has(suit):
 			return n
 	for n in h.deck:
@@ -216,9 +216,9 @@ static func suit_card(h: Dictionary, sym: String) -> String:
 
 ## Every deck card this element can draw (the draw's picker): its suit's, and
 ## every tier 1 card whatever its suit (the user, 2026-11-28).
-static func suit_cards(h: Dictionary, sym: String) -> Array:
+static func suit_cards(h: Dictionary, sym: String, s := {}) -> Array:
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
-	return h.deck.filter(func(n): return Catalog.mat_card(n) != null and (Catalog.mat_card(n).pips.has(suit) or Mat.is_tier1(Catalog.mat_card(n))))
+	return h.deck.filter(func(n): return Mat.card(s, n) != null and (Mat.card(s, n).pips.has(suit) or Mat.is_tier1(Mat.card(s, n))))
 
 
 ## Any card from the deck, for 1 Unknown Element token.

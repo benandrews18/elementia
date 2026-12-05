@@ -582,7 +582,7 @@ func _elements(page: Control) -> void:
 ## An element's draw: the deck's cards of its suit to pick from (the user,
 ## 2026-11-26); closing the picker spends nothing.
 func _element_draw(hand: Dictionary, sym: String) -> void:
-	if Hand.suit_card(hand, sym) == "" or hand.hand.size() >= Hand.most():
+	if Hand.suit_card(hand, sym, Game.state) == "" or hand.hand.size() >= Hand.most():
 		_show_toast(Hand.suit_draw(hand, Game.state, sym))  # why not (spends nothing)
 		return
 	CardPick.show_on(App.current if App.current else self, sym)

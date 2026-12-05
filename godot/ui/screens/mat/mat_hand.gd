@@ -243,7 +243,7 @@ func _show_glow() -> void:
 	for card in mat._hand_view.get_children():
 		if not mat.picks.has(card.get_meta("hand")) or not card is ItemCard:
 			continue
-		var c: Dictionary = Catalog.mat_card(card.item)
+		var c: Dictionary = Mat.card(Game.state, card.item)  # gained icons glow too
 		for key in ["component:" + c.name] + Mat.direct_items(c).map(func(n): return "component:" + n) + c.stations.map(func(n): return "station:" + n) + c.pips.map(func(n): return "suit:" + n):
 			if live.has(key):
 				_glow(mat._chip_nodes.get(key))

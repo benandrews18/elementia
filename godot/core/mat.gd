@@ -10,7 +10,7 @@ static var _collections: Array  # MAT_COLLECTIONS: the raw list minus any with a
 ## save's capstone in s.mat is dropped.
 static func on_mat(s: Dictionary) -> Array:
 	var out: Array = s.mat.map(func(n): return card(s, n)).filter(func(c): return c != null and not is_capstone(c))
-	return out + caps_on(s).map(func(n): return Catalog.mat_card(n))
+	return out + caps_on(s).map(func(n): return card(s, n))
 
 
 ## How far a card is upgraded (Draft & Craft, the user 2026-12-04): 1 silver, 2 gold.
@@ -18,10 +18,29 @@ static func level(s: Dictionary, name: String) -> int:
 	return int(Util.get_or(s, "ups", {}).get(name, 0))
 
 
-## Its MAT_CARD row, the points doubled (silver) or tripled (gold).
-static func card(s: Dictionary, name: String) -> Variant:
+## Its MAT_CARD row as this run has it, the one place cards are read
+## (Draft & Craft, the user 2026-12-04): points with any bonus (Fertilizer,
+## Pulsar: s.cardBonus) and mark (s.marks), doubled (silver) or tripled
+## (gold); any suit icons gained (s.gains). `lv`: at another level (a card
+## on offer). Nothing of these in the state: the plain row, as in Classic.
+static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	var c = Catalog.mat_card(name)
-	return c if c == null or level(s, name) == 0 else c.merged({"points": c.points * (1 + level(s, name))}, true)
+	if c == null:
+		return null
+	if lv < 0:
+		lv = level(s, name)
+	var bonus := int(Util.get_or(s, "cardBonus", {}).get(name, 0))
+	var mark: String = Util.get_or(s, "marks", {}).get(name, "")
+	var gains: Array = Util.get_or(s, "gains", {}).get(name, [])
+	if lv == 0 and bonus == 0 and mark == "" and gains.is_empty():
+		return c
+	var pts: float = (c.points + bonus + (METEORITE if mark == "meteorite" else 0)) * (2 if mark == "crystal" else 1)
+	var pips: Array = [] if mark == "meteorite" else Data.t("ELEMENT_SUIT_LABEL").keys() if mark == "prism" \
+		else c.pips + gains.filter(func(su): return not c.pips.has(su))
+	return c.merged({"points": pts * (1 + lv), "pips": pips}, true)
+
+
+const METEORITE := 25  # a Meteorite mark's points (a galactic pack)
 
 
 ## The owned capstones, in the order they were made.

@@ -786,13 +786,13 @@ func reroll_order() -> bool:
 func toggle_mat_card(name: String) -> String:
 	var st := Mat.stage(state)
 	if state.mat.has(name):
-		var rest: Array = state.mat.filter(func(n): return n != name).map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null)
+		var rest: Array = state.mat.filter(func(n): return n != name).map(func(n): return Mat.card(state, n)).filter(func(c): return c != null)
 		if not Mat.fits(rest, st):
 			return "Make room first -- without %s the rest won't fit." % name
 		state.mat.erase(name)
 		_changed()
 		return ""
-	var card = Catalog.mat_card(name)
+	var card = Mat.card(state, name)
 	if card == null or not Catalog.owns(state, name):
 		return "Not owned."
 	if Mat.is_capstone(card):

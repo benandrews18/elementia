@@ -656,6 +656,21 @@ func _ready() -> void:
 	check(t1.together.complete.has(whole[0]) and is_equal_approx(t1.base - b1, Catalog.mat_card(whole[0]).points), "together: an item played with its whole recipe scores x3, not x2")
 	check(Mat.together(Mat.on_mat({"mat": [whole[0]]}), s).combo == 0 and Mat.together(Mat.on_mat({"mat": [whole[0]]}), s).complete.is_empty(), "together: a play only counts on a mat that has all of it")
 
+	# One place reads a card (Mat.card): bonus, marks, gained icons, upgrades (Draft & Craft, 2026-12-04).
+	var egg: Dictionary = Catalog.mat_card("Egg")
+	var mcs := {"items": ["Egg"], "ups": {"Egg": 1}, "cardBonus": {"Egg": 2}, "gains": {"Egg": ["metal", egg.pips[0]]}}
+	check(Mat.card({}, "Egg") == egg and Mat.card(mcs, "Egg").points == (egg.points + 2) * 2 and Mat.card(mcs, "Egg").pips == egg.pips + ["metal"]
+		and Mat.card(mcs, "Egg", 0).points == egg.points + 2, "card: a bonus, a silver upgrade, a gained icon once, at another level")
+	mcs.marks = {"Egg": "crystal"}
+	check(Mat.card(mcs, "Egg").points == (egg.points + 2) * 4, "card: Crystal doubles it")
+	mcs.marks = {"Egg": "meteorite"}
+	check(Mat.card(mcs, "Egg").pips.is_empty() and Mat.card(mcs, "Egg").points == (egg.points + 2 + Mat.METEORITE) * 2, "card: Meteorite, more points, no icons")
+	mcs.marks = {"Egg": "prism"}
+	check(Mat.card(mcs, "Egg").pips.size() == 4, "card: Prism, every colour")
+	var mhd := {"deck": ["Egg"], "hand": [], "discards": [], "fresh": [], "tosses": 0}
+	mcs.marks = {}
+	check(Hand.suit_cards(mhd, Data.t("SUIT_CORE_ELEMENTS").metal[0], mcs) == ["Egg"] and Hand.suit_cards(mhd, Data.t("SUIT_CORE_ELEMENTS").metal[0]).is_empty(), "card: a gained icon draws it")
+
 	# Draws paid from stock.
 	hd = {"deck": big.slice(4, 12), "hand": [], "discards": [], "fresh": [], "tosses": 1}
 	var twant: String = hd.deck[3]

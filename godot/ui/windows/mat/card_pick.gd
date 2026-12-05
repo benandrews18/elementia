@@ -70,7 +70,7 @@ func _ready() -> void:
 
 
 func _names(h: Variant) -> Array:
-	return [] if h == null else Hand.suit_cards(h, sym) if sym != "" else h.deck
+	return [] if h == null else Hand.suit_cards(h, sym, Game.state) if sym != "" else h.deck
 
 
 ## A card's place in the grid: empty until it scrolls near the view, then

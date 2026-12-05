@@ -106,7 +106,7 @@ static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 		return {"id": "grand", "p": null, "round": round}
 	var kind := Draft.kind(dn) if dn > 0 else "request" if round <= int(Data.t("ORDER_LAST_REQUEST")) else "restriction"
 	var level = null if kind == "request" else "hard" if (dn > 6 if dn > 0 else round >= int(Data.t("ORDER_HARD_FROM"))) else "easy"
-	var owned: Array = s.items.map(func(n): return Catalog.mat_card(n)).filter(func(c): return c != null)
+	var owned: Array = s.items.map(func(n): return Mat.card(s, n)).filter(func(c): return c != null)
 	var all := []
 	for id in KINDS:
 		if KINDS[id][0] == kind and KINDS[id][1] == level:

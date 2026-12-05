@@ -145,10 +145,11 @@ func show_item(name: String, keep_back := false) -> void:
 	var w := minf(landscape_max, size.x - 40) if cap else portrait.x
 	card.size = Vector2(w, w * 5 / 7) if cap else portrait
 	# The corners: points, suit costs, the station it's made at.
-	$Card/Pts/Num.text = str(int(entry.points) * (1 + Mat.level(Game.state, name)))
+	var mine = Mat.card(Game.state, name)
+	$Card/Pts/Num.text = str(int(mine.points if mine else entry.points))
 	for c in $Card/Costs.get_children():
 		c.queue_free()
-	for su in Catalog.mat_card(name).pips if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
+	for su in mine.pips if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
 		var cb := _cost_badge(su)
 		if side and not plain and not Catalog.owns(Game.state, name) and not Game.suit_held(su):  # never on a card you own (the user, 2026-11-24)
 			cb.modulate.a = 0.35  # none of this suit held

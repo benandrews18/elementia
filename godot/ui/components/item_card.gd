@@ -55,7 +55,7 @@ static func make(name: String, o := {}) -> ItemCard:
 
 
 func _ready() -> void:
-	var card: Dictionary = Catalog.mat_card(item)
+	var card: Dictionary = Mat.card(Game.state, item, opts.get("level", -1))  # its points at that level, its marks
 	if opts.has("tag"):
 		set_meta("cmp", opts.tag)
 	var mini: bool = opts.get("mini", false)
@@ -103,7 +103,7 @@ func _ready() -> void:
 		# shortcut: wraps by the size set before _ready (fine while parents size cards first), re-measure on resize when a container sizes them
 		col.add_child(_name_box(item, grid_mini, size.x - 2 * (border + side)))
 	# Points badge, top-left, straddling the border.
-	var pts: int = int(card.points) * (1 + level) * (2 if opts.get("complete") else 1)
+	var pts: int = int(card.points) * (2 if opts.get("complete") else 1)
 	var big: float = opts.get("k", 1.0)
 	var bsz := (SHOP_CIRCLE if shop else 22.0 if mini else 28.0) * big
 	var num: Label = $Badge/Num
