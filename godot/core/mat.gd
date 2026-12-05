@@ -196,14 +196,6 @@ static func completed_in(cards: Array) -> Array:
 	return collections().filter(func(col): return col.items.all(func(i): return has(cards, i)))
 
 
-## matDestination(): where a Lock-In travels to (Space Station's Orbit).
-static func destination(s: Dictionary, ctx: Dictionary) -> Variant:
-	if ctx.get("travelPromptFor"):
-		return ctx.travelPromptFor
-	var sel = ctx.get("selectedMapStation")
-	return sel if ctx.get("screen") == "map" and sel and sel != s.get("lastStation") else null
-
-
 ## What the check's plays made by themselves ("anything you make in one
 ## play counts twice", the user 2026-11-23): for each play in s.matPlays
 ## whose cards are all in `cards`, its combos, the items complete within it
@@ -229,8 +221,7 @@ static func together(cards: Array, s: Dictionary) -> Dictionary:
 ## matScore(): (points + collection bonuses) x combo multiplier, with the
 ## capstone signature rules (and Cruise Ship's, the one non-capstone) and the challenge in force; what a play made by
 ## itself counts once more (together()).
-static func score(cards: Array, s: Dictionary, ctx: Dictionary) -> Dictionary:
-	var dest = destination(s, ctx) if has(cards, "Space Station") else null
+static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var maglev := has(cards, "Maglev Train")
 	var robot := has(cards, "Robot")
 	var homestead := has(cards, "Homestead")
@@ -240,8 +231,6 @@ static func score(cards: Array, s: Dictionary, ctx: Dictionary) -> Dictionary:
 		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
 		if is_complete(c, cards):
 			p *= (3 if homestead else 2) + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
-		if dest != null and c.stations.has(dest):
-			p *= 2
 		base += p
 	var g := groups(cards)
 	var combo: int = combo_bonus(g.st) + combo_bonus(g.su) + combo_bonus(g.cp) + tg.combo
@@ -256,7 +245,9 @@ static func score(cards: Array, s: Dictionary, ctx: Dictionary) -> Dictionary:
 	var eco := int(s.get("ecoStreak", 0)) + 1 if has(cards, "Ecosystem") else 0
 	# Cruise Ship's Grand Voyage (the user, 2026-11-26; a tier 3 card, not a capstone): +1 per capstone crafted this run.
 	var voyage: int = Data.t("CAPSTONES").filter(func(n): return Util.get_or(s, "items", []).has(n)).size() if has(cards, "Cruise Ship") else 0
-	var mult := 1 + combo + coral + eco + voyage
+	# Space Station's Mission Control (the user, 2026-12-04; was Orbit): +1 per tier 3 card.
+	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if has(cards, "Space Station") else 0
+	var mult := 1 + combo + coral + eco + voyage + mission
 	var layered: bool = has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult
@@ -272,7 +263,7 @@ static func score(cards: Array, s: Dictionary, ctx: Dictionary) -> Dictionary:
 	if has(cards, "Fruit Cake"): sigs.append({"name": "Fruit Cake", "label": "×2", "on": layered})
 	if has(cards, "Metropolis"): sigs.append({"name": "Metropolis", "label": "+2", "on": true})
 	if has(cards, "Cruise Ship"): sigs.append({"name": "Cruise Ship", "label": "+%d" % voyage, "on": voyage > 0})
-	if has(cards, "Space Station"): sigs.append({"name": "Space Station", "label": "×2", "on": dest != null and cards.any(func(c): return c.stations.has(dest))})
+	if has(cards, "Space Station"): sigs.append({"name": "Space Station", "label": "+%d" % mission, "on": mission > 0})
 	return {"base": base, "colBonus": col_bonus, "mult": mult, "layered": layered, "orderMult": order_mult,
 		"combos": {"station": all_groups(g.st), "suit": all_groups(g.su), "component": all_groups(g.cp)},
 		"cols": completed_in(cards), "completeNames": complete, "sigs": sigs, "together": tg,

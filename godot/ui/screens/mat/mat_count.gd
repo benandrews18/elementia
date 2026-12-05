@@ -168,9 +168,9 @@ static func score_beats(cards: Array, sc: Dictionary) -> Array:
 		pts += b.points
 		mult += b.mult
 	if sc.base + sc.colBonus - pts != 0:
-		beats.append({"cards": sig.call(["Robot", "Homestead", "Maglev Train", "Space Station"]), "points": sc.base + sc.colBonus - pts, "mult": 0})
+		beats.append({"cards": sig.call(["Robot", "Homestead", "Maglev Train"]), "points": sc.base + sc.colBonus - pts, "mult": 0})
 	if sc.mult - 1 - mult != 0:
-		beats.append({"cards": sig.call(["Coral Reef", "Ecosystem"]), "points": 0, "mult": sc.mult - 1 - mult})
+		beats.append({"cards": sig.call(["Coral Reef", "Ecosystem", "Space Station"]), "points": 0, "mult": sc.mult - 1 - mult})
 	return beats
 
 

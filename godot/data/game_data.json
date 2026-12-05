@@ -2070,7 +2070,7 @@
   "Ecosystem": "Old Growth: +1 multiplier for each board check since you made it.",
   "Fruit Cake": "Four-Layer Cake: all 4 suits on your mat doubles your Quarks.",
   "Metropolis": "Expansion: your mat has 2 extra slots.",
-  "Space Station": "Orbit: cards from the station you're travelling to score ×2.",
+  "Space Station": "Mission Control: +1 multiplier for each tier 3 card on your mat.",
   "Cruise Ship": "Grand Voyage: +1 multiplier for each capstone crafted this run."
  },
  "BINGO_RANDOM_CAPSTONE": "__RANDOM__",

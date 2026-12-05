@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-04
+- Space Station has a new power, Mission Control: +1 multiplier for each tier 3 card on your mat (it was Orbit, which doubled the cards of the station you were travelling to).
 - The Display Mat responds about 2 to 3 times faster on phones and tablets.
 - Fixed (Draft & Craft): two rival stations could both say Easy.
 - Station shops: tapping an item opens the Crafting Bench much faster on phones and tablets.
