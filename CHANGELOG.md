@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-05
+- Draft & Craft: Maglev Train's bonus when built is now Freight: every tier 1 card in your deck gets +3 points for the rest of the run (it used to skip a challenge).
+- Draft & Craft: the badges you've won sit along the top edge of the Display Mat, starting from the right corner (capstones start from the left). Tap one, or the new 🎖️ tab under the mat, to see every badge and what it does; in a challenge, the ones you can use are tapped there too.
 - Draft & Craft: the challenges' scores retuned for the new rules. The first goal of each challenge is easy to reach, the higher ones (and their elements) are hard in the first challenges, and later goals are higher to match badges, capstones and special packs.
 - Draft & Craft: from challenge 7 a capstone sometimes turns up in a pack's card choice, taking 2 of its 3 places. It's free to take and built later.
 - Draft & Craft, special packs: a Tier IV pack of the top tier 3 cards can turn up from challenge 4 (it's certain at 10-12 if you haven't seen one), once a run. Rare, free galactic packs offer 1 of 2 effects that change your deck: remove cards, upgrade them, give them new color icons, or marks such as Crystal (double points) and Meteorite (+25 points).

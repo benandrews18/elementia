@@ -171,7 +171,7 @@ func _draw_mat() -> void:
 		_cap_chips = []  # the title's there instead (_spotlight)
 	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w - 48 if gear_on else w)
 	qm.show_icon(not _chip_nodes.has("order"))
-	var edge := CAP_EDGE if not _cap_chips.is_empty() else 0.0  # the capstones ride the page's top edge
+	var edge := CAP_EDGE if not (_cap_chips.is_empty() and _edge_badges(choosing).is_empty()) else 0.0  # the capstones and badges ride the page's top edge
 	y += chips_h + 6 + edge
 	# The mat page: as many columns as are open, and one row, a row and a
 	# half-height strip, or two, as the mat has grown.
@@ -209,11 +209,14 @@ func _draw_mat() -> void:
 			_elements(page)
 		elif view == "caps":
 			_caps(page)
+		elif view == "badges":
+			_badges(page)
 		elif choosing:
 			draft._choice(page)
 		else:
 			_slots(cards, sc, page, row_h, open)
 		_place_caps(page)
+		_place_badges(page, _edge_badges(choosing))
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
 			_scroll.visible = true
@@ -550,7 +553,7 @@ func _build_button(card: Control, nm: String, cell: Vector2) -> void:
 				App.current.draft_flow.draft_got(nm)
 				if Game.state.draft.has("removes"):  # Ecosystem's: cards to take out
 					CardPick.show_on(App.current, "", "", "remove")
-				elif Draft.phase(Game.state) in ["badges", "pick"]:  # Fruit Cake's badges, Maglev's skip: on the mat
+				elif Draft.phase(Game.state) == "badges":  # Fruit Cake's badges: on the mat
 					view = "mat"
 					_redraw()
 		App.current.add_child(sp))
@@ -738,6 +741,86 @@ func _place_caps(page: Control) -> void:
 		_body.move_child(c, page.get_index())
 		_chip_nodes["cap:" + c.get_meta("cap")] = c
 		x += CAP_PX
+
+
+## The badges on the page's top edge: Draft & Craft's, on the player's own mat, open.
+func _edge_badges(choosing: bool) -> Array:
+	return [] if choosing or _folded() or not rival.is_empty() else Badges.held(Game.state)
+
+
+## The badges peeking out from behind the page's top edge, from its right
+## corner leftwards (the capstones start at the left; the user, 2026-12-05),
+## closer together when there are more than fit beside the capstones. A tap: the Badges tab.
+func _place_badges(page: Control, held: Array) -> void:
+	if held.is_empty():
+		return
+	var k := CAP_PX / 27.0
+	var right := page.position.x + page.size.x - 10 + 3 * k
+	var left := page.position.x + 10 + _cap_chips.size() * CAP_PX + 6
+	var step := minf(CAP_PX, (right - left - CAP_PX) / maxf(1, held.size() - 1))
+	for i in held.size():
+		var id: String = held[i]
+		var b: BadgeView = _badge_chips.get(id) if is_instance_valid(_badge_chips.get(id)) and not _badge_chips[id].is_queued_for_deletion() else null
+		if b == null:
+			b = BadgeView.make(id, CAP_PX)
+			Juice._ignore_mouse(b)
+			b.mouse_filter = MOUSE_FILTER_STOP
+			b.gui_input.connect(func(ev): if Tap.tap(ev):
+				view = "badges"
+				_redraw())
+			_badge_chips[id] = b
+		b.position = Vector2(right - CAP_PX - i * step, page.position.y - CAP_PX * 0.75 - 6 * k)
+		b.set_meta("cmp", "badgechip:" + id)
+		if not keep(b):
+			_body.add_child(b)
+		_body.move_child(b, page.get_index())
+
+
+var _badge_chips := {}  # id: its BadgeView on the page's edge, kept between redraws
+
+
+## The Badges tab: every badge won this run, its picture, name and what it
+## does, scrolling; in a challenge a tap uses one that can be used.
+func _badges(page: Control) -> void:
+	var held := Badges.held(Game.state)
+	var hand = Game.check_hand()
+	if held.is_empty():
+		var l := Tok.label("Badges you win at stations show here.", 13, Tok.CARD_INK, 800)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size = page.size
+		page.add_child(l)
+		return
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.position = Vector2(4, 6)
+	scroll.size = page.size - Vector2(8, 12)
+	page.add_child(scroll)
+	var list := Control.new()
+	list.mouse_filter = MOUSE_FILTER_PASS
+	scroll.add_child(list)
+	var row_h := 56.0
+	for i in held.size():
+		var id: String = held[i]
+		var row: Dictionary = Data.t("BADGE_BY_ID")[id]
+		var b := BadgeView.make(id, 48)
+		b.position = Vector2(6, i * row_h + 2)
+		b.mouse_filter = MOUSE_FILTER_PASS
+		list.add_child(b)
+		var t := Tok.label(row.name, 14, Tok.CARD_INK, 900)
+		t.position = Vector2(62, i * row_h + 2)
+		list.add_child(t)
+		var d := Tok.label(row.text, 12, Tok.CARD_INK, 600)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.position = Vector2(62, i * row_h + 20)
+		d.size = Vector2(scroll.size.x - 70, row_h - 20)
+		list.add_child(d)
+		if hand != null and (Hand.ONCE.has(id) or id == "telescope"):  # usable now: a tap uses it, as on the Elements page
+			b.modulate.a = 1.0 if id == "telescope" or Hand.badge_why(hand, Game.state, id) == "" else 0.4
+			b.mouse_filter = MOUSE_FILTER_STOP
+			b.gui_input.connect(func(ev): if Tap.tap(ev): _use_badge(hand, id))
+	list.custom_minimum_size = Vector2(scroll.size.x, held.size() * row_h)
 
 
 ## Lays chips out under at in one row, always (the user, 2026-12-03); returns

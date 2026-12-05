@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/screens/display_mat.gd" id="1"]
 [ext_resource type="Script" path="res://ui/screens/mat/mat_buttons.gd" id="Buttons"]
@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/btn_quark.webp" id="t_quark"]
 [ext_resource type="Texture2D" path="res://assets/ui/card.png" id="t_card"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f3c6.png" id="t_cup"]
+[ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f396.png" id="t_medal"]
 [ext_resource type="Texture2D" path="res://assets/icons/u1f9ea.png" id="t_lab"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f4be.png" id="t_disk"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_help.webp" id="t_help"]
@@ -186,6 +187,32 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Hit" type="Control" parent="Body/Capstones"]
+layout_mode = 0
+offset_left = -3
+offset_top = -3
+offset_right = 37
+offset_bottom = 37
+mouse_filter = 1
+
+[node name="Badges" type="Panel" parent="Body"]
+layout_mode = 0
+offset_left = 120
+offset_top = 406
+offset_right = 154
+offset_bottom = 440
+theme_override_styles/panel = ExtResource("tile")
+metadata/cmp = "tab:Badges"
+
+[node name="Icon" type="TextureRect" parent="Body/Badges"]
+layout_mode = 0
+offset_right = 34.0
+offset_bottom = 34.0
+mouse_filter = 2
+texture = ExtResource("t_medal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Hit" type="Control" parent="Body/Badges"]
 layout_mode = 0
 offset_left = -3
 offset_top = -3

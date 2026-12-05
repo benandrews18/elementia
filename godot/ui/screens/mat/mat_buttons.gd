@@ -9,7 +9,7 @@ const LAB := preload("res://assets/icons/u1f9ea.png")
 const CLOSE := preload("res://assets/ui/btn_close.webp")
 
 @onready var mat: DisplayMatScreen = get_parent()
-@onready var _views := {"elements": $"../Body/Elements", "mat": $"../Body/Mat", "caps": $"../Body/Capstones"}
+@onready var _views := {"elements": $"../Body/Elements", "mat": $"../Body/Mat", "caps": $"../Body/Capstones", "badges": $"../Body/Badges"}
 @onready var _fold: Control = $"../Body/Fold"
 @onready var _lab: Control = $"../Body/Lab"
 @onready var _clear: Button = $"../Body/Clear"
@@ -65,6 +65,8 @@ func _check_row(y: float, block := false) -> void:
 	mat.put(_help, Vector2(mat.side + 2 * (ROW + 4), y + ROW + 4) if block else Vector2(mat.size.x - mat.side - ROW, y))
 	var x := mat.side
 	for to in _views:
+		if to == "badges" and Badges.held(Game.state).is_empty():  # Draft & Craft's, once one's won
+			continue
 		mat.put(_views[to], Vector2(x, y))
 		if mat.view == to and not mat._folded():
 			_views[to].modulate = Color(0.55, 0.55, 0.55, 0.85)  # showing: greyed
