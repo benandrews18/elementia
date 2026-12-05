@@ -20,7 +20,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	if title != "":  # a pill sitting on the frame's top edge (the user, 2026-11-28)
-		var t := Tok.label(title.to_upper(), 15, Color("#ffe08a"), 900)
+		var t := Tok.label(title.to_upper(), 15, Tok.GLOW, 900)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		t.add_theme_constant_override("outline_size", 0)

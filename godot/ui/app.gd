@@ -87,7 +87,7 @@ func sync_dev() -> void:
 	fab.icon = Data.icon("🛠")
 	fab.expand_icon = true
 	fab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var box := Tok.box(Color("#2b1d0e"), 21, 2, Color("#e2b25a"))
+	var box := Tok.box(Color("#2b1d0e"), 21, 2, Tok.GOLD)
 	box.set_content_margin_all(9)
 	for st in ["normal", "hover", "pressed", "focus"]:
 		fab.add_theme_stylebox_override(st, box)

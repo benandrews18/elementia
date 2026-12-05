@@ -1,11 +1,10 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/menu/end_game.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parch_button.tscn" id="4"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_600.tres" id="f6"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f8"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f9"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u269b.png" id="quarks"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f4af.png" id="score"]
@@ -96,17 +95,14 @@ stretch_mode = 5
 [node name="Title" type="Label" parent="Window/Scroll/Body/Stats/Quarks/Head"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.541176, 0.415686, 0.282353, 1)
-theme_override_fonts/font = ExtResource("f8")
+theme_type_variation = &"ParchNote"
 theme_override_font_sizes/font_size = 11
 text = "Quarks"
 
 [node name="Value" type="Label" parent="Window/Scroll/Body/Stats/Quarks"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 21
+theme_type_variation = &"ParchValue"
 text = "0"
 horizontal_alignment = 1
 
@@ -131,17 +127,14 @@ stretch_mode = 5
 [node name="Title" type="Label" parent="Window/Scroll/Body/Stats/ItemScore/Head"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.541176, 0.415686, 0.282353, 1)
-theme_override_fonts/font = ExtResource("f8")
+theme_type_variation = &"ParchNote"
 theme_override_font_sizes/font_size = 11
 text = "Item Score"
 
 [node name="Value" type="Label" parent="Window/Scroll/Body/Stats/ItemScore"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 21
+theme_type_variation = &"ParchValue"
 text = "0"
 horizontal_alignment = 1
 
@@ -166,17 +159,14 @@ stretch_mode = 5
 [node name="Title" type="Label" parent="Window/Scroll/Body/Stats/Items/Head"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.541176, 0.415686, 0.282353, 1)
-theme_override_fonts/font = ExtResource("f8")
+theme_type_variation = &"ParchNote"
 theme_override_font_sizes/font_size = 11
 text = "Items"
 
 [node name="Value" type="Label" parent="Window/Scroll/Body/Stats/Items"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 21
+theme_type_variation = &"ParchValue"
 text = "0"
 horizontal_alignment = 1
 
@@ -201,17 +191,14 @@ stretch_mode = 5
 [node name="Title" type="Label" parent="Window/Scroll/Body/Stats/Capstones/Head"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.541176, 0.415686, 0.282353, 1)
-theme_override_fonts/font = ExtResource("f8")
+theme_type_variation = &"ParchNote"
 theme_override_font_sizes/font_size = 11
 text = "Capstones"
 
 [node name="Value" type="Label" parent="Window/Scroll/Body/Stats/Capstones"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 21
+theme_type_variation = &"ParchValue"
 text = "0"
 horizontal_alignment = 1
 
@@ -234,9 +221,7 @@ stretch_mode = 5
 [node name="Title" type="Label" parent="Window/Scroll/Body/Capstones/Head"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"ParchTextBold"
 text = "CAPSTONES COMPLETED"
 size_flags_horizontal = 3
 
@@ -279,9 +264,7 @@ stretch_mode = 5
 [node name="Title" type="Label" parent="Window/Scroll/Body/BiggestTurn/Head"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"ParchTextBold"
 text = "BIGGEST TURN"
 size_flags_horizontal = 3
 
@@ -308,8 +291,7 @@ stretch_mode = 5
 [node name="Name" type="Label" parent="Window/Scroll/Body/BiggestTurn/Content/Line"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f8")
+theme_type_variation = &"ParchLabel"
 theme_override_font_sizes/font_size = 15
 text = "The Ocean"
 size_flags_horizontal = 3
@@ -348,9 +330,7 @@ stretch_mode = 5
 [node name="Title" type="Label" parent="Window/Scroll/Body/MostVisited/Head"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"ParchTextBold"
 text = "STATION MOST VISITED"
 size_flags_horizontal = 3
 
@@ -374,8 +354,7 @@ stretch_mode = 5
 [node name="Name" type="Label" parent="Window/Scroll/Body/MostVisited/Line"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f8")
+theme_type_variation = &"ParchLabel"
 theme_override_font_sizes/font_size = 15
 text = "The Ocean"
 size_flags_horizontal = 3
@@ -409,9 +388,7 @@ stretch_mode = 5
 [node name="Title" type="Label" parent="Window/Scroll/Body/Trophies/Head"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"ParchTextBold"
 text = "NEW TROPHIES"
 size_flags_horizontal = 3
 
@@ -433,8 +410,7 @@ theme_override_constants/separation = 3
 [node name="Text" type="Label" parent="Window/Scroll/Body/Trophies/Head/Stars/Row"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f9")
+theme_type_variation = &"ParchValue"
 theme_override_font_sizes/font_size = 12
 text = "+0"
 

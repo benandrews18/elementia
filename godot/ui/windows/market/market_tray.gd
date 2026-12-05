@@ -81,7 +81,7 @@ func _redraw() -> void:
 			row.add_child(c)
 			cells[idx] = c
 		if done:  # a row pays nothing now; its squares each paid a "?"
-			var rw := Tok.tick(Color("#4fe583"), 22)
+			var rw := Tok.tick(Tok.READY, 22)
 			rw.position = Vector2(row.size.x - 3 - 15 - rw.size.x / 2, (row.size.y - rw.size.y) / 2)
 			row.add_child(rw)
 		ry += row.size.y + 4
@@ -133,7 +133,7 @@ func _stations(at: Vector2, w: float) -> float:
 			t.position = Vector2(d - 9, -4)
 			c.add_child(t)
 		$Bg/Scroll/Content/Tray/Stations.add_child(c)
-	var r: Control = Tok.tick(Color("#4fe583"), 22) if s.get("allStationsPaid") else _bounces(LockInReward.unknown_square(26))
+	var r: Control = Tok.tick(Tok.READY, 22) if s.get("allStationsPaid") else _bounces(LockInReward.unknown_square(26))
 	r.position = at + Vector2(w - r.size.x - 2, 20 + (d - r.size.y) / 2)
 	$Bg/Scroll/Content/Tray/Stations.add_child(r)
 	return 20 + d
@@ -160,7 +160,7 @@ func _cell(name: String, sz: float, inspect: bool) -> Control:
 	var owned := Catalog.owns(s, name)
 	var craftable: bool = not inspect and not owned and e != null and Catalog.can_craft(s, e)
 	var c := Panel.new()
-	var sb := Tok.box(Color("#16301f") if owned else Color("#f2e6cc"), 16, 3 if owned or craftable else 0, Color("#4fe583"), 6, 4, Color(0, 0, 0, 0.4))
+	var sb := Tok.box(Color("#16301f") if owned else Tok.PARCHMENT, 16, 3 if owned or craftable else 0, Tok.READY, 6, 4, Color(0, 0, 0, 0.4))
 	c.add_theme_stylebox_override("panel", sb)
 	c.size = Vector2(sz, sz)
 	c.mouse_filter = MOUSE_FILTER_PASS  # taps still land; a drag scrolls the tray

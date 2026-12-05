@@ -112,7 +112,7 @@ func _redraw() -> void:
 		if hint_open:
 			y = _hint_card(hint, y, w) + 16
 		if Game.ctx.get("tracked") == null:  # a nudge, not a pick (the user, 2026-11-26)
-			var tip := Tok.label("Tap items to view details", 13, Color("#b3becd"), 700)  # the user's words, 2026-11-26
+			var tip := Tok.label("Tap items to view details", 13, Tok.INK2, 700)  # the user's words, 2026-11-26
 			tip.position = Vector2(20, y)
 			tip.set_meta("cmp", "todo:tip")
 			_list.add_child(tip)
@@ -207,7 +207,7 @@ func _hint_button(y: float) -> float:
 	var ic := Tok.icon(Data.t("ITEM_EMOJI")["Light Bulb"], 15)
 	ic.position = Vector2(16, 8.5)
 	b.add_child(ic)
-	var l := Tok.label(text, 13, Color("#b3becd"), 800)
+	var l := Tok.label(text, 13, Tok.INK2, 800)
 	l.position = Vector2(36, 6)
 	b.add_child(l)
 	b.gui_input.connect(func(ev): if Tap.tap(ev):
@@ -265,7 +265,7 @@ func _hint_card(hint, y: float, w: float) -> float:
 	card.set_meta("cmp", "todo:hintcard")
 	_list.add_child(card)
 	if hint == null:
-		var none := Tok.label("Everything on your list is already crafted!", 13, Color("#b3becd"), 700)
+		var none := Tok.label("Everything on your list is already crafted!", 13, Tok.INK2, 700)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.custom_minimum_size = Vector2(w - 28, 0)
 		none.position = Vector2(14, 12)
@@ -275,7 +275,7 @@ func _hint_card(hint, y: float, w: float) -> float:
 		card.size = Vector2(w, nh + 24)
 		return y + card.size.y
 	var ly := 10.0
-	var top := Tok.label("Try crafting...", 13, Color("#b3becd"), 800)
+	var top := Tok.label("Try crafting...", 13, Tok.INK2, 800)
 	top.position = Vector2(14, ly)
 	card.add_child(top)
 	ly += 24
@@ -292,15 +292,15 @@ func _hint_card(hint, y: float, w: float) -> float:
 	var others: Array = hint.roots.filter(func(r): return r != hint.name)
 	if not others.is_empty():
 		ly += 4
-		var nf := Tok.label("Needed for:", 12, Color("#b3becd"), 800)
+		var nf := Tok.label("Needed for:", 12, Tok.INK2, 800)
 		nf.position = Vector2(14, ly)
 		card.add_child(nf)
 		ly += 20
 		for r in others:
-			ly = _icon_line(card, Catalog.entry(r).emoji, r, ly, w, 18, 13, Color("#e8edf4"), 700, true)
+			ly = _icon_line(card, Catalog.entry(r).emoji, r, ly, w, 18, 13, Tok.INK, 700, true)
 	ly += 4
 	for h in hint.homes:  # where it's made
-		ly = _icon_line(card, Catalog.station(h).emoji, h, ly, w, 16, 12, Color("#e2b25a"), 700)
+		ly = _icon_line(card, Catalog.station(h).emoji, h, ly, w, 16, 12, Tok.GOLD, 700)
 	card.size = Vector2(w, ly + 8)
 	return y + card.size.y
 
@@ -467,7 +467,7 @@ func _details() -> void:
 	nl.position = Vector2(68, 12 + (19 - px) * 0.6)
 	body.add_child(nl)
 	var pc := RefTree.parts(e)
-	var line := Tok.label("%d/%d parts" % [pc.x, pc.y], 13, RefTree.GREEN if RefTree.ready(e.name) else Color("#b3becd"), 700)
+	var line := Tok.label("%d/%d parts" % [pc.x, pc.y], 13, RefTree.GREEN if RefTree.ready(e.name) else Tok.INK2, 700)
 	line.position = Vector2(68, 38)
 	body.add_child(line)
 	var bar := Panel.new()  # the parts bar
@@ -487,7 +487,7 @@ func _details() -> void:
 		var sic := Tok.icon(Catalog.station(st).emoji, 14)
 		sic.position = Vector2(68, sy)
 		body.add_child(sic)
-		var sl := Tok.label(st, 12, Color("#b3becd"), 600)
+		var sl := Tok.label(st, 12, Tok.INK2, 600)
 		sl.position = Vector2(68 + 17, sy - 2)
 		body.add_child(sl)
 		sy += 18
@@ -502,7 +502,7 @@ func _details() -> void:
 		tip.set_meta("cmp", "todo:tip")
 		var x := 0.0
 		for part in ["Tap", "🔍", "on a part to track it"]:
-			var n: Control = Tok.icon(part, 14) if part == "🔍" else Tok.label(part, 12, Color("#e2b25a"), 700)
+			var n: Control = Tok.icon(part, 14) if part == "🔍" else Tok.label(part, 12, Tok.GOLD, 700)
 			n.position = Vector2(x, 1 if part == "🔍" else 0)
 			tip.add_child(n)
 			x += 14.0 if part == "🔍" else Tok.font(700).get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x

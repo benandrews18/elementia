@@ -649,7 +649,7 @@ func _lift(tag: String) -> Control:
 	c.mouse_filter = MOUSE_FILTER_STOP
 	c.gui_input.connect(func(ev): if Tap.tap(ev) and _card.visible: _go(i + 1))
 	var ring := Panel.new()
-	ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 12, 3, Color("#ffe08a")))
+	ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 12, 3, Tok.GLOW))
 	ring.position = Vector2(-6, -6)
 	ring.size = g.size + Vector2(12, 12)
 	ring.mouse_filter = MOUSE_FILTER_IGNORE
@@ -744,7 +744,7 @@ func _extra(name: String) -> Control:
 				chip.get_node("Badge").visible = false
 				chip.position = Vector2(k % 3 * cell + (cell - cw) / 2, k / 3 * (cw + 24))
 				var nm: Label = chip.get_node("Name")
-				nm.add_theme_color_override("font_color", Color("#5e4026"))
+				nm.add_theme_color_override("font_color", Tok.PARCH_TEXT)
 				nm.position = Vector2(-(cell - cw) / 2, cw + 3)
 				nm.size = Vector2(cell, 12)
 				box.add_child(chip)
@@ -767,7 +767,7 @@ func _extra(name: String) -> Control:
 				b.position = Vector2(k * cell + (cell - d) / 2, 0)
 				b.mouse_filter = MOUSE_FILTER_IGNORE
 				box.add_child(b)
-				var nm := Tok.label(names[k], 11, Color("#5e4026"), 800)
+				var nm := Tok.label(names[k], 11, Tok.PARCH_TEXT, 800)
 				nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				nm.position = Vector2(k * cell, d + 3)
 				nm.size = Vector2(cell, 14)
@@ -928,7 +928,7 @@ func _update() -> void:
 
 func _draw_rings() -> void:
 	for h in _holes.filter(func(x): return x is Rect2):
-		_rings.draw_style_box(Tok.box(Color.TRANSPARENT, 12, 3, Color("#ffe08a")), h)
+		_rings.draw_style_box(Tok.box(Color.TRANSPARENT, 12, 3, Tok.GLOW), h)
 
 
 ## Taps go nowhere but the card, the ✕ question and the step's `tap` spots,

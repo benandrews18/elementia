@@ -60,7 +60,7 @@ Bronze %s, Silver %s, Gold %s" % [q, Util.thousands(int(m[0])), Util.thousands(i
 		var l: Label = $Window/Dice/None
 		l.text = success
 		l.add_theme_font_size_override("font_size", 22)
-		l.add_theme_color_override("font_color", Color("#3b2412"))
+		l.add_theme_color_override("font_color", Tok.PARCH_INK)
 	else:
 		_dice_row(inner)
 		$Window/Why.text = why_none % q if dice == 0 else why_dice % [q, dice]
@@ -100,7 +100,7 @@ func _meter(w: float) -> void:
 		return
 	var bar := Panel.new()  # on top of the window, not on the parchment (the user): the top bar's dark
 	bar.name = "MeterBar"
-	bar.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), 14, 2, Color(0, 0, 0, 0.5)))
+	bar.add_theme_stylebox_override("panel", Tok.box(Tok.BG_SOFT, 14, 2, Color(0, 0, 0, 0.5)))
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
 	bar.size = Vector2(w, QuarkMeter.H + 20)
 	var qm := QuarkMeter.new()
@@ -194,7 +194,7 @@ func _medal_row(inner: float) -> void:
 	var tw := c.create_tween()
 	tw.tween_property(c, "scale", Vector2(1.12, 1.12), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(c, "scale", Vector2.ONE, 0.18)
-	var l := Tok.label("%s Medal!" % Orders.MEDAL_NAMES[medal], 22, Color("#3b2412"), 900)
+	var l := Tok.label("%s Medal!" % Orders.MEDAL_NAMES[medal], 22, Tok.PARCH_INK, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.position = Vector2(0, MEDAL_PX + 2)
 	l.size = Vector2(inner, 28)

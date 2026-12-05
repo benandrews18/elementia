@@ -21,6 +21,11 @@ static var GOLD_SOFT: Color = T.gold_soft
 static var PARCHMENT: Color = T.parchment  # .mm-card face
 static var CARD_INK: Color = T.card_ink
 static var SHADOW: Color = T.shadow
+static var PARCH_INK: Color = T.parch_ink
+static var PARCH_TEXT: Color = T.parch_text
+static var PARCH_NOTE: Color = T.parch_note
+static var GLOW: Color = T.glow
+static var READY: Color = T.ready
 
 static var _fonts := {}
 static var _outlines := {}

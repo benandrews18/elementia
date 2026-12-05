@@ -110,11 +110,11 @@ func _check_row() -> Control:
 	var tick := Tok.tick(Tok.OK, 18)
 	tick.position = Vector2(3, 3)
 	box.add_child(tick)
-	var l := Tok.label(check_text, 15, Color("#5e4026"), 700)
+	var l := Tok.label(check_text, 15, Tok.PARCH_TEXT, 700)
 	l.position = Vector2(34, 1)
 	row.add_child(l)
 	var show := func():
-		box.add_theme_stylebox_override("panel", Tok.box(Color("#fffaf0"), 6, 2, Color("#8a6a48")))
+		box.add_theme_stylebox_override("panel", Tok.box(Color("#fffaf0"), 6, 2, Tok.PARCH_NOTE))
 		tick.visible = checked
 	show.call()
 	row.gui_input.connect(func(ev): if Tap.tap(ev):

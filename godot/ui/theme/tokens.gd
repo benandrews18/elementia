@@ -26,3 +26,10 @@ extends Resource
 @export var bad := Color("#f0674c")  ## red: missing, remove
 @export var gold := Color("#e2b25a")  ## gold: highlights, edges
 @export var gold_soft := Color("#3a2e14")  ## dark gold fill
+
+@export_group("Parchment and wood")
+@export var parch_ink := Color("#3b2412")  ## headings and values on parchment
+@export var parch_text := Color("#5e4026")  ## text on parchment
+@export var parch_note := Color("#8a6a48")  ## small notes on parchment
+@export var glow := Color("#ffe08a")  ## pale gold: titles on dark, lit edges
+@export var ready := Color("#4fe583")  ## bright green: picked, ready to do

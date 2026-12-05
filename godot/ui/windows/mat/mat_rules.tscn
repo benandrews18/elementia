@@ -1,13 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/mat/mat_rules.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="r1"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u269b.png" id="r2"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="r3"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="r4"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_700.tres" id="r5"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="r6"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_600.tres" id="r7"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parch_button.tscn" id="r8"]
 
 [node name="MatRules" type="Control"]
@@ -47,10 +44,8 @@ theme_override_constants/separation = 0
 [node name="L1" type="RichTextLabel" parent="Window/Content/Page1"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRules"
 theme_override_constants/line_separation = 4
-theme_override_fonts/normal_font = ExtResource("r4")
-theme_override_fonts/bold_font = ExtResource("r5")
 theme_override_font_sizes/normal_font_size = 17
 theme_override_font_sizes/bold_font_size = 17
 bbcode_enabled = true
@@ -67,10 +62,8 @@ mouse_filter = 2
 [node name="LHand" type="RichTextLabel" parent="Window/Content/Page1"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRules"
 theme_override_constants/line_separation = 4
-theme_override_fonts/normal_font = ExtResource("r4")
-theme_override_fonts/bold_font = ExtResource("r5")
 theme_override_font_sizes/normal_font_size = 17
 theme_override_font_sizes/bold_font_size = 17
 bbcode_enabled = true
@@ -87,10 +80,8 @@ mouse_filter = 2
 [node name="L2" type="RichTextLabel" parent="Window/Content/Page1"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRules"
 theme_override_constants/line_separation = 4
-theme_override_fonts/normal_font = ExtResource("r4")
-theme_override_fonts/bold_font = ExtResource("r5")
 theme_override_font_sizes/normal_font_size = 17
 theme_override_font_sizes/bold_font_size = 17
 bbcode_enabled = true
@@ -126,10 +117,8 @@ theme_override_constants/separation = 0
 [node name="Sub" type="RichTextLabel" parent="Window/Content/Page2"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRulesBold"
 theme_override_constants/line_separation = 4
-theme_override_fonts/normal_font = ExtResource("r7")
-theme_override_fonts/bold_font = ExtResource("r5")
 theme_override_font_sizes/normal_font_size = 17
 theme_override_font_sizes/bold_font_size = 17
 bbcode_enabled = true
@@ -146,12 +135,8 @@ mouse_filter = 2
 [node name="Sub2" type="RichTextLabel" parent="Window/Content/Page2"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRulesBold"
 theme_override_constants/line_separation = 4
-theme_override_fonts/normal_font = ExtResource("r7")
-theme_override_fonts/bold_font = ExtResource("r5")
-theme_override_font_sizes/normal_font_size = 15
-theme_override_font_sizes/bold_font_size = 15
 bbcode_enabled = true
 text = "[center]Generate Quarks from your display {🌈}\nMore Quarks = More Elements {🎲}[/center]"
 fit_content = true
@@ -166,10 +151,8 @@ mouse_filter = 2
 [node name="D1" type="RichTextLabel" parent="Window/Content/Page2"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRulesBold"
 theme_override_constants/line_separation = 4
-theme_override_fonts/normal_font = ExtResource("r7")
-theme_override_fonts/bold_font = ExtResource("r5")
 theme_override_font_sizes/normal_font_size = 17
 theme_override_font_sizes/bold_font_size = 17
 bbcode_enabled = true
@@ -186,12 +169,8 @@ mouse_filter = 2
 [node name="D2" type="RichTextLabel" parent="Window/Content/Page2"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRulesBold"
 theme_override_constants/line_separation = 4
-theme_override_fonts/normal_font = ExtResource("r7")
-theme_override_fonts/bold_font = ExtResource("r5")
-theme_override_font_sizes/normal_font_size = 15
-theme_override_font_sizes/bold_font_size = 15
 bbcode_enabled = true
 text = "[center]Items with their whole recipe on the mat earn\n[font_size=24][b][color=#b5541b]DOUBLE[/color][/b][/font_size] the points! {💯}[/center]"
 fit_content = true
@@ -225,10 +204,8 @@ theme_override_constants/separation = 0
 [node name="D3" type="RichTextLabel" parent="Window/Content/Page3"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRulesBold"
 theme_override_constants/line_separation = 4
-theme_override_fonts/normal_font = ExtResource("r7")
-theme_override_fonts/bold_font = ExtResource("r5")
 theme_override_font_sizes/normal_font_size = 17
 theme_override_font_sizes/bold_font_size = 17
 bbcode_enabled = true
@@ -269,12 +246,8 @@ mouse_filter = 2
 [node name="D4" type="RichTextLabel" parent="Window/Content/Page3"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRulesBold"
 theme_override_constants/line_separation = 4
-theme_override_fonts/normal_font = ExtResource("r7")
-theme_override_fonts/bold_font = ExtResource("r5")
-theme_override_font_sizes/normal_font_size = 15
-theme_override_font_sizes/bold_font_size = 15
 bbcode_enabled = true
 text = "[center][b][color=#b5541b]Ingredient[/color][/b] items on a card count\ntoward combos too![/center]"
 fit_content = true

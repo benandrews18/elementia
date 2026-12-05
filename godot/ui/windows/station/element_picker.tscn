@@ -1,10 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/station/element_picker.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="2"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="f4"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_600.tres" id="f6"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f9"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="x"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 
@@ -32,9 +30,7 @@ offset_top = 30.0
 offset_right = 28.0
 offset_bottom = 30.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"ParchTextBold"
 text = "INVENTORY"
 
 [node name="Sub" type="Label" parent="Window"]
@@ -44,8 +40,7 @@ offset_top = 48.0
 offset_right = 28.0
 offset_bottom = 48.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("f4")
+theme_type_variation = &"ParchText"
 theme_override_font_sizes/font_size = 14
 text = "Elements with 3 or more can be converted."
 

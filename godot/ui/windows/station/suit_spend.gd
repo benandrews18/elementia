@@ -166,10 +166,10 @@ func _pick(sym: String, avail: int, have: int, suit: String, view := false) -> C
 		q.size = Vector2(pick, 18)
 		c.add_child(q)
 	if have > 0:  # how many picked, top-left
-		var pk := Tok.label(str(have), 11, Color("#0f2733"), 800)
+		var pk := Tok.label(str(have), 11, Tok.BG, 800)
 		pk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		pk.add_theme_stylebox_override("normal", Tok.box(Color("#4fe583"), 11, 2, Tok.CARD))
+		pk.add_theme_stylebox_override("normal", Tok.box(Tok.READY, 11, 2, Tok.CARD))
 		pk.position = Vector2(-6, -6)
 		pk.size = Vector2(22, 22)
 		c.add_child(pk)

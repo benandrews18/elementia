@@ -207,7 +207,7 @@ func _recipe(at: Vector2) -> void:
 		convertible += int(v) / int(Data.t("CONVERT_RATE"))
 	for r in els + items:
 		if not first:
-			var plus := Tok.label("+", 14, Color("#ffe08a"), 900)  # on the wood
+			var plus := Tok.label("+", 14, Tok.GLOW, 900)  # on the wood
 			plus.position = Vector2(x + 5, at.y + 2)
 			$Recipe.add_child(plus)
 			x += 5 + 9.9 + 5

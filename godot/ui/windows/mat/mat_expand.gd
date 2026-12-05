@@ -54,7 +54,7 @@ func _ready() -> void:
 		hole = slots
 	_ready_at = Time.get_ticks_msec() + int(lead * 1000 / Engine.time_scale)
 	draw.connect(_paint)
-	var t := Tok.label("Display Mat Expansion!", 30, Color("#ffe08a"), 900)
+	var t := Tok.label("Display Mat Expansion!", 30, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -91,4 +91,4 @@ func _paint() -> void:
 	draw_rect(Rect2(r.end.x, r.position.y, size.x - r.end.x, r.size.y), dark)
 	for k in range(8, 0, -1):  # the glow, fading out over 16px
 		draw_style_box(Tok.box(Color.TRANSPARENT, 14 + k * 2, 2, Color(1, 0.88, 0.54, 0.5 * (1 - k / 9.0))), r.grow(k * 2))
-	draw_style_box(Tok.box(Color.TRANSPARENT, 14, 3, Color("#ffe08a")), r)
+	draw_style_box(Tok.box(Color.TRANSPARENT, 14, 3, Tok.GLOW), r)

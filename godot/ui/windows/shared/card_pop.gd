@@ -115,7 +115,7 @@ func show_celebration(n: int, of: int) -> void:
 	b.size = Vector2(minf(card.size.x, 300), 62)
 	b.position = Vector2(card.position.x + (card.size.x - b.size.x) / 2, card.position.y - 14 - b.size.y)
 	b.mouse_filter = MOUSE_FILTER_IGNORE
-	var t := Tok.label("Capstone complete!", 20, Color("#ffe08a"), 900)
+	var t := Tok.label("Capstone complete!", 20, Tok.GLOW, 900)
 	var tw := t.get_theme_font("font").get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var cup := Tok.icon("🏆", 24)
 	cup.position = Vector2((b.size.x - tw - 30) / 2, 8)
@@ -478,7 +478,7 @@ func _grid(toks: Array, holder: Control, w: float, gap: float) -> float:
 ## An element: its symbol on a white chip with a black edge; opens its card.
 func _element(sym: String, small: bool, k := 1.0) -> Control:
 	var px := 12.0 if small else 14.0 * k
-	var l := Tok.label(sym, px, Color("#181614"), 800)
+	var l := Tok.label(sym, px, Tok.CARD_INK, 800)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_stylebox_override("normal", Tok.box(Color.WHITE, 8, 2, Color.BLACK))

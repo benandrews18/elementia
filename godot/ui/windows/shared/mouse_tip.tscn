@@ -1,9 +1,8 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/shared/mouse_tip.gd" id="1"]
 [ext_resource type="Shader" path="res://ui/theme/spotlight.gdshader" id="spot"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_700.tres" id="f7"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f8"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f9"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="pill"]
 
@@ -118,9 +117,7 @@ mouse_filter = 2
 
 [node name="Label" type="Label" parent="Bubble/Hide/Row"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.490196, 0.533333, 0.6, 1)
-theme_override_fonts/font = ExtResource("f8")
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"DarkNote"
 text = "Hide"
 vertical_alignment = 1
 
@@ -146,8 +143,7 @@ layout_mode = 0
 offset_top = 15.5
 offset_right = 60.0
 offset_bottom = 49.5
-theme_override_colors/font_color = Color(0.490196, 0.533333, 0.6, 1)
-theme_override_fonts/font = ExtResource("f8")
+theme_type_variation = &"DarkNote"
 theme_override_font_sizes/font_size = 11
 text = "1 / 7"
 vertical_alignment = 1

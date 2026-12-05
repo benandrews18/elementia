@@ -1,0 +1,61 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="f400"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_600.tres" id="f600"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_700.tres" id="f700"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f800"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f900"]
+
+[resource]
+WindowTitle/base_type = &"Label"
+WindowTitle/colors/font_color = Color(1, 0.968627, 0.878431, 1)
+WindowTitle/colors/font_shadow_color = Color(0, 0, 0, 0.55)
+WindowTitle/constants/shadow_offset_y = 2
+WindowTitle/font_sizes/font_size = 21
+WindowTitle/fonts/font = ExtResource("f800")
+ButtonText/base_type = &"Label"
+ButtonText/colors/font_color = Color(1, 1, 1, 1)
+ButtonText/colors/font_shadow_color = Color(0, 0, 0, 0.6)
+ButtonText/constants/shadow_offset_y = 1
+ButtonText/font_sizes/font_size = 15
+ButtonText/fonts/font = ExtResource("f800")
+ParchText/base_type = &"Label"
+ParchText/colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
+ParchText/font_sizes/font_size = 15
+ParchText/fonts/font = ExtResource("f400")
+ParchTextBold/base_type = &"Label"
+ParchTextBold/colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
+ParchTextBold/font_sizes/font_size = 12
+ParchTextBold/fonts/font = ExtResource("f900")
+ParchLabel/base_type = &"Label"
+ParchLabel/colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
+ParchLabel/font_sizes/font_size = 13
+ParchLabel/fonts/font = ExtResource("f800")
+ParchValue/base_type = &"Label"
+ParchValue/colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
+ParchValue/font_sizes/font_size = 21
+ParchValue/fonts/font = ExtResource("f900")
+ParchNote/base_type = &"Label"
+ParchNote/colors/font_color = Color(0.541176, 0.415686, 0.282353, 1)
+ParchNote/font_sizes/font_size = 12
+ParchNote/fonts/font = ExtResource("f800")
+DarkText/base_type = &"Label"
+DarkText/colors/font_color = Color(0.909804, 0.929412, 0.956863, 1)
+DarkText/font_sizes/font_size = 13
+DarkText/fonts/font = ExtResource("f800")
+DarkNote/base_type = &"Label"
+DarkNote/colors/font_color = Color(0.490196, 0.533333, 0.6, 1)
+DarkNote/font_sizes/font_size = 12
+DarkNote/fonts/font = ExtResource("f800")
+ParchRules/base_type = &"RichTextLabel"
+ParchRules/colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+ParchRules/font_sizes/bold_font_size = 15
+ParchRules/font_sizes/normal_font_size = 15
+ParchRules/fonts/bold_font = ExtResource("f700")
+ParchRules/fonts/normal_font = ExtResource("f400")
+ParchRulesBold/base_type = &"RichTextLabel"
+ParchRulesBold/colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+ParchRulesBold/font_sizes/bold_font_size = 15
+ParchRulesBold/font_sizes/normal_font_size = 15
+ParchRulesBold/fonts/bold_font = ExtResource("f700")
+ParchRulesBold/fonts/normal_font = ExtResource("f600")

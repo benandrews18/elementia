@@ -1,11 +1,9 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/shared/parch_dialog.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="r1"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f4dc.png" id="r2"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="r3"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="r4"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_700.tres" id="r5"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="r6"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parch_button.tscn" id="r7"]
 
@@ -41,12 +39,8 @@ theme_override_constants/separation = 0
 [node name="L1" type="RichTextLabel" parent="Window/Content"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRules"
 theme_override_constants/line_separation = 2
-theme_override_fonts/normal_font = ExtResource("r4")
-theme_override_fonts/bold_font = ExtResource("r5")
-theme_override_font_sizes/normal_font_size = 15
-theme_override_font_sizes/bold_font_size = 15
 bbcode_enabled = true
 text = "{🎲} Your [b]Quark Score[/b] earns [b]bonus dice[/b]"
 fit_content = true
@@ -61,12 +55,8 @@ mouse_filter = 2
 [node name="L2" type="RichTextLabel" parent="Window/Content"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchRules"
 theme_override_constants/line_separation = 2
-theme_override_fonts/normal_font = ExtResource("r4")
-theme_override_fonts/bold_font = ExtResource("r5")
-theme_override_font_sizes/normal_font_size = 15
-theme_override_font_sizes/bold_font_size = 15
 bbcode_enabled = true
 text = "{✅} [b]Requests[/b]: ×{req} {⚛️}\n{⛔} [b]Restrictions[/b]: ×{res} {⚛️}"
 fit_content = true

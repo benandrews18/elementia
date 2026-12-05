@@ -605,7 +605,7 @@ func _pin_slot(item: String, page: Control, pos: Vector2, card_size: Vector2, t1
 	var feeds := Game.feeds_tracked(item)
 	var pinned := Progress.is_pinned(item)
 	var b := Panel.new()
-	b.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if feeds else Tok.box(Color("#3a2e14"), d / 2, 2, Tok.GOLD if pinned else Color("#b9b0a0")))
+	b.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if feeds else Tok.box(Tok.GOLD_SOFT, d / 2, 2, Tok.GOLD if pinned else Color("#b9b0a0")))
 	b.size = Vector2(d, d)
 	b.position = pos + Vector2(-5, card_size.y - d + 5)  # straddling the corner, like the points badge
 	b.set_meta("cmp", "st:slot:" + item)

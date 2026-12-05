@@ -58,7 +58,7 @@ func render() -> void:
 	for i in TABS.size():
 		var b: Button = $V/Tabs.get_child(i)
 		var on: bool = TABS[i][0] == tab
-		b.add_theme_color_override("font_color", Color("#241d10") if on else Color("#b3becd"))
+		b.add_theme_color_override("font_color", Color("#241d10") if on else Tok.INK2)
 		if on:
 			b.add_theme_stylebox_override("normal", tab_on)
 		else:

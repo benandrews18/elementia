@@ -58,7 +58,7 @@ func _ready() -> void:
 	legend.name = "Legend"
 	legend.add_theme_constant_override("separation", 14)
 	legend.alignment = BoxContainer.ALIGNMENT_CENTER
-	for k in [["On the mat", CollectionRow.MAT, 0.2], ["In your hand", CollectionRow.HAND, 0.2], ["Owned", Color("#2a5a72"), 0.0]]:
+	for k in [["On the mat", CollectionRow.MAT, 0.2], ["In your hand", CollectionRow.HAND, 0.2], ["Owned", Tok.LINE, 0.0]]:
 		var item := HBoxContainer.new()
 		item.add_theme_constant_override("separation", 5)
 		var sw := Panel.new()

@@ -112,5 +112,5 @@ static func _recipe_tree(item: String) -> Control:
 		var mid := from.y + DROP / 2
 		for k in kids:
 			var to: Vector2 = k.position + Vector2(SMALL / 2, 0)
-			t.draw_polyline(PackedVector2Array([from, Vector2(from.x, mid), Vector2(to.x, mid), to]), Color("#8a6a48"), 2.5, true))
+			t.draw_polyline(PackedVector2Array([from, Vector2(from.x, mid), Vector2(to.x, mid), to]), Tok.PARCH_NOTE, 2.5, true))
 	return t

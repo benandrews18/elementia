@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/menu/settings_window.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="r1"]
@@ -7,7 +7,6 @@
 [ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="r4"]
 [ext_resource type="PackedScene" path="res://ui/pieces/setting_row.tscn" id="r5"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="r6"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="r7"]
 [ext_resource type="PackedScene" path="res://ui/pieces/gloss_button.tscn" id="gb"]
 
 [sub_resource type="Gradient" id="red_g"]
@@ -213,8 +212,6 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 0
 metadata/button = true
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("r7")
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"ParchText"
 text = "Elementia v{version}"
 horizontal_alignment = 1

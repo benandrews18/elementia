@@ -68,7 +68,7 @@ func _stations() -> void:
 	for i in names.size():
 		var n: String = names[i]
 		var p := Panel.new()
-		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 14, 4, Color("#4fe583") if n == choice else Tok.GOLD, 5, 3))
+		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 14, 4, Tok.READY if n == choice else Tok.GOLD, 5, 3))
 		p.size = cell - Vector2(10, DISC / 2 + 10)
 		p.position = Vector2(PAD + (i % 2) * cell.x + 5, TOP + (i / 2) * cell.y + DISC / 2)
 		p.set_meta("cmp", "start:" + n)

@@ -232,7 +232,7 @@ func _hand_button(id: String, rides: Control, at: Vector2, px: float, fn: Callab
 ## Draw while its page shows: a pale gold ring round the button.
 static func _lit_ring(px: float) -> Panel:
 	var r := Panel.new()
-	r.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 3, Color("#ffe08a")))  # round the square tile
+	r.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 3, Tok.GLOW))  # round the square tile
 	r.position = Vector2(-3, -3)
 	r.size = Vector2(px + 6, px + 6)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE

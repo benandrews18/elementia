@@ -91,10 +91,10 @@ func _ready() -> void:
 	# The swap: ↻ and a "?" square (one Unknown Element for another challenge).
 	var sw: Control = $Window/Swap
 	# Reroll: ↻, the word, and what it costs (a "?" square).
-	var arrow := Tok.loop_arrow(Color("#3b2412"), 24, true)
+	var arrow := Tok.loop_arrow(Tok.PARCH_INK, 24, true)
 	arrow.position = Vector2(14, 11)
 	sw.add_child(arrow)
-	var word := Tok.label("Reroll", 16, Color("#3b2412"), 900)
+	var word := Tok.label("Reroll", 16, Tok.PARCH_INK, 900)
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var ww := Tok.font(900).get_string_size(word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	word.clip_text = true
@@ -210,7 +210,7 @@ func _goal(win: Control) -> void:
 		return
 	var bar := Panel.new()
 	bar.name = "Goal"
-	bar.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), 14, 2, Color(0, 0, 0, 0.5)))
+	bar.add_theme_stylebox_override("panel", Tok.box(Tok.BG_SOFT, 14, 2, Color(0, 0, 0, 0.5)))
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
 	bar.size = Vector2(win.size.x, QuarkMeter.H + 20)
 	bar.position = win.position - Vector2(0, bar.size.y + 22)
@@ -227,7 +227,7 @@ func _goal(win: Control) -> void:
 ## restriction.
 func _make_pill(o: Dictionary) -> Label:
 	var p := Tok.label(pill_text(o), 13, Color.WHITE, 900)
-	var sb := Tok.box(Tok.OK if is_request(o) else Tok.BAD, 14, 2, Color("#3b2412"), 3, 2, Color(0, 0, 0, 0.35))
+	var sb := Tok.box(Tok.OK if is_request(o) else Tok.BAD, 14, 2, Tok.PARCH_INK, 3, 2, Color(0, 0, 0, 0.35))
 	sb.content_margin_left = 14
 	sb.content_margin_right = 14
 	sb.content_margin_top = 4
@@ -244,7 +244,7 @@ func _rule(o: Dictionary, row: Control) -> void:
 	var p = o.p
 	var I := ICON
 	var st := func(): return Tok.icon(Catalog.station(p).emoji, I)
-	var txt := func(t: String): return Tok.label(t, I * 0.85, Color("#3b2412"), 900)
+	var txt := func(t: String): return Tok.label(t, I * 0.85, Tok.PARCH_INK, 900)
 	var no := func(c: Control) -> Control:  # the red cross-out on top of what's restricted (the user, 2026-11-23)
 		var x := Tok.icon("🚫", I)
 		x.mouse_filter = MOUSE_FILTER_IGNORE
@@ -264,7 +264,7 @@ func _rule(o: Dictionary, row: Control) -> void:
 		"grandTour": parts = [txt.call("%d+" % int(Data.t("ORDER_GRAND_TOUR_STATIONS"))), Tok.icon("🗺️", I)]
 		"drought": parts = [no.call(_suit(p))]
 		"closedStation": parts = [no.call(st.call())]
-		"freshFaces": parts = [Tok.loop_arrow(Color("#3b2412"), I * 0.9), txt.call("≤ ½")]
+		"freshFaces": parts = [Tok.loop_arrow(Tok.PARCH_INK, I * 0.9), txt.call("≤ ½")]
 		"shortTable": parts = [Tok.icon("⬜", I), txt.call("1+")]
 		"thinStock": parts = [txt.call("I ≤ 3")]
 		"trendShift": parts = [txt.call("3+"), no.call(st.call())]
@@ -296,7 +296,7 @@ static func _medals() -> Control:
 		var ic := Tok.icon(Orders.MEDALS[i + 1], 46)
 		ic.position = Vector2(i * COL + (COL - 46) / 2, 0)
 		c.add_child(ic)
-		var l := Tok.label(Util.thousands(int(m[i])), 17, Color("#3b2412"), 900)
+		var l := Tok.label(Util.thousands(int(m[i])), 17, Tok.PARCH_INK, 900)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.position = Vector2(i * COL, 48)
 		l.size = Vector2(COL, 22)
@@ -331,7 +331,7 @@ static func _thread_trees() -> Control:
 			var kids := [Vector2(x0 + TW * 0.25, H - 16), Vector2(x0 + TW * 0.75, H - 16)]
 			var star_left := t == 1  # the shared part moves about: a match, not a position
 			for k in kids:  # lines first, under the shapes
-				c.draw_line(top, k, Color("#8a6a48"), 2.5, true)
+				c.draw_line(top, k, Tok.PARCH_NOTE, 2.5, true)
 			draw_shape.call(trees[t][0], top, 14.0)
 			draw_shape.call(trees[t][1], kids[1] if star_left else kids[0], 11.0)
 			var star: Vector2 = kids[0] if star_left else kids[1]
@@ -369,8 +369,8 @@ static func _clock(n: int) -> Control:
 			var a := i * PI / 6
 			var r1 := (22.0 if i % 3 else 19.0) * k
 			var dir := Vector2(sin(a), -cos(a))
-			c.draw_line(o + dir * r1, o + dir * 25.5 * k, Color("#5e4026"), 2 * k, true))
-	var l := Tok.label(str(n), 21, Color("#3b2412"), 900)
+			c.draw_line(o + dir * r1, o + dir * 25.5 * k, Tok.PARCH_TEXT, 2 * k, true))
+	var l := Tok.label(str(n), 21, Tok.PARCH_INK, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size = c.size

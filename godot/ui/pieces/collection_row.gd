@@ -85,7 +85,7 @@ func fill(c: Dictionary, known: Variant, w: float, run := false) -> float:
 func _tile(n: String, place: String, shown: bool) -> Control:
 	var t := Panel.new()
 	t.mouse_filter = MOUSE_FILTER_IGNORE
-	var edge: Color = MAT if place == "mat" else HAND if place == "hand" else Color("#2a5a72")
+	var edge: Color = MAT if place == "mat" else HAND if place == "hand" else Tok.LINE
 	var bg := Color(edge, 0.2) if place in ["mat", "hand"] else Color(0, 0, 0, 0.18)
 	t.add_theme_stylebox_override("panel", Tok.box(bg, 10, 2 if place in ["mat", "hand"] else 1, edge))
 	t.set_meta("cmp", "coll:item:" + n)
@@ -97,7 +97,7 @@ func _tile(n: String, place: String, shown: bool) -> Control:
 			ic.modulate.a = 0.4
 			ic.material = Tok.grey()
 	else:
-		ic = Tok.label("?", 24, Color("#7d8899"), 900)
+		ic = Tok.label("?", 24, Tok.MUTE, 900)
 		ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ic.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		ic.size = Vector2(icon_px, icon_px)

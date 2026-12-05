@@ -179,7 +179,7 @@ func node(parent: Control, name: String, kind: String, path: String, seen: Dicti
 	if look.get("track", false):
 		if not has:
 			var pc := parts(e)
-			var cl := Tok.label("%d/%d" % [pc.x, pc.y], 12, Color("#8a6a48"), 800)
+			var cl := Tok.label("%d/%d" % [pc.x, pc.y], 12, Tok.PARCH_NOTE, 800)
 			var cw := Tok.font(800).get_string_size(cl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			right -= cw + 6
 			cl.position = Vector2(right, 16)
@@ -194,7 +194,7 @@ func node(parent: Control, name: String, kind: String, path: String, seen: Dicti
 		parent.add_child(pin_button(name, Vector2(at.x + row_w + 8, at.y + 5)))
 	if name == hint_name:  # the suggestion, outlined in green
 		var hl := Panel.new()
-		hl.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 3, Color("#4fe583")))
+		hl.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 3, Tok.READY))
 		hl.position = Vector2(x0 - 4, at.y - 4)
 		hl.size = Vector2(w - (x0 - at.x) + 8, ROW + 8)
 		hl.mouse_filter = Control.MOUSE_FILTER_IGNORE

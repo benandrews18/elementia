@@ -26,7 +26,7 @@ func _ready() -> void:
 
 func _row(m: Dictionary, can: bool) -> Control:
 	var row := PanelContainer.new()
-	var sb := Tok.box(Color("#fffaf0"), 12, 2, Color("#8a6a48"))
+	var sb := Tok.box(Color("#fffaf0"), 12, 2, Tok.PARCH_NOTE)
 	sb.set_content_margin_all(10)
 	row.add_theme_stylebox_override("panel", sb)
 	row.set_meta("cmp", "mission:" + m.id)

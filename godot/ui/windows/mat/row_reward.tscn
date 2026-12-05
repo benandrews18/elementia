@@ -1,10 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/mat/row_reward.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="3"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="f4"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f9"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f389.png" id="party"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 
@@ -42,9 +40,7 @@ offset_left = 38.0
 offset_top = 59.0
 offset_right = 312.0
 offset_bottom = 80.0
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("f4")
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"ParchText"
 text = "Here's your reward"
 
 [node name="Plus" type="Label" parent="Window"]
@@ -53,8 +49,7 @@ offset_left = 120.0
 offset_top = 107.0
 offset_right = 160.0
 offset_bottom = 140.0
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f9")
+theme_type_variation = &"ParchValue"
 theme_override_font_sizes/font_size = 24
 text = "+1"
 

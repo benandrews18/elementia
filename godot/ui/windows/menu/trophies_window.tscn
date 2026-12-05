@@ -1,11 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/menu/trophies_window.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="win"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="x"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f396.png" id="medal"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="f4"]
 
 [node name="TrophiesWindow" type="Control"]
 layout_mode = 3
@@ -38,9 +37,8 @@ theme_override_constants/separation = 10
 
 [node name="Count" type="Label" parent="Window/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
+theme_type_variation = &"ParchText"
 theme_override_constants/line_spacing = -1
-theme_override_fonts/font = ExtResource("f4")
 theme_override_font_sizes/font_size = 13
 text = "0 of 0 earned"
 horizontal_alignment = 1

@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/menu/history_window.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
@@ -79,9 +79,7 @@ theme_override_constants/separation = 14
 
 [node name="Intro" type="Label" parent="Window/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("f4")
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"ParchText"
 text = "Past runs on this device, most recent first. Tap a run to see its turn-by-turn log."
 autowrap_mode = 3
 

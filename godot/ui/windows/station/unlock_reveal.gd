@@ -35,7 +35,7 @@ func _build(cap: String, names: Array, heading := "") -> void:
 	var rows := ceili(names.size() / float(cols))
 	var grid_h := rows * ch + (rows - 1) * gap
 	var top := (size.y - grid_h) / 2 - 20
-	var title := Tok.label("New Items Unlocked!" if heading == "" else heading, 30, Color("#ffe08a"), 900)
+	var title := Tok.label("New Items Unlocked!" if heading == "" else heading, 30, Tok.GLOW, 900)
 	title.add_theme_color_override("font_shadow_color", Color.BLACK)
 	title.add_theme_constant_override("shadow_offset_y", 3)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

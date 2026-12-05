@@ -98,7 +98,7 @@ func _show() -> void:
 
 ## The kicker over a slide (THE GOAL ...); returns the y under it.
 static func _kicker(slide: Control, text: String, w: float) -> float:
-	var k := Tok.label(text.to_upper(), 12, Color("#ffe08a"), 900)
+	var k := Tok.label(text.to_upper(), 12, Tok.GLOW, 900)
 	k.add_theme_font_override("font", Tok.font(900, 2))
 	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	k.size = Vector2(w, 16)
@@ -133,7 +133,7 @@ static func _line(slide: Control, bb: String, y: float, w: float, px := 14.0, co
 ## A cream tile with an icon (and a corner badge).
 static func _tile(key: String, sz: float, badge := "") -> Control:
 	var t := Panel.new()
-	t.add_theme_stylebox_override("panel", Tok.box(Color("#f2e6cc"), sz * 0.22, 0, Color.BLACK, 2, 2, Color(0, 0, 0, 0.35)))
+	t.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, sz * 0.22, 0, Color.BLACK, 2, 2, Color(0, 0, 0, 0.35)))
 	t.size = Vector2(sz, sz)
 	t.mouse_filter = MOUSE_FILTER_IGNORE
 	var ic := Tok.icon(key, sz * 0.62)
@@ -211,23 +211,23 @@ func _gather(slide: Control, w: float) -> float:
 	var sw := Tok.font(800).get_string_size(spent_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 	coin.position = Vector2((cx - 6 - (14 + 4 + sw)) / 2, 37)
 	spent.add_child(coin)
-	var sl := Tok.label(spent_text, 12, Color("#e8edf4"), 800)
+	var sl := Tok.label(spent_text, 12, Tok.INK, 800)
 	sl.position = Vector2(coin.position.x + 18, 33)
 	spent.add_child(sl)
 	spent.size = Vector2(cx - 6, 50)
 	var kept := Control.new()
 	var item := Panel.new()
-	item.add_theme_stylebox_override("panel", Tok.box(Color("#16301f"), 10, 2, Color("#4fe583")))
+	item.add_theme_stylebox_override("panel", Tok.box(Color("#16301f"), 10, 2, Tok.READY))
 	item.size = Vector2(52, 52)
 	var ic := Tok.icon(ex.emoji, 34)
 	ic.position = Vector2(9, 9)
 	item.add_child(ic)
 	kept.add_child(item)
-	var kl := Tok.label(kept_text, 12, Color("#e8edf4"), 800)
+	var kl := Tok.label(kept_text, 12, Tok.INK, 800)
 	kl.position = Vector2(4, 54)
 	kept.add_child(kl)
 	kept.size = Vector2(52, 70)
-	y += _row(slide, [spent, ConvertTray._arrow_glyph(Color("#ffe08a")), kept], y, w, 14) + 12
+	y += _row(slide, [spent, ConvertTray._arrow_glyph(Tok.GLOW), kept], y, w, 14) + 12
 	return y + _line(slide, gather_line, y, w)
 
 
@@ -255,7 +255,7 @@ func _mat(slide: Control, w: float) -> float:
 		d.position = Vector2(i * 24, 0)
 		dice.add_child(d)
 	dice.size = Vector2(70, 22)
-	y += _row(slide, [mat, ConvertTray._arrow_glyph(Color("#ffe08a")), Tok.icon("⚛️", 30), ConvertTray._arrow_glyph(Color("#ffe08a")), dice], y, w, 8) + 10
+	y += _row(slide, [mat, ConvertTray._arrow_glyph(Tok.GLOW), Tok.icon("⚛️", 30), ConvertTray._arrow_glyph(Tok.GLOW), dice], y, w, 8) + 10
 	y += _line(slide, mat_line, y, w) + 10
 	# The combos, in a box.
 	var box := Panel.new()
@@ -276,7 +276,7 @@ func _mat(slide: Control, w: float) -> float:
 	clock.scale = Vector2(0.75, 0.75)
 	clock.size = Vector2(44, 44)
 	var tl := Control.new()
-	var turns := Tok.label(turns_text % Data.t("RUN_COMPLETE_VISIT"), 13, Color("#e8edf4"), 800)
+	var turns := Tok.label(turns_text % Data.t("RUN_COMPLETE_VISIT"), 13, Tok.INK, 800)
 	tl.add_child(turns)
 	tl.size = Vector2(Tok.font(800).get_string_size(turns.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 20)
 	return y + _row(slide, [clock, tl], y, w, 10)
@@ -352,6 +352,6 @@ static func _coin(r: float) -> Control:
 	var c := Control.new()
 	c.size = Vector2(r * 2, r * 2)
 	c.draw.connect(func():
-		c.draw_circle(Vector2(r, r), r, Color("#e2b25a"))
+		c.draw_circle(Vector2(r, r), r, Tok.GOLD)
 		c.draw_arc(Vector2(r, r), r * 0.62, 0, TAU, 20, Color("#a8730f"), 1.5, true))
 	return c

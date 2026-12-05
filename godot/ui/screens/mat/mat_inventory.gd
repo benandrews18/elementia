@@ -231,7 +231,7 @@ static func row_parts(name: String, at: Vector2, room: float, wrap := 0.0, u := 
 	for r in toks:
 		var part: Control
 		if r.kind == "element":
-			var l := Tok.label(r.name, 11 * u, Color("#181614"), 800)
+			var l := Tok.label(r.name, 11 * u, Tok.CARD_INK, 800)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			l.add_theme_stylebox_override("normal", Tok.box(Color.WHITE, 6, 1.5, Color.BLACK))

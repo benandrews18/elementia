@@ -162,7 +162,7 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 	if swap and id == "market":  # Draw: a card with a gold "+"
 		plus = Tok.label("+", 26, Tok.GOLD, 900)
 		plus.name = "Plus"
-		plus.add_theme_color_override("font_outline_color", Color("#3b2412"))
+		plus.add_theme_color_override("font_outline_color", Tok.PARCH_INK)
 		plus.add_theme_constant_override("outline_size", 6)
 		plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -65,7 +65,7 @@ func _filter_button(icon: String, bg: Color, group: Dictionary, key: String, out
 	b.add_child(ic)
 	var sync := func():
 		var on := group.has(key)
-		b.add_theme_stylebox_override("panel", Tok.box(bg, 8, 1.5, Tok.GOLD if on else Color("#2a5a72")))
+		b.add_theme_stylebox_override("panel", Tok.box(bg, 8, 1.5, Tok.GOLD if on else Tok.LINE))
 		b.modulate.a = 1.0 if on else off_alpha
 	sync.call()
 	b.gui_input.connect(func(ev): if Tap.tap(ev):

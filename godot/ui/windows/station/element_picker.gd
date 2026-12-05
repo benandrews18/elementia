@@ -51,7 +51,7 @@ func _ready() -> void:
 		var ok := not is_from or Catalog.count(Game.state, sym) >= int(Data.t("CONVERT_RATE"))
 		var b := ConvertTray.box(sym, cell, "×%d" % int(Catalog.count(Game.state, sym)), 1.0 if ok else 0.45)
 		var cap: Label = b.get_child(b.get_child_count() - 1)
-		cap.add_theme_color_override("font_color", Color("#3b2412"))
+		cap.add_theme_color_override("font_color", Tok.PARCH_INK)
 		b.position = Vector2((i % 4) * (cell + gap.x), (i / 4) * (cell + 22 + gap.y))
 		if ok:
 			b.gui_input.connect(func(ev): if Tap.tap(ev):

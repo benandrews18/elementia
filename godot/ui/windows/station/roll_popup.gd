@@ -186,7 +186,7 @@ func _bonus_frame(r: Rect2) -> void:
 	plus.size = Vector2(28, 28)
 	plus.position = r.position + Vector2(r.size.x - 12, -16)  # out past the last chip's suit badge
 	plus.mouse_filter = MOUSE_FILTER_IGNORE
-	var pl := Tok.label("+", 22, Color("#3b2412"), 900)
+	var pl := Tok.label("+", 22, Tok.PARCH_INK, 900)
 	Tok.centre_name(pl, 28, -2, 28)
 	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	plus.add_child(pl)

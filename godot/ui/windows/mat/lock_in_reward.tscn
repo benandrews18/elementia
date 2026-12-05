@@ -1,11 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/mat/lock_in_reward.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="3"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_700.tres" id="f7"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f8"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f9"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_help.webp" id="help"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 
@@ -39,8 +38,7 @@ layout_mode = 1
 offset_right = 22.0
 offset_bottom = 44.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f9")
+theme_type_variation = &"ParchValue"
 theme_override_font_sizes/font_size = 36
 text = "+"
 vertical_alignment = 1
@@ -85,8 +83,7 @@ layout_mode = 1
 offset_right = 180.0
 offset_bottom = 34.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
-theme_override_fonts/font = ExtResource("f9")
+theme_type_variation = &"ParchValue"
 theme_override_font_sizes/font_size = 18
 text = "+1 Unknown Element"
 vertical_alignment = 1

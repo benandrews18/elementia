@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/mat/collections_window.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="pill"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="x"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="f4"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f8"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f9"]
 
 [sub_resource type="Gradient" id="body_g"]
@@ -137,10 +136,7 @@ stretch_mode = 5
 
 [node name="Text" type="Label" parent="Window/Content/Shop/One/Row"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_constants/shadow_offset_y = 1
-theme_override_fonts/font = ExtResource("f8")
+theme_type_variation = &"ButtonText"
 theme_override_font_sizes/font_size = 14
 text = "1 clue · 3"
 vertical_alignment = 1
@@ -178,8 +174,7 @@ stretch_mode = 5
 
 [node name="Text" type="Label" parent="Window/Content/Shop/All/Row"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.909804, 0.929412, 0.956863, 1)
-theme_override_fonts/font = ExtResource("f8")
+theme_type_variation = &"DarkText"
 theme_override_font_sizes/font_size = 14
 text = "Open all"
 vertical_alignment = 1

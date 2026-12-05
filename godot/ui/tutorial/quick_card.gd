@@ -71,7 +71,7 @@ func _title(title: String, icon: String) -> void:
 		ic.custom_minimum_size = Vector2(52, 52)
 		ic.mouse_filter = MOUSE_FILTER_IGNORE
 		row.add_child(ic)
-	var l := Tok.label(title, 24, Color("#5e4026"), 900)
+	var l := Tok.label(title, 24, Tok.PARCH_TEXT, 900)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(l)
 	head.add_child(row)

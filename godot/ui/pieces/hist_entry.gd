@@ -86,7 +86,7 @@ static func _line(line: Control, text: String) -> void:
 func show_copied() -> void:
 	var g: Control = $Body/Line/Copy/Glyph
 	g.get_child(0).visible = false
-	var t := Tok.tick(Color("#3fb46c"), 15)
+	var t := Tok.tick(Tok.OK, 15)
 	g.add_child(t)
 	t.create_tween().tween_callback(func():  # dies with the tick
 		t.queue_free()

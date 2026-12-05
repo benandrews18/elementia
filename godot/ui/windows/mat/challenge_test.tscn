@@ -1,10 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/shared/parch_dialog.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="win"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="pill"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="f4"]
 
 [node name="ChallengeTest" type="Control"]
 layout_mode = 3
@@ -34,9 +33,7 @@ theme_override_constants/separation = 16
 
 [node name="Message" type="Label" parent="Window/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
-theme_override_fonts/font = ExtResource("f4")
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"ParchText"
 text = "Practise a check with cards. Your run's items are the deck and its mat stays on; nothing is saved. Which check?"
 horizontal_alignment = 1
 autowrap_mode = 3

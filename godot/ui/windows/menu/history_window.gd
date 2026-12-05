@@ -56,7 +56,7 @@ func _build() -> void:
 		var on: bool = (t == "Dev") == _dev()
 		for st in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(st, tab_on if on else tab_off)
-		b.add_theme_color_override("font_color", Color("#241d10") if on else Color("#5e4026"))
+		b.add_theme_color_override("font_color", Color("#241d10") if on else Tok.PARCH_TEXT)
 	var empty: Label = $Window/Content/Empty
 	empty.text = "No dev runs yet — runs you change with the Dev Panel land here when they end." if _dev() else _empty_text
 	empty.visible = runs.is_empty()

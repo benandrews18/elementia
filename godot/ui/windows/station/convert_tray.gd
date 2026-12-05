@@ -182,7 +182,7 @@ func _unknown_badge(at: Vector2) -> Control:
 	var n := int(Util.get_or(Game.state, "emptyElements", 0))
 	var b := Panel.new()
 	# Tucked into the tray's top-right corner, its edge on the tray's curve (the user, 2026-11-26)
-	var sb := Tok.box(Color("#122e3c"), 0, 0, Tok.GOLD)
+	var sb := Tok.box(Tok.BG_SOFT, 0, 0, Tok.GOLD)
 	sb.border_width_left = 2
 	sb.border_width_bottom = 2
 	sb.border_width_top = 3

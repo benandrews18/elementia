@@ -1,11 +1,10 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/windows/mat/layouts_window.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="win"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="x"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_400.tres" id="f4"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f8"]
 
 [sub_resource type="Gradient" id="body_g"]
 colors = PackedColorArray(0.0980392, 0.231373, 0.298039, 1, 0.0705882, 0.180392, 0.235294, 1)
@@ -192,9 +191,7 @@ theme_override_constants/separation = 4
 
 [node name="Text" type="Label" parent="Window/Content/SearchRow/Row/Sort/Row"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.909804, 0.929412, 0.956863, 1)
-theme_override_fonts/font = ExtResource("f8")
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"DarkText"
 text = "Points"
 vertical_alignment = 1
 

@@ -1,10 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/pieces/parchment_window.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/panel_parchment.webp" id="2"]
 [ext_resource type="Script" path="res://ui/pieces/nine_slice.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/ui/banner_wood.webp" id="4"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f"]
 
 [node name="ParchmentWindow" type="Control"]
 layout_mode = 3
@@ -38,11 +37,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.968627, 0.878431, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
-theme_override_constants/shadow_offset_y = 2
-theme_override_fonts/font = ExtResource("f")
-theme_override_font_sizes/font_size = 21
+theme_type_variation = &"WindowTitle"
 text = "Title"
 horizontal_alignment = 1
 vertical_alignment = 1

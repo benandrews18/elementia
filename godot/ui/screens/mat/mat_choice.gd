@@ -71,13 +71,13 @@ func _choice(page: Control) -> void:
 			card.opts.up = true
 		if n == mat.choice:
 			var ring := Panel.new()
-			ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 4, Color("#4fe583")))
+			ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 14, 4, Tok.READY))
 			ring.position = Vector2(-6, -6)
 			ring.size = card.size + Vector2(12, 12)
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(ring)
 			card.move_child(ring, 0)  # under a pack's tier
-			var add := mat.buttons._round_button({"pick": "Open", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase], Vector2(84 if up else 62 if phase != "cards" else 56, DraftScreen.BUY), 14, Color("#4fe583"))  # where the shop's Craft is
+			var add := mat.buttons._round_button({"pick": "Open", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase], Vector2(84 if up else 62 if phase != "cards" else 56, DraftScreen.BUY), 14, Tok.READY)  # where the shop's Craft is
 			add.position = Vector2((cw - add.size.x) / 2, -DraftScreen.OVER)
 			add.set_meta("cmp", "choice:take")
 			add.pressed.connect(take_choice)
@@ -144,7 +144,7 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	if foe:  # how hard its display is to beat (the user, 2026-12-04)
 		l.size.y -= 24
 		var hard := Draft.hardness(Game.state, n)
-		var sc := Tok.label(Draft.LEVELS[hard], 17, [Color("#7dff9b"), Color("#ffe08a"), Color("#ff9d7d")][hard], 900)
+		var sc := Tok.label(Draft.LEVELS[hard], 17, [Color("#7dff9b"), Tok.GLOW, Color("#ff9d7d")][hard], 900)
 		sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sc.position = Vector2(6, sz.y - 32)
 		sc.size = Vector2(sz.x - 12, 24)
@@ -176,14 +176,14 @@ func _spotlight(page: Control) -> void:
 	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.set_meta("cmp", "choice:spot")
 	var r := page.get_rect()
-	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Color("#ffe08a"), 12, 0, Color("#ffd35a", 0.6))
+	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Tok.GLOW, 12, 0, Color("#ffd35a", 0.6))
 	glow.draw_center = false  # round the mat, not over it
 	spot.draw.connect(func():
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, r.position.y), dark)
 		spot.draw_rect(Rect2(0, r.end.y, mat.size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Color("#ffe08a"), 900)
+	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

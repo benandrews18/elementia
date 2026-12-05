@@ -292,7 +292,7 @@ func _mini_row(cards: Array, L: Dictionary, at: Vector2, w: float) -> float:
 	var row := Panel.new()
 	row.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 12, 2, Color("#a67c4a")))
 	row.set_meta("cmp", "mat:mini")
-	var room := Tok.label("%d/%d" % [used, cap], 14, Color("#181614"), 900)
+	var room := Tok.label("%d/%d" % [used, cap], 14, Tok.CARD_INK, 900)
 	var rw := room.get_minimum_size().x
 	var cell := (w - 16 - rw - 8 - 7 * 3) / 8
 	var lines := maxi(1, ceili(cards.size() / 8.0))
@@ -500,7 +500,7 @@ func _elements(page: Control) -> void:
 		var sym: String = held[i]
 		var at := Vector2(7 + (i % 8) * (cw + 5), row0 + (i / 8) * (cw + 3 + 12 + 6))
 		var box := ConvertTray.box(sym, cw, str(int(Game.state.elements[sym])))  # as in the Convert tray (the user, 2026-12-03)
-		box.get_child(box.get_child_count() - 1).add_theme_color_override("font_color", Color("#3b2412"))
+		box.get_child(box.get_child_count() - 1).add_theme_color_override("font_color", Tok.PARCH_INK)
 		box.position = at
 		box.mouse_filter = MOUSE_FILTER_IGNORE
 		if hand != null:  # a check with cards: 1 of it draws a card of its suit
@@ -521,7 +521,7 @@ func _elements(page: Control) -> void:
 			elif App.current:
 				CardPick.show_on(App.current))
 		page.add_child(sq)
-		var q := Tok.label(str(unknown), 11, Color("#3b2412"), 800)
+		var q := Tok.label(str(unknown), 11, Tok.PARCH_INK, 800)
 		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		q.position = at + Vector2(0, cw + 3)
 		q.size = Vector2(cw, 12)
@@ -532,7 +532,7 @@ func _elements(page: Control) -> void:
 			conv.position = page.size - Vector2(46 + 8, 46 + 8)
 			page.add_child(conv)
 	if held.is_empty():
-		var none := Tok.label("No loose elements — visit a station and roll.", 14, Color("#8a6a48"), 400)
+		var none := Tok.label("No loose elements — visit a station and roll.", 14, Tok.PARCH_NOTE, 400)
 		none.position = Vector2(12, 12)
 		page.add_child(none)
 
