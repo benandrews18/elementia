@@ -48,7 +48,7 @@ offset_bottom = 47.4
 theme_override_colors/font_color = Color(1, 0.878431, 0.541176, 1)
 theme_override_fonts/font = ExtResource("f9")
 theme_override_font_sizes/font_size = 21
-text = "Choose Your First Station!"
+text = "Choose Your Capstone!"
 horizontal_alignment = 1
 
 [node name="Tiles" type="Control" parent="Stations"]

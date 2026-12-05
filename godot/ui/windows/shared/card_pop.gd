@@ -149,7 +149,7 @@ func show_item(name: String, keep_back := false) -> void:
 	$Card/Pts/Num.text = str(int(mine.points if mine else entry.points))
 	for c in $Card/Costs.get_children():
 		c.queue_free()
-	for su in mine.pips if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
+	for su in (mine.pips if mine else []) if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(name, []):  # Draft & Craft: a card costs its icons
 		var cb := _cost_badge(su)
 		if side and not plain and not Catalog.owns(Game.state, name) and not Game.suit_held(su):  # never on a card you own (the user, 2026-11-24)
 			cb.modulate.a = 0.35  # none of this suit held
@@ -192,7 +192,7 @@ func show_item(name: String, keep_back := false) -> void:
 	var parts_w := inner_w - (32.0 if cap else 0.0)  # a capstone's clear of the suit-cost column
 	var parts_h := _parts(parts_w, cap)
 	var sig: Label = $Card/Sig
-	sig.visible = Data.t("CAPSTONE_SIGNATURES").has(name) and not _draft_shop()  # Cruise Ship too (a tier 3 card with one)
+	sig.visible = Data.t("CAPSTONE_SIGNATURES").has(name)  # Cruise Ship too (a tier 3 card with one)
 	var sig_h := 0.0
 	if sig.visible:
 		sig.text = Data.t("CAPSTONE_SIGNATURES")[name]
@@ -292,15 +292,10 @@ func _show_prev(w: float) -> float:
 	return row.size.y * k
 
 
-## In Draft & Craft's shop: no special effects (the user, 2026-12-03).
-static func _draft_shop() -> bool:
-	return Draft.on(Game.state) and Draft.phase(Game.state) == "shop"
-
-
 ## Can it be made right here, at the station you're in? Not from a panel
 ## over it: the Inventory, a challenge's hand, the Items screen.
 func _sold_here() -> bool:
-	if Draft.got(Game.state, entry.name) or App.current == null or App.current.panel != "":
+	if Game.state.items.has(entry.name) or App.current == null or App.current.panel != "":
 		return false
 	return App.current._screen is StationScreen and StationScreen.shop_entries(StationScreen.here()).any(func(e): return e.name == entry.name)
 
@@ -315,7 +310,7 @@ func _put_bench() -> void:
 		var was: String = _bench.get_meta("item")
 		_bench.queue_free()
 		_bench = null
-		if was == entry.name and Draft.got(Game.state, was):  # not a part drilled into
+		if was == entry.name and Game.state.items.has(was):  # not a part drilled into
 			queue_free()
 			return
 	$Actions/Pin.visible = not _sold_here()  # the bench has its own, on its corner (the user, 2026-12-03)

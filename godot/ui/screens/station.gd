@@ -38,10 +38,8 @@ static func make() -> StationScreen:
 	return Tok.make(SCENE)
 
 
-## The station you're in ("": none); Draft & Craft's is its own.
+## The station you're in ("": none).
 static func here() -> String:
-	if Draft.on(Game.state):
-		return Game.state.draft.shop.get("station", "")
 	return Util.get_or(Game.ctx, "current", "")
 
 
@@ -62,7 +60,7 @@ func _redraw() -> void:
 		stale = true
 		return
 	stale = false
-	if open_card != "" and Draft.got(Game.state, open_card) and not (Draft.on(Game.state) and Draft.phase(Game.state) != "shop"):  # a pack open: the shop's stock doesn't count
+	if open_card != "" and Game.state.items.has(open_card):
 		open_card = ""  # crafted: off the Crafting Bench
 	var keep := _scroll.scroll_vertical
 	for holder in [$Scroll/Page/Chips, $Scroll/Page/Fold, $Scroll/Page/Crafted, $Scroll/Page/View, $Scroll/Page/Shop, $Top]:
@@ -81,8 +79,7 @@ func _redraw() -> void:
 	var top := TOP if Game.state.get("matChecked") else 0.0  # no Quark bar yet: the header reaches the top
 	_scroll.position = Vector2(0, top)
 	_scroll.size = Vector2(w, size.y - top)
-	var draft := Draft.on(Game.state)
-	var y := _shop_title(_short_header(st, w) if draft else _header(_page, st, w))
+	var y := _shop_title(_header(_page, st, w))
 	_foot_y = _shop_list(_page, name, w, y) if list_mode else _shop(_page, name, w, y)
 	_picked(keep)
 	if Game.state.get("matChecked"):
@@ -91,18 +88,16 @@ func _redraw() -> void:
 		$Top.add_child(qt)
 	var qr = Game.ctx.get("qr")  # Quick Rules: no Settings; Convert once its step comes
 	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false))
-	_sell_button()
 
 
 ## A shop card tapped ("": none): its row on the Crafting Bench. The cards stay
 ## as they are (a whole redraw takes 0.1 s on a phone); the list's rows redraw.
 func select(name: String) -> void:
-	open_card = "" if Draft.got(Game.state, name) else name
+	open_card = "" if Game.state.items.has(name) else name
 	if list_mode:
 		_redraw()
 		return
 	_picked(_scroll.scroll_vertical)
-	_sell_button()
 
 
 ## What follows the picked card: its gold ring, the bench, room for that under the shop.
@@ -145,27 +140,6 @@ func _ring() -> void:
 			shop.add_child(_sel)
 			shop.move_child(_sel, name_l.get_index())
 			return
-
-
-## Draft & Craft's Sell, but not over the bench: that covers its corner.
-var _sell: Control
-
-func _sell_button() -> void:
-	if is_instance_valid(_sell):
-		_sell.queue_free()
-		_sell.remove_meta("cmp")
-	_sell = null
-	if Draft.on(Game.state) and open_card == "":
-		var sell: NineSlice = Tok.make("res://ui/pieces/pill_button.tscn")
-		sell.size = Vector2(96, 57)
-		sell.position = Vector2(App.EDGE, size.y - HubBar.H - 14 - 57)
-		var text: Label = sell.get_node("Text")
-		text.text = "Sell"
-		text.add_theme_font_size_override("font_size", roundi(text.get_theme_font_size("font_size") * 1.5))
-		sell.set_meta("cmp", "draft:sell")
-		sell.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: CardSell.open(App.current, CardSell.SELL))
-		$Top.add_child(sell)
-		_sell = sell
 
 
 ## Arriving from the map (step 26, the user 2026-11-26): the art fades in,
@@ -266,22 +240,6 @@ func _elements(st: Dictionary, w: float) -> void:
 		n.offset_top += down - _down
 		n.offset_bottom += down - _down
 	_down = down
-
-
-## Draft & Craft's: the name, its card packs, a line, then "ITEM SHOP"; its elements show at the roll (the user, 2026-12-04).
-func _short_header(st: Dictionary, w: float) -> float:
-	_name(st, w)
-	for part in ["ElementsLabel", "CraftedLabel", "Fold", "Bar", "Crafted", "View", "ShopHint"]:
-		_page.get_node(part).visible = false
-	var line: Control = $Scroll/Page/ShopLine.duplicate()  # under the name
-	line.set_anchors_preset(PRESET_TOP_LEFT)  # its parent here has no width
-	line.position = Vector2(22, 70)
-	line.size = Vector2(w - 44, 1.5)
-	$Scroll/Page/Shop.add_child(line)
-	var y := DraftScreen.pack_sale($Scroll/Page/Shop, w, 76) + 8
-	$Scroll/Page/ShopLine.position.y = y
-	$Scroll/Page/ShopLabel.position.y = y + 5
-	return y + 34
 
 
 ## The header's name, smaller when it would run under the gear (Old Growth Forest).
@@ -385,8 +343,6 @@ static func _sorted(entries: Array) -> Array:
 
 ## Station shop: open items here (entriesAt()), in data order.
 static func shop_entries(station: String) -> Array:
-	if Draft.on(Game.state):  # what it sells this time
-		return Game.state.draft.shop.get("cards", []).map(func(n): return Catalog.entry(n))
 	return Data.t("ENTRIES").filter(func(e): return e.station == station and Catalog.item_open(Game.state, e.name))
 
 
@@ -398,7 +354,7 @@ func _shop(page: Control, station: String, w: float, y: float) -> float:
 	y += 14
 	page = $Scroll/Page/Shop
 	var fold: bool = s.get("collapseCraftedItems", false)
-	var shown := shop_entries(station).filter(func(e): return not (fold and Draft.got(s, e.name) and e.tier != "CAPSTONE"))
+	var shown := shop_entries(station).filter(func(e): return not (fold and s.items.has(e.name) and e.tier != "CAPSTONE"))
 	var col_w := (w - 12 - (columns - 1) * gap) / columns
 	var row_h := col_w * card_ratio
 	var groups := [shown.filter(func(e): return e.tier == "MATERIAL"),
@@ -422,7 +378,7 @@ func _shop(page: Control, station: String, w: float, y: float) -> float:
 			for k in span:
 				taken["%d,%d" % [at.x, at.y + k]] = true
 			rows = maxi(rows, at.x + 1)
-			var pos := Vector2(6 + (at.y + _centred(items, at.x)) * (col_w + gap), y + at.x * (cell_h + gap))
+			var pos := Vector2(6 + at.y * (col_w + gap), y + at.x * (cell_h + gap))
 			_cell(page, e, pos, Vector2(col_w * span + gap * (span - 1), card_h), gi == 0)
 		y += rows * cell_h + (rows - 1) * gap + 12
 	return y
@@ -438,7 +394,7 @@ func _shop_list(page: Control, station: String, w: float, y: float) -> float:
 	y += 14
 	page = $Scroll/Page/Shop
 	var fold: bool = s.get("collapseCraftedItems", false)
-	var shown := shop_entries(station).filter(func(e): return not (fold and Draft.got(s, e.name) and e.tier != "CAPSTONE"))
+	var shown := shop_entries(station).filter(func(e): return not (fold and s.items.has(e.name) and e.tier != "CAPSTONE"))
 	var order := ["MATERIAL", "COMPONENT", "CREATION", "CAPSTONE"]
 	var lw := w - 12  # across the screen
 	for tier in order:
@@ -516,19 +472,6 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	return row
 
 
-## Draft & Craft's rows aren't full: how many columns in they start.
-func _centred(items: Array, row: int) -> float:
-	if not Draft.on(Game.state):
-		return 0.0
-	var plain := items.filter(func(e): return e.tier != "CAPSTONE").size()
-	var n := clampi(plain - row * columns, 0, columns)
-	if items[0].tier == "MATERIAL" and plain > columns and plain % columns > 0:  # the short row on top
-		n = plain % columns if row == 0 else columns
-	elif plain < items.size() and row == plain / columns + int(plain % columns > columns - 2):  # the capstone's, 2 wide
-		n += 2
-	return (columns - n) / 2.0
-
-
 static func _first_free(taken: Dictionary, span: int, columns := 4) -> Vector2i:
 	var r := 0
 	while true:
@@ -547,12 +490,12 @@ static func _first_free(taken: Dictionary, span: int, columns := 4) -> Vector2i:
 ## if owned). Pin and Craft are on the Crafting Bench a tap opens.
 func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: bool) -> void:
 	var s := Game.state
-	var owned := Draft.got(s, e.name)
-	var can := Draft.can_buy(s, e.name) if Draft.on(s) else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
+	var owned: bool = s.items.has(e.name)
+	var can := not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
 	# You are at its station: no station badges, tier 1 too (its others: on its full card; the user, 2026-11-29).
 	var card := ItemCard.make(e.name, {"mini": t1, "wide": e.tier == "CAPSTONE", "tag": "st:" + e.name, "no_stations": true,
-		"shop": not t1, "fade_suits": not owned, "no_name": true, "k": Tok.up(1.5), "up": not owned and s.items.has(e.name),
-		"level": Mat.level(s, e.name) if owned else Draft.next_level(s, e.name),
+		"shop": not t1, "fade_suits": not owned, "no_name": true, "k": Tok.up(1.5),
+		"level": Mat.level(s, e.name),
 		"icon_px": minf(card_size.y * 0.78, card_size.x * 0.72) if t1 else minf(card_size.y * 0.62, card_size.x * 0.82)})  # the picture fills the room the name left (the user, 2026-11-27)
 	var n := Tok.label(e.name, NAME_PX, Color(1, 1, 1, 0.7) if owned else Color.WHITE, 800)  # under the card, as in the Market (MarketTray._cell), 1.5x its size
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -575,7 +518,7 @@ func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: b
 		card.modulate = Color(0.7, 0.7, 0.7)
 	if can:  # the walkthrough's "Tap a green card" points here
 		card.set_meta("tip", "st:craft:" + e.name)
-	if can and not Draft.on(s):
+	if can:
 		# A soft 💡 on every card you can craft (the user, 2026-11-24), faded
 		# in once a visit, not again each time a tap redraws the shop.
 		var st := here()
@@ -592,7 +535,7 @@ func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: b
 		var tick := Tok.tick(Color.WHITE, 20, Tok.OK)
 		tick.position = pos + card_size - Vector2(15, 15)
 		page.add_child(tick)
-	elif not Draft.on(s):  # no To-Do List there
+	else:
 		page.add_child(_pin_slot(e.name, page, pos, card_size, t1))
 
 

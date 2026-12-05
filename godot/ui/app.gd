@@ -105,7 +105,7 @@ func sync_dev() -> void:
 
 ## The screen follows Game.ctx.screen; the hub follows everything.
 func _sync() -> void:
-	var want: String = ("station" if Game.state.draft.shop.has("station") else "draft") if Draft.on(Game.state) else Game.ctx.screen if Game.ctx.get("current") or Game.ctx.screen == "map" else "map"
+	var want: String = "draft" if Draft.on(Game.state) else Game.ctx.screen if Game.ctx.get("current") or Game.ctx.screen == "map" else "map"
 	var arrived := false
 	if want != _screen_name:
 		var from := _screen_name
@@ -405,9 +405,9 @@ func home_face() -> String:
 	if hand_mat():
 		return "play"
 	if Draft.on(s):
-		if panel == "drawer" and Draft.phase(s) in ["pick", "cards", "stations", "ready", "shop"] and (panel_node as DisplayMatScreen).draft.choosing():  # the choice on the mat (the user, 2026-12-03)
+		if panel == "drawer" and Draft.phase(s) in ["pick", "cards", "stations", "ready"] and (panel_node as DisplayMatScreen).draft.choosing():  # the choice on the mat (the user, 2026-12-03)
 			return {"pick": "open", "cards": "add", "stations": "visit"}.get(Draft.phase(s), "next")
-		return "close" if panel != "" else {"start": "visit", "packs": "open", "pick": "choose", "cards": "choose", "stations": "choose", "shop": "next" if s.draft.shop.get("rolled") else "roll"}.get(Draft.phase(s), "play")
+		return "close" if panel != "" else {"start": "visit", "packs": "open", "pick": "choose", "cards": "choose", "stations": "choose"}.get(Draft.phase(s), "play")
 	if c.get("awaitingStart"):  # the opening: Start, even over a tray (the user, 2026-11-26)
 		return "start"
 	if s.get("finalCheckPending") and (panel == "" or panel == "drawer"):
@@ -660,13 +660,11 @@ func screen_covered() -> bool:
 ## The visit's roll, then the dice pop-up over everything (Collect sends
 ## the elements into the Inventory button).
 func _roll() -> void:
-	var out: Array = Game.draft_do(Draft.roll) if Draft.on(Game.state) else Game.do_roll()
+	var out: Array = Game.do_roll()
 	if out.is_empty():
 		return
 	var pop := RollPopup.make()
 	pop.roll = out
-	if Draft.on(Game.state):
-		pop.pool = StationScreen.here()
 	if Game.state.get("matChecked"):  # the dice past the usual roll are the Quark score's bonus (do_roll() adds them last)
 		pop.bonus = maxi(0, out.size() - int(Data.t("TAKE")))
 	pop.fly_to = hub.button_center("inv")

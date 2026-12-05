@@ -270,16 +270,16 @@ func _run(app: App) -> void:
 
 ## One of the pack's 3 cards the deck doesn't have.
 func _new_card(but := "") -> String:
-	var new: Array = Game.state.draft.opts.filter(func(n): return n != but and not Game.state.items.has(n))
-	if new.is_empty():  # all to upgrade: one that's new in its place
+	var new: Array = Game.state.draft.opts.filter(func(n): return n != but and not Game.state.items.has(n) and Draft.price(Game.state, n).need.is_empty())
+	if new.is_empty():  # all to upgrade or to pay for: a free new one in its place
 		Game.state.draft.opts[0] = Draft.pool(Game.state, ["MATERIAL"]).filter(func(n): return n != but)[0]
 		new = [Game.state.draft.opts[0]]
 		Game.state_changed.emit()
 	return new[0]
 
 
-## Draft & Craft (MECHANICS.md "F"): a group of 3 challenges by its buttons,
-## a station's pack bought, then a miss.
+## Draft & Craft (MECHANICS.md "F2"): a capstone to start, a group of 3
+## challenges by its buttons, the station's cards skipped, then a miss.
 func _draft(app: App) -> void:
 	var real: Array = Data.t("DRAFT_TIERS")
 	var keep := real.duplicate()  # the first breakpoints within any hand's reach
@@ -290,8 +290,9 @@ func _draft(app: App) -> void:
 	app.close_panel()
 	Game.start_draft()
 	await get_tree().process_frame
-	check(app._screen is DraftScreen and app.home_face() == "visit" and app.hub.muted, "draft: its own screen, a starting station to choose")
-	_find_meta(app._screen, "start:The Ocean").gui_input.emit(_release())
+	check(app._screen is DraftScreen and app.home_face() == "visit" and app.hub.muted and Game.state.draft.opts.size() == 3, "draft: its own screen, 3 capstones to choose from")
+	var cap: String = Game.state.draft.opts[0]
+	_find_meta(app._screen, "start:" + cap).gui_input.emit(_release())
 	await get_tree().process_frame
 	check(not app.hub.muted, "draft: one picked")
 	app._on_hub("home")
@@ -302,7 +303,7 @@ func _draft(app: App) -> void:
 		check(await _until(func(): return app.get_children().any(func(c): return c is UnlockReveal)), "draft: a pack shows its cards")
 		for c in app.get_children().filter(func(c): return c is UnlockReveal):
 			c.free()
-	check(Game.state.items.size() == 6, "draft: 6 cards, then straight to the first challenge")
+	check(Game.state.items.size() == 6 and Draft.caps(Game.state) == [cap], "draft: 6 cards and the capstone to build, then straight to the first challenge")
 	for n in 3:
 		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
 		for k in 2:  # the challenges tip, the challenge
@@ -332,17 +333,16 @@ func _draft(app: App) -> void:
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
 			c._done()
-		if n == 2:  # the station beaten: nothing but its shop
-			await get_tree().process_frame
-			check(app.panel == "" and Draft.phase(Game.state) == "shop" and app.home_face() == "roll", "draft 3: straight to the station beaten, a roll first")
+		if n == 2:  # the station beaten: its display's cards on the mat, then Skip for an element
+			check(await _until(func(): return app.panel == "drawer" and app.panel_node.draft._draft_cards()), "draft 3: the station's cards to choose from")
+			check(Game.state.draft.opts.all(func(x): return Game.state.draft.rival.cards.has(x)), "draft 3: from its display")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
-			app._on_hub("home")
-			check(await _until(func(): return app.home_face() == "gather"), "draft 3: rolled")
+			_find_meta(app.panel_node, "choice:skip").pressed.emit()
+			check(await _until(func(): return app.home_face() == "gather"), "draft 3: skipped, an element to gather")
 			for t in get_tree().get_processed_tweens():
 				t.custom_step(10)
 			app._on_hub("home")
-			check(await _until(func(): return app.home_face() == "next"), "draft 3: gathered, then Next")
-			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 3, "draft 3: 3 elements")
+			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 1), "draft 3: 1 element")
 			break
 		check(await _until(func(): return app.home_face() == "gather"), "draft %d: Gather" % (n + 1))
 		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
@@ -386,50 +386,6 @@ func _draft(app: App) -> void:
 			check(app.hub.face == "visit" and not app.hub.muted, "draft 2: the hub's middle button faces it")
 			app._on_hub("home")
 			check(Game.state.draft.rival.station == pick, "draft 2: the station is the next challenge's rival")
-	var st: String = Game.state.draft.shop.station
-	Game.state.elements = {}
-	for su in Data.t("DRAFT_PACK_SUITS")[st]:
-		Game.state.elements[Data.t("SUIT_CORE_ELEMENTS")[su][0]] = 3
-	Game.state_changed.emit()
-	await get_tree().process_frame
-	app.open_convert("C", "Water")
-	check(_find_meta(app.panel_node, "row:Water") == null, "draft: Convert has no Crafting Bench")
-	app.close_panel()
-	await get_tree().process_frame
-	check(_find_meta(app._screen, "draft:sell") != null and _find_meta(app._screen, "st:chip0") == null, "draft 3: Sell in the shop, no elements: they show at the roll")
-	check(app.home_face() == "next" and _find_meta(app._screen, "buy:" + Data.t("DRAFT_PACK_SUITS")[st][0]) != null, "draft 3: the chosen station's shop")
-	var sold: String = Game.state.draft.shop.cards.filter(func(n): return Draft.can_buy(Game.state, n))[0]
-	_find_meta(app._screen, "st:" + sold).gui_input.emit(_release())  # on the Crafting Bench, as in Classic
-	await get_tree().process_frame
-	_find_meta(app, "craft:" + sold).gui_input.emit(_press(Vector2.ZERO))
-	_find_meta(app, "craft:" + sold).gui_input.emit(_release())
-	check(app.get_children().any(func(c): return c is SuitSpend and c.price == Draft.price(Game.state, sold)), "draft 3: a card's Crafting Bench asks for its price")
-	for c in app.get_children().filter(func(c): return c is SuitSpend or c is CardPop):
-		c.free()
-	var su: String = Data.t("DRAFT_PACK_SUITS")[st][1]
-	_find_meta(app._screen, "buy:" + su).gui_input.emit(_release())
-	await get_tree().process_frame
-	var pay: SuitSpend = app.get_children().filter(func(c): return c is SuitSpend)[0]
-	for k in 3:
-		pay._tap(Data.t("SUIT_CORE_ELEMENTS")[su][0], su, 3)
-	check(Game.state.elements.size() == 1 and app.panel == "drawer" and app.home_face() == "add", "draft 3: a pack for 3 of one colour, its cards on the mat")
-	app.panel_node.choice = _new_card(sold)  # getting the card on the bench would clear it
-	app._on_hub("home")
-	check(Game.state.items.size() == 9, "draft 3: one of them in the deck")
-	check(await _until(func(): return app.panel == "" and app.home_face() == "next"), "draft 3: then the shop again")
-	check(_find_meta(app._screen, "draft:sell") == null, "draft 3: no Sell over the Crafting Bench")
-	_find_meta(app._screen, "st:" + sold).gui_input.emit(_release())  # closes it
-	await get_tree().process_frame
-	_find_meta(app._screen, "draft:sell").gui_input.emit(_release())
-	var cs: CardSell = app.get_children().filter(func(c): return c is CardSell)[0]
-	var weak: String = Game.state.items.filter(func(x): return Data.t("ITEM_TIER")[x] == "MATERIAL")[0]
-	_find_meta(cs, "pick:" + weak).gui_input.emit(_release())
-	_find_meta(cs, "sell:go").gui_input.emit(_release())
-	await get_tree().process_frame
-	check(Game.state.items.size() == 8 and not Game.state.items.has(weak), "draft 3: a card sold")
-	cs.close()
-	await get_tree().process_frame
-	app._on_hub("home")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	real[3] = [100000, 100001, 100002, 100003]
 	check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft 4: the hand")

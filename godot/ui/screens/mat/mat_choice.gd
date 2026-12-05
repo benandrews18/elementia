@@ -17,7 +17,7 @@ func _draft_cards() -> bool:
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
 func choosing() -> bool:
-	return _draft_cards() or mat.playing and Draft.phase(Game.state) in ["ready", "shop"]
+	return _draft_cards() or mat.playing and Draft.phase(Game.state) == "ready"
 
 
 func chosen() -> bool:
@@ -27,10 +27,23 @@ func chosen() -> bool:
 func take_choice() -> void:
 	if not chosen():
 		return
-	if Draft.phase(Game.state) == "cards":
-		_take()
-	else:
+	if Draft.phase(Game.state) != "cards":
 		_chosen()
+		return
+	var price := Draft.price(Game.state, mat.choice)
+	if price.need.is_empty():  # a tier 1 card or a capstone: free
+		_take()
+		return
+	var card := DisplayMatScreen._find_cmp(mat._page, "choice:" + mat.choice)
+	var add := DisplayMatScreen._find_cmp(card, "choice:take") if card else null
+	if add == null or App.current == null:
+		return
+	var b := SuitSpend.make()  # paid in elements, one per icon on it (the user, 2026-12-04)
+	b.price = price
+	b.anchor = App.current.local_rect(add.get_global_rect())
+	b.size = App.current.size
+	b.on_pay = func(picks): _take(picks)
+	App.current.add_child(b)
 
 
 func _choice(page: Control) -> void:
@@ -81,6 +94,8 @@ func _choice(page: Control) -> void:
 			add.theme_type_variation = &"ReadyButton"
 			add.add_theme_font_size_override("font_size", 14)
 			add.text = {"pick": "Open", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase]
+			if phase == "cards" and not Draft.can_pay(Game.state, Draft.price(Game.state, n)):
+				add.disabled = true  # not enough elements of its colours
 			add.size = Vector2(84 if up else 62 if phase != "cards" else 56, DraftScreen.BUY)  # where the shop's Craft is
 			add.position = Vector2((cw - add.size.x) / 2, -DraftScreen.OVER)
 			add.set_meta("cmp", "choice:take")
@@ -165,10 +180,7 @@ func _chosen() -> void:
 		return
 	mat.playing = true  # as it is until the curtain covers it
 	Game.draft_do(Draft.choose_station, [n])
-	if Draft.phase(Game.state) == "shop":
-		App.current.close_panel()
-	else:
-		App.current.draft_flow._draft_next()
+	App.current.draft_flow._draft_next()
 
 
 ## While they choose (the user, 2026-12-03): all but the mat
@@ -194,6 +206,16 @@ func _spotlight(page: Control) -> void:
 	t.position = Vector2(0, r.position.y - 46)
 	t.size = Vector2(mat.size.x, 36)
 	spot.add_child(t)
+	if Draft.phase(Game.state) == "cards":  # nothing taken: an element instead (the user, 2026-12-04)
+		var skip := Button.new()
+		skip.theme_type_variation = &"ReadyButton"
+		skip.add_theme_font_size_override("font_size", 15)
+		skip.text = "Skip: +1 element"
+		skip.size = Vector2(170, 36)
+		skip.position = Vector2((mat.size.x - skip.size.x) / 2, r.end.y + 10)
+		skip.set_meta("cmp", "choice:skip")
+		skip.pressed.connect(func(): if not mat.playing and App.current: App.current.draft_flow.draft_skip())
+		spot.add_child(skip)
 	mat._body.add_child(spot)
 	mat._body.move_child(spot, page.get_index())  # behind the mat: Add stands over its edge
 	if Juice.on() and Time.get_ticks_msec() - _jumped_at < 100:
@@ -223,14 +245,14 @@ func _deck_list(y: float) -> void:
 
 ## The picked card taken: it swooshes down to its place in the deck's list,
 ## and is a row there.
-func _take() -> void:
+func _take(picks := {}) -> void:
 	if mat.playing:  # a second tap on Add
 		return
 	var n := mat.choice
 	mat.choice = ""
 	var card := DisplayMatScreen._find_cmp(mat._page, "choice:" + n)
 	mat.playing = true  # stays as it is till the next challenge's curtain
-	if card == null or not Game.draft_do(Draft.choose_card, [n]):
+	if card == null or not Game.draft_do(Draft.choose_card, [n, picks]):
 		mat.playing = false
 		return
 	var fly := ItemCard.make(n, {"size": true})

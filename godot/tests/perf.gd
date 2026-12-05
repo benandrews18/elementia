@@ -39,7 +39,7 @@ func _ready() -> void:
 		failed += 0 if ok else 1
 		print("%s  %s %.1f ms (budget %.0f, %d nodes)" % ["ok  " if ok else "FAIL", where, best, BUDGET_MS[where], get_tree().get_node_count()])
 	# A shop card tapped, then put back: only its ring and the bench change.
-	var shop: Array = StationScreen.shop_entries(StationScreen.here()).filter(func(e): return not Draft.got(Game.state, e.name))  # an owned one opens nothing
+	var shop: Array = StationScreen.shop_entries(StationScreen.here()).filter(func(e): return not Game.state.items.has(e.name))  # an owned one opens nothing
 	app.open_card(shop[0].name)
 	await get_tree().process_frame
 	var best_card := 1e9

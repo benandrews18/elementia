@@ -1,8 +1,8 @@
-## Draft & Craft's own screen (MECHANICS.md "F"), in place of the map: the
-## starting station, its first two packs; after them only what's behind the Display Mat, which has
-## the challenges and the choices (packs, cards, stations), one straight after
-## the other (the user, 2026-12-04). A station visited is StationScreen, with a
-## shorter header. The hub's middle button does each step (DraftFlow._draft_home()).
+## Draft & Craft's own screen (MECHANICS.md "F2"), in place of the map: the
+## starting capstone, its station's first two packs; after them only what's
+## behind the Display Mat, which has the challenges and the choices (packs,
+## cards, stations), one straight after the other (the user, 2026-12-04).
+## The hub's middle button does each step (DraftFlow._draft_home()).
 ## The titles, the wood and the background are ui/screens/draft.tscn.
 class_name DraftScreen
 extends Control
@@ -38,7 +38,7 @@ func _redraw() -> void:
 	$Stations.visible = phase == "start"
 	$Packs.visible = phase == "packs"
 	if phase == "start":
-		_stations()
+		_capstones()
 	elif phase == "packs":
 		_packs()
 	StationScreen.corner_buttons($Corners, true, phase != "start")
@@ -55,22 +55,22 @@ static func _pic(tex: Texture2D, px: float, at: Vector2) -> TextureRect:
 	return p
 
 
-var choice := ""  # the starting station picked
+var choice := ""  # the starting capstone picked
 
 
-## The starting station (the user, 2026-12-04): all 8, as big as they go, the
-## colours of its packs over each.
-func _stations() -> void:
+## The starting capstone (the user, 2026-12-04): 1 of 3, each on its
+## station's colour with its power; built later from the mat's Capstones tab.
+func _capstones() -> void:
 	const TOP := 66.0
-	const DISC := 30.0
-	var names: Array = Data.t("STATION_BY_NAME").keys()
-	var cell := Vector2((size.x - 2 * PAD) / 2, (size.y - HubBar.H - 34 - TOP) / 4)  # 34: the hub's middle button stands over its bar
-	for i in names.size():
-		var n: String = names[i]
+	var opts: Array = Game.state.draft.opts
+	var cell := Vector2(size.x - 2 * PAD, (size.y - HubBar.H - 34 - TOP) / opts.size())  # 34: the hub's middle button stands over its bar
+	for i in opts.size():
+		var n: String = opts[i]
+		var st: String = Catalog.entry(n).station
 		var p := Panel.new()
-		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 14, 4, Tok.READY if n == choice else Tok.GOLD, 5, 3))
-		p.size = cell - Vector2(10, DISC / 2 + 10)
-		p.position = Vector2(PAD + (i % 2) * cell.x + 5, TOP + (i / 2) * cell.y + DISC / 2)
+		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(st).darkened(0.25), 14, 4, Tok.READY if n == choice else Tok.GOLD, 5, 3))
+		p.size = cell - Vector2(0, 12)
+		p.position = Vector2(PAD, TOP + i * cell.y)
 		p.set_meta("cmp", "start:" + n)
 		p.gui_input.connect(func(ev): if Tap.tap(ev):
 			choice = n
@@ -78,18 +78,26 @@ func _stations() -> void:
 			if App.current:
 				App.current.sync_hub())
 		$Stations/Tiles.add_child(p)
-		var px := minf(p.size.x - 20, p.size.y - DISC / 2 - 28)
-		p.add_child(_pic(Data.icon(Catalog.station(n).emoji), px, Vector2((p.size.x - px) / 2, DISC / 2 + 2)))
-		var l := Tok.label(n, 15, Color.WHITE, 900)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.position = Vector2(4, p.size.y - 27)
-		l.size = Vector2(p.size.x - 8, 20)
-		p.add_child(l)
-		for k in 2:
-			p.add_child(_pic(Data.icon("suitdisc:" + Data.t("DRAFT_PACK_SUITS")[n][k]), DISC, Vector2(p.size.x / 2 + (-DISC - 3 if k == 0 else 3.0), -DISC / 2)))
+		var px := minf(p.size.y - 20, p.size.x * 0.32)
+		p.add_child(_pic(Data.icon(Data.t("ITEM_EMOJI")[n]), px, Vector2(12, (p.size.y - px) / 2)))
+		var x := px + 24
+		var name_l := Tok.label(n, 20, Color.WHITE, 900)
+		name_l.position = Vector2(x, 8)
+		name_l.size = Vector2(p.size.x - x - 10, 26)
+		p.add_child(name_l)
+		var from := Tok.label(st, 13, Color(1, 1, 1, 0.75), 800)
+		from.position = Vector2(x, 34)
+		from.size = Vector2(p.size.x - x - 10, 18)
+		p.add_child(from)
+		var sig := Tok.label(Data.t("CAPSTONE_SIGNATURES")[n], 14, Tok.GLOW, 800)
+		sig.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sig.position = Vector2(x, 56)
+		sig.size = Vector2(p.size.x - x - 10, p.size.y - 62)
+		sig.clip_text = true
+		p.add_child(sig)
 
 
-## The picked station's two packs (the hub's Go).
+## The picked capstone's station's two packs (the hub's Go).
 func begin() -> void:
 	if choice != "":
 		Juice.buzz()
@@ -112,73 +120,5 @@ func _packs() -> void:
 		page.add_child(p)
 
 
-const PACK := Vector2(98, 106)  # a pack for sale
-const BUY := 26.0  # its price's height; Add's, on the mat
+const BUY := 26.0  # Add's height, on the mat
 const OVER := 14.0  # how far that stands over the card's top edge
-
-
-## "Card Packs" in the shop's header: one of each of the station's colours, as
-## on the mat, the price under it (the user, 2026-12-04). A tap pays. Returns
-## their foot.
-static func pack_sale(on: Control, w: float, y: float) -> float:
-	var l := Tok.label("CARD PACKS", 18, Color.WHITE, 900)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.position = Vector2(0, y)
-	l.size = Vector2(w, 24)
-	on.add_child(l)
-	y += 24 + 14  # its tier stands over the pack
-	var suits: Array = Data.t("DRAFT_PACK_SUITS")[Game.state.draft.shop.station]
-	for i in 2:
-		var su: String = suits[i]
-		var p := MatChoice.choice_tile({"kind": "suit", "name": su}, PACK, Draft.pack_tier(Game.state, su))
-		p.size = PACK
-		p.position = Vector2(w / 2 + (-PACK.x - 15 if i == 0 else 15.0), y)
-		Juice._ignore_mouse(p)
-		on.add_child(p)
-		if not Draft.pack_left(Game.state, su):
-			p.modulate = Color(0.5, 0.5, 0.5)
-			var t := Tok.tick(Color.WHITE, 34, Tok.OK)
-			t.position = p.position + PACK / 2 - Vector2(17, 17)
-			on.add_child(t)
-			p.set_meta("cmp", "buy:" + su)
-			continue
-		var can := Draft.can_buy(Game.state, su)
-		var b := Panel.new()
-		b.add_theme_stylebox_override("panel", Tok.box(Tok.OK if can else Color("#59636e"), 10, 2, Color("#f4e3b8") if can else Color("#3a424a"), 3, 2))
-		b.size = Vector2(54, BUY)
-		b.position = Vector2((PACK.x - 54) / 2, PACK.y + 6)
-		b.mouse_filter = MOUSE_FILTER_IGNORE
-		var n := Tok.label("3", 15, Color.WHITE, 900)
-		n.position = Vector2(10, 2)
-		b.add_child(n)
-		b.add_child(_pic(Data.icon("suitdisc:" + su), 19, Vector2(24, 3.5)))
-		p.add_child(b)
-		var hit := Control.new()  # the pack and its price
-		hit.position = p.position
-		hit.size = PACK + Vector2(0, 6 + BUY)
-		hit.mouse_filter = MOUSE_FILTER_PASS
-		hit.set_meta("cmp", "buy:" + su)
-		hit.gui_input.connect(func(ev): if Tap.tap(ev): buy(su, hit.get_global_rect()))
-		on.add_child(hit)
-	return y + PACK.y + 6 + BUY
-
-
-## Pays for a card (or a pack: its suit) from a window at that button (global).
-static func buy(n: String, at: Rect2) -> void:
-	if not Draft.can_buy(Game.state, n) or App.current == null:
-		return
-	var app := App.current
-	var b := SuitSpend.make()
-	b.price = Draft.price(Game.state, n)
-	b.anchor = app.local_rect(at)
-	b.size = app.size
-	b.on_pay = func(picks):
-		var got: Array = Game.draft_do(Draft.buy, [n, picks])
-		if got.is_empty():
-			return
-		if Draft.is_pack(n):
-			Juice.buzz()
-			app.open_panel("drawer")  # 1 of its 3 cards
-		else:
-			app.draft_flow.draft_got(n)
-	app.add_child(b)

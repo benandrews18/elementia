@@ -121,8 +121,7 @@ func _confetti() -> void:
 ## A Craft tap: crafts at once, or, for an item with a suit cost, opens the
 ## balloon to choose which elements pay it (pointing at the button).
 func craft_tap(name: String, button: Rect2) -> void:
-	if Draft.on(Game.state):
-		DraftScreen.buy(name, button)
+	if Draft.on(Game.state):  # nothing crafted there (no shops)
 		return
 	if Game.suit_cost_need(name).is_empty():
 		Game.craft(name)

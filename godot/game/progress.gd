@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 1  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 2  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -160,9 +160,28 @@ static func upgrade(s: Dictionary) -> Dictionary:
 	var v := int(s.get("saveVersion", 0))
 	if v > SAVE_VERSION:
 		push_warning("A save from a newer version (%d): loading what this one knows" % v)
-	# if v < 2: ... the step that turns a version 1 save into 2
+	if v < 2 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v2(s)
 	s.erase("saveVersion")
 	return s
+
+
+## Draft & Craft's second version (MECHANICS.md "F2", 2026-12-04): no shops.
+## A run in a shop, or choosing a pack's card there, goes on to the next
+## challenge; one choosing its starting station chooses a capstone now;
+## capstones bought there count as built; a station chosen outside a
+## station challenge (an older run) is dropped.
+static func _draft_v2(s: Dictionary) -> void:
+	var d: Dictionary = s.draft
+	var shop = d.get("shop")
+	d.erase("shop")
+	d.caps = Util.get_or(d, "caps", [])
+	var phase: String = d.get("phase", "")
+	if phase == "start":
+		d.opts = Hand._shuffled(Data.t("CAPSTONES")).slice(0, 3)
+	elif phase == "shop" or phase == "cards" and shop is Dictionary and not shop.is_empty() 			or phase == "stations" and not Draft.station(int(d.get("n", 1))):
+		d.phase = "ready"
+		d.opts = []
 
 
 func has_save() -> bool:

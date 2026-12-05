@@ -23,6 +23,9 @@ func _ready() -> void:
 			Draft.open_start_pack(s)
 		var ok := true
 		for i in Draft.FINAL:
+			for c in Draft.caps(s).duplicate():  # built as soon as it's paid for
+				if Draft.can_build(s, c):
+					Draft.build(s, c, _picks(Draft.build_price(c)))
 			Game.start_draft_check()
 			_play_hand(false)
 			var total: float = Game.mat_score().total
@@ -35,16 +38,14 @@ func _ready() -> void:
 			while not s.ended and Draft.phase(s) != "ready":
 				match Draft.phase(s):
 					"pick": Draft.choose_pack(s, s.draft.opts[0].name)
-					"cards":
-						var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c))
+					"cards":  # the most points it can pay for, else skip
+						var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c) and Draft.can_pay(s, Draft.price(s, c)))
 						best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
-						Draft.choose_card(s, best[0])
+						if best.is_empty():
+							Draft.skip(s)
+						else:
+							Draft.choose_card(s, best[0], _picks(Draft.price(s, best[0])))
 					"stations": Draft.choose_station(s, s.draft.opts[int(_arg(args, "--hard", "1"))])
-					"shop":
-						Draft.roll(s)
-						_buy_all()
-						if Draft.phase(s) == "shop":  # a pack bought: its card, then more
-							Draft.leave(s)
 	for i in Draft.FINAL:
 		scores[i].sort()
 		print("%2d  [%s]  now %s  still in: %d%%" % [i + 1, ", ".join([0.2, 0.5, 0.75, 0.92].map(func(p): return str(int(scores[i][int(p * (runs - 1))])))),
@@ -56,27 +57,14 @@ func _draw_syms(h: Dictionary, final: bool) -> Array:
 	return super(h, final) if int(s.draft.n) == Draft.FINAL else []
 
 
-## The dearest card first, then packs, while anything can be paid.
-func _buy_all() -> void:
-	var wants: Array = s.draft.shop.cards.duplicate()
-	wants.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
-	for n in wants.filter(func(x): return Catalog.mat_card(x).points >= 8) + Data.t("DRAFT_PACK_SUITS")[s.draft.shop.station]:
-		if not Draft.can_buy(s, n):
-			continue
-		var p := Draft.price(s, n)
-		var picks := {}
-		for su in p.need:
-			var one := {}
-			var left := int(p.need[su])
-			for sym in Data.t("SUIT_CORE_ELEMENTS")[su]:
-				var k := mini(left, int(Catalog.count(s, sym)))
-				if k > 0:
-					one[sym] = k
-					left -= k
-			if p.either and left == 0:
-				picks = one
-				break
-			if not p.either:
-				picks.merge(one)
-		if not Draft.buy(s, n, picks).is_empty() and Draft.is_pack(n):
-			return
+## Elements that pay this price exactly ({sym: n}), the first of each suit first.
+func _picks(p: Dictionary) -> Dictionary:
+	var picks := {}
+	for su in p.need:
+		var left := int(p.need[su])
+		for sym in Data.t("SUIT_CORE_ELEMENTS")[su]:
+			var k := mini(left, int(Catalog.count(s, sym)))
+			if k > 0:
+				picks[sym] = k
+				left -= k
+	return picks

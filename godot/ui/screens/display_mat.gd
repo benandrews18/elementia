@@ -467,9 +467,11 @@ static func _find_cmp(n: Node, tag: String) -> Control:
 
 ## The Capstones tab: every capstone owned, two to a row,
 ## scrolling; a tap puts it on the mat or takes it off (2 at most: the user,
-## 2026-12-03).
+## 2026-12-03). Draft & Craft's drafted ones after them, greyed, each with
+## Build and its price (the user, 2026-12-04).
 func _caps(page: Control) -> void:
-	var owned := Mat.caps_owned(Game.state)
+	var built := Mat.caps_owned(Game.state)
+	var owned := built + Draft.caps(Game.state)
 	var on := Mat.caps_on(Game.state)
 	var most := int(Data.t("MAT_CAPSTONE_SLOTS"))
 	var l := Tok.label("Capstones you craft show here. Pick up to %d for your mat." % most if owned.is_empty() else "Pick up to %d capstones (%d of %d)" % [most, on.size(), most], 13, Tok.CARD_INK, 800)
@@ -500,6 +502,11 @@ func _caps(page: Control) -> void:
 		card.position = Vector2(4 + (k % 2) * (cell.x + gap), 5 + floorf(k / 2.0) * (cell.y + gap))
 		card.set_meta("cmp", "caps:" + nm)
 		card.mouse_filter = MOUSE_FILTER_PASS
+		if not built.has(nm):
+			card.modulate = Color(0.72, 0.72, 0.72)
+			list.add_child(card)
+			_build_button(card, nm, cell)
+			continue
 		card.gui_input.connect(func(ev): if Tap.tap(ev):
 			last_tap = nm
 			_caps_at = scroll.scroll_vertical
@@ -518,6 +525,31 @@ func _caps(page: Control) -> void:
 
 
 var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick's redraw
+
+
+## Build on a drafted capstone: its usual suit cost in elements, in the
+## suit-spend balloon; built, its card and confetti.
+func _build_button(card: Control, nm: String, cell: Vector2) -> void:
+	var b := Button.new()
+	b.theme_type_variation = &"ReadyButton"
+	b.add_theme_font_size_override("font_size", 14)
+	b.text = "Build"
+	b.size = Vector2(70, 30)
+	b.position = Vector2((cell.x - b.size.x) / 2, cell.y - b.size.y - 4)
+	b.disabled = not Draft.can_build(Game.state, nm)
+	b.set_meta("cmp", "caps:build:" + nm)
+	b.pressed.connect(func():
+		if App.current == null:
+			return
+		var sp := SuitSpend.make()
+		sp.price = Draft.build_price(nm)
+		sp.anchor = App.current.local_rect(b.get_global_rect())
+		sp.size = App.current.size
+		sp.on_pay = func(picks):
+			if Game.draft_do(Draft.build, [nm, picks]):
+				App.current.draft_flow.draft_got(nm)
+		App.current.add_child(sp))
+	card.add_child(b)
 
 
 ## The Elements page: every element held, 8 to a row (elementsGridHTML()).

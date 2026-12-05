@@ -28,12 +28,6 @@ func _draft_home() -> void:
 			if foe != null:
 				sh.tree_exited.connect(_station_display)
 		"check", "pick", "cards", "stations": app.open_panel("drawer")  # back to it (the app was closed in between)
-		"shop":
-			if not Game.state.draft.shop.get("rolled"):
-				app._roll()
-				return
-			Game.draft_do(Draft.leave)
-			_draft_next()
 
 
 ## The station shows its display and counts it (the user, 2026-12-04); then
@@ -49,7 +43,7 @@ func _station_display() -> void:
 			app.sync_hub())  # grey till the player's turn
 
 
-## Draft & Craft is on the mat all along, but for its first packs and its shops.
+## Draft & Craft is on the mat all along, but for its start and first packs.
 func _draft_mat() -> bool:
 	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and Draft.phase(Game.state) in ["check", "pick", "cards", "stations"]
 
@@ -70,8 +64,6 @@ func _draft_next() -> void:
 		app.panel_node.playing = false
 		app.panel_node._redraw()
 		app.sync_hub()
-	elif Draft.phase(Game.state) == "shop" and app.panel_node is DisplayMatScreen and app.panel_node.playing:  # its pack's card is in the deck: back to the shop
-		app.close_panel()
 
 
 ## A starting pack opened: its cards.
@@ -82,15 +74,32 @@ func draft_pack(i := 0) -> void:
 		UnlockReveal.show_on(app, "", got, "Card Pack!").tree_exited.connect(func(): _draft_next.call_deferred())
 
 
-## A card bought flies into the deck (a capstone: its card and confetti); one
-## chosen on the mat flies there itself.
+## A capstone built: its card and confetti; a card chosen on the mat flies
+## to the deck itself.
 func draft_got(name: String, flies := true) -> void:
 	Juice.buzz()
 	if Data.t("ITEM_TIER").get(name) == "CAPSTONE":
 		app.craft_flow._celebrate(name)
 	elif flies:
 		app.craft_flow._craft_peek(name)
-	create_tween().tween_callback(_draft_next).set_delay(1.8)  # a chosen card: once it's in the deck (a shop's: nothing)
+	create_tween().tween_callback(_draft_next).set_delay(1.8)  # a chosen card: once it's in the deck (a capstone built: nothing)
+
+
+## No card taken: its element flies to the deck, then on.
+func draft_skip() -> void:
+	var pop := RollPopup.make()
+	pop.roll = Game.draft_do(Draft.skip)
+	if pop.roll.is_empty():
+		pop.free()
+		return
+	if app.panel_node is DisplayMatScreen:
+		app.panel_node.choice = ""
+		app.panel_node.playing = true  # as it is till the next challenge's curtain
+	pop.fly_to = app.hub.button_center("inv")
+	pop.size = app.size
+	pop.done.connect(_draft_next)
+	app.add_child(pop)
+	app.sync_hub()
 
 
 ## Its Lock In: the count, the reward, then the elements to gather; the
@@ -127,9 +136,12 @@ Are you sure?", _draft_lock_in.bind(true))
 		dlg.tiers = Orders.tiers(int(s.visits))
 		dlg.sc = Game.mat_score()
 		dlg.size = app.size
-		dlg.on_done = _draft_gather if foe == null else func():  # straight to its shop
+		dlg.on_done = _draft_gather if foe == null else func():  # straight to its display's cards
+			if app.panel_node is DisplayMatScreen:
+				app.panel_node.playing = false
+				app.panel_node.rival = {}
 			Game.finish_draft_check()
-			app.close_panel()
+			_draft_next()
 		app.add_child(dlg))
 
 
