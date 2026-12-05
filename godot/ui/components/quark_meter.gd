@@ -139,9 +139,11 @@ func _light() -> void:
 
 
 ## The Display Mat's challenge sits there instead (same room, a little wider).
-func hide_icon() -> void:
-	_icon.texture = null
-	_icon.custom_minimum_size.x = 34
+func show_icon(on: bool) -> void:
+	if on == (_icon.texture != null):
+		return
+	_icon.texture = Data.icon("⚛️") if on else null
+	_icon.custom_minimum_size.x = 30 if on else 34
 	_layout()
 
 

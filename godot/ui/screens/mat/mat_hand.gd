@@ -18,7 +18,7 @@ const SET_NAMES := {3: "Triplet", 4: "Quadruplet", 5: "Quintuplet", 6: "Hextuple
 ## fanned in two rows below. Picked hand cards play together from the hub's
 ## middle button (CheckFlow._hand_tap), packed onto the mat automatically; what
 ## they'd add shows over the mat.
-func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
+func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat.picks = mat.picks.filter(func(n): return h.hand.has(n))
 	mat.selected = ""
 	var bottom := mat.size.y - mat._hub_h - 18  # clear of the hub's raised buttons
@@ -35,16 +35,16 @@ func _hand_area(h: Dictionary, page: Panel, keep: HandView = null) -> void:
 		_ending = true
 		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.check_flow.auto_lock_in())  # no node captured: a freed one errors
 	var top_y := row_y + DisplayMatScreen.PICKS
-	mat._hand_view = keep if keep else HandView.new()
-	if not keep:
+	if not mat.keep(mat._hand_view):
+		mat._hand_view = HandView.new()
 		mat._hand_view.lift.connect(_lift)
+		mat._body.add_child(mat._hand_view)
 	mat._hand_view.one_row = wide
 	mat._hand_view.arc = 0.9 if wide else 1.5
 	mat._hand_view.tilt_deg = 1.8 if wide else 3.0
 	mat._hand_view.foot_side = 12.0 if wide else DisplayMatScreen.CORNER  # the front row between the corner buttons
 	mat._hand_view.position = Vector2(0, top_y)
 	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
-	mat._body.add_child(mat._hand_view)
 	if wide:
 		mat.buttons._corner("collections", mat.side, null, Callable(), block_y + DisplayMatScreen.ROW + 4, DisplayMatScreen.ROW)
 	else:

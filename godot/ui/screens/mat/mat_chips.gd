@@ -133,6 +133,7 @@ static func _chip(circle: Control, label: String, alpha := 1.0, color := Tok.GOL
 		circle.add_child(num)
 		c.custom_minimum_size.x = maxf(37, 3 + num.position.x + w + 2)
 	c.modulate.a = alpha
+	c.set_meta("alpha", alpha)
 	return c
 
 

@@ -55,6 +55,11 @@ var _glows: Array = []  # _show_glow's
 var last_tap := ""  # at a check: the last card tapped (hand or mat), its compact row under the mat
 var _viewer: Control  # that row's slot
 var _hand_view: HandView
+var _old := {}  # the last redraw's nodes; what this one doesn't keep() goes when it's done
+var _cards := {}  # the mat's cards by how they look (_mat_card), kept from one redraw to the next
+var _chip_key := ""  # what the combo chips were built for (_chips)
+var _chip_row: Array = []  # and what was built
+var _growing: Tween  # grow()'s
 var rival := {}  # Draft & Craft: the station's display on the mat, before its challenge (Draft.rival)
 var _tally: QuarkMeter  # its points, on that
 var browsing := false  # a check: the deck count tapped, the whole Inventory shown (the user, 2026-11-23)
@@ -72,24 +77,45 @@ func _ready() -> void:
 	_redraw()
 
 
-## The mat half is rebuilt on every change (it's small); the item list only
-## when the items or the width change, otherwise its cards just re-dim. A
-## full rebuild with a late-game inventory took ~70ms on a PC.
+## The mat half is drawn again on every change, keeping the nodes that still
+## look the same (the meter, the mat's cards, the combo chips, the hand: they
+## were most of its time); the item list only when the items or the width
+## change, otherwise its cards just re-dim.
 func _redraw() -> void:
 	if playing:
 		return
+	if _growing:
+		_growing.kill()
+	for g in _glows:  # they ride on chips that may stay
+		if is_instance_valid(g):
+			g.queue_free()
+	_glows.clear()
+	_old.clear()
+	for c in _body.get_children() + (_page.get_children() if is_instance_valid(_page) else []):
+		_old[c] = true
+	_draw_mat()
+	for c: Node in _old:
+		_cards.erase(c.get_meta("look", ""))
+		c.get_parent().remove_child(c)
+		c.queue_free()
+	_old.clear()
+
+
+## Is n from the last redraw? Then it stays, over what's drawn so far, as new.
+func keep(n: Variant) -> bool:
+	if not is_instance_valid(n) or not _old.erase(n):
+		return false
+	n.get_parent().move_child(n, -1)
+	n.modulate = Color(Color.WHITE, n.get_meta("alpha", 1.0))
+	n.scale = Vector2.ONE
+	return true
+
+
+func _draw_mat() -> void:
 	_mat_nodes.clear()
 	_empties.clear()
 	_chip_nodes.clear()
 	slot_rects.clear()
-	var hv_keep: HandView = null  # the hand is kept, its cards reused (review 10: rebuilding them was a third of a redraw)
-	for c in _body.get_children():
-		if c == _hand_view:
-			_body.remove_child(c)
-			hv_keep = c
-			continue
-		c.queue_free()
-	_hand_view = null
 	var s := Game.state
 	var cards := _shown()
 	var sc := _score(cards)
@@ -100,11 +126,12 @@ func _redraw() -> void:
 	var w := size.x - 2 * side
 	var y := maxf(top, App.LAB_TOP) if lab and not Game.ctx.get("labFromRun") else top  # [data-combo-lab] #drawerTop: padding-top 52px
 	# Quark Meter line.
-	var qm := QuarkMeter.new()
+	if not keep(_qm):
+		_qm = QuarkMeter.new()
+		_body.add_child(_qm)
+	var qm := _qm
 	qm.position = Vector2(side, y)
 	qm.size = Vector2(w, qm.custom_minimum_size.y)
-	_body.add_child(qm)
-	_qm = qm
 	var lc = null if lab else Orders.frozen(s)  # between checks: the check's own score (Game.meter(), without scoring the mat again)
 	var m := [float(lc.total), Orders.tiers(int(lc.v))] if lc != null else [sc.total, Orders.tiers(Orders.check_round(s))]
 	var goal := float(Missions.of(s).get("score", 0))
@@ -124,6 +151,7 @@ func _redraw() -> void:
 		view = "mat"
 		_cap_chips = []  # the title's there instead (_spotlight)
 	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w - 48 if gear_on else w)
+	qm.show_icon(not _chip_nodes.has("order"))
 	var edge := CAP_EDGE if not _cap_chips.is_empty() else 0.0  # the capstones ride the page's top edge
 	y += chips_h + 6 + edge
 	# The mat page: as many columns as are open, and one row, a row and a
@@ -151,16 +179,17 @@ func _redraw() -> void:
 	if _folded() and not choosing:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
 	else:
-		var page := Panel.new()
+		if not keep(_page):
+			_page = Panel.new()
+			_page.set_meta("cmp", "mat:page")
+			_page.gui_input.connect(_blank_tap)
+			_body.add_child(_page)
+		var page := _page
 		var elements := view == "elements"
 		page.add_theme_stylebox_override("panel", elements_page if elements else mat_page)
 		page.position = Vector2((size.x - pw) / 2, y)
 		page.size = Vector2(pw, mat_h + 14)
 		page.clip_contents = elements
-		page.set_meta("cmp", "mat:page")
-		_body.add_child(page)
-		_page = page
-		page.gui_input.connect(_blank_tap)
 		if elements:
 			_elements(page)
 		elif view == "caps":
@@ -182,10 +211,8 @@ func _redraw() -> void:
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
-		hand._hand_area(h, _page, hv_keep)
+		hand._hand_area(h, _page)
 		return
-	if hv_keep:
-		hv_keep.queue_free()
 	picks = []
 	if h == null:
 		last_tap = ""
@@ -576,18 +603,28 @@ func _order_spot(c: Control) -> void:
 	var chip := MatChips._bigger(c, ORDER_SCALE)
 	chip.position = _qm.position + Vector2(-5, -6)
 	chip.set_meta("cmp", "chip_order")
-	_chip_nodes["order"] = chip
-	_qm.hide_icon()
-	_body.add_child(chip)
+	_add_chip("order", chip)
 
 
 ## The combo row: station / suit / component groups, then the collections
-## star (minimised: the capstones first). Returns its height.
+## star (minimised: the capstones first), the last redraw's if nothing they
+## show has changed. Returns its height.
 func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
+	var o = Orders.current(Game.state)
+	var key := str([at, w, _folded(), rival.get("station"), sc.sigs, sc.combos, sc.get("together"), sc.cols, Progress.prefs.get("everUnlockedMatCollections"),
+		o, Orders.frozen(Game.state), o != null and Orders.met(o, Mat.on_mat(Game.state), sc.total, Game.state)])
+	if key == _chip_key and (_chip_row + _cap_chips).all(func(c): return is_instance_valid(c) and _old.has(c)):
+		for c in _chip_row:
+			keep(c)
+			if c.has_meta("chip"):
+				_chip_nodes[c.get_meta("chip")] = c
+		return 40.0
+	_chip_key = key
+	_chip_row = []
 	var chips := MatChips.combo_chips(sc, rival.is_empty())
 	_cap_chips = []
 	if not _folded():  # the capstones go on the page's top edge (_place_caps)
-		_cap_chips = chips.filter(func(c): return c.has_meta("cap"))
+		_cap_chips = chips.filter(func(c): return c.has_meta("cap")).map(func(c): return MatChips._bigger(c, CAP_PX / 27.0))
 		chips = chips.filter(func(c): return not c.has_meta("cap"))
 	if not chips.is_empty() and chips[0].get_meta("combo", "") == "order":
 		_order_spot(chips.pop_front())
@@ -595,7 +632,7 @@ func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
 		var hint := Tok.label("Three cards alike start a combo", 11.5, Tok.MUTE)
 		hint.position = at + Vector2(0, (40 - hint.get_minimum_size().y) / 2)
 		_body.add_child(hint)
-	# Wrap into rows (gap 8px between rows, 10px between chips).
+		_chip_row.append(hint)
 	return _place_chips(chips, at, w)
 
 
@@ -605,17 +642,24 @@ const ORDER_SCALE := 1.25
 var _cap_chips: Array = []  # the capstone chips, for the page's top edge
 
 
+func _add_chip(id: String, c: Control) -> void:
+	c.set_meta("chip", id)
+	_chip_nodes[id] = c
+	_chip_row.append(c)
+	_body.add_child(c)
+
+
 ## The capstones peeking out from behind the page's top edge, side by side
 ## (the user, 2026-12-03).
 func _place_caps(page: Control) -> void:
 	var k := CAP_PX / 27.0
 	var x := page.position.x + 10 - 3 * k
-	for chip: Control in _cap_chips:
-		var c := MatChips._bigger(chip, k)
+	for c: Control in _cap_chips:
 		c.size = c.custom_minimum_size
 		c.position = Vector2(x, page.position.y - CAP_PX * 0.75 - 6 * k)
 		c.set_meta("cmp", "capchip:" + str(c.get_meta("cap")))
-		_body.add_child(c)
+		if not keep(c):
+			_body.add_child(c)
 		_body.move_child(c, page.get_index())
 		_chip_nodes["cap:" + c.get_meta("cap")] = c
 		x += CAP_PX
@@ -634,11 +678,8 @@ func _place_chips(chips: Array, at: Vector2, w: float) -> float:
 		c.position = at + Vector2(x, (40 - sz.y) / 2)
 		c.size = sz
 		c.set_meta("cmp", "chip%d" % i)
-		_body.add_child(c)
-		if c.has_meta("cap"):
-			_chip_nodes["cap:" + c.get_meta("cap")] = c
+		_add_chip("cap:" + c.get_meta("cap") if c.has_meta("cap") else c.get_meta("combo", ""), c)
 		if c.has_meta("combo"):
-			_chip_nodes[c.get_meta("combo")] = c
 			var combo: String = c.get_meta("combo")
 			Juice._ignore_mouse(c)  # its circle and count take no taps: the chip does
 			c.mouse_filter = MOUSE_FILTER_STOP
@@ -676,12 +717,7 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 		if sl.has("card"):
 			if sl.card.name == selected:
 				page.add_child(_selected_ring(pos, Vector2(col_w, row_h)))
-			var card := ItemCard.make(sl.card.name, card_opts.call(sl.card, false))
-			card.gui_input.connect(_on_card_input.bind(sl.card.name))
-			card.position = pos
-			card.size = Vector2(col_w, row_h)
-			page.add_child(card)
-			_mat_nodes[sl.card.name] = card
+			_mat_card(sl.card.name, card_opts.call(sl.card, false), Rect2(pos, Vector2(col_w, row_h)))
 		elif sl.has("stack") or sl.kind == "top":
 			var stack: Array = sl.get("stack", [])
 			var per: int = 1 if sl.kind == "top" else L.perSlot
@@ -691,18 +727,29 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 				if k < stack.size():
 					if stack[k].card.name == selected:
 						page.add_child(_selected_ring(at, Vector2(col_w, mh)))
-					var mini := ItemCard.make(stack[k].card.name, card_opts.call(stack[k].card, true))
-					mini.gui_input.connect(_on_card_input.bind(stack[k].card.name))
-					mini.position = at
-					mini.size = Vector2(col_w, mh)
-					page.add_child(mini)
-					_mat_nodes[stack[k].card.name] = mini
+					_mat_card(stack[k].card.name, card_opts.call(stack[k].card, true), Rect2(at, Vector2(col_w, mh)))
 				elif k == stack.size():
 					page.add_child(_dashed(Rect2(at, Vector2(col_w, mh)), 10))
 					_empties.append(Rect2(at, Vector2(col_w, mh)))
 		else:
 			page.add_child(_dashed(Rect2(pos, Vector2(col_w, h)), 12))
 			_empties.append(Rect2(pos, Vector2(col_w, h)))
+
+
+## A card on the mat: the last redraw's if it looks the same, or a new one.
+func _mat_card(n: String, o: Dictionary, r: Rect2) -> void:
+	var key := str(n, o, r.size)
+	if not keep(_cards.get(key)):
+		var made := ItemCard.make(n, o)
+		made.gui_input.connect(_on_card_input.bind(n))
+		made.size = r.size
+		_page.add_child(made)
+		made.set_meta("look", key)
+		_cards[key] = made
+	var card: ItemCard = _cards[key]
+	card.position = r.position
+	card.size = r.size
+	_mat_nodes[n] = card
 
 
 func _stage() -> int:
@@ -732,6 +779,7 @@ func grow(secs := 0.9) -> Array:
 	_redraw()
 	var to := Rect2(_page.position, _page.size)
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_growing = tw
 	_page.size = from.size
 	tw.tween_property(_page, "size", to.size, secs)
 	var moved := []

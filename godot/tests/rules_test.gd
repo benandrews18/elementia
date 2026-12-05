@@ -575,6 +575,7 @@ func _ready() -> void:
 	ds.elements = {"C": 2.0, "Si": 3.0}
 	check(not Draft.can_buy(ds, "Coral Reef") and Draft.buy(ds, "earth", {"C": 2, "Si": 1}).is_empty(), "draft: a capstone needs its parts; a pack one colour")
 	check(Draft.buy(ds, "earth", {"Si": 3}).size() == 3 and not ds.elements.has("Si") and not Draft.pack_left(ds, "earth") and Draft.pack_left(ds, "organic"), "draft: 3 of a colour buy its pack, once")
+	ds.draft.opts[0] = Draft.pack_pool(ds, {"kind": "suit", "name": "earth"}, 4)[0]  # one at least not in the deck (all 3 can be upgrades)
 	check(Draft.phase(ds) == "cards" and Draft.choose_card(ds, fresh.call()) and ds.items.size() == 9 and Draft.phase(ds) == "shop", "draft: 1 of its 3 cards, then the shop again")
 	ds.items = ["Water", "Egg", "Apple Pie", "Sand", "Clay", "Soil", "Bone", "Glass", "Sugar"]
 	ds.elements = {}

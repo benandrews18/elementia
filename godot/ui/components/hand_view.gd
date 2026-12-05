@@ -71,13 +71,21 @@ func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") ->
 	if not gui_input.is_connected(_blank):
 		gui_input.connect(_blank)
 	for c in get_children():
-		remove_child(c)
-		if not c.has_meta("kept"):
-			c.queue_free()
+		c.set_meta("old", true)
+	_fans(names)
+	for c in get_children():  # kept for when they show again
+		if c.has_meta("old"):
+			remove_child(c)
 	for k in _kept.keys():  # a card gone from the hand: its nodes go too
 		if not names.has(_kept[k].get_meta("hand")):
 			_kept[k].queue_free()
 			_kept.erase(k)
+	for c in get_children():
+		if c.get_meta("hand") == top:
+			move_child(c, -1)
+
+
+func _fans(names: Array) -> void:
 	_note_arrivals(names)
 	var n := names.size()
 	if n == 0:
@@ -92,9 +100,6 @@ func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") ->
 	for r in rows.size():  # the back row first: the front one over it
 		var foot := size.y - 6 - (rows.size() - 1 - r) * gap
 		_fan(rows[r], cw, foot, 0 if r == 0 else rows[0].size(), foot_side if r == rows.size() - 1 else 0.0)
-	for c in get_children():
-		if c.get_meta("hand") == top:
-			move_child(c, -1)
 
 
 ## One row, its cards' feet on `foot`.
@@ -126,7 +131,11 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 		card.rotation_degrees = d * tilt_deg
 		card.mouse_filter = MOUSE_FILTER_STOP
 		card.set_meta("hand", nm)
-		add_child(card)
+		card.remove_meta("old")
+		if card.get_parent():
+			move_child(card, -1)
+		else:
+			add_child(card)
 		if picks.has(nm):  # picked: raised; the last tapped a little more (the user, 2026-11-27)
 			card.position.y -= 26 if nm == picks.back() else 18
 		if picks.has(nm):  # raised and ticked: every pick alike (the user, 2026-11-27)
