@@ -121,7 +121,7 @@ static func pass_hint(h: Dictionary) -> bool:
 	var s := Game.state
 	for e in Data.t("ENTRIES"):  # any tier 1 card off the mat: would one fit?
 		if e.tier == "MATERIAL" and t1.call(e.name) and not s.mat.has(e.name):
-			return Mat.fits(Mat.on_mat({"mat": s.mat + [e.name], "items": s.items + [e.name]}), Mat.stage(s))
+			return Mat.fits(Mat.on_mat({"mat": s.mat + [e.name], "items": s.items + [e.name]}), Mat.stage(s), Mat.caved(s))
 	return false
 
 
@@ -279,7 +279,7 @@ func _glow(on: Control) -> void:
 ## on the mat moves in the preview (the play itself packs the mat for the
 ## clearest look); a card with no place at face value isn't lit.
 func _landings(names: Array) -> Array:
-	var pack := Mat.pack(Mat.on_mat(Game.state), mat._stage())  # the mat as drawn
+	var pack := Mat.pack(Mat.on_mat(Game.state), mat._stage(), Mat.caved(Game.state))  # the mat as drawn
 	var per: int = pack.L.perSlot
 	var free_full := []  # empty full-size slots
 	var stacks := []  # [slot, cards in it, its room] with room left

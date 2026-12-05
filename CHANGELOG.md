@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-04
+- Draft & Craft, station challenges: at 3 and 6 a request that suits the station (its display faces it too); at 9 and 12 the station's own rule, such as Flood (only shared-part combos count), Cave-In (2 slots blocked) or Oven Timer (2 plays). From challenge 9 a display holds its station's capstone, always offered once you beat it. A station's challenge can't be swapped with "?".
 - Draft & Craft, new loop: start by choosing 1 of 3 capstones. Cards from packs cost an element of each color on them (tier 1 cards are free), or Skip for 1 element. Station shops are gone: beating a station lets you pick from its display. Build your capstones from the Display Mat's Capstones tab.
 - Space Station has a new power, Mission Control: +1 multiplier for each tier 3 card on your mat (it was Orbit, which doubled the cards of the station you were travelling to).
 - The Display Mat responds about 2 to 3 times faster on phones and tablets.

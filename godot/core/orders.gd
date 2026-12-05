@@ -12,7 +12,16 @@ const KINDS := {
 	"freshFaces": ["restriction", "retired"],  # never drawn now (the user, 2026-11-26); a save may hold it
 	"shortTable": ["restriction", "hard"], "thinStock": ["restriction", "hard"], "trendShift": ["restriction", "hard"],
 	"doubleDrought": ["restriction", "hard"], "spreadOut": ["restriction", "hard"],
+	# Draft & Craft's station rules (MECHANICS.md "F2"): set by the station chosen, never drawn; p: the station.
+	"flood": ["rule", "station"], "highVoltage": ["rule", "station"], "cropRotation": ["rule", "station"],
+	"caveIn": ["rule", "station"], "lowBranches": ["rule", "station"], "ovenTimer": ["rule", "station"],
+	"keepOffGrass": ["rule", "station"], "eclipse": ["rule", "station"],
 }
+
+
+## A station's rule (Draft & Craft): it changes the scoring (Mat.score) or the mat, never fails.
+static func is_rule(o) -> bool:
+	return o != null and KINDS.get(o.id, [""])[0] == "rule"
 
 
 static func _suits() -> Array:
@@ -31,6 +40,8 @@ static func _suit_cards(cards: Array, su: String) -> int:
 static func params(id: String, owned: Array, s: Dictionary) -> Array:
 	var stations: Array = Data.t("STATION_BY_NAME").keys()
 	owned = _judged(id, owned)
+	if KINDS.get(id, [""])[0] == "rule":
+		return []
 	match id:
 		"stationWeek": return stations.filter(func(st): return _station_count(owned, st) >= 3)
 		"collector": return [null] if not Mat.completed_in(owned).is_empty() else []
@@ -67,6 +78,8 @@ static func _judged(id: String, cards: Array) -> Array:
 ## CHECK_ORDERS[id].ok(mat, p)
 static func ok(id: String, cards: Array, p: Variant, s: Dictionary) -> bool:
 	cards = _judged(id, cards)
+	if KINDS.get(id, [""])[0] == "rule":
+		return true
 	match id:
 		"stationWeek": return _station_count(cards, p) >= 3
 		"collector": return not Mat.completed_in(cards).is_empty()
@@ -99,7 +112,10 @@ static func key(o: Dictionary) -> String:
 ## preferring ones not used this run. null when none.
 static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 	var last := int(Data.t("RUN_COMPLETE_VISIT"))
-	var dn := Draft.number(round)  # Draft & Craft's own: none, a request, a restriction (hard from the 3rd group)
+	var dn := Draft.number(round)  # Draft & Craft's own: none, a request, the station's (set when it was chosen)
+	if dn > 0 and Draft.station(dn):
+		var r = Draft.rival(s, round)
+		return r.get("order") if r != null else null
 	if dn == 0 and round > last or dn > 0 and Draft.kind(dn) == "":
 		return null
 	if round == last or dn == Draft.FINAL:
@@ -130,6 +146,8 @@ static func set_order(s: Dictionary, o: Variant) -> void:
 ## currentOrder(): the challenge in force this round.
 static func current(s: Dictionary) -> Variant:
 	var o = s.get("order")
+	if o == null:  # also a bare state (a display scored, a test)
+		return null
 	var v := int(s.visits)
 	return o if o != null and v >= int(o.round) and v < int(o.round) + int(Data.t("MAT_CHECK_EVERY")) else null
 
@@ -171,7 +189,7 @@ static func mult_for(cards: Array, s: Dictionary) -> float:
 	if lc != null:
 		return float(lc.mult)
 	var o = current(s)
-	if o == null or o.id == "grand":
+	if o == null or o.id == "grand" or is_rule(o):
 		return 1.0
 	var good := ok(o.id, cards, o.p, s)
 	if KINDS[o.id][0] == "request":

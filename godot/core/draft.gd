@@ -42,11 +42,32 @@ static func station(n: int) -> bool:
 	return n % 3 == 0 and n <= LAST
 
 
-## Its rule: "" (none), "request", "restriction" (the last two stations') or "grand".
+## Its rule: "" (none), "request", "station" (the station's own, MECHANICS.md "F2") or "grand".
 static func kind(n: int) -> String:
 	if n == FINAL:
 		return "grand"
-	return "request" if n % 3 == 2 else "restriction" if station(n) and n >= 9 else ""
+	return "request" if n % 3 == 2 else "station" if station(n) else ""
+
+
+## A station's challenge (the user, 2026-12-04): a request that suits its
+## cards at 3 and 6, its rule at 9 and 12 (STATION_CHALLENGES). The display
+## faces it too.
+static func station_order(s: Dictionary, station: String) -> Dictionary:
+	var ch: Dictionary = Data.t("STATION_CHALLENGES")[station]
+	if int(s.draft.n) >= 9:
+		return {"id": ch.rule, "p": station, "round": int(s.visits)}
+	return {"id": ch.request[0], "p": ch.request[1], "round": int(s.visits)}
+
+
+## The station rule in force ("" if none).
+static func rule(s: Dictionary) -> String:
+	var o = Orders.current(s)
+	return o.id if Orders.is_rule(o) else ""
+
+
+## A display's score, with the station's challenge on it.
+static func rival_score(s: Dictionary, cards: Array, order) -> Dictionary:
+	return Mat.score(cards, {"visits": s.visits, "order": order}, {})
 
 
 ## Challenges beaten so far (History: "3 / 12").
@@ -132,6 +153,7 @@ static func _take(from: Array, n: int) -> Array:
 
 
 const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
+const CAP_DISPLAY := 9  # displays hold their capstone from this challenge
 
 
 # The choice after a challenge (the user, 2026-12-03): 1 of 3 packs, then 1 of
@@ -312,7 +334,9 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	if foe != null:  # a station beaten: 1 of 3 of its display's cards (the user, 2026-12-04)
 		s.draft.n = n + 1
 		_round(s)
-		s.draft.opts = _take(foe.cards.filter(func(c): return can_take(s, c)), PACK)
+		var offer: Array = foe.cards.filter(func(c): return can_take(s, c))
+		var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")  # always offered
+		s.draft.opts = cap + _take(offer.filter(func(c): return not cap.has(c)), PACK - cap.size())
 		s.draft.from = {"kind": "station", "name": foe.station}
 		s.draft.shine = {}
 		s.draft.phase = "cards"
@@ -377,27 +401,31 @@ static func rival(s: Dictionary, round: int) -> Variant:
 ## random ones, the nearest to what this challenge asks.
 static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
 	var want: float = Data.t("DRAFT_TIERS")[int(s.draft.n) - 1][0] * hard
+	var order := station_order(s, station)
+	var caved := Mat.caved({"visits": s.visits, "order": order})
 	var all := pool(s, PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station))  # its cards are the reward once beaten
 	if hard != 1.0:  # a hard one's from the better two thirds of its cards, an easy one's from the other end
 		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
 		all = all.slice(all.size() / 3) if hard > 1.0 else all.slice(0, all.size() * 5 / 6)
+	var cap: String = Catalog.station(station).capstone[1]  # from challenge 9 its capstone is on it, to take once beaten (MECHANICS.md "F2")
+	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= CAP_DISPLAY and can_take(s, cap) else []
 	var best := {}
 	var size := 3 + int(s.draft.n) / 3  # cards: one fewer after a score too high, one more after one too low
 	for i in 20:
 		if not best.is_empty() and absf(best.score - want) < want * 0.2:  # near enough (every try is felt on a phone)
 			break
-		var cards := []
+		var cards := with_cap.duplicate()
 		for n in _take(all, size):
 			var c: Dictionary = Catalog.mat_card(n)
-			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s)):
+			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s), caved):
 				cards.append(c)
-		if cards.size() < 3:  # too big to fit: more to pick from
+		if cards.size() - with_cap.size() < 3:  # too big to fit: more to pick from
 			size = mini(size + 1, 13)
 			continue
-		var sc: float = Mat.score(cards, {"visits": s.visits}, {}).total
+		var sc: float = rival_score(s, cards, order).total
 		size = clampi(size + (1 if sc < want else -1), 3, 13)
 		if best.is_empty() or absf(sc - want) < absf(best.score - want):
-			best = {"cards": cards.map(func(c): return c.name), "score": floorf(sc)}  # as the points pill shows it
+			best = {"cards": cards.map(func(c): return c.name), "score": floorf(sc), "order": order}  # as the points pill shows it
 	return best
 
 

@@ -448,7 +448,7 @@ func _note_mat_feats() -> void:
 	var sc := mat_score()
 	var feats: Array = Util.get_or(state, "matFeats", []).duplicate()
 	var add := func(f): if not feats.has(f): feats.append(f)
-	var full: bool = Mat.stage(state) == Data.t("MAT_GROW_ROUNDS").size() and not Mat.has_empty_slot(cards, Mat.stage(state))
+	var full: bool = Mat.stage(state) == Data.t("MAT_GROW_ROUNDS").size() and not Mat.has_empty_slot(cards, Mat.stage(state), Mat.caved(state))
 	if full: add.call("full")
 	if sc.mult >= 5: add.call("combo5")
 	if cards.any(func(c): return Mat.is_complete(c, cards)): add.call("recipe")
@@ -768,7 +768,7 @@ func todo_hint() -> Variant:
 ## Swap the challenge in force for another, for one "?".
 func reroll_order() -> bool:
 	var o = Orders.current(state)
-	if o == null or o.id == "grand" or ctx.lockInCommitted or Util.get_or(state, "emptyElements", 0) <= 0:
+	if o == null or o.id == "grand" or Draft.on(state) and Draft.station(Draft.number(int(o.round))) or ctx.lockInCommitted or Util.get_or(state, "emptyElements", 0) <= 0:
 		return false
 	var next = Orders.draw(state, int(o.round), o)
 	if next == null:

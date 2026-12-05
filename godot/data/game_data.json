@@ -2103,6 +2103,26 @@
  "BREAKPOINT_GAME_OVER": false,
  "HARD_MODE_USES": 3,
  "ZEN_DICE": 6,
+ "STATION_CHALLENGES": {
+  "The Ocean": {"request": ["commonThread", null], "rule": "flood"},
+  "The Power Plant": {"request": ["suitSet", "reactive"], "rule": "highVoltage"},
+  "Greenhouse": {"request": ["rainbow", null], "rule": "cropRotation"},
+  "Deep Mine": {"request": ["fullRecipe", null], "rule": "caveIn"},
+  "Old Growth Forest": {"request": ["commonThread", null], "rule": "lowBranches"},
+  "The Bakery": {"request": ["fullRecipe", null], "rule": "ovenTimer"},
+  "The City": {"request": ["suitSet", "metal"], "rule": "keepOffGrass"},
+  "The Observatory": {"request": ["suitSet", "metal"], "rule": "eclipse"}
+ },
+ "STATION_RULES": {
+  "flood": {"name": "Flood", "text": "Only combos of a shared part count."},
+  "highVoltage": {"name": "High Voltage", "text": "Reactive cards score +5."},
+  "cropRotation": {"name": "Crop Rotation", "text": "No color combos. +1 multiplier for each color on the mat."},
+  "caveIn": {"name": "Cave-In", "text": "2 slots are blocked."},
+  "lowBranches": {"name": "Low Branches", "text": "Tier 3 cards score half."},
+  "ovenTimer": {"name": "Oven Timer", "text": "Only 2 plays."},
+  "keepOffGrass": {"name": "Keep Off the Grass", "text": "Organic and Reactive cards score half."},
+  "eclipse": {"name": "Eclipse", "text": "Tier 1 cards score 0."}
+ },
  "BADGES": [
   {"id": "high_tide", "station": "The Ocean", "name": "High Tide", "kind": "hand", "text": "Start each challenge with 2 more cards."},
   {"id": "low_tide", "station": "The Ocean", "name": "Low Tide", "kind": "hand", "text": "2 more discards."},

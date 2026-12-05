@@ -63,10 +63,15 @@ static func fresh_left(h: Dictionary) -> int:
 	return h.deck.filter(func(n): return h.fresh.has(n)).size()
 
 
+const OVEN_TIMER := 2  # The Bakery's rule: plays in a challenge
+
+
 ## The mat with `names` added, or why they don't fit.
 static func _after(s: Dictionary, names: Array) -> Variant:
+	if Draft.rule(s) == "ovenTimer" and Util.get_or(s, "matPlays", []).size() >= OVEN_TIMER:
+		return "Oven Timer: only %d plays this challenge." % OVEN_TIMER
 	var mat: Array = s.mat + names
-	if Mat.fits(Mat.on_mat(s.merged({"mat": mat}, true)), Mat.stage(s)):  # the whole state: upgrades, the picked capstones
+	if Mat.fits(Mat.on_mat(s.merged({"mat": mat}, true)), Mat.stage(s), Mat.caved(s)):  # the whole state: upgrades, the picked capstones
 		return mat
 	return "There's no room for %s on the mat." % ("that" if names.size() == 1 else "all of those")
 

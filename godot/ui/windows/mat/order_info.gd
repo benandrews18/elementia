@@ -26,6 +26,8 @@ const ICON := 52.0  # the rule's icons (the user: large and clear)
 static func title_of(o: Dictionary) -> String:
 	if o.id == "grand":
 		return "Grand Exhibition!"
+	if Orders.is_rule(o):  # a station's rule: its name (STATION_RULES)
+		return Data.t("STATION_RULES")[o.id].name
 	var t: String = TITLES[o.id]
 	if not t.contains("%s"):
 		return t
@@ -43,8 +45,15 @@ static func _suit_word(su: String) -> String:
 	return String(Data.t("ELEMENT_SUIT_LABEL")[su]).capitalize()
 
 
-## The pill's words: "REQUEST ×2", "RESTRICTION −25%".
+## What a station's rule does, in words.
+static func rule_text(o: Dictionary) -> String:
+	return "%s: %s" % [title_of(o), Data.t("STATION_RULES")[o.id].text]
+
+
+## The pill's words: "REQUEST ×2", "RESTRICTION −25%", "STATION RULE".
 static func pill_text(o: Dictionary) -> String:
+	if Orders.is_rule(o):
+		return "STATION RULE"
 	if is_request(o):
 		return "REQUEST ×" + Util.js_str(Data.t("ORDER_REQUEST_MULT"))
 	return "RESTRICTION −%d%%" % roundi((1.0 - float(Data.t("ORDER_RESTRICT_MULT"))) * 100)
@@ -62,6 +71,8 @@ static func shutter_line(o) -> String:
 		return ""
 	if o.id == "grand":
 		return "Grand Exhibition: win a medal!"
+	if Orders.is_rule(o):
+		return rule_text(o)
 	return "%s: %s (%s)" % ["Request" if is_request(o) else "Restriction", title_of(o), mult_label(o)]
 
 
@@ -125,7 +136,7 @@ func _build() -> void:
 	win.title = "Station Challenge" if rival != null else title_of(o)
 	var text := "Win a medal at the final check"  # the Grand Exhibition's (the user, 2026-11-29); a challenge's: its pill
 	if rival != null:  # Draft & Craft (the user, 2026-12-04); its restriction, if any, under it
-		text = "Beat %s's display to continue!" % rival.station + ("" if o == null else "\n" + title_of(o))
+		text = "Beat %s's display to continue!" % rival.station + ("" if o == null else "\n" + (rule_text(o) if Orders.is_rule(o) else title_of(o)))
 	var d: Label = $Window/Desc
 	d.visible = grand or rival != null
 	var f := d.get_theme_font("font")
@@ -190,7 +201,7 @@ func _build() -> void:
 	var ot: Label = ok.get_node("Text")
 	ok.size.x = f.get_string_size(ot.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ot.get_theme_font_size("font_size")).x + 44
 	var sw: Control = $Window/Swap
-	sw.visible = o != null and not grand
+	sw.visible = o != null and not grand and rival == null  # a station's challenge is its own
 	_can_swap = sw.visible and Util.get_or(Game.state, "emptyElements", 0) > 0 and not Game.ctx.lockInCommitted \
 		and Orders.draw(Game.state, int(o.round), o) != null
 	sw.modulate.a = 1.0 if _can_swap else 0.45
@@ -227,7 +238,7 @@ func _goal(win: Control) -> void:
 ## restriction.
 func _make_pill(o: Dictionary) -> Label:
 	var p := Tok.label(pill_text(o), 13, Color.WHITE, 900)
-	var sb := Tok.box(Tok.OK if is_request(o) else Tok.BAD, 14, 2, Tok.PARCH_INK, 3, 2, Color(0, 0, 0, 0.35))
+	var sb := Tok.box(Tok.OK if is_request(o) else Tok.GOLD if Orders.is_rule(o) else Tok.BAD, 14, 2, Tok.PARCH_INK, 3, 2, Color(0, 0, 0, 0.35))
 	sb.content_margin_left = 14
 	sb.content_margin_right = 14
 	sb.content_margin_top = 4
@@ -251,6 +262,8 @@ func _rule(o: Dictionary, row: Control) -> void:
 		c.add_child(x)
 		x.set_anchors_and_offsets_preset(PRESET_FULL_RECT)  # follows the icon's size, set below
 		return c
+	if Orders.is_rule(o):
+		parts = [st.call()]  # the station whose rule it is
 	match o.id:
 		"grand": parts = [_medals()]
 		"stationWeek": parts = [txt.call("3+"), st.call()]

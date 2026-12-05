@@ -81,7 +81,14 @@ static func stage(s: Dictionary) -> int:
 	return n
 
 
-static func layout(cards: Array, st: int) -> Dictionary:
+## Slots a station rule blocks (Deep Mine's Cave-In): 0 or CAVE_IN.
+const CAVE_IN := 2
+static func caved(s: Dictionary) -> int:
+	return CAVE_IN if Draft.rule(s) == "caveIn" else 0
+
+
+## `caved`: that many of the last open slots blocked (caved()).
+static func layout(cards: Array, st: int, caved := 0) -> Dictionary:
 	var extra := 1 if has(cards, "Metropolis") else 0
 	var cols := int(Data.t("MAT_SLOTS_COLS")) + extra
 	var kinds := []
@@ -91,14 +98,18 @@ static func layout(cards: Array, st: int) -> Dictionary:
 				kinds.append("locked" if st == 0 and c >= 3 + extra else "full")
 			else:
 				kinds.append("full" if st >= 3 else "top" if st == 2 else "locked")
+	for i in range(kinds.size() - 1, -1, -1):
+		if caved > 0 and kinds[i] != "locked":
+			kinds[i] = "locked"
+			caved -= 1
 	var per_slot := 3 if has(cards, "Maglev Train") else int(Data.t("MAT_TIER1_PER_SLOT"))
 	return {"cols": cols, "kinds": kinds, "perSlot": per_slot, "stage": st}
 
 
 ## matPack(): bigger cards first into open slots, then tier 1 cards
 ## stacked; capstones take no slot (on_mat()). Returns {slot, overflow}.
-static func pack(cards: Array, st: int) -> Dictionary:
-	var L := layout(cards, st)
+static func pack(cards: Array, st: int, caved := 0) -> Dictionary:
+	var L := layout(cards, st, caved)
 	var slot: Array = L.kinds.map(func(k): return {"kind": k})
 	var free := func(x) -> bool:
 		return x.kind == "full" and not x.has("card") and not x.has("stack")
@@ -145,12 +156,12 @@ static func pack(cards: Array, st: int) -> Dictionary:
 	return {"L": L, "slot": slot, "overflow": overflow}
 
 
-static func fits(cards: Array, st: int) -> bool:
-	return pack(cards, st).overflow.is_empty()
+static func fits(cards: Array, st: int, caved := 0) -> bool:
+	return pack(cards, st, caved).overflow.is_empty()
 
 
-static func has_empty_slot(cards: Array, st: int) -> bool:
-	return pack(cards, st).slot.any(func(x): return x.kind != "locked" and not x.has("card") and not x.has("stack"))
+static func has_empty_slot(cards: Array, st: int, caved := 0) -> bool:
+	return pack(cards, st, caved).slot.any(func(x): return x.kind != "locked" and not x.has("card") and not x.has("stack"))
 
 
 static func direct_items(c: Dictionary) -> Array:
@@ -175,6 +186,26 @@ static func groups(cards: Array) -> Dictionary:
 		for x in direct_items(c):
 			cp[x] = cp.get(x, 0) + 1
 	return {"st": st, "su": su, "cp": cp}
+
+
+## groups() under a station rule: Flood keeps only the shared parts' combos,
+## Crop Rotation drops the colours'.
+static func _ruled(g: Dictionary, rule: String) -> Dictionary:
+	if rule == "flood":
+		return g.merged({"st": {}, "su": {}}, true)
+	if rule == "cropRotation":
+		return g.merged({"su": {}}, true)
+	return g
+
+
+## A card's points under a station rule (MECHANICS.md "F2").
+static func _ruled_points(c: Dictionary, p: float, rule: String) -> float:
+	match rule:
+		"highVoltage": return p + (5 if c.pips.has("reactive") else 0)
+		"lowBranches": return p * (0.5 if c.tier == "CREATION" else 1.0)
+		"keepOffGrass": return p * (0.5 if c.pips.has("organic") or c.pips.has("reactive") else 1.0)
+		"eclipse": return 0.0 if is_tier1(c) else p
+	return p
 
 
 static func combo_tier(k: int) -> int:
@@ -221,11 +252,12 @@ static func completed_in(cards: Array) -> Array:
 ## and the collections it completed. Derived from the names, never stored.
 static func together(cards: Array, s: Dictionary) -> Dictionary:
 	var out := {"combo": 0, "combos": [], "complete": [], "cols": []}
+	var rule := Draft.rule(s)
 	for names in Util.get_or(s, "matPlays", []):
 		var pc: Array = cards.filter(func(c): return names.has(c.name))
 		if pc.size() != names.size() or pc.size() < 2:
 			continue  # a play not on this mat (a saved layout), or one card alone
-		var g := groups(pc)
+		var g := _ruled(groups(pc), rule)
 		out.combo += combo_bonus(g.st) + combo_bonus(g.su) + combo_bonus(g.cp)
 		for kind in [["station", g.st], ["suit", g.su], ["component", g.cp]]:
 			for x in all_groups(kind[1]):
@@ -245,13 +277,14 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var robot := has(cards, "Robot")
 	var homestead := has(cards, "Homestead")
 	var tg := together(cards, s)
+	var rule := Draft.rule(s)
 	var base := 0.0
 	for c in cards:
 		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
 		if is_complete(c, cards):
 			p *= (3 if homestead else 2) + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
-		base += p
-	var g := groups(cards)
+		base += _ruled_points(c, p, rule)
+	var g := _ruled(groups(cards), rule)
 	var combo: int = combo_bonus(g.st) + combo_bonus(g.su) + combo_bonus(g.cp) + tg.combo
 	var col_bonus := 0.0
 	for col in completed_in(cards) + tg.cols:
@@ -266,7 +299,8 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var voyage: int = Data.t("CAPSTONES").filter(func(n): return Util.get_or(s, "items", []).has(n)).size() if has(cards, "Cruise Ship") else 0
 	# Space Station's Mission Control (the user, 2026-12-04; was Orbit): +1 per tier 3 card.
 	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if has(cards, "Space Station") else 0
-	var mult := 1 + combo + coral + eco + voyage + mission
+	var crops: int = groups(cards).su.size() if rule == "cropRotation" else 0  # Crop Rotation: +1 per colour
+	var mult := 1 + combo + coral + eco + voyage + mission + crops
 	var layered: bool = has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult

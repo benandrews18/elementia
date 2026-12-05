@@ -613,7 +613,41 @@ func _ready() -> void:
 	check(Draft.choose_station(ds, "The Ocean") and Draft.phase(ds) == "ready" and Orders.tiers(int(ds.visits)).one == ds.draft.rival.score
 		and Orders.reward_for(ds.draft.rival.score, int(ds.visits)) == 4 and Orders.reward_for(ds.draft.rival.score - 1, int(ds.visits)) == 0, "draft: the station's score is the one breakpoint, the top one")
 	Game.start_draft_check()
-	check(Orders.current(ds) == null and Draft.kind(6) == "" and Draft.kind(9) == "restriction" and Draft.kind(12) == "restriction", "draft: a restriction too only at the last two stations")
+	check(Orders.current(ds) != null and Orders.current(ds).id == "commonThread" and Orders.current(ds).hash() == ds.draft.rival.order.hash()
+		and Draft.kind(6) == "station" and Draft.kind(12) == "station", "draft: a station's challenge: the one set when it was chosen, its request at 3")
+	ds.emptyElements = 1
+	check(not Game.reroll_order() and ds.emptyElements == 1, "draft: a station's challenge can't be swapped")
+	# The station rules (MECHANICS.md "F2"), each on a state of its own.
+	var r_round := Draft.round_of(9)
+	var r_of := func(id: String) -> Dictionary:
+		return {"mode": "draft", "visits": r_round, "matPlays": [], "mat": [], "order": {"id": id, "p": "The City", "round": r_round}}
+	var r_t1: Dictionary = Catalog.mat_card(Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" and Catalog.mat_card(n) != null)[0])
+	var r_is_react := func(n): return Catalog.mat_card(n) != null and not Mat.is_tier1(Catalog.mat_card(n)) and Catalog.mat_card(n).pips == ["reactive"]
+	var r_react: Dictionary = Catalog.mat_card(Data.t("ITEM_TIER").keys().filter(r_is_react)[0])
+	check(Mat.score([r_t1], r_of.call("eclipse"), {}).total == 0 and Mat.score([r_t1], {"visits": r_round}, {}).total > 0, "station rule: Eclipse, tier 1 cards score 0")
+	check(Mat.score([r_react], r_of.call("highVoltage"), {}).base == r_react.points + 5, "station rule: High Voltage, Reactive cards +5")
+	check(Mat.score([r_react], r_of.call("keepOffGrass"), {}).base == r_react.points * 0.5, "station rule: Keep Off the Grass, Reactive cards half")
+	var r_three := [r_react, r_react, r_react]
+	check(Mat.score(r_three, {"visits": r_round}, {}).combos.suit.size() == 1 and Mat.score(r_three, r_of.call("flood"), {}).combos.suit.is_empty()
+		and Mat.score(r_three, r_of.call("flood"), {}).combos.station.is_empty(), "station rule: Flood, only shared parts' combos")
+	var r_crop := Mat.score(r_three, r_of.call("cropRotation"), {})
+	check(r_crop.combos.suit.is_empty() and r_crop.mult == Mat.score(r_three, r_of.call("flood"), {}).mult + 1 + Mat.combo_bonus(Mat.groups(r_three).st),
+		"station rule: Crop Rotation, no colour combos, +1 per colour")
+	check(Mat.layout([], 3, Mat.caved(r_of.call("caveIn"))).kinds.count("locked") == Mat.layout([], 3).kinds.count("locked") + 2, "station rule: Cave-In, 2 slots blocked")
+	var r_oven: Dictionary = r_of.call("ovenTimer")
+	r_oven.matPlays = [["a"], ["b"]]
+	check(Hand._after(r_oven, ["x"]) is String and Hand._after(r_of.call("ovenTimer"), [r_t1.name]) is Array, "station rule: Oven Timer, 2 plays")
+	var r_ds: Dictionary = ds.duplicate(true)
+	r_ds.draft.n = 9
+	var r_bakery := Draft._display(r_ds, "The Bakery")
+	check(Draft.station_order(r_ds, "The Power Plant").id == "highVoltage" and r_bakery.order.id == "ovenTimer", "draft: its rule at 9 and 12, on its display too")
+	check(r_bakery.cards.has("Fruit Cake"), "draft: from challenge 9 a display holds its station's capstone")
+	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(9)})}, true)
+	Draft.finish(r_ds, 4)
+	check(r_ds.draft.opts.has("Fruit Cake") and Draft.choose_card(r_ds, "Fruit Cake") and Draft.caps(r_ds).has("Fruit Cake") and not r_ds.items.has("Fruit Cake"),
+		"draft: its capstone always offered once beaten, taken free and unbuilt")
+	r_ds.draft.n = 6
+	check(Draft.station_order(r_ds, "The Power Plant").p == "reactive", "draft: a request that suits it at 3 and 6")
 	var d_had: Dictionary = ds.elements.duplicate()
 	var d_shown: Array = ds.draft.rival.cards
 	check(Draft.finish(ds, 4).is_empty() and ds.elements == d_had and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3

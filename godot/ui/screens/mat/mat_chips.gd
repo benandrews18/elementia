@@ -168,7 +168,9 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 			var glyph: String = {"grand": "🏛️", "collector": "★", "fullRecipe": "🧩", "commonThread": "🧵", "freshFaces": "🆕",
 				"rainbow": Data.t("ITEM_EMOJI")["Rainbow"], "grandTour": "🗺️",
 				"shortTable": "🪑", "thinStock": "📦", "spreadOut": "🏠"}.get(o.id, "?")
-			if o.id == "collector":  # ★: drawn (not in Nunito)
+			if kind == "rule":  # a station's rule: the station
+				circle = _icon_circle(Catalog.station(o.p).emoji, Tok.CREAM, Tok.GOLD, 2)
+			elif o.id == "collector":  # ★: drawn (not in Nunito)
 				circle = _icon_circle("", Tok.CREAM, Tok.GOLD, 2)
 				var st := Tok.star(Tok.GOLD, 15)
 				st.position = Vector2(6, 5.5)
@@ -181,7 +183,7 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 	if bad:
 		circle.get_meta("box").border_color = Tok.BAD
 		circle.get_meta("box").bg_color = Color("#371913")
-	var chip := _chip(circle, "", 1.0 if bad or (kind == "request" and ok) else 0.55, Tok.BAD if bad else Tok.GOLD)
+	var chip := _chip(circle, "", 1.0 if bad or kind == "rule" or (kind == "request" and ok) else 0.55, Tok.BAD if bad else Tok.GOLD)
 	return chip
 
 

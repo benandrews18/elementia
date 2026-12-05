@@ -176,7 +176,7 @@ func _draw_mat() -> void:
 	# The mat page: as many columns as are open, and one row, a row and a
 	# half-height strip, or two, as the mat has grown.
 	var st := _stage()
-	var L := Mat.layout(cards, st)
+	var L := Mat.layout(cards, st, Mat.caved(Game.state))
 	var open: int = L.kinds.slice(0, L.cols).filter(func(k): return k != "locked").size()
 	var row_h := ((size.x - 14 - (open - 1) * cols_gap) / open) * card_ratio
 	var rows_k: float = 1.0 if st < 2 else (1.5 if st == 2 else 2.0)
@@ -306,7 +306,7 @@ func _shown() -> Array:
 
 
 func _score(cards: Array) -> Dictionary:
-	return Mat.score(cards, Game.state, Game.ctx) if rival.is_empty() else Mat.score(cards, {"visits": Game.state.visits}, {})
+	return Mat.score(cards, Game.state, Game.ctx) if rival.is_empty() else Draft.rival_score(Game.state, cards, rival.get("order"))
 
 
 const CHOICE_GAP := 10.0
@@ -739,7 +739,7 @@ func _place_chips(chips: Array, at: Vector2, w: float) -> float:
 ## shows a dashed square where another fits.
 func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int) -> void:
 	var st := _stage()
-	var pack := Mat.pack(cards, st)
+	var pack := Mat.pack(cards, st, Mat.caved(Game.state))
 	var L: Dictionary = pack.L
 	var cols: int = L.cols
 	var inner := page.size.x - 2 * (page_pad + 2)
