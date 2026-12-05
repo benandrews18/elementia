@@ -511,6 +511,9 @@ func finish_draft_check() -> Array:
 	state.bestMatScore = maxf(Util.get_or(state, "bestMatScore", 0), total)
 	state.lastCheck = {"v": int(state.visits), "total": total, "mult": Orders.mult_for(Mat.on_mat(state), state), "mat": names}
 	state.checkLog.append({"v": state.visits, "q": total, "m": names})
+	var foe = Draft.rival(state, int(state.visits))
+	Draft.note(state, "check", "", [], {"q": total, "t": tier, "m": names, "goal": foe.score if foe != null else null,
+		"elements": state.elements.duplicate(), "ups": Util.get_or(state, "ups", {}).duplicate()})
 	_note_check_end(Mat.on_mat(state))
 	if state.get("hand") is Dictionary:
 		Hand.hibernate(state.hand, state)

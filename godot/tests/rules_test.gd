@@ -547,6 +547,7 @@ func _ready() -> void:
 		"draft: a card costs an element of its colour; the wrong one buys nothing")
 	ds.elements[d_t2sym] = 1.0
 	check(not Draft.choose_card(ds, d_t2) and Draft.choose_card(ds, d_t2, {d_t2sym: 1}) and ds.items.has(d_t2) and ds.elements == {d_other: 1.0}, "draft: paid, it joins the deck")
+	check(ds.draft.log[-1].k == "card" and ds.draft.log[-1].got == d_t2 and ds.draft.log[-1].paid == {d_t2sym: 1}, "draft: a choice goes in the run's log (for a shared code)")
 	var d_t1: String = Draft.pool(ds, ["MATERIAL"])[0]
 	ds.draft.merge({"phase": "cards", "opts": [d_t1], "from": {"kind": "suit", "name": "earth"}}, true)
 	check(Draft.price(ds, d_t1).need.is_empty() and Draft.choose_card(ds, d_t1) and ds.items.has(d_t1), "draft: a tier 1 card is free")
@@ -694,6 +695,7 @@ func _ready() -> void:
 	ds.mat = []
 	Game.finish_draft_check()
 	check(ds.ended and ds.draft.won and Draft.beaten(ds) == 12, "draft: the run is won, medal or not")
+	check(ds.draft.log[-1].k == "check" and ds.draft.log[-1].n == Draft.FINAL and ds.draft.log[-1].m == [], "draft: a challenge's display and score go in the log")
 	ds.merge({"ended": false, "ecoStreak": 1, "mat": []}, true)
 	ds.items.append("Ecosystem")
 	ds.draft.merge({"n": 4, "phase": "check"}, true)

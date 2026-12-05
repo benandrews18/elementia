@@ -28,6 +28,18 @@ static func phase(s: Dictionary) -> String:
 	return s.draft.phase if on(s) else ""
 
 
+## The run's choices, in order, for a shared run code (the user, 2026-12-05):
+## {n: the challenge next, k: what kind, got, of: what was on offer, ...}.
+static func note(s: Dictionary, k: String, got: String, of := [], more := {}) -> void:
+	var e := {"n": int(s.draft.n), "k": k, "got": got}
+	if not of.is_empty():
+		e.of = of.duplicate()
+	e.merge(more)
+	if not s.draft.has("log"):
+		s.draft.log = []
+	s.draft.log.append(e)
+
+
 static func round_of(n: int) -> int:
 	return BASE + n * int(Data.t("MAT_CHECK_EVERY"))
 
@@ -96,6 +108,7 @@ static func start(s: Dictionary) -> void:
 static func begin(s: Dictionary, cap: String) -> bool:
 	if phase(s) != "start" or not s.draft.opts.has(cap):
 		return false
+	note(s, "capstone", cap, s.draft.opts)
 	s.draft.caps = [cap]
 	s.draft.opts = _start_packs(s, Catalog.entry(cap).station)
 	s.draft.phase = "packs"
@@ -214,6 +227,7 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 	if phase(s) != "pick" or not s.draft.opts.any(func(p): return p.name == name):
 		return false
 	var pack: Dictionary = s.draft.opts.filter(func(p): return p.name == name)[0]
+	note(s, "pack", name, s.draft.opts.map(func(p): return p.name))
 	if pack.kind == "galactic":  # 2 effects to choose from (choose_galactic)
 		s.draft.opts = _take(Data.t("GALACTIC").map(func(g): return g.id), 2)
 		s.draft.from = pack
@@ -323,6 +337,10 @@ static func caps(s: Dictionary) -> Array:
 static func choose_card(s: Dictionary, name: String, picks := {}) -> bool:
 	if phase(s) != "cards" or not s.draft.opts.has(name) or not can_take(s, name) or not _pay(s, price(s, name), picks):
 		return false
+	var more := {"lv": next_level(s, name)} if next_level(s, name) > 0 else {}
+	if not picks.is_empty():
+		more.paid = picks.duplicate()
+	note(s, "card", name, s.draft.opts, more)
 	_add(s, name)
 	s.draft.opts.erase(name)
 	if int(s.draft.get("coral", 0)) > 0 and s.draft.opts.any(func(c): return can_take(s, c)):  # Coral Reef's: a second card
@@ -336,6 +354,7 @@ static func choose_card(s: Dictionary, name: String, picks := {}) -> bool:
 ## of one of the station's colours. Returns it, [{face, sym}] for RollPopup.
 static func skip(s: Dictionary) -> Array:
 	if phase(s) == "galactic":  # free, so nothing for skipping it
+		note(s, "skip", "", s.draft.opts)
 		s.draft.erase("cosmic")
 		_after_cards(s)
 		return []
@@ -345,6 +364,7 @@ static func skip(s: Dictionary) -> Array:
 	var suits: Array = [from.name] if from.get("kind") == "suit" else Data.t("DRAFT_PACK_SUITS").get(from.get("name", ""), Data.t("ELEMENT_SUIT_LABEL").keys())
 	var sym: String = Rng.pick(Data.t("SUIT_CORE_ELEMENTS")[Rng.pick(suits)])
 	s.elements[sym] = Catalog.count(s, sym) + 1
+	note(s, "skip", sym, s.draft.opts)
 	_after_cards(s)
 	return [{"face": 1 + int(floor(Rng.next() * 6)), "sym": sym}]
 
@@ -385,6 +405,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 static func choose_badge(s: Dictionary, id: String) -> bool:
 	if phase(s) != "badges" or not s.draft.opts.has(id):
 		return false
+	note(s, "badge", id, s.draft.opts)
 	s.draft.badges = Util.get_or(s.draft, "badges", []) + [id]
 	if Util.get_or(s.draft, "from", {}).get("kind") == "gift":  # Fruit Cake's: on as before
 		s.draft.erase("from")
@@ -472,6 +493,7 @@ static func choose_galactic(s: Dictionary, id: String) -> bool:
 	if phase(s) != "galactic" or not s.draft.opts.has(id):
 		return false
 	var g: Dictionary = Data.t("GALACTIC_BY_ID")[id]
+	note(s, "galactic", id, s.draft.opts)
 	if int(g.cards) > 0:
 		if s.draft.get("cosmic", {}).get("id") != id:
 			s.draft.cosmic = {"id": id, "left": int(g.cards)}
@@ -513,6 +535,7 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 	if phase(s) != "galactic" or not cosmic_cards(s).has(name):
 		return false
 	var id: String = s.draft.cosmic.id
+	note(s, id, name)
 	match id:
 		"black_hole":
 			s.items.erase(name)
@@ -651,6 +674,7 @@ static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
 static func choose_station(s: Dictionary, station: String) -> bool:
 	if phase(s) != "stations" or not s.draft.opts.has(station):
 		return false
+	note(s, "station", station, s.draft.opts.map(func(st): return "%s %d" % [st, s.draft.rivals[st].score]))
 	s.draft.rival = s.draft.rivals[station].merged({"station": station, "round": int(s.visits)})
 	s.draft.rivals = {}
 	s.draft.opts = []
@@ -721,6 +745,7 @@ static func can_build(s: Dictionary, name: String) -> bool:
 static func build(s: Dictionary, name: String, picks: Dictionary) -> bool:
 	if not can_build(s, name) or not _pay(s, build_price(name), picks):
 		return false
+	note(s, "build", name)
 	s.draft.caps.erase(name)
 	s.items.append(name)
 	_built(s, name)
@@ -759,6 +784,7 @@ static func _built(s: Dictionary, name: String) -> void:
 static func remove_card(s: Dictionary, name: String) -> bool:
 	if int(s.draft.get("removes", 0)) <= 0 or not s.items.has(name) or Mat.is_capstone(Catalog.mat_card(name)) or phase(s) == "check":
 		return false
+	note(s, "remove", name)
 	s.items.erase(name)
 	Util.get_or(s, "ups", {}).erase(name)
 	s.draft.removes = int(s.draft.removes) - 1

@@ -288,6 +288,9 @@ func record_history() -> void:
 		"visitLog": Util.get_or(Game.state, "visitLog", []).duplicate(true),
 		"bingoCard": Game.state.bingoCard.duplicate() if Game.state.get("bingoCard") != null else null,
 		"bingoLinesCompleted": Util.get_or(Game.state, "bingoLinesCompleted", []).duplicate()})
+	if Draft.on(Game.state):  # its choices and the deck at the end, for a shared run code
+		list[0].draft = Util.get_or(Game.state.draft, "log", []).duplicate(true)
+		list[0].deck = Game.state.items.duplicate()
 	if dev:
 		list[0].dev = true
 	list.resize(mini(list.size(), int(Data.t("HISTORY_MAX"))))
