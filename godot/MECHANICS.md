@@ -268,6 +268,7 @@ Badges (6 per station; art prompts in `assets/badges/prompts.md`):
 - **assumed** Station requests: Ocean and Forest Common Thread; Power Plant Reactive Set; Greenhouse Rainbow; Deep Mine and Bakery Full Recipe; City and Observatory Metal Set.
 - **assumed** Mission Control replaces Orbit in Classic too: the rules lock is re-recorded.
 - **assumed** (from the plan's review) Corner Lot: Metropolis's extra column with only its top slot open. Shooting Star's card is picked when the hand is dealt. Savings Bank counts the elements held when the hand is dealt. Maglev Train's skipped challenge pays as its second breakpoint. Fruit Cake's bonus: 1 of 3 badges from any station. Meteorite keeps its stations, loses its suit icons. Ecosystem's count resets on a challenge without it, as in Classic. Galactic effects never touch capstones.
+- **assumed** (built 2026-12-05) Homestead's 4 elements: one of each colour, not picked (a picker for it later if wanted). Space Station's 4 stations: Easy, Medium, Medium, Hard. A one-time bonus that changes the next step (Fruit Cake's badges, Maglev's skip) comes when the run is between challenges; built earlier, it waits for then. Maglev's skipped challenge's elements aren't shown rolling.
 
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.

@@ -580,6 +580,8 @@ func _ready() -> void:
 	check(Draft.build_price("Coral Reef").need == {"organic": 3} and Draft.can_build(ds, "Coral Reef") and not Draft.build(ds, "Coral Reef", {"C": 2})
 		and Draft.build(ds, "Coral Reef", {"C": 2, "H": 1}) and ds.items.has("Coral Reef") and Draft.caps(ds) == ["Robot"] and ds.elements.is_empty()
 		and Mat.caps_on(ds) == ["Coral Reef"], "draft: a capstone built with 3 elements of its colours: on the mat")
+	check(ds.draft.get("coral") == 1, "draft: Coral Reef built, 2 cards from the next choice")
+	ds.draft.erase("coral")  # the run below goes on as before
 	ds.elements = {"Fe": 3.0, "K": 1.0}
 	ds.draft.phase = "check"
 	ds.mat = [d_t1]
@@ -937,3 +939,39 @@ func _badge_tests() -> void:
 	check(Draft.phase(rs) == "pick" and rs.draft.opts.all(func(p): return p.has("cards") and p.cards.size() == 4), "badges: Star Chart, packs' cards seen; Seed Tray, 4 of them")
 	var seen: Array = rs.draft.opts[0].cards
 	check(Draft.choose_pack(rs, rs.draft.opts[0].name) and rs.draft.opts == seen, "badges: Star Chart, the pack holds the cards seen")
+	# The capstones' one-time bonuses when built (MECHANICS.md "F2").
+	var bs0: Dictionary = hs.call([])
+	bs0.draft.merge({"phase": "ready", "caps": Data.t("CAPSTONES").duplicate(), "opts": [], "n": 4}, true)
+	bs0.elements = {"C": 30.0, "Fe": 30.0, "K": 30.0, "Si": 30.0}
+	var built := func(cap: String) -> Dictionary:
+		var b: Dictionary = bs0.duplicate(true)
+		var p := Draft.build_price(cap)
+		var picks := {}
+		for su in p.need:
+			var sym: String = b.elements.keys().filter(func(e): return Data.t("ELEMENT_SUIT").get(e) == su)[0]
+			picks[sym] = picks.get(sym, 0) + int(p.need[su])
+		check(Draft.build(b, cap, picks), "draft: %s built" % cap)
+		return b
+	var robot: Dictionary = built.call("Robot")
+	check(Util.get_or(robot, "ups", {}).size() == 2, "draft: Robot built, the 2 best cards upgraded")
+	var home: Dictionary = built.call("Homestead")
+	check(home.elements.values().reduce(func(a, n): return a + n, 0.0) == bs0.elements.values().reduce(func(a, n): return a + n, 0.0) - 3 + 4, "draft: Homestead built, 4 elements")
+	var mag: Dictionary = built.call("Maglev Train")
+	check(int(mag.draft.n) == 5 and Draft.phase(mag) == "pick" and mag.draft.skipped == [4], "draft: Maglev Train built, the next regular challenge passed, its reward given")
+	var eco: Dictionary = built.call("Ecosystem")
+	var gone: String = eco.items[0]
+	check(Draft.remove_card(eco, gone) and not eco.items.has(gone) and Draft.remove_card(eco, eco.items[0]) and not Draft.remove_card(eco, eco.items[0]), "draft: Ecosystem built, up to 2 cards removed")
+	var cake: Dictionary = built.call("Fruit Cake")
+	check(Draft.phase(cake) == "badges" and cake.draft.opts.size() == 3 and Draft.choose_badge(cake, cake.draft.opts[0]) and Draft.phase(cake) == "ready", "draft: Fruit Cake built, 1 of 3 badges, then on")
+	var metro: Dictionary = built.call("Metropolis")
+	metro.draft.rival = {"station": "The City", "cards": deck.slice(0, 6), "round": 0}
+	Draft._display_cards(metro)
+	check(metro.draft.opts.size() == 6, "draft: Metropolis built, the next display's every card")
+	var space: Dictionary = built.call("Space Station")
+	space.draft.n = 3
+	Draft._after_cards(space)
+	check(space.draft.opts.size() == 4 and space.draft.opts.map(func(st): return Draft.hardness(space, st)) == [0, 1, 1, 2], "draft: Space Station built, 4 stations to choose from")
+	var coral: Dictionary = built.call("Coral Reef")
+	coral.draft.merge({"phase": "cards", "opts": t1s.slice(0, 3), "shine": {}}, true)  # tier 1: free
+	check(Draft.choose_card(coral, t1s[0]) and Draft.phase(coral) == "cards" and coral.draft.opts.size() == 2
+		and Draft.choose_card(coral, t1s[1]) and Draft.phase(coral) != "cards" and coral.items.has(t1s[1]), "draft: Coral Reef built, 2 cards from the next choice")

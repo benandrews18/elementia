@@ -12,12 +12,14 @@ const SCENE := "res://ui/windows/mat/card_pick.tscn"
 
 var sym := ""  # the element spent; "": an Unknown Element
 var badge := ""  # or a badge used (Hand.use_badge); Telescope's only shows
+var removing := false  # or cards to take out of the deck (Draft.remove_card: Ecosystem's)
 
 
-static func show_on(on: Control, element := "", badge_id := "") -> CardPick:
+static func show_on(on: Control, element := "", badge_id := "", remove := false) -> CardPick:
 	var d: CardPick = Tok.make(SCENE)
 	d.sym = element
 	d.badge = badge_id
+	d.removing = remove
 	d.size = on.size
 	on.add_child(d)
 	return d
@@ -26,7 +28,9 @@ static func show_on(on: Control, element := "", badge_id := "") -> CardPick:
 func _ready() -> void:
 	var h = Game.check_hand()
 	var grid: GridContainer = $Window/Content/Scroll/Cards
-	if badge != "":
+	if removing:
+		$Window/Content/Message.text = "Tap a card to take it out of your deck for good (%d left)." % int(Game.state.draft.get("removes", 0))
+	elif badge != "":
 		var row: Dictionary = Data.t("BADGE_BY_ID")[badge]
 		$Window/Content/Message.text = "%s: %s" % [row.name, row.text]
 	elif sym != "":
@@ -75,6 +79,8 @@ func _ready() -> void:
 
 
 func _names(h: Variant) -> Array:
+	if removing:
+		return Game.state.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)))
 	if h != null and badge != "":
 		return Hand.badge_cards(h, badge)
 	return [] if h == null else Hand.suit_cards(h, sym, Game.state) if sym != "" else h.deck
@@ -120,6 +126,12 @@ func _process(_d: float) -> void:
 
 
 func _take(name: String) -> void:
+	if removing:  # one out; the window again while there are more
+		if Game.draft_do(Draft.remove_card, [name]):
+			close()
+			if Game.state.draft.has("removes") and App.current:
+				CardPick.show_on(App.current, "", "", true)
+		return
 	var h: Dictionary = Game.state.hand
 	if badge == "telescope":  # only to see
 		return

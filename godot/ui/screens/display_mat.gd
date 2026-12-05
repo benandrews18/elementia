@@ -548,6 +548,11 @@ func _build_button(card: Control, nm: String, cell: Vector2) -> void:
 		sp.on_pay = func(picks):
 			if Game.draft_do(Draft.build, [nm, picks]):
 				App.current.draft_flow.draft_got(nm)
+				if Game.state.draft.has("removes"):  # Ecosystem's: cards to take out
+					CardPick.show_on(App.current, "", "", true)
+				elif Draft.phase(Game.state) in ["badges", "pick"]:  # Fruit Cake's badges, Maglev's skip: on the mat
+					view = "mat"
+					_redraw()
 		App.current.add_child(sp))
 	card.add_child(b)
 

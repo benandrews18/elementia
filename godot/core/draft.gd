@@ -267,9 +267,9 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 	if s.draft.opts.is_empty():  # a run saved before they had names
 		s.draft.opts = _start_packs(s, Rng.pick(Data.t("STATION_BY_NAME").keys()))
 	var got: Array = s.draft.opts.pop_at(i).cards
-	if s.draft.opts.is_empty():
-		s.draft.phase = "ready"
 	s.items.append_array(got)
+	if s.draft.opts.is_empty():
+		_now_ready(s)
 	return got
 
 
@@ -310,6 +310,10 @@ static func choose_card(s: Dictionary, name: String, picks := {}) -> bool:
 	if phase(s) != "cards" or not s.draft.opts.has(name) or not can_take(s, name) or not _pay(s, price(s, name), picks):
 		return false
 	_add(s, name)
+	s.draft.opts.erase(name)
+	if int(s.draft.get("coral", 0)) > 0 and s.draft.opts.any(func(c): return can_take(s, c)):  # Coral Reef's: a second card
+		s.draft.erase("coral")
+		return true
 	_after_cards(s)
 	return true
 
@@ -364,7 +368,12 @@ static func choose_badge(s: Dictionary, id: String) -> bool:
 	if phase(s) != "badges" or not s.draft.opts.has(id):
 		return false
 	s.draft.badges = Util.get_or(s.draft, "badges", []) + [id]
-	_display_cards(s)
+	if Util.get_or(s.draft, "from", {}).get("kind") == "gift":  # Fruit Cake's: on as before
+		s.draft.erase("from")
+		s.draft.opts = []
+		_now_ready(s)
+	else:
+		_display_cards(s)
 	return true
 
 
@@ -374,6 +383,9 @@ static func _display_cards(s: Dictionary) -> void:
 	var offer: Array = foe.cards.filter(func(c): return can_take(s, c))
 	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")
 	s.draft.opts = cap + _take(offer.filter(func(c): return not cap.has(c)), choice_size(s) - cap.size())
+	if s.draft.get("metro"):  # Metropolis's: any card of it, once
+		s.draft.erase("metro")
+		s.draft.opts = offer
 	s.draft.from = {"kind": "station", "name": foe.station}
 	s.draft.shine = {}
 	s.draft.phase = "cards"
@@ -411,26 +423,50 @@ static func _after_cards(s: Dictionary) -> void:
 	s.draft.opts = []
 	s.draft.erase("from")
 	s.draft.erase("shine")
+	if not station(int(s.draft.n)):
+		_now_ready(s)
+		return
+	s.draft.phase = "stations"
+	var hard: Array = HARD4 if s.draft.get("scout") else HARD  # Space Station's: 4 to choose from, once
+	s.draft.erase("scout")
+	s.draft.opts = _take(Data.t("STATION_BY_NAME").keys(), hard.size())
+	s.draft.rivals = {}
+	for i in hard.size():
+		s.draft.rivals[s.draft.opts[i]] = _display(s, s.draft.opts[i], hard[i])
+	s.draft.opts.sort_custom(func(a, b): return s.draft.rivals[a].score < s.draft.rivals[b].score)
+
+
+## On to the next challenge, unless a capstone's bonus comes first: Fruit
+## Cake's badges to choose from, or Maglev Train's skip (a regular challenge
+## passed as if its 2nd breakpoint were reached; MECHANICS.md "F2").
+static func _now_ready(s: Dictionary) -> void:
 	s.draft.phase = "ready"
-	if station(int(s.draft.n)):
-		s.draft.phase = "stations"
-		s.draft.opts = _take(Data.t("STATION_BY_NAME").keys(), 3)
-		s.draft.rivals = {}
-		for i in 3:
-			s.draft.rivals[s.draft.opts[i]] = _display(s, s.draft.opts[i], HARD[i])
-		s.draft.opts.sort_custom(func(a, b): return s.draft.rivals[a].score < s.draft.rivals[b].score)
+	var gift: Array = s.draft.get("gift", [])
+	if not gift.is_empty():
+		s.draft.erase("gift")
+		s.draft.opts = gift
+		s.draft.from = {"kind": "gift"}
+		s.draft.phase = "badges"
+		return
+	var n := int(s.draft.n)
+	if s.draft.get("maglev") and not station(n) and n != FINAL:
+		s.draft.erase("maglev")
+		s.draft.skipped = Util.get_or(s.draft, "skipped", []) + [n]
+		finish(s, 2)
 
 
 # ---- rival stations (the user, 2026-12-03: a first test of station leaders)
 
 ## What an easy, a medium and a hard station's display scores, of the challenge's figure.
 const HARD := [0.7, 1.0, 1.4]
+const HARD4 := [0.7, 1.0, 1.2, 1.4]  # Space Station's 4
 const LEVELS := ["Easy", "Medium", "Hard"]
 
 
 ## How hard that station is, of the ones to choose from: 0 to 2.
 static func hardness(s: Dictionary, station: String) -> int:
-	return s.draft.opts.find(station)  # sorted by score; a tie still has an order
+	var i: int = s.draft.opts.find(station)  # sorted by score; a tie still has an order
+	return [0, 1, 1, 2][i] if s.draft.opts.size() == 4 else i
 
 
 ## The station faced in that round's challenge: {station, cards, score, round}, or null.
@@ -478,7 +514,7 @@ static func choose_station(s: Dictionary, station: String) -> bool:
 	s.draft.rival = s.draft.rivals[station].merged({"station": station, "round": int(s.visits)})
 	s.draft.rivals = {}
 	s.draft.opts = []
-	s.draft.phase = "ready"
+	_now_ready(s)
 	return true
 
 
@@ -547,4 +583,40 @@ static func build(s: Dictionary, name: String, picks: Dictionary) -> bool:
 		return false
 	s.draft.caps.erase(name)
 	s.items.append(name)
+	_built(s, name)
+	if phase(s) == "ready":
+		_now_ready(s)
+	return true
+
+
+## A capstone's one-time bonus when built (the user, 2026-12-04; MECHANICS.md "F2").
+static func _built(s: Dictionary, name: String) -> void:
+	match name:
+		"Coral Reef": s.draft.coral = 1  # 2 cards from the next choice
+		"Robot":  # the 2 best cards upgraded
+			var best: Array = s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) and Mat.level(s, n) < GOLD)
+			best.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
+			s.ups = Util.get_or(s, "ups", {})
+			for n in best.slice(0, 2):
+				s.ups[n] = Mat.level(s, n) + 1
+		"Homestead":  # 4 elements: one of each colour
+			for su in Data.t("ELEMENT_SUIT_LABEL"):
+				var sym: String = Rng.pick(Data.t("SUIT_CORE_ELEMENTS")[su])
+				s.elements[sym] = Catalog.count(s, sym) + 1
+		"Maglev Train": s.draft.maglev = true  # the next regular challenge skipped (_now_ready)
+		"Ecosystem": s.draft.removes = 2  # up to 2 cards out of the deck (remove_card)
+		"Fruit Cake": s.draft.gift = Draft._take(Data.t("BADGES").map(func(b): return b.id).filter(func(b): return not Badges.has(s, b)), 3)
+		"Metropolis": s.draft.metro = true  # the next station's whole display to choose from
+		"Space Station": s.draft.scout = true  # 4 stations next time
+
+
+## Ecosystem's (and later Black Hole's): a card out of the deck for good.
+static func remove_card(s: Dictionary, name: String) -> bool:
+	if int(s.draft.get("removes", 0)) <= 0 or not s.items.has(name) or Mat.is_capstone(Catalog.mat_card(name)) or phase(s) == "check":
+		return false
+	s.items.erase(name)
+	Util.get_or(s, "ups", {}).erase(name)
+	s.draft.removes = int(s.draft.removes) - 1
+	if s.draft.removes <= 0:
+		s.draft.erase("removes")
 	return true
