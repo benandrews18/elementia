@@ -353,11 +353,14 @@ func _draft(app: App) -> void:
 			await get_tree().process_frame
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
 			check(Badges.has(Game.state, badge), "draft 3: the badge taken")
-			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:skip") != null), "draft 3: the station's cards to choose from")
+			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:gather") != null), "draft 3: the station's cards to choose from")
 			check(Game.state.draft.opts.all(func(x): return Draft.shows(x, Game.state.draft.from)), "draft 3: from its own pack")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
-			_find_meta(app.panel_node, "choice:skip").pressed.emit()
-			check(await _until(func(): return app.home_face() == "gather"), "draft 3: skipped, elements to gather")
+			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 3: nothing picked, nothing to take")
+			_find_meta(app.panel_node, "choice:gather").gui_input.emit(_release())  # its elements picked like a card
+			await get_tree().process_frame
+			_find_meta(app.panel_node, "choice:take").pressed.emit()
+			check(await _until(func(): return app.home_face() == "gather"), "draft 3: gathered, elements to collect")
 			for t in get_tree().get_processed_tweens():
 				t.custom_step(10)
 			app._on_hub("home")

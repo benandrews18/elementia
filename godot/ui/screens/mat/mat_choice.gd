@@ -23,8 +23,17 @@ func chosen() -> bool:
 	return mat.choice != "" and not mat.playing
 
 
+## Skip and Gather, picked like a card (the user, 2026-12-10).
+const GATHER := "@gather"
+
+
 func take_choice() -> void:
 	if not chosen():
+		return
+	if mat.choice == GATHER:
+		mat.choice = ""
+		if App.current:
+			App.current.draft_flow.draft_skip()
 		return
 	if Draft.phase(Game.state) != "cards":
 		_chosen()
@@ -269,12 +278,13 @@ func _spotlight(page: Control) -> void:
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
 	var picked := mat.choice != ""
-	var skip := not picked and phase in ["cards", "galactic"]
+	var skip := not picked and phase == "galactic"
+	var gather: bool = mat.choice == GATHER
 	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
-	var word: String = ("Skip and\nGather %d" % Draft.gather_count(Game.state) if phase == "cards" else "Skip") if skip \
+	var word: String = "Skip" if skip else "Gather" if gather \
 		else {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take", "stations": "Go"}[phase]
-	var b := RoundButton.make(word, Color("#3fb46c") if skip else Color("#8a5ce0"))
-	b.add_theme_font_size_override("font_size", 13 if skip or up else 16)
+	var b := RoundButton.make(word, Color("#3fb46c") if skip or gather else Color("#8a5ce0"))
+	b.add_theme_font_size_override("font_size", 13 if up else 16)
 	b.disabled = not picked and not skip
 	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2)
 	b.set_meta("cmp", "choice:skip" if skip else "choice:take")
@@ -287,19 +297,41 @@ func _action(r: Rect2) -> void:
 	mat._body.add_child(b)
 	if phase != "cards":
 		return
-	# What Skip and Gather draws from, either side of it (dimmed once a card is picked).
-	var pool := Draft.gather_pool(Game.state)
-	var side := ceili(pool.size() / 2.0)
-	var cw := minf(28, (r.get_center().x - b.size.x / 2 - 14) / side - 4)
-	for i in pool.size():
-		var chip := StationScreen.element_chip(pool[i], cw)
-		var k := i if i < side else i - side
-		var x := r.get_center().x - b.size.x / 2 - 8 - (side - k) * (cw + 4) if i < side else r.get_center().x + b.size.x / 2 + 8 + k * (cw + 4)
-		chip.position = Vector2(x, r.end.y + 4)
-		chip.get_node("Name").visible = false  # too small for it: the symbol says it
-		chip.modulate.a = 0.35 if picked else 1.0
+	# Skip and Gather: its elements, a choice like the cards (the user,
+	# 2026-12-10): one blank square per element, its suit's border and icon.
+	var suits := Draft.gather_suits(Game.state)
+	const CW := 46.0
+	var group := Control.new()
+	group.size = Vector2(suits.size() * (CW + 8) - 8, CW)
+	group.position = Vector2(r.get_center().x + b.size.x / 2 + 12, r.end.y - CW / 2)
+	group.set_meta("cmp", "choice:gather")
+	group.gui_input.connect(func(ev): if Tap.tap(ev):
+		mat.choice = GATHER
+		mat._redraw()
+		if App.current:
+			App.current.sync_hub())
+	var core: Dictionary = Data.t("SUIT_CORE_ELEMENTS")
+	for i in suits.size():
+		var chip := StationScreen.element_chip(core[suits[i]][0], CW)
+		for n in ["Sym", "Num", "Name"]:
+			chip.get_node(n).visible = false
+		var bd: Control = chip.get_node("Badge")  # the suit's icon, twice the usual (the user, 2026-12-10)
+		bd.size = Vector2(30, 30)
+		bd.position = Vector2(CW - 22, -8)
+		bd.get_node("Glyph").size = bd.size
+		chip.position = Vector2(i * (CW + 8), 0)
 		Juice._ignore_mouse(chip)
-		mat._body.add_child(chip)
+		group.add_child(chip)
+	if gather:
+		var ring := Panel.new()
+		ring.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_picked.tres"))
+		ring.position = Vector2(-6, -6)
+		ring.size = group.size + Vector2(12, 12)
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		group.add_child(ring)
+		group.move_child(ring, 0)
+	group.modulate.a = 0.45 if picked and not gather else 1.0
+	mat._body.add_child(group)
 
 
 ## The deck under them, as rows by points, lowest first (the user, 2026-12-03).

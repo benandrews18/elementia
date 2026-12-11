@@ -10,7 +10,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 ## 2026-12-10
 - Draft & Craft: cards from packs are free to take. Playing a tier 2 or 3 card costs an element of each colour on it (tier 1 cards are free).
 - Draft & Craft: each challenge gives elements like Classic's dice: 4 at the first goal, 5 at the second, 6 at the third. A station beaten gives 4.
-- Draft & Craft: Skip and Gather gives 2 elements early on and 3 from the first station challenge. The elements it could give show beside the button.
+- Draft & Craft: Gather is a choice like the cards. Its squares show exactly how many elements you get (2 early on, 3 from the first station challenge) and their suit. Each is a random element of that suit.
 - Draft & Craft: your capstones stay off the board. In a challenge, activate up to 2 from the Capstones tab by paying their colours.
 - Draft & Craft: beating a station gives a pack of that station's cards, better as the run goes on.
 - Draft & Craft: stations are much tougher. Their board is full (one tier 1 card short at the first station), and from challenge 9 they play their capstone.

@@ -561,7 +561,7 @@ func _ready() -> void:
 	check(Draft.price(ds, d_t1).need.is_empty() and Draft.choose_card(ds, d_t1) and ds.items.has(d_t1), "draft: a tier 1 card is free")
 	ds.draft.merge({"phase": "cards", "opts": [Draft.pool(ds, ["MATERIAL"])[0]], "from": {"kind": "suit", "name": "earth"}}, true)
 	var d_skipped := Draft.skip(ds)
-	check(d_skipped.size() == 2 and d_skipped.all(func(g): return Data.t("ELEMENT_SUIT")[g.sym] == "earth" and Draft.gather_pool(ds).has(g.sym))
+	check(d_skipped.size() == 2 and d_skipped.all(func(g): return Data.t("ELEMENT_SUIT")[g.sym] == "earth" and Draft.gather_suits(ds) == ["earth", "earth"])
 		and Catalog.count(ds, d_skipped[0].sym) >= 1 and Draft.phase(ds) != "cards", "draft: Skip and Gather, 2 elements of the pack's colour early on")
 	var d_up: String = d_t1
 	var d_plain: float = Catalog.mat_card(d_up).points

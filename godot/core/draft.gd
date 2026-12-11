@@ -376,19 +376,20 @@ static func gather_count(s: Dictionary) -> int:
 	return 2 if int(s.draft.n) - 1 < 3 else 3
 
 
-## The elements Skip and Gather draws from, shown before it's tapped: the
-## pack's colour's, or the station's colours'.
-static func gather_pool(s: Dictionary) -> Array:
+## What Skip and Gather gives, one suit per element (the user, 2026-12-10):
+## the pack's colour, or the station's colours in turn. Each is a random
+## element of its suit, rolled when it's taken.
+static func gather_suits(s: Dictionary) -> Array:
 	var from: Dictionary = Util.get_or(s.draft, "from", {})
 	var suits: Array = [from.name] if from.get("kind") == "suit" else Data.t("DRAFT_PACK_SUITS").get(from.get("name", ""), Data.t("ELEMENT_SUIT_LABEL").keys())
 	var out := []
-	for su in suits:
-		out.append_array(Data.t("SUIT_CORE_ELEMENTS")[su])
+	for i in gather_count(s):
+		out.append(suits[i % suits.size()])
 	return out
 
 
-## Nothing taken: Skip and Gather, gather_count() elements from
-## gather_pool(). Returns them, [{face, sym}] for RollPopup.
+## Nothing taken: Skip and Gather, a random element of each of
+## gather_suits(). Returns them, [{face, sym}] for RollPopup.
 static func skip(s: Dictionary) -> Array:
 	if phase(s) == "galactic":  # free, so nothing for skipping it
 		note(s, "skip", "", s.draft.opts)
@@ -397,10 +398,10 @@ static func skip(s: Dictionary) -> Array:
 		return []
 	if phase(s) != "cards":
 		return []
-	var pool := gather_pool(s)
 	var got := []
-	for i in gather_count(s):
-		var sym: String = Rng.pick(pool)
+	var of_suit: Dictionary = Data.t("ELEMENT_SUIT")
+	for su in gather_suits(s):
+		var sym: String = Rng.pick(of_suit.keys().filter(func(e): return of_suit[e] == su))
 		s.elements[sym] = Catalog.count(s, sym) + 1
 		got.append({"face": 1 + int(floor(Rng.next() * 6)), "sym": sym})
 	note(s, "skip", ",".join(got.map(func(g): return g.sym)), s.draft.opts)
