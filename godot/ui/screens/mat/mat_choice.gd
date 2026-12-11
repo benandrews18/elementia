@@ -333,7 +333,7 @@ func _lit_rows() -> void:
 				pack = o
 	for n in mat._inv_cards:
 		var row: Control = mat._inv_cards[n]
-		var on: bool = pack != null and Draft.shows(n, pack)
+		var on: bool = pack != null and Draft.matches(n, pack)
 		row.modulate = Color.WHITE if pack == null or on else Color(1, 1, 1, 0.4)
 		var ring := row.get_node_or_null("Lit")
 		if on and ring == null:

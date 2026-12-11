@@ -196,6 +196,19 @@ static func shows(name: String, pack: Dictionary) -> bool:
 	return name == pack.name or Mat.direct_items(card).has(pack.name)  # an item's: a starting pack
 
 
+## A deck card that shares the pack's own icon (the user, 2026-12-10): its
+## station, its suit pip, or the item itself or one of its parts. Lights its
+## row while the pack is picked; no indirect kin (a material by its stations).
+static func matches(name: String, pack: Dictionary) -> bool:
+	var card: Dictionary = Catalog.mat_card(name)
+	match pack.kind:
+		"station":
+			return card.stations.has(pack.name)
+		"suit":
+			return card.pips.has(pack.name)
+	return name == pack.name or Mat.direct_items(card).has(pack.name)
+
+
 ## What a pack of this tier (1-4) can hold.
 static func pack_pool(s: Dictionary, pack: Dictionary, tier: int, owned := false) -> Array:
 	if pack.kind == "top":  # Tier IV: the top quarter of tier 3 cards by points, those opened later too

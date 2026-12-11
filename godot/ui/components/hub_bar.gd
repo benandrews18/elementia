@@ -27,7 +27,7 @@ const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market"
 @export var faces := {
 	"roll": ["🎲", "Roll", "#3fb46c"], "shop": ["🛒", "Shop", "#122e3c"], "start": ["🛒", "Start", "#1f7a45"], "travel": ["🥾", "Travel", "#3aa9a0"],
 	"lockin": ["🔒", "Lock In", "#8a5ce0"], "final": ["🏁", "End", "#e2b25a"], "map": ["🗺️", "Map", "#4d7cf2"],
-	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1f7a45"], "hand": ["ui:play", "Hand", "#1f7a45"], "gather": ["🧺", "Gather", "#3fb46c"],
+	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1fb85a"], "hand": ["ui:play", "Hand", "#1f7a45"], "gather": ["🧺", "Gather", "#3fb46c"],
 	"open": ["🎁", "Open", "#8a5ce0"], "choose": ["🃏", "Choose", "#8a5ce0"], "add": ["🃏", "Take", "#8a5ce0"], "visit": ["🗺️", "Go", "#8a5ce0"], "next": ["ui:play", "Next", "#1f7a45"],  # Draft & Craft
 }
 @export var frame: Texture2D
@@ -189,7 +189,7 @@ func _home_button(at: Vector2) -> void:
 	$Home/Flat.visible = f[2] == ""  # Close: flat pale blue-grey, deliberately inert
 	$Home/Ball.visible = f[2] != ""
 	if f[2] != "":
-		var c := Color("#8e8e8e") if greyed else Color(f[2]).lerp(Color("#4f5a54"), 0.55) if muted else Color(f[2])
+		var c := Color("#8e8e8e") if greyed else Color("#5d6662") if muted else Color(f[2])  # muted: plainly grey, its face faded (the user, 2026-12-10)
 		if _ball == null:
 			_ball = load("res://ui/theme/ball.gdshader")
 		var m := ShaderMaterial.new()
@@ -204,6 +204,8 @@ func _home_button(at: Vector2) -> void:
 	$Home/Icon.visible = tex != null
 	$Home/Glyph.visible = tex == null  # shortcut: no Noto image yet for this face's emoji; the font's (desktop only)
 	$Home/Glyph.text = glyph
+	$Home/Icon.modulate.a = 0.45 if muted and f[2] != "" else 1.0
+	$Home/Label.modulate.a = 0.55 if muted and f[2] != "" else 1.0
 	var light_label := face in ["open", "choose", "add", "visit", "next", "shop", "map", "travel", "play", "hand", "start"]  # white on a black shadow (Travel too, and Play on its dark green: the user, 2026-11-26)
 	var l: Label = $Home/Label
 	l.text = f[1]

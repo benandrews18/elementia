@@ -26,6 +26,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: the capstone choice's cards keep their usual shape, with bigger pictures.
 - iPad: during a challenge, the collections star, the flag and "?" sit above the deck on the right.
 - A message about a play that can't happen (like not enough elements) now shows above your hand, not under the Play button.
+- Play is a brighter green, and plainly grey when there's nothing to play. Open and Take stay grey until you pick a pack or card.
+- Draft & Craft: a picked pack lights only the deck cards that share its icon: its station, its suit, or its item and that item's parts.
 
 ## 2026-12-05
 - Draft & Craft: Maglev Train's bonus when built is now Freight: every tier 1 card in your deck gets +3 points for the rest of the run (it used to skip a challenge).

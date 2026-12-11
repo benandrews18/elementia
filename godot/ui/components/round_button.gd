@@ -61,7 +61,8 @@ func _notification(what: int) -> void:
 func _paint() -> void:
 	if not has_node("Ball"):
 		return
-	var c := color.lerp(Color("#4f5a54"), 0.55) if disabled else color
+	var c := Color("#5d6662") if disabled else color  # faded till something's picked (the user, 2026-12-10)
+	modulate.a = 0.6 if disabled else 1.0
 	var m: ShaderMaterial = $Ball.material
 	m.set_shader_parameter("light", c.lerp(Color.WHITE, 0.45))
 	m.set_shader_parameter("base", c)
