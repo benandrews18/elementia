@@ -79,6 +79,9 @@ const OVEN_TIMER := 2  # The Bakery's rule: plays in a challenge
 static func _after(s: Dictionary, names: Array) -> Variant:
 	if Draft.rule(s) == "ovenTimer" and Util.get_or(s, "matPlays", []).size() >= OVEN_TIMER:
 		return "Oven Timer: only %d plays this challenge." % OVEN_TIMER
+	var cost := Draft.cant_play(s, names)  # Draft & Craft: paid in elements (the user, 2026-12-10)
+	if cost != "":
+		return cost
 	var mat: Array = s.mat + names
 	if Mat.fits(Mat.on_mat(s.merged({"mat": mat}, true)), Mat.stage(s), Mat.mods(s)):  # the whole state: upgrades, the picked capstones
 		return mat
@@ -94,6 +97,8 @@ static func play(h: Dictionary, s: Dictionary, names: Array) -> String:
 	if mat is String:
 		return mat
 	s.mat = mat
+	if Draft.on(s):
+		Draft.pay_play(s, names)
 	s.matPlays = Util.get_or(s, "matPlays", []) + [names.duplicate()]
 	for n in names:
 		h.hand.erase(n)

@@ -220,7 +220,7 @@ func _draw_mat() -> void:
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
 			_scroll.visible = true
-			draft._deck_list(y + 6)
+			draft._deck_list(y + RoundButton.D / 2 + 8)  # under the choice's round button
 			draft._spotlight(page)
 			buttons._show_collections()  # what to choose for
 			return
@@ -477,7 +477,10 @@ func _caps(page: Control) -> void:
 	var owned := built + Draft.caps(Game.state)
 	var on := Mat.caps_on(Game.state)
 	var most := int(Data.t("MAT_CAPSTONE_SLOTS"))
-	var l := Tok.label("Capstones you craft show here. Pick up to %d for your mat." % most if owned.is_empty() else "Pick up to %d capstones (%d of %d)" % [most, on.size(), most], 13, Tok.CARD_INK, 800)
+	var head := "Pick up to %d capstones (%d of %d)" % [most, on.size(), most]
+	if Draft.on(Game.state):  # activated with elements in a challenge (the user, 2026-12-10)
+		head = "Activate up to %d with their elements (%d of %d)" % [most, on.size(), most]
+	var l := Tok.label("Capstones you craft show here. Pick up to %d for your mat." % most if owned.is_empty() else head, 13, Tok.CARD_INK, 800)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -518,6 +521,9 @@ func _caps(page: Control) -> void:
 				_show_toast(msg)
 				hand._show_viewer())
 		list.add_child(card)
+		if Draft.on(Game.state) and not on.has(nm):
+			card.modulate = Color(0.72, 0.72, 0.72)
+			_build_button(card, nm, cell, true)
 		if on.has(nm):
 			card.add_child(_selected_ring(-Vector2(2, 2), cell + Vector2(4, 4)))
 			var t := Tok.tick(Color.WHITE, 24, Tok.OK, Tok.CARD)
@@ -532,15 +538,16 @@ var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick'
 
 ## Build on a drafted capstone: its usual suit cost in elements, in the
 ## suit-spend balloon; built, its card and confetti.
-func _build_button(card: Control, nm: String, cell: Vector2) -> void:
+## act: an owned one's Activate, for this challenge (Draft.activate).
+func _build_button(card: Control, nm: String, cell: Vector2, act := false) -> void:
 	var b := Button.new()
 	b.theme_type_variation = &"ReadyButton"
 	b.add_theme_font_size_override("font_size", 14)
-	b.text = "Build"
-	b.size = Vector2(70, 30)
+	b.text = "Activate" if act else "Build"
+	b.size = Vector2(84 if act else 70, 30)
 	b.position = Vector2((cell.x - b.size.x) / 2, cell.y - b.size.y - 4)
-	b.disabled = not Draft.can_build(Game.state, nm)
-	b.set_meta("cmp", "caps:build:" + nm)
+	b.disabled = not (Draft.can_activate(Game.state, nm) if act else Draft.can_build(Game.state, nm))
+	b.set_meta("cmp", ("caps:act:" if act else "caps:build:") + nm)
 	b.pressed.connect(func():
 		if App.current == null:
 			return
@@ -549,6 +556,11 @@ func _build_button(card: Control, nm: String, cell: Vector2) -> void:
 		sp.anchor = App.current.local_rect(b.get_global_rect())
 		sp.size = App.current.size
 		sp.on_pay = func(picks):
+			if act:
+				if Game.draft_do(Draft.activate, [nm, picks]):
+					Juice.buzz()
+					_redraw()
+				return
 			if Game.draft_do(Draft.build, [nm, picks]):
 				App.current.draft_flow.draft_got(nm)
 				if Game.state.draft.has("removes"):  # Ecosystem's: cards to take out

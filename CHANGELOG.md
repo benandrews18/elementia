@@ -7,6 +7,19 @@ project in `godot/` (the HTML entries before 2026-11-21 are history). See
 Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
+## 2026-12-10
+- Draft & Craft: cards from packs are free to take. Playing a tier 2 or 3 card costs an element of each colour on it (tier 1 cards are free).
+- Draft & Craft: each challenge gives elements like Classic's dice: 4 at the first goal, 5 at the second, 6 at the third. A station beaten gives 4.
+- Draft & Craft: Skip and Gather gives 2 elements early on and 3 from the first station challenge. The elements it could give show beside the button.
+- Draft & Craft: your capstones stay off the board. In a challenge, activate up to 2 from the Capstones tab by paying their colours.
+- Draft & Craft: beating a station gives a pack of that station's cards, better as the run goes on. Every station plays at the hard setting, and from challenge 6 they play their capstone.
+- Draft & Craft: fewer silver and gold cards, and cards you already have turn up less, so new cards come in faster.
+- Draft & Craft: choose your capstone from the cards themselves. The one you pick lights up with the Go button.
+- Draft & Craft: your first packs swoop in, their cards fan out big enough to read, then fly into your deck's list. Tiers use proper Roman numerals.
+- Draft & Craft: the card you pick in a choice grows to show its components; a pack you pick lights up the cards in your deck that share its icon.
+- Round buttons on the bottom edge: Nice, the challenge's OK (with a small Reroll beside it), and Open / Take / Skip and Gather.
+- Cards in your hand are 15% bigger.
+
 ## 2026-12-05
 - Draft & Craft: Maglev Train's bonus when built is now Freight: every tier 1 card in your deck gets +3 points for the rest of the run (it used to skip a challenge).
 - Draft & Craft: the badges you've won sit along the top edge of the Display Mat, starting from the right corner (capstones start from the left). Tap one, or the new 🎖️ tab under the mat, to see every badge and what it does; in a challenge, the ones you can use are tapped there too.

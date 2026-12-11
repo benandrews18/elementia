@@ -513,12 +513,13 @@ func _ready() -> void:
 			if sp.size() != 2 or sp.any(func(p): return p.cards.size() != 3 or p.cards.any(func(n): return not Draft.shows(n, p)) or p.kind == "item" and not p.cards.has(p.name)):
 				check(false, "draft: %s's starting packs: %s" % [st, sp])
 	ds.draft.opts = ["Coral Reef", "Robot", "Homestead"]
-	check(not Draft.begin(ds, "Fruit Cake") and Draft.begin(ds, "Coral Reef") and ds.items.is_empty() and Draft.caps(ds) == ["Coral Reef"]
-		and Mat.caps_owned(ds).is_empty(), "draft: the capstone chosen, unbuilt; its station's packs to open")
+	check(not Draft.begin(ds, "Fruit Cake") and Draft.begin(ds, "Coral Reef") and ds.items == ["Coral Reef"] and Draft.caps(ds).is_empty()
+		and Mat.caps_owned(ds) == ["Coral Reef"] and Mat.caps_on(ds).is_empty() and ds.draft.get("coral") == 1, "draft: the capstone chosen is owned (off the board till activated), its bonus now; its station's packs to open")
+	ds.draft.erase("coral")  # the run below goes on as before
 	check(ds.draft.opts.all(func(p): return p.kind != "station" or p.name == "The Ocean"), "draft: the packs are its station's")
 	var first: Array = Game.draft_do(Draft.open_start_pack) + Game.draft_do(Draft.open_start_pack)
 	check(first.all(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" or Catalog.mat_card(n).points <= 12), "draft: the first packs are tier I")
-	check(first.size() == 6 and ds.items == first and Draft.phase(ds) == "ready" and Draft.open_start_pack(ds).is_empty(), "draft: two packs of 3 different cards")
+	check(first.size() == 6 and ds.items == ["Coral Reef"] + first and Draft.phase(ds) == "ready" and Draft.open_start_pack(ds).is_empty(), "draft: two packs of 3 different cards")
 	Game.start_draft_check()
 	Game.deal_hand()
 	check(Game.check_hand() != null and ds.hand.hand.size() == 6 and Orders.current(ds) == null and Orders.tiers(int(ds.visits)).one == Data.t("DRAFT_TIERS")[0][0],
@@ -526,7 +527,7 @@ func _ready() -> void:
 	ds.erase("hand")
 	var fresh := func() -> String: return ds.draft.opts.filter(func(n): return not ds.items.has(n))[0]
 	var rolled := Draft.finish(ds, 2)
-	check(rolled.size() == 2 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == 3, "draft: the breakpoint's 2 elements, no more; then 3 packs")
+	check(rolled.size() == 5 and Draft.dice(1) == 4 and Draft.dice(4) == 6 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == 3, "draft: 3 elements and the breakpoint's 2, as Classic's dice; then 3 packs")
 	for pack_tier in [1, 4]:
 		for t in 30:
 			for p in Draft.packs(ds, pack_tier):
@@ -536,25 +537,32 @@ func _ready() -> void:
 				if o.size() != 3 or o[0] == o[1] or o[1] == o[2] or o[0] == o[2] or not o.any(func(n): return Draft.can_take(ds, n)) or o.any(func(n): return not Draft.shows(n, p) \
 						or pack_tier == 1 and Data.t("ITEM_TIER")[n] != "MATERIAL" and (Data.t("ITEM_TIER")[n] != "COMPONENT" or Catalog.mat_card(n).points > 10)):
 					check(false, "draft: a tier %d pack %s holds %s" % [pack_tier, p, o])
-	# Paying (the user, 2026-12-04): an element per icon on the card, tier 1 free.
+	# Paying (the user, 2026-12-10): cards are free to take; a tier 2 or 3
+	# card costs an element per colour icon on it to play, tier 1 free.
 	var d_t2: String = Draft.pool(ds, ["COMPONENT"]).filter(func(n): return Catalog.mat_card(n).pips.size() == 1)[0]
 	var d_t2su: String = Catalog.mat_card(d_t2).pips[0]
 	var d_t2sym: String = Data.t("SUIT_CORE_ELEMENTS")[d_t2su][0]
 	var d_other: String = Data.t("SUIT_CORE_ELEMENTS")["metal" if d_t2su != "metal" else "organic"][0]
 	ds.draft.merge({"phase": "cards", "opts": [d_t2], "shine": {}}, true)
 	ds.elements = {d_other: 1.0}
-	check(Draft.price(ds, d_t2).need == {d_t2su: 1} and not Draft.can_pay(ds, Draft.price(ds, d_t2)) and not Draft.choose_card(ds, d_t2, {d_other: 1}) and ds.elements == {d_other: 1.0},
-		"draft: a card costs an element of its colour; the wrong one buys nothing")
-	ds.elements[d_t2sym] = 1.0
-	check(not Draft.choose_card(ds, d_t2) and Draft.choose_card(ds, d_t2, {d_t2sym: 1}) and ds.items.has(d_t2) and ds.elements == {d_other: 1.0}, "draft: paid, it joins the deck")
-	check(ds.draft.log[-1].k == "card" and ds.draft.log[-1].got == d_t2 and ds.draft.log[-1].paid == {d_t2sym: 1}, "draft: a choice goes in the run's log (for a shared code)")
+	check(Draft.price(ds, d_t2).need.is_empty() and Draft.choose_card(ds, d_t2) and ds.items.has(d_t2) and ds.elements == {d_other: 1.0}, "draft: a card is free to take")
+	check(ds.draft.log[-1].k == "card" and ds.draft.log[-1].got == d_t2, "draft: a choice goes in the run's log (for a shared code)")
 	var d_t1: String = Draft.pool(ds, ["MATERIAL"])[0]
+	ds.draft.phase = "check"
+	var d_hd := {"deck": [], "hand": [d_t2, d_t1], "discards": [], "fresh": [], "tosses": 0}
+	check(Draft.play_price([d_t2, d_t1]) == {d_t2su: 1} and Hand.play(d_hd, ds, [d_t2]).begins_with("You need") and ds.mat.is_empty() and not Hand.fits(ds, [d_t2]),
+		"draft: a tier 2 card isn't played without an element of its colour")
+	ds.elements[d_t2sym] = 1.0
+	check(Hand.play(d_hd, ds, [d_t2]) == "" and ds.mat == [d_t2] and ds.elements == {d_other: 1.0}, "draft: played, an element of its colour is spent")
+	check(Hand.play(d_hd, ds, [d_t1]) == "" and ds.elements == {d_other: 1.0}, "draft: a tier 1 card plays free")
+	ds.mat = []
+	ds.matPlays = []
 	ds.draft.merge({"phase": "cards", "opts": [d_t1], "from": {"kind": "suit", "name": "earth"}}, true)
 	check(Draft.price(ds, d_t1).need.is_empty() and Draft.choose_card(ds, d_t1) and ds.items.has(d_t1), "draft: a tier 1 card is free")
 	ds.draft.merge({"phase": "cards", "opts": [Draft.pool(ds, ["MATERIAL"])[0]], "from": {"kind": "suit", "name": "earth"}}, true)
 	var d_skipped := Draft.skip(ds)
-	check(d_skipped.size() == 1 and Data.t("ELEMENT_SUIT")[d_skipped[0].sym] == "earth" and Catalog.count(ds, d_skipped[0].sym) >= 1 and Draft.phase(ds) != "cards",
-		"draft: d_skipped, an element of the pack's colour")
+	check(d_skipped.size() == 2 and d_skipped.all(func(g): return Data.t("ELEMENT_SUIT")[g.sym] == "earth" and Draft.gather_pool(ds).has(g.sym))
+		and Catalog.count(ds, d_skipped[0].sym) >= 1 and Draft.phase(ds) != "cards", "draft: Skip and Gather, 2 elements of the pack's colour early on")
 	var d_up: String = d_t1
 	var d_plain: float = Catalog.mat_card(d_up).points
 	for lv in [1, 2]:
@@ -573,20 +581,34 @@ func _ready() -> void:
 	check(d_shone > 40 and d_shone < 160, "draft: silver and gold now and then (%d)" % d_shone)
 	ds.draft.n = 2
 	ds.draft.merge({"phase": "cards", "opts": ["Robot"], "shine": {}}, true)
-	check(Draft.price(ds, "Robot").need.is_empty() and Draft.choose_card(ds, "Robot") and Draft.caps(ds) == ["Coral Reef", "Robot"] and not ds.items.has("Robot")
-		and not Draft.can_take(ds, "Robot"), "draft: a capstone found is taken free, unbuilt")
-	# Building (the user, 2026-12-04): its usual suit cost, any time outside a challenge's plays.
+	var d_ups: Dictionary = Util.get_or(ds, "ups", {}).duplicate()
+	check(Draft.price(ds, "Robot").need.is_empty() and Draft.choose_card(ds, "Robot") and Draft.caps(ds).is_empty() and ds.items.has("Robot")
+		and not Draft.can_take(ds, "Robot"), "draft: a capstone found is taken free and owned")
+	ds.ups = d_ups  # Robot's upgrades undone: the run below goes on as before
+	# An older save's unbuilt capstone (2026-12-04): built at its usual suit cost, outside a challenge's plays.
 	ds.draft.phase = "ready"
+	ds.draft.caps = ["Coral Reef"]
+	ds.items.erase("Coral Reef")
 	ds.elements = {"C": 2.0, "H": 1.0}
 	check(Draft.build_price("Coral Reef").need == {"organic": 3} and Draft.can_build(ds, "Coral Reef") and not Draft.build(ds, "Coral Reef", {"C": 2})
-		and Draft.build(ds, "Coral Reef", {"C": 2, "H": 1}) and ds.items.has("Coral Reef") and Draft.caps(ds) == ["Robot"] and ds.elements.is_empty()
-		and Mat.caps_on(ds) == ["Coral Reef"], "draft: a capstone built with 3 elements of its colours: on the mat")
-	check(ds.draft.get("coral") == 1, "draft: Coral Reef built, 2 cards from the next choice")
-	ds.draft.erase("coral")  # the run below goes on as before
-	ds.elements = {"Fe": 3.0, "K": 1.0}
+		and Draft.build(ds, "Coral Reef", {"C": 2, "H": 1}) and ds.items.has("Coral Reef") and Draft.caps(ds).is_empty() and ds.elements.is_empty()
+		and Mat.caps_owned(ds) == ["Robot", "Coral Reef"], "draft: an old save's capstone built with 3 elements of its colours")
+	# Activating (the user, 2026-12-10): in a challenge, its colours paid, onto the capstone side, 2 at most.
+	ds.draft.phase = "check"
+	ds.elements = {"C": 3.0, "H": 1.0}
+	check(Draft.build_price("Coral Reef").need == {"organic": 3} and not Draft.activate(ds, "Coral Reef", {"C": 2}) and Draft.activate(ds, "Coral Reef", {"C": 3})
+		and Mat.caps_on(ds) == ["Coral Reef"] and ds.elements == {"H": 1.0} and not Draft.can_activate(ds, "Coral Reef"), "draft: a capstone activated with its colours, once a challenge")
+	check(not Draft.can_activate(ds, "Robot"), "draft: not without the elements")
+	ds.capsOn = []
+	ds.draft.phase = "ready"
+	ds.draft.erase("coral")
+	ds.draft.caps = ["Homestead"]
+	ds.elements = {"Fe": 3.0, "K": 1.0, "C": 3.0, "Si": 3.0}
 	ds.draft.phase = "check"
 	ds.mat = [d_t1]
-	check(not Draft.can_build(ds, "Robot"), "draft: not once a challenge's first play is made")
+	check(not Draft.can_build(ds, "Homestead"), "draft: not once a challenge's first play is made")
+	ds.draft.caps = []
+	ds.elements = {"Fe": 3.0, "K": 1.0}
 	ds.mat = []
 	ds.draft.phase = "ready"
 	Game.start_draft_check()
@@ -599,7 +621,7 @@ func _ready() -> void:
 		Draft.skip(ds)
 	else:
 		check(Draft.choose_card(ds, d_free_one[0]), "draft: the chosen card joins the deck")
-	check(ds.draft.opts.map(func(st): return Draft.hardness(ds, st)) == [0, 1, 2], "draft: an easy, a medium and a hard station")
+	check(Draft.HARD.all(func(k): return k == 1.4), "draft: every station at the hard setting")
 	check(Draft.phase(ds) == "stations" and ds.draft.opts.size() == 3, "draft: before a group's last challenge, 3 stations to choose from")
 	var r_ok := true
 	for n in 4:
@@ -608,6 +630,8 @@ func _ready() -> void:
 		for st in Data.t("STATION_BY_NAME"):
 			var b := Draft._display(ds, st)
 			r_ok = r_ok and b.cards.size() >= 3 and b.score > 0 and b.score < 3 * Data.t("DRAFT_TIERS")[n * 3 + 2][0]
+			if b.score >= 3 * Data.t("DRAFT_TIERS")[n * 3 + 2][0]:
+				print("display %d %s: %d (goal %d)" % [n * 3 + 3, st, b.score, Data.t("DRAFT_TIERS")[n * 3 + 2][0]])
 	check(r_ok, "draft: every station has a display to beat, near the score meant")
 	ds.draft.n = 3
 	Draft._round(ds)
@@ -648,23 +672,24 @@ func _ready() -> void:
 	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(9)})}, true)
 	Draft.finish(r_ds, 4)
 	Draft.choose_badge(r_ds, r_ds.draft.opts[0])
-	check(r_ds.draft.opts.has("Fruit Cake") and Draft.choose_card(r_ds, "Fruit Cake") and Draft.caps(r_ds).has("Fruit Cake") and not r_ds.items.has("Fruit Cake"),
-		"draft: its capstone always offered once beaten, taken free and unbuilt")
+	check(r_ds.draft.opts.has("Fruit Cake") and Draft.choose_card(r_ds, "Fruit Cake") and r_ds.items.has("Fruit Cake"),
+		"draft: its capstone always offered once beaten, taken free")
 	r_ds.draft.n = 6
 	check(Draft.station_order(r_ds, "The Power Plant").p == "reactive", "draft: a request that suits it at 3 and 6")
 	var d_had: Dictionary = ds.elements.duplicate()
 	var d_shown: Array = ds.draft.rival.cards
-	check(Draft.finish(ds, 4).is_empty() and ds.elements == d_had and Draft.phase(ds) == "badges" and ds.draft.opts.size() == 3
-		and ds.draft.opts.all(func(b): return Data.t("BADGE_BY_ID")[b].station == "The Ocean"), "draft: a station beaten: 1 of 3 of its badges, no elements")
+	check(Draft.finish(ds, 4).size() == 4 and Draft.phase(ds) == "badges" and ds.draft.opts.size() == 3
+		and ds.draft.opts.all(func(b): return Data.t("BADGE_BY_ID")[b].station == "The Ocean"), "draft: a station beaten: 4 elements, then 1 of 3 of its badges")
+	d_had = ds.elements.duplicate()
 	var d_badge: String = ds.draft.opts[0]
 	check(not Draft.choose_badge(ds, "nothing") and Draft.choose_badge(ds, d_badge) and Badges.has(ds, d_badge) and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
-		and ds.draft.opts.all(func(n): return d_shown.has(n)) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 of its display's cards, no elements")
+		and ds.draft.opts.all(func(n): return Draft.shows(n, ds.draft.from)) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 cards of its own pack")
 	check(Mat.stage(ds) == 1, "draft: the mat grows with the next group")
 	Draft.skip(ds)
 	check(Data.t("DRAFT_PACK_SUITS")["The Ocean"].has(Data.t("ELEMENT_SUIT")[ds.elements.keys().filter(func(k): return not d_had.has(k) or ds.elements[k] > d_had[k])[0]]),
 		"draft: skipping a station's cards, an element of its colours")
 	ds = JSON.parse_string(JSON.stringify(ds))  # a save and load
-	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 4 and Draft.caps(ds) == ["Robot"], "draft: the same after a save and load")
+	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 4 and ds.items.has("Robot"), "draft: the same after a save and load")
 	# Saves of the first version (SAVE_VERSION 2): no shops.
 	var d_old := {"mode": "draft", "saveVersion": 1, "items": ["Water"], "draft": {"phase": "shop", "n": 4, "opts": [], "shop": {"station": "The Ocean", "cards": ["Coral Reef"]}}}
 	var d_up_old := Progress.upgrade(d_old.duplicate(true))
@@ -681,7 +706,9 @@ func _ready() -> void:
 	Draft._round(ds)
 	Draft.finish(ds, 4)
 	Draft.choose_badge(ds, ds.draft.opts[0])
-	check(not ds.ended and Draft.phase(ds) == "ready", "draft: the 4th station beaten, nothing of its display to take: on")
+	check(not ds.ended and Draft.phase(ds) == "cards" and ds.draft.from.name == "The City" and Draft.station_tier(ds) == 3, "draft: the 4th station beaten: a tier III pack of its own")
+	Draft.skip(ds)
+	check(Draft.phase(ds) == "ready", "draft: then on")
 	Game.start_draft_check()
 	var d_few: Dictionary = ds.duplicate(true)
 	var d_earth := {"kind": "suit", "name": "earth"}
@@ -698,6 +725,7 @@ func _ready() -> void:
 	check(ds.draft.log[-1].k == "check" and ds.draft.log[-1].n == Draft.FINAL and ds.draft.log[-1].m == [], "draft: a challenge's display and score go in the log")
 	ds.merge({"ended": false, "ecoStreak": 1, "mat": []}, true)
 	ds.items.append("Ecosystem")
+	ds.capsOn = ["Ecosystem"]
 	ds.draft.merge({"n": 4, "phase": "check"}, true)
 	Game.finish_draft_check()
 	check(ds.ecoStreak == 2 and ds.lastCheckedMat == [], "draft: Ecosystem grows with each challenge, as in Classic")
@@ -976,7 +1004,7 @@ func _badge_tests() -> void:
 	var space: Dictionary = built.call("Space Station")
 	space.draft.n = 3
 	Draft._after_cards(space)
-	check(space.draft.opts.size() == 4 and space.draft.opts.map(func(st): return Draft.hardness(space, st)) == [0, 1, 1, 2], "draft: Space Station built, 4 stations to choose from")
+	check(space.draft.opts.size() == 4, "draft: Space Station built, 4 stations to choose from")
 	var coral: Dictionary = built.call("Coral Reef")
 	coral.draft.merge({"phase": "cards", "opts": t1s.slice(0, 3), "shine": {}}, true)  # tier 1: free
 	check(Draft.choose_card(coral, t1s[0]) and Draft.phase(coral) == "cards" and coral.draft.opts.size() == 2

@@ -6,7 +6,6 @@ extends Node
 @onready var mat: DisplayMatScreen = get_parent()
 var _jumped: Array = []  # the 3 that have jumped out, and when: a redraw never starts them over
 var _jumped_at := 0
-const TIERS := ["I", "II", "III", "IV"]
 
 
 ## Draft & Craft: 1 of 3 packs, cards or stations to choose, on the mat once
@@ -30,20 +29,7 @@ func take_choice() -> void:
 	if Draft.phase(Game.state) != "cards":
 		_chosen()
 		return
-	var price := Draft.price(Game.state, mat.choice)
-	if price.need.is_empty():  # a tier 1 card or a capstone: free
-		_take()
-		return
-	var card := DisplayMatScreen._find_cmp(mat._page, "choice:" + mat.choice)
-	var add := DisplayMatScreen._find_cmp(card, "choice:take") if card else null
-	if add == null or App.current == null:
-		return
-	var b := SuitSpend.make()  # paid in elements, one per icon on it (the user, 2026-12-04)
-	b.price = price
-	b.anchor = App.current.local_rect(add.get_global_rect())
-	b.size = App.current.size
-	b.on_pay = func(picks): _take(picks)
-	App.current.add_child(b)
+	_take()  # free to take, paid when played (the user, 2026-12-10)
 
 
 func _choice(page: Control) -> void:
@@ -91,19 +77,22 @@ func _choice(page: Control) -> void:
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(ring)
 			card.move_child(ring, 0)  # under a pack's tier
-			var add := Button.new()
-			add.theme_type_variation = &"ReadyButton"
-			add.add_theme_font_size_override("font_size", 14)
-			add.text = {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Add", "stations": "Go"}[phase]
-			if phase == "cards" and not Draft.can_pay(Game.state, Draft.price(Game.state, n)):
-				add.disabled = true  # not enough elements of its colours
-			add.size = Vector2(84 if up else 62 if phase != "cards" else 56, DraftScreen.BUY)  # where the shop's Craft is
-			add.position = Vector2((cw - add.size.x) / 2, -DraftScreen.OVER)
-			add.set_meta("cmp", "choice:take")
-			add.pressed.connect(take_choice)
-			card.add_child(add)
 		page.add_child(card)
 		_jump(card, i)
+	if phase == "cards" and opts.has(mat.choice):  # the picked card big, its components shown (the user, 2026-12-10)
+		var at := DisplayMatScreen._find_cmp(page, "choice:" + mat.choice)
+		var w := minf(page.size.x * 0.5, 200.0)
+		var big := CardPop.side_card(mat.choice, w)
+		var h := big.size.y * big.scale.y
+		var k := big.scale.x
+		big.pivot_offset = Vector2(big.size.x / 2, big.size.y)  # grows from its foot
+		big.position = Vector2(clampf(at.position.x + at.size.x / 2 - w / 2, 4, page.size.x - w - 4), at.position.y + at.size.y - h + 6) - big.pivot_offset * (1 - k)
+		big.set_meta("cmp", "choice:big")
+		Juice._ignore_mouse(big)
+		page.add_child(big)
+		if Juice.on():
+			big.scale = Vector2.ONE * k * 0.7
+			big.create_tween().tween_property(big, "scale", Vector2.ONE * k, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _jump(card: Control, i: int) -> void:
@@ -138,14 +127,13 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	var p := pack_wrap(sz) if pack else Panel.new()
 	if not pack:
 		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
-	var foe: bool = not pack and Util.get_or(Game.state.draft, "rivals", {}).has(n)
 	var seen: bool = pack and o.has("cards") and Draft.phase(Game.state) == "pick"  # Star Chart's (a starting pack holds its cards too)
-	var px := minf(sz.x - 20, sz.y - (88 if foe else 56 if kind == "suit" else 70) - (26 if seen else 0))
+	var px := minf(sz.x - 20, sz.y - (56 if kind == "suit" else 70) - (26 if seen else 0))
 	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit"
 		else {"top": "⭐", "galactic": "🌌"}.get(kind, Data.t("ITEM_EMOJI").get(n, "")), px)
 	ic.position = Vector2((sz.x - px) / 2, 19)
 	p.add_child(ic)
-	var l := Tok.label({"station": n, "suit": n.capitalize(), "top": "Top Cards", "galactic": n}.get(kind, "Contains
+	var l := Tok.label({"station": Draft.short(n), "suit": n.capitalize(), "top": "Top Cards", "galactic": n}.get(kind, "Contains
 " + n), 14, Color.WHITE, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -166,20 +154,10 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	if pack and tier > 0:  # on its corner, where a card's points are (the user, 2026-12-04)
 		var rim := ItemCard.round_rim(38)
 		rim.position = Vector2(-9, -11)
-		var t := Tok.label(TIERS[tier - 1], 16, Tok.STAR_GOLD, 900)
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		t.size = rim.size
+		var t := TierNumeral.make(tier, 15, Tok.STAR_GOLD)  # serifed (the user, 2026-12-10)
+		t.position = (rim.size - t.size) / 2
 		rim.add_child(t)
 		p.add_child(rim)
-	if foe:  # how hard its display is to beat (the user, 2026-12-04)
-		l.size.y -= 24
-		var hard := Draft.hardness(Game.state, n)
-		var sc := Tok.label(Draft.LEVELS[hard], 17, [Color("#7dff9b"), Tok.GLOW, Color("#ff9d7d")][hard], 900)
-		sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sc.position = Vector2(6, sz.y - 32)
-		sc.size = Vector2(sz.x - 12, 24)
-		p.add_child(sc)
 	return p
 
 
@@ -268,28 +246,60 @@ func _spotlight(page: Control) -> void:
 		spot.draw_rect(Rect2(0, 0, mat.size.x, r.position.y), dark)
 		spot.draw_rect(Rect2(0, r.end.y, mat.size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "Choose a Tier %s Pack!" % TIERS[int(Game.state.draft.get("tier", 1)) - 1], "badges": "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Tok.GLOW, 900)
+	var t := Tok.label({"pick": "", "badges": "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.position = Vector2(0, r.position.y - 46)
 	t.size = Vector2(mat.size.x, 36)
+	if Draft.phase(Game.state) == "pick":
+		TierNumeral.in_title(t, "Choose a Tier", int(Game.state.draft.get("tier", 1)), "Pack!")
 	spot.add_child(t)
-	if Draft.phase(Game.state) in ["cards", "galactic"]:  # nothing taken: an element instead (the user, 2026-12-04); a galactic pack's free
-		var skip := Button.new()
-		skip.theme_type_variation = &"ReadyButton"
-		skip.add_theme_font_size_override("font_size", 15)
-		skip.text = "Skip: +1 element" if Draft.phase(Game.state) == "cards" else "Skip"
-		skip.size = Vector2(170, 36)
-		skip.position = Vector2((mat.size.x - skip.size.x) / 2, r.end.y + 10)
-		skip.set_meta("cmp", "choice:skip")
-		skip.pressed.connect(func(): if not mat.playing and App.current: App.current.draft_flow.draft_skip())
-		spot.add_child(skip)
 	mat._body.add_child(spot)
-	mat._body.move_child(spot, page.get_index())  # behind the mat: Add stands over its edge
+	mat._body.move_child(spot, page.get_index())  # behind the mat
+	_action(r)
 	if Juice.on() and Time.get_ticks_msec() - _jumped_at < 100:
 		spot.modulate.a = 0
 		spot.create_tween().tween_property(spot, "modulate:a", 1.0, 0.3)
+
+
+## The choice's one button, round on the middle of the mat's bottom edge
+## (the user, 2026-12-10): what the picked one does (Open, Take, Use, Go), or
+## with none picked Skip and Gather, the elements it could give beside it.
+func _action(r: Rect2) -> void:
+	var phase := Draft.phase(Game.state)
+	var picked := mat.choice != ""
+	var skip := not picked and phase in ["cards", "galactic"]
+	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
+	var word: String = ("Skip and\nGather %d" % Draft.gather_count(Game.state) if phase == "cards" else "Skip") if skip \
+		else {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take", "stations": "Go"}[phase]
+	var b := RoundButton.make(word, Color("#3fb46c") if skip else Color("#8a5ce0"))
+	b.add_theme_font_size_override("font_size", 13 if skip or up else 16)
+	b.disabled = not picked and not skip
+	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2)
+	b.set_meta("cmp", "choice:skip" if skip else "choice:take")
+	b.pressed.connect(func():
+		if skip:
+			if not mat.playing and App.current:
+				App.current.draft_flow.draft_skip()
+		else:
+			take_choice())
+	mat._body.add_child(b)
+	if phase != "cards":
+		return
+	# What Skip and Gather draws from, either side of it (dimmed once a card is picked).
+	var pool := Draft.gather_pool(Game.state)
+	var side := ceili(pool.size() / 2.0)
+	var cw := minf(28, (r.get_center().x - b.size.x / 2 - 14) / side - 4)
+	for i in pool.size():
+		var chip := StationScreen.element_chip(pool[i], cw)
+		var k := i if i < side else i - side
+		var x := r.get_center().x - b.size.x / 2 - 8 - (side - k) * (cw + 4) if i < side else r.get_center().x + b.size.x / 2 + 8 + k * (cw + 4)
+		chip.position = Vector2(x, r.end.y + 4)
+		chip.get_node("Name").visible = false  # too small for it: the symbol says it
+		chip.modulate.a = 0.35 if picked else 1.0
+		Juice._ignore_mouse(chip)
+		mat._body.add_child(chip)
 
 
 ## The deck under them, as rows by points, lowest first (the user, 2026-12-03).
@@ -299,17 +309,43 @@ func _deck_list(y: float) -> void:
 	mat._scroll.size = Vector2(mat.size.x, mat.size.y - mat._hub_h - y)
 	var key := "deck|%d|%d|%s" % [Game.state.items.size(), int(mat.size.x), Game.state.get("ups")]
 	if key == mat._inv_key:
+		_lit_rows()
 		return
 	mat._inv_key = key
 	for c in mat._scroll.get_children():
 		mat._scroll.remove_child(c)
 		c.queue_free()
 	mat._inv_cards.clear()
-	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null)
+	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null and not Mat.is_capstone(c))  # capstones: off the board
 	inv = Util.stable_sort(inv, func(a, b): return a.points - b.points if b.points != a.points else a.name.nocasecmp_to(b.name))
 	var list := Control.new()
 	list.mouse_filter = Control.MOUSE_FILTER_PASS
 	mat._scroll.add_child(mat.inventory._inv_list(list, inv, 18, mat.size.x - 36, 8, mat.size.x))
+	_lit_rows()
+
+
+## A pack picked (the user, 2026-12-10): the deck's cards with its icon lit, the rest dimmed.
+func _lit_rows() -> void:
+	var pack = null
+	if Draft.phase(Game.state) == "pick":
+		for o in Game.state.draft.opts:
+			if o.name == mat.choice and o.kind in ["suit", "station", "item"]:
+				pack = o
+	for n in mat._inv_cards:
+		var row: Control = mat._inv_cards[n]
+		var on: bool = pack != null and Draft.shows(n, pack)
+		row.modulate = Color.WHITE if pack == null or on else Color(1, 1, 1, 0.4)
+		var ring := row.get_node_or_null("Lit")
+		if on and ring == null:
+			ring = Panel.new()
+			ring.name = "Lit"
+			ring.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_picked.tres"))
+			ring.position = Vector2(-4, -4)
+			ring.size = row.size + Vector2(8, 8)
+			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(ring)
+		elif not on and ring != null:
+			ring.queue_free()
 
 
 ## The picked card taken: it swooshes down to its place in the deck's list,

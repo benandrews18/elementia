@@ -98,27 +98,39 @@ func _ready() -> void:
 	$Dim.gui_input.connect(func(ev): if tap.call(ev): queue_free())
 	Tok.grow_hit($Window/Close, 12)
 	$Window/Close.gui_input.connect(func(ev): if tap.call(ev): queue_free())
-	$Window/OK.gui_input.connect(func(ev): if Tap.tap(ev): queue_free())
-	# The swap: ↻ and a "?" square (one Unknown Element for another challenge).
-	var sw: Control = $Window/Swap
-	# Reroll: ↻, the word, and what it costs (a "?" square).
-	var arrow := Tok.loop_arrow(Tok.PARCH_INK, 24, true)
-	arrow.position = Vector2(14, 11)
+	# OK round on the window's bottom edge, Reroll a smaller round one beside
+	# it: ↻ round the "?" square it costs, its word under (the user, 2026-12-10).
+	$Window/OK.visible = false
+	$Window/Swap.visible = false
+	var ok := RoundButton.make("OK", Color("#1f7a45"), RoundButton.D)
+	ok.name = "RoundOK"
+	ok.set_meta("cmp", "order:ok")
+	ok.pressed.connect(queue_free)
+	$Window.add_child(ok)
+	var sw := RoundButton.make("", Color("#8a5ce0"), SWAP_D)
+	sw.name = "RoundSwap"
+	sw.set_meta("cmp", "order:reroll")
+	var arrow := Tok.loop_arrow(Color.WHITE, SWAP_D * 0.78, true)
+	arrow.position = Vector2(SWAP_D * 0.11, SWAP_D * 0.02)
 	sw.add_child(arrow)
-	var word := Tok.label("Reroll", 16, Tok.PARCH_INK, 900)
-	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var ww := Tok.font(900).get_string_size(word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	word.clip_text = true
-	word.position = Vector2(14 + 24 + 6, 0)
-	word.size = Vector2(ww + 2, 46)
-	sw.add_child(word)
-	var sq := LockInReward.unknown_square(22)
-	sq.position = Vector2(word.position.x + ww + 8, 12)
+	var sq := LockInReward.unknown_square(SWAP_D * 0.3)
+	sq.position = Vector2(SWAP_D * 0.35, SWAP_D * 0.26)
 	sq.mouse_filter = MOUSE_FILTER_IGNORE
 	sw.add_child(sq)
-	sw.size.x = sq.position.x + 22 + 14
-	sw.gui_input.connect(func(ev): if Tap.tap(ev) and _can_swap and Game.reroll_order(): _build())
+	var word := Tok.label("Reroll", 11, Color.WHITE, 900)
+	word.add_theme_color_override("font_shadow_color", Color.BLACK)
+	word.add_theme_constant_override("shadow_offset_y", 1)
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.position = Vector2(0, SWAP_D * 0.66)
+	word.size = Vector2(SWAP_D, 14)
+	word.mouse_filter = MOUSE_FILTER_IGNORE
+	sw.add_child(word)
+	sw.pressed.connect(func(): if _can_swap and Game.reroll_order(): _build())
+	$Window.add_child(sw)
 	_build()
+
+
+const SWAP_D := 58.0
 
 
 func _build() -> void:
@@ -136,7 +148,7 @@ func _build() -> void:
 	win.title = "Station Challenge" if rival != null else title_of(o)
 	var text := "Win a medal at the final check"  # the Grand Exhibition's (the user, 2026-11-29); a challenge's: its pill
 	if rival != null:  # Draft & Craft (the user, 2026-12-04); its restriction, if any, under it
-		text = "Beat %s's display to continue!" % rival.station + ("" if o == null else "\n" + (rule_text(o) if Orders.is_rule(o) else title_of(o)))
+		text = "Beat %s's display to continue!" % Draft.short(rival.station) + ("" if o == null else "\n" + (rule_text(o) if Orders.is_rule(o) else title_of(o)))
 	var d: Label = $Window/Desc
 	d.visible = grand or rival != null
 	var f := d.get_theme_font("font")
@@ -159,7 +171,7 @@ func _build() -> void:
 	var by := rule.position.y + rule.size.y + 12 + 18
 	if o == null:  # no rule under the text
 		by -= 26
-	var h := by + 46 + 30
+	var h := by + 26 + RoundButton.D / 2  # the pill where the buttons were; they ride the bottom edge
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, maxf(40, (size.y - HubBar.H - h) / 2))
 	if rival != null:
@@ -190,29 +202,22 @@ func _build() -> void:
 		_pill.queue_free()
 	if o != null and not grand:
 		_pill = _make_pill(o)
-		_pill.position = Vector2((w - _pill.size.x) / 2, h - _pill.size.y / 2 - 6)
+		_pill.position = Vector2((w - _pill.size.x) / 2, by)
 		win.add_child(_pill)
 	var clock: Control = $Window/Clock
 	for c in clock.get_children():
 		c.queue_free()
 	clock.add_child(_clock(Draft.number(int(Game.state.visits)) if Draft.on(Game.state) else int(o.round)))
-	# Buttons: the swap (not for the Grand Exhibition) and OK, centred.
-	var ok: Control = $Window/OK
-	var ot: Label = ok.get_node("Text")
-	ok.size.x = f.get_string_size(ot.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ot.get_theme_font_size("font_size")).x + 44
-	var sw: Control = $Window/Swap
+	# OK on the middle of the bottom edge, Reroll beside it (not for the Grand Exhibition or a station).
+	var ok: Control = $Window/RoundOK
+	ok.position = Vector2((win.size.x - ok.size.x) / 2, win.size.y - ok.size.y / 2 - 10)
+	var sw: RoundButton = $Window/RoundSwap
 	sw.visible = o != null and not grand and rival == null  # a station's challenge is its own
 	_can_swap = sw.visible and Util.get_or(Game.state, "emptyElements", 0) > 0 and not Game.ctx.lockInCommitted \
 		and Orders.draw(Game.state, int(o.round), o) != null
-	sw.modulate.a = 1.0 if _can_swap else 0.45
-	var btns: Array = [sw, ok] if sw.visible else [ok]
-	var total := -10.0
-	for b in btns:
-		total += b.size.x + 10
-	var x := 38 + (inner - total) / 2
-	for b in btns:
-		b.position = Vector2(x, by)
-		x += b.size.x + 10
+	sw.disabled = not _can_swap
+	sw.modulate.a = 1.0 if _can_swap else 0.55
+	sw.position = Vector2(ok.position.x + ok.size.x + 8, ok.position.y + ok.size.y - sw.size.y)
 
 
 ## The station's score, on a meter over the window.

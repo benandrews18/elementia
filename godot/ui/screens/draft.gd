@@ -12,6 +12,10 @@ const SCENE := "res://ui/screens/draft.tscn"
 const PAD := 14.0  # the tiles' gap to the screen's sides
 
 var stale := false  # a redraw skipped under an open panel (App._sync)
+var _deck := Control.new()  # the deck's list under the packs (the user, 2026-12-10)
+var _rows := {}  # its rows by name
+var _arriving: Array = []  # a pack's cards on their way into the list: hidden there till they land
+var _swooped := false  # the packs came in once
 
 
 static func make() -> DraftScreen:
@@ -19,6 +23,8 @@ static func make() -> DraftScreen:
 
 
 func _ready() -> void:
+	_deck.mouse_filter = MOUSE_FILTER_IGNORE
+	$Packs.add_child(_deck)
 	Game.state_changed.connect(_redraw)
 	resized.connect(_redraw)
 	_redraw()
@@ -31,15 +37,17 @@ func _redraw() -> void:
 		stale = true
 		return
 	stale = false
-	for holder in [$Stations/Tiles, $Packs/Wood, $Corners]:
+	for holder in [$Stations/Tiles, $Packs/Wood, $Corners, _deck]:
 		for c in holder.get_children():
 			c.queue_free()
 	var phase := Draft.phase(Game.state)
+	var packs := phase == "packs" or not _arriving.is_empty()  # the last pack's cards still landing
 	$Stations.visible = phase == "start"
-	$Packs.visible = phase == "packs"
+	$Packs.visible = packs
 	if phase == "start":
 		_capstones()
-	elif phase == "packs":
+	elif packs:
+		TierNumeral.in_title($Packs/Title, "Open Your Tier", 1, "Packs!")
 		_packs()
 	StationScreen.corner_buttons($Corners, true, phase != "start")
 
@@ -58,43 +66,66 @@ static func _pic(tex: Texture2D, px: float, at: Vector2) -> TextureRect:
 var choice := ""  # the starting capstone picked
 
 
-## The starting capstone (the user, 2026-12-04): 1 of 3, each on its
-## station's colour with its power; built later from the mat's Capstones tab.
+## The starting capstone: 1 of 3, the capstone cards themselves stacked
+## (the user, 2026-12-10). One picked: all but it and the hub's middle button
+## dimmed.
 func _capstones() -> void:
 	const TOP := 66.0
 	var opts: Array = Game.state.draft.opts
-	var cell := Vector2(size.x - 2 * PAD, (size.y - HubBar.H - 34 - TOP) / opts.size())  # 34: the hub's middle button stands over its bar
+	var cell_h := (size.y - HubBar.H - 34 - TOP) / opts.size()  # 34: the hub's middle button stands over its bar
+	var tiles: Control = $Stations/Tiles
+	var picked: Array = []
 	for i in opts.size():
 		var n: String = opts[i]
-		var st: String = Catalog.entry(n).station
-		var p := Panel.new()
-		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(st).darkened(0.25), 14, 4, Tok.READY if n == choice else Tok.GOLD, 5, 3))
-		p.size = cell - Vector2(0, 12)
-		p.position = Vector2(PAD, TOP + i * cell.y)
-		p.set_meta("cmp", "start:" + n)
-		p.gui_input.connect(func(ev): if Tap.tap(ev):
+		var c: CardPop = Tok.make(CardPop.SCENE)  # a side card, landscape (side_card's is portrait-wide)
+		c.side = true
+		c.plain = true
+		c.size = Vector2(440, 440)
+		c.show_item(n)
+		var card: Control = c.get_node("Card")
+		var k := minf((size.x - 2 * PAD) / card.size.x, (cell_h - 10) / card.size.y)
+		c.scale = Vector2.ONE * k
+		Tok.floor_text(c, k)
+		c.position = Vector2((size.x - card.size.x * k) / 2, TOP + i * cell_h + (cell_h - card.size.y * k) / 2)
+		var hit := Control.new()  # the card takes no taps of its own (a side card)
+		hit.position = c.position
+		hit.size = card.size * k
+		hit.set_meta("cmp", "start:" + n)
+		hit.gui_input.connect(func(ev): if Tap.tap(ev):
 			choice = n
 			_redraw()
 			if App.current:
 				App.current.sync_hub())
-		$Stations/Tiles.add_child(p)
-		var px := minf(p.size.y - 20, p.size.x * 0.32)
-		p.add_child(_pic(Data.icon(Data.t("ITEM_EMOJI")[n]), px, Vector2(12, (p.size.y - px) / 2)))
-		var x := px + 24
-		var name_l := Tok.label(n, 20, Color.WHITE, 900)
-		name_l.position = Vector2(x, 8)
-		name_l.size = Vector2(p.size.x - x - 10, 26)
-		p.add_child(name_l)
-		var from := Tok.label(st, 13, Color(1, 1, 1, 0.75), 800)
-		from.position = Vector2(x, 34)
-		from.size = Vector2(p.size.x - x - 10, 18)
-		p.add_child(from)
-		var sig := Tok.label(Data.t("CAPSTONE_SIGNATURES")[n], 14, Tok.GLOW, 800)
-		sig.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sig.position = Vector2(x, 56)
-		sig.size = Vector2(p.size.x - x - 10, p.size.y - 62)
-		sig.clip_text = true
-		p.add_child(sig)
+		tiles.add_child(c)
+		tiles.add_child(hit)
+		if n == choice:
+			picked = [c, hit]
+	if picked.is_empty():
+		return
+	var r := Rect2(picked[1].position, picked[1].size)
+	var home := App.current.hub.button_center("home") - global_position if App.current else Vector2(size.x / 2, size.y - 40)
+	var dim := ColorRect.new()  # over the hub too (z), but for the card and the middle button
+	dim.size = size
+	dim.z_index = 10
+	dim.mouse_filter = MOUSE_FILTER_IGNORE  # the others can still be picked
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://ui/theme/spotlight.gdshader")
+	m.set_shader_parameter("hole_pos", r.position - Vector2(4, 4))
+	m.set_shader_parameter("hole_size", r.size + Vector2(8, 8))
+	m.set_shader_parameter("circle_pos", home)
+	m.set_shader_parameter("circle_r", HubBar.HOME / 2 + 4)
+	dim.material = m
+	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Tok.GLOW, 12, 0, Color(Tok.GOLD_BRIGHT, 0.6))
+	glow.draw_center = false
+	var rings := Control.new()
+	rings.size = size
+	rings.z_index = 10
+	rings.mouse_filter = MOUSE_FILTER_IGNORE
+	rings.draw.connect(func():
+		rings.draw_style_box(glow, r.grow(4))
+		rings.draw_arc(home, HubBar.HOME / 2 + 6, 0, TAU, 64, Tok.GLOW, 4, true))
+	tiles.add_child(dim)
+	tiles.add_child(rings)
 
 
 ## The picked capstone's station's two packs (the hub's Go).
@@ -104,7 +135,8 @@ func begin() -> void:
 		Game.draft_do(Draft.begin, [choice])
 
 
-## The first two packs, on the mat as every later choice of packs is.
+## The first two packs, on the mat as every later choice of packs is; they
+## swoop in from the right (the user, 2026-12-10). The deck's list under them.
 func _packs() -> void:
 	var left: Array = Game.state.draft.opts
 	var sz := Vector2(130, 182)
@@ -116,9 +148,121 @@ func _packs() -> void:
 		Juice._ignore_mouse(p)
 		p.mouse_filter = MOUSE_FILTER_STOP
 		p.set_meta("cmp", "draft:pack")
-		p.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.draft_flow.draft_pack(i))
+		p.gui_input.connect(func(ev): if Tap.tap(ev) and _arriving.is_empty() and App.current: App.current.draft_flow.draft_pack(i))
 		page.add_child(p)
+		if not _swooped and Juice.on():
+			var to := p.position
+			p.position.x += size.x
+			p.create_tween().tween_property(p, "position", to, 0.55).set_delay(0.15 + i * 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_swooped = true
+	_deck_list(page.get_rect().end.y + 12)
 
 
-const BUY := 26.0  # Add's height, on the mat
-const OVER := 14.0  # how far that stands over the card's top edge
+## The deck as rows by points, lowest first, as on the mat's choices.
+func _deck_list(y: float) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.position = Vector2(0, y)
+	scroll.size = Vector2(size.x, size.y - HubBar.H - 30 - y)
+	var list := Control.new()
+	var names: Array = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))
+	names = Util.stable_sort(names, func(a, b): return Mat.card(Game.state, a).points - Mat.card(Game.state, b).points if Mat.card(Game.state, a).points != Mat.card(Game.state, b).points else a.nocasecmp_to(b))
+	_rows.clear()
+	var ry := 0.0
+	for n in names:
+		var row := StationScreen.wide_row(n, size.x - 36, true)
+		row.position = Vector2(18, ry)
+		row.mouse_filter = MOUSE_FILTER_IGNORE
+		if _arriving.has(n):
+			row.modulate.a = 0
+		_rows[n] = row
+		list.add_child(row)
+		ry += row.size.y + 6
+	list.custom_minimum_size = Vector2(size.x, ry)
+	scroll.add_child(list)
+	_deck.add_child(scroll)
+
+
+## A pack opened (the user, 2026-12-10): its cards fanned out as full cards,
+## their components shown; a tap and they fly into the deck's list.
+func reveal(got: Array, done: Callable) -> void:
+	_arriving = got.duplicate()
+	_redraw()
+	var layer := Control.new()
+	layer.size = size
+	layer.z_index = 10  # over the hub too
+	layer.set_meta("cmp", "draft:reveal")
+	var dim := ColorRect.new()
+	dim.color = Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.8)
+	dim.size = size
+	dim.mouse_filter = MOUSE_FILTER_IGNORE
+	layer.add_child(dim)
+	var head := Tok.label("Card Pack!", 30, Tok.GLOW, 900)
+	head.add_theme_color_override("font_shadow_color", Color.BLACK)
+	head.add_theme_constant_override("shadow_offset_y", 3)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.size = Vector2(size.x, 40)
+	head.position = Vector2(0, size.y * 0.16)
+	layer.add_child(head)
+	var n := got.size()
+	var w := minf(170.0, (size.x - 56) / (1 + 0.7 * (n - 1)))  # room for the outer ones' tilt
+	var mid := (n - 1) / 2.0
+	var cards := []
+	for i in n:
+		var c := CardPop.side_card(got[i], w)
+		var k := c.scale.x
+		var at := Vector2(size.x / 2 + (i - mid) * w * 0.7 - w / 2, size.y * 0.42 - c.size.y * k / 2 + pow(i - mid, 2) * 10)
+		c.pivot_offset = Vector2(c.size.x / 2, c.size.y)  # tilts from its foot
+		c.rotation = deg_to_rad((i - mid) * 6)
+		c.position = at - c.pivot_offset * (1 - k)  # scale works round the pivot too
+		layer.add_child(c)
+		cards.append(c)
+		if Juice.on():  # dealt out of the pack, one after another
+			c.modulate.a = 0
+			var full := c.scale
+			c.scale = full * 0.6  # grows up out of its foot
+			var tw := c.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(c, "scale", full, 0.45).set_delay(i * 0.12)
+			tw.tween_property(c, "modulate:a", 1.0, 0.2).set_delay(i * 0.12)
+	var hint := Tok.label("Tap to add them to your deck", 15, Color(1, 1, 1, 0.8), 800)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.size = Vector2(size.x, 24)
+	hint.position = Vector2(0, size.y * 0.74)
+	layer.add_child(hint)
+	for c in layer.get_children():
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(layer)
+	layer.gui_input.connect(func(ev): if Tap.tap(ev) and not layer.has_meta("going"):
+		layer.set_meta("going", true)
+		_land(layer, cards, got, done))
+
+
+## The revealed cards fly down into their rows, as a card taken on the mat does.
+func _land(layer: Control, cards: Array, got: Array, done: Callable) -> void:
+	var first: Control = _rows.get(got[0])
+	if first and is_instance_valid(first):  # the latest list's (an old one may still wait to be freed)
+		(first.get_parent().get_parent() as ScrollContainer).ensure_control_visible(first)
+	await get_tree().process_frame
+	var t := 0.5 if Juice.on() else 0.0
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(layer.get_child(0), "modulate:a", 0.0, t * 0.6)
+	for i in cards.size():
+		var c: CardPop = cards[i]
+		var row: Control = _rows.get(got[i])
+		if row == null or not is_instance_valid(row):
+			continue
+		var r := row.get_global_rect()
+		var k := r.size.y / c.size.y
+		tw.tween_property(c, "position", r.position - global_position - c.pivot_offset * (1 - k), t).set_delay(i * 0.08)
+		tw.tween_property(c, "scale", Vector2.ONE * k, t).set_delay(i * 0.08)
+		tw.tween_property(c, "rotation", 0.0, t).set_delay(i * 0.08)
+		tw.tween_property(c, "modulate:a", 0.0, t * 0.4).set_delay(i * 0.08 + t * 0.6)
+	tw.chain().tween_callback(func():
+		layer.queue_free()
+		_arriving.clear()
+		for n in got:
+			var row: Control = _rows.get(n)
+			if row and is_instance_valid(row):
+				row.modulate.a = 1
+				Juice.pop_in(row)
+		done.call())

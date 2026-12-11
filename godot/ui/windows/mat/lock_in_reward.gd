@@ -36,7 +36,12 @@ static func make() -> LockInReward:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	$Dim.gui_input.connect(func(ev): if Tap.tap(ev): _done())
-	$Window/Nice.gui_input.connect(func(ev): if Tap.tap(ev): _done())
+	$Window/Nice.visible = false  # the round one on the bottom edge in its place (the user, 2026-12-10)
+	var nice := RoundButton.make("Nice", Color("#1f7a45"), NICE_D)
+	nice.name = "Round"
+	nice.set_meta("cmp", "reward:nice")
+	nice.pressed.connect(_done)
+	$Window.add_child(nice)
 	$Window/Help.gui_input.connect(func(ev): if Tap.tap(ev):
 		$Window/Why.visible = not $Window/Why.visible
 		_layout())
@@ -80,12 +85,11 @@ Bronze %s, Silver %s, Gold %s" % [q, Util.thousands(int(m[0])), Util.thousands(i
 			$Window/Hint.visible = not $Window/Hint.visible
 			_layout())
 		$Window/Unknown.add_child(sq)
-	var nice: Control = $Window/Nice
-	var nt: Label = nice.get_node("Text")
-	nice.size.x = nt.get_theme_font("font").get_string_size(nt.text, HORIZONTAL_ALIGNMENT_LEFT, -1, nt.get_theme_font_size("font_size")).x + 44
-	nice.position.x = (w - nice.size.x) / 2
 	_layout()
 
+
+
+const NICE_D := RoundButton.D
 
 
 func _done() -> void:
@@ -216,10 +220,10 @@ func _layout() -> void:
 		if $Window/Hint.visible:
 			$Window/Hint.position.y = y + 8
 			y += 8 + 13 * 1.4 * 2
-	$Window/Nice.position.y = y + 16
-	var h := y + 16 + 46 + bottom_pad
+	var h := y + 16 + NICE_D / 2 + bottom_pad
 	var win: Control = $Window
 	win.size.y = h
+	$Window/Round.position = Vector2((win.size.x - NICE_D) / 2, h - NICE_D / 2 - 10)  # the frame draws 10px inside its box
 	var bar := get_node_or_null("MeterBar") as Control
 	var over := bar.size.y if bar else 0.0  # the meter right on top of the window (no gap, the user), the pair centred
 	win.position = Vector2((size.x - win.size.x) / 2, maxf(20 + over, (size.y - HubBar.H - h + over) / 2))

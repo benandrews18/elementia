@@ -291,6 +291,9 @@ func _draft(app: App) -> void:
 	Game.start_draft()
 	await get_tree().process_frame
 	check(app._screen is DraftScreen and app.home_face() == "visit" and app.hub.muted and Game.state.draft.opts.size() == 3, "draft: its own screen, 3 capstones to choose from")
+	Game.state.draft.opts[0] = "Homestead"  # a bonus that asks nothing (Coral Reef's 2 cards, Fruit Cake's badges would)
+	Game.state.draft.opts[1] = "Robot" if Game.state.draft.opts[2] != "Robot" else "Maglev Train"
+	app._screen._redraw()
 	var cap: String = Game.state.draft.opts[0]
 	_find_meta(app._screen, "start:" + cap).gui_input.emit(_release())
 	await get_tree().process_frame
@@ -300,10 +303,12 @@ func _draft(app: App) -> void:
 	check(app.home_face() == "open", "draft: its two packs to open")
 	for k in 2:
 		app._on_hub("home")
-		check(await _until(func(): return app.get_children().any(func(c): return c is UnlockReveal)), "draft: a pack shows its cards")
-		for c in app.get_children().filter(func(c): return c is UnlockReveal):
-			c.free()
-	check(Game.state.items.size() == 6 and Draft.caps(Game.state) == [cap], "draft: 6 cards and the capstone to build, then straight to the first challenge")
+		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") != null), "draft: a pack fans out its cards")
+		_find_meta(app._screen, "draft:reveal").gui_input.emit(_release())
+		for t in get_tree().get_processed_tweens():
+			t.custom_step(10)
+		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") == null), "draft: tapped, they fly into the deck's list")
+	check(Game.state.items.size() == 7 and Mat.caps_owned(Game.state) == [cap] and Draft.caps(Game.state).is_empty(), "draft: 6 cards and the capstone owned, then straight to the first challenge")
 	for n in 3:
 		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
 		for k in 2:  # the challenges tip, the challenge
@@ -333,7 +338,11 @@ func _draft(app: App) -> void:
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
 			c._done()
-		if n == 2:  # the station beaten: 1 of 3 of its badges, then its display's cards on the mat, then Skip for an element
+		if n == 2:  # the station beaten: its elements, 1 of 3 of its badges, then its own pack's cards on the mat, then Skip and Gather
+			check(await _until(func(): return app.home_face() == "gather"), "draft 3: its elements to gather")
+			for t in get_tree().get_processed_tweens():
+				t.custom_step(10)
+			app._on_hub("home")
 			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 3: the station's badges to choose from")
 			var badge: String = Game.state.draft.opts[0]
 			check(_find_meta(app.panel_node, "choice:" + badge) != null, "draft 3: its badges on the mat")
@@ -342,14 +351,14 @@ func _draft(app: App) -> void:
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
 			check(Badges.has(Game.state, badge), "draft 3: the badge taken")
 			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:skip") != null), "draft 3: the station's cards to choose from")
-			check(Game.state.draft.opts.all(func(x): return Game.state.draft.rival.cards.has(x)), "draft 3: from its display")
+			check(Game.state.draft.opts.all(func(x): return Draft.shows(x, Game.state.draft.from)), "draft 3: from its own pack")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
 			_find_meta(app.panel_node, "choice:skip").pressed.emit()
-			check(await _until(func(): return app.home_face() == "gather"), "draft 3: skipped, an element to gather")
+			check(await _until(func(): return app.home_face() == "gather"), "draft 3: skipped, elements to gather")
 			for t in get_tree().get_processed_tweens():
 				t.custom_step(10)
 			app._on_hub("home")
-			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 1), "draft 3: 1 element")
+			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 3), "draft 3: Skip and Gather, 3 elements")
 			break
 		check(await _until(func(): return app.home_face() == "gather"), "draft %d: Gather" % (n + 1))
 		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
@@ -378,7 +387,7 @@ func _draft(app: App) -> void:
 		_find_meta(app.panel_node, "choice:" + _new_card()).gui_input.emit(_release())
 		await get_tree().process_frame
 		_find_meta(app.panel_node, "choice:take").pressed.emit()
-		check(Game.state.items.size() == 7 + n, "draft %d: one taken" % (n + 1))
+		check(Game.state.items.size() == 8 + n, "draft %d: one taken" % (n + 1))
 		var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Data.t("ITEM_POINTS")[x])
 		var sorted := rows.duplicate()
 		sorted.sort()

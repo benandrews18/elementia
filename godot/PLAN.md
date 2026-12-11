@@ -132,6 +132,23 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
    Impact. One `Sfx` autoload with a voice pool, `data/sounds.json`, SFX/UI
    buses with a limiter, a Sound switch in Settings. Plan in REVIEW.md.
    Skill: audio-system.
+   **Style (the user, 2026-12-10: Stardew Valley, Balatro, The Bazaar),**
+   minimal and quality, ~20 sounds, each 2-3 takes:
+   - *Stardew*: soft, warm, wooden and organic; short plucks and pops, never
+     harsh. Taps, menus, Gather, elements landing (a soft "plink" each, rising).
+   - *Balatro*: the count is music. Each card scored a click, its points a
+     note one step up a scale (C D E F G...), the multiplier a brighter ring
+     that climbs in pitch and speed; the total a satisfying whoosh-thunk. Paper
+     card sounds: deal (flick), pick (slide up), play (slap onto felt), discard (swish).
+   - *The Bazaar*: weight on rewards and shops: a pack tearing open, cards
+     fanning (riffle), a coin/chime for Take, a heavier "stamp" for a capstone
+     activated, a fanfare sting (2 s) for a station beaten or a medal.
+   - Sources: Kenney Interface / Casino / Impact (CC0, approved) for the paper,
+     click and chip sounds; the musical count tones generated in Godot (a
+     short sine/marimba sample pitched by `pitch_scale` per step), so they
+     always fit the scale. Anything else: ask before downloading.
+   - Order: the hub button and taps; the hand (deal, pick, play, discard); the
+     count (the rising notes); packs and rewards; the rest. Sound switch first.
 3. Done 2026-12-04: **the big files split by job** (the parts are nodes in their scenes).
 4. Done 2026-12-04: **theme.tres** (text styles). Panels' styles are still in their scenes and `Tok.box`.
 5. Done 2026-12-04: **windows in folders** (`ui/windows/*`).
@@ -524,6 +541,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 ## Log
 
 One line per batch (details: CHANGELOG.md and git).
+
+- 2026-12-10: Draft & Craft rebalance (the user): cards free to take, tier 2/3 cost their colours to play (Draft.play_price, Hand._after/play); challenges give Classic's dice (Draft.dice: TAKE + breakpoint); Skip and Gather 2 then 3 from its shown pool (gather_count/gather_pool); capstones owned off the board, activated in a challenge with their colours (Draft.activate, s.capsOn reset per challenge; the Capstones tab's Activate); stations all hard, no labels, names without "The" (Draft.short), their capstone played from 6 (CAP_RIVAL: at 3 it scored 150-355 vs ~50), beaten: a pack of their own (station_tier); fewer silvers and owned cards in packs (OWNED_ODDS). UI: RoundButton (Nice, OK, Reroll, the choice's Open/Take/Skip and Gather), TierNumeral (serifed), the capstone choice as cards with a spotlight, packs swoop in and fan out (DraftScreen.reveal) into a deck list, the picked card big, a picked pack lights its deck rows, hand cards 15% bigger. Not retuned: DRAFT_TIERS (draft_sim not rerun on the new costs).
 
 - 2026-12-03: the Quark Meter on one line (scores on the bar, 24px dice, QuarkMeter.show_potential() for the picked cards); Draft & Craft's Craft buttons on the cards' corners.
 - 2026-12-03: Draft & Craft goes straight to the next challenge, gives only the breakpoint's elements, has Classic's header and Collections in its shops; Chicken needs Grain (rules lock re-recorded).

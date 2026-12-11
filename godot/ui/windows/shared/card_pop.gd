@@ -209,11 +209,11 @@ func show_item(name: String, keep_back := false) -> void:
 	if cap:
 		# The art takes what's left (at least 56px); the card grows past 7:5
 		# when its parts don't fit (CSS aspect-ratio gives way to content).
-		icon_px = minf(72, size.x * 0.16)
+		icon_px = card.size.x * 0.32  # the capstone choice's proportions (the user, 2026-12-10; was 72 at most)
 		var tex := Data.icon(entry.emoji)
 		art_h = icon_px * k * tex.get_height() / tex.get_width() if k != 1.0 and tex else 0.0
 		var rest := 2 + name_h + 6 + 1 + 6 + 14.8 + 5 + parts_h + (8 + sig_h if sig.visible else 0.0)
-		card.size.y = maxf(card.size.y, pad_top + maxf(56, art_h) + rest + 50)
+		card.size.y = maxf(card.size.y, pad_top + maxf(56, art_h if art_h > 0 else icon_px * k) + rest + 50)
 		bottom = card.size.y - 50
 		icon_h = bottom - pad_top - rest
 	elif Data.t("PDF_ENLARGED_ICONS").has(name):

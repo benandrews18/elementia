@@ -16,7 +16,7 @@ func _draft_home() -> void:
 			var final := int(Game.state.draft.n) == Draft.FINAL
 			var line := OrderInfo.shutter_line(Orders.current(Game.state))
 			if foe != null:
-				line = "Beat %s's display!" % foe.station
+				line = "Beat %s's display!" % Draft.short(foe.station)
 			var sh := Shutter.play(app, "Station Challenge!" if foe != null else "Display Mat Challenge!", line, func():
 				HandView.hold()
 				app.open_panel("drawer")
@@ -64,6 +64,8 @@ func _draft_next() -> void:
 		app.panel_node.playing = false
 		app.panel_node._redraw()
 		app.sync_hub()
+	elif _draft_mat() and app.panel == "":  # the starting capstone's badges (Fruit Cake): on the mat
+		app.open_panel("drawer")
 
 
 ## A starting pack opened: its cards.
@@ -71,7 +73,10 @@ func draft_pack(i := 0) -> void:
 	var got: Array = Game.draft_do(Draft.open_start_pack, [i])
 	if not got.is_empty():
 		Juice.buzz()
-		UnlockReveal.show_on(app, "", got, "Card Pack!").tree_exited.connect(func(): _draft_next.call_deferred())
+		if app._screen is DraftScreen:  # fanned out, then into the deck's list (the user, 2026-12-10)
+			app._screen.reveal(got, func(): _draft_next.call_deferred())
+		else:
+			UnlockReveal.show_on(app, "", got, "Card Pack!").tree_exited.connect(func(): _draft_next.call_deferred())
 
 
 ## A capstone built: its card and confetti; a card chosen on the mat flies
@@ -129,20 +134,18 @@ Are you sure?", _draft_lock_in.bind(true))
 		var dlg := LockInReward.make()
 		var foe = Draft.rival(s, int(s.visits))
 		if foe != null:
-			dlg.success = "%s\nChallenge Success!" % foe.station
-		dlg.why_dice = "%s Quarks: +%d element" + ("" if Game.reward_of(tier).dice == 1 else "s")
-		dlg.dice = Game.reward_of(tier).dice
+			dlg.success = "%s\nChallenge Success!" % Draft.short(foe.station)
+		dlg.why_dice = "%s Quarks: +%d elements"
+		dlg.dice = Draft.dice(tier, foe != null)
 		dlg.unknown = Game.reward_of(tier).unknown and foe == null
 		dlg.quarks = total
 		dlg.tiers = Orders.tiers(int(s.visits))
 		dlg.sc = Game.mat_score()
 		dlg.size = app.size
-		dlg.on_done = _draft_gather if foe == null else func():  # straight to its display's cards
+		dlg.on_done = _draft_gather if foe == null else func():  # its elements, then its badges and display's cards
 			if app.panel_node is DisplayMatScreen:
-				app.panel_node.playing = false
 				app.panel_node.rival = {}
-			Game.finish_draft_check()
-			_draft_next()
+			_draft_gather()
 		app.add_child(dlg))
 
 

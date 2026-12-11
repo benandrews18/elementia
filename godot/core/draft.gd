@@ -100,17 +100,21 @@ static func tiers(round: int) -> Dictionary:
 
 static func start(s: Dictionary) -> void:
 	s.draft = {"phase": "start", "n": 1, "opts": _take(Data.t("CAPSTONES"), 3), "caps": []}
+	s.capsOn = []  # none beside the mat till activated in a challenge (activate())
 	_round(s)
 
 
-## The starting capstone chosen (the user, 2026-12-04): unbuilt, in the
-## Capstones tab; its station's two packs to open.
+## The starting capstone chosen: owned, beside the mat as in Classic, its
+## bonus now (the user, 2026-12-10; it was built later, 2026-12-04); its
+## station's two packs to open.
 static func begin(s: Dictionary, cap: String) -> bool:
 	if phase(s) != "start" or not s.draft.opts.has(cap):
 		return false
 	note(s, "capstone", cap, s.draft.opts)
-	s.draft.caps = [cap]
+	s.draft.caps = []
 	s.draft.opts = _start_packs(s, Catalog.entry(cap).station)
+	s.items.append(cap)
+	_built(s, cap)
 	s.draft.phase = "packs"
 	return true
 
@@ -166,7 +170,8 @@ static func _take(from: Array, n: int) -> Array:
 
 
 const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
-const CAP_DISPLAY := 9  # displays hold their capstone from this challenge
+const CAP_DISPLAY := 9  # a beaten display's capstone is offered from this challenge
+const CAP_RIVAL := 6  # displays play their capstone from this one (at 3 it scored 150-355 against a goal near 50)
 const CAP_CHOICE_FROM := 7  # from this challenge a capstone may come in a pack's card choice,
 const CAP_CHOICE := 0.15  # this often
 
@@ -251,8 +256,9 @@ static func choice_size(s: Dictionary) -> int:
 
 ## Silver and gold cards in packs (the user, 2026-12-04; gold rare): from 8%
 ## silver and 1% gold at the first challenge to 20% and 5% at the 12th.
-const SILVER := [0.08, 0.20]
-const GOLDEN := [0.01, 0.05]
+const SILVER := [0.03, 0.10]  # 8% to 20% until the user, 2026-12-10: new cards more often
+const GOLDEN := [0.005, 0.02]
+const OWNED_ODDS := 0.35  # a card the deck has stays in a pack's pool this often (the user, 2026-12-10)
 
 
 static func _shine(s: Dictionary, names: Array) -> Dictionary:
@@ -269,7 +275,7 @@ static func _shine(s: Dictionary, names: Array) -> Dictionary:
 
 ## owned: cards the deck has can come too (taken again, they're upgraded), but never only gold ones.
 static func _draw(s: Dictionary, pack: Dictionary, tier: int, n: int, owned := true) -> Array:
-	var left := pack_pool(s, pack, tier, owned)
+	var left := pack_pool(s, pack, tier, owned).filter(func(n): return not s.items.has(n) or Rng.next() < OWNED_ODDS)
 	var out := []
 	for i in mini(n, left.size()):
 		var r := Rng.next()
@@ -316,8 +322,9 @@ static func next_level(s: Dictionary, name: String) -> int:
 
 
 static func _add(s: Dictionary, name: String) -> void:
-	if Data.t("ITEM_TIER")[name] == "CAPSTONE":
-		s.draft.caps.append(name)  # built later, in the Capstones tab
+	if Data.t("ITEM_TIER")[name] == "CAPSTONE":  # owned at once, beside the mat (the user, 2026-12-10)
+		s.items.append(name)
+		_built(s, name)
 		return
 	var lv := next_level(s, name)
 	if not s.items.has(name):
@@ -350,8 +357,25 @@ static func choose_card(s: Dictionary, name: String, picks := {}) -> bool:
 	return true
 
 
-## Nothing taken (the user, 2026-12-04): 1 element of the pack's colour, or
-## of one of the station's colours. Returns it, [{face, sym}] for RollPopup.
+## Skip and Gather's elements (the user, 2026-12-10): 2 after the first two
+## challenges, 3 from the first station challenge on.
+static func gather_count(s: Dictionary) -> int:
+	return 2 if int(s.draft.n) - 1 < 3 else 3
+
+
+## The elements Skip and Gather draws from, shown before it's tapped: the
+## pack's colour's, or the station's colours'.
+static func gather_pool(s: Dictionary) -> Array:
+	var from: Dictionary = Util.get_or(s.draft, "from", {})
+	var suits: Array = [from.name] if from.get("kind") == "suit" else Data.t("DRAFT_PACK_SUITS").get(from.get("name", ""), Data.t("ELEMENT_SUIT_LABEL").keys())
+	var out := []
+	for su in suits:
+		out.append_array(Data.t("SUIT_CORE_ELEMENTS")[su])
+	return out
+
+
+## Nothing taken: Skip and Gather, gather_count() elements from
+## gather_pool(). Returns them, [{face, sym}] for RollPopup.
 static func skip(s: Dictionary) -> Array:
 	if phase(s) == "galactic":  # free, so nothing for skipping it
 		note(s, "skip", "", s.draft.opts)
@@ -360,13 +384,15 @@ static func skip(s: Dictionary) -> Array:
 		return []
 	if phase(s) != "cards":
 		return []
-	var from: Dictionary = Util.get_or(s.draft, "from", {})
-	var suits: Array = [from.name] if from.get("kind") == "suit" else Data.t("DRAFT_PACK_SUITS").get(from.get("name", ""), Data.t("ELEMENT_SUIT_LABEL").keys())
-	var sym: String = Rng.pick(Data.t("SUIT_CORE_ELEMENTS")[Rng.pick(suits)])
-	s.elements[sym] = Catalog.count(s, sym) + 1
-	note(s, "skip", sym, s.draft.opts)
+	var pool := gather_pool(s)
+	var got := []
+	for i in gather_count(s):
+		var sym: String = Rng.pick(pool)
+		s.elements[sym] = Catalog.count(s, sym) + 1
+		got.append({"face": 1 + int(floor(Rng.next() * 6)), "sym": sym})
+	note(s, "skip", ",".join(got.map(func(g): return g.sym)), s.draft.opts)
 	_after_cards(s)
-	return [{"face": 1 + int(floor(Rng.next() * 6)), "sym": sym}]
+	return got
 
 
 ## The challenge scored `tier` (0-4): the run ends, or its elements come and
@@ -380,6 +406,10 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		return []
 	var got := _badges_after(s)
 	var foe = rival(s, round_of(n))
+	for i in dice(tier, foe != null):  # Classic's dice: 3, and 1 per breakpoint up to 3 (the user, 2026-12-10)
+		var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS"))
+		s.elements[sym] = Catalog.count(s, sym) + 1
+		got.append({"face": 1 + int(floor(Rng.next() * 6)), "sym": sym})
 	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04)
 		s.draft.n = n + 1
 		_round(s)
@@ -388,10 +418,6 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		if s.draft.opts.is_empty():
 			_display_cards(s)
 		return got
-	for i in mini(tier, 3):  # only what the breakpoint earned (the user, 2026-12-03)
-		var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS"))
-		s.elements[sym] = Catalog.count(s, sym) + 1
-		got.append({"face": 1 + int(floor(Rng.next() * 6)), "sym": sym})
 	if tier >= 4:
 		s.emptyElements = int(Util.get_or(s, "emptyElements", 0)) + 1
 	s.draft.n = n + 1
@@ -399,6 +425,13 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	s.draft.tier = tier
 	_offer_packs(s)
 	return got
+
+
+## A challenge's elements, as Classic's dice (the user, 2026-12-10): TAKE,
+## and 1 per breakpoint up to 3: 4 at the first, 5 at the second. A station
+## beaten (one breakpoint): 4.
+static func dice(tier: int, station_won := false) -> int:
+	return int(Data.t("TAKE")) + (1 if station_won else Game.reward_of(tier).dice)
 
 
 ## The badge taken (MECHANICS.md "F2"): held for the rest of the run.
@@ -416,17 +449,24 @@ static func choose_badge(s: Dictionary, id: String) -> bool:
 	return true
 
 
-## 1 of 3 of the beaten station's display cards; its capstone always among them.
+## A beaten station's pack: tier I after the 3rd challenge, II after the 6th, III after.
+static func station_tier(s: Dictionary) -> int:
+	return clampi((int(s.draft.n) - 1) / 3, 1, 3)
+
+
+## 1 of 3 cards of a pack of the beaten station's (the user, 2026-12-10; its
+## display's cards before); from 9 its capstone always among them.
 static func _display_cards(s: Dictionary) -> void:
 	var foe: Dictionary = s.draft.rival
 	var offer: Array = foe.cards.filter(func(c): return can_take(s, c))
-	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")
-	s.draft.opts = cap + _take(offer.filter(func(c): return not cap.has(c)), choice_size(s) - cap.size())
-	if s.draft.get("metro"):  # Metropolis's: any card of it, once
+	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE") if int(s.draft.n) - 1 >= CAP_DISPLAY else []
+	var pack := {"kind": "station", "name": foe.station}  # its own pack, of the run's stage (the user, 2026-12-10)
+	s.draft.opts = cap + _draw(s, pack, station_tier(s), choice_size(s) - cap.size())
+	if s.draft.get("metro"):  # Metropolis's: any card of its display, once
 		s.draft.erase("metro")
 		s.draft.opts = offer
-	s.draft.from = {"kind": "station", "name": foe.station}
-	s.draft.shine = {}
+	s.draft.from = pack
+	s.draft.shine = _shine(s, s.draft.opts.filter(func(c): return not cap.has(c)))
 	s.draft.phase = "cards"
 	if s.draft.opts.is_empty():
 		_after_cards(s)
@@ -621,15 +661,8 @@ static func _now_ready(s: Dictionary) -> void:
 # ---- rival stations (the user, 2026-12-03: a first test of station leaders)
 
 ## What an easy, a medium and a hard station's display scores, of the challenge's figure.
-const HARD := [0.7, 1.0, 1.4]
-const HARD4 := [0.7, 1.0, 1.2, 1.4]  # Space Station's 4
-const LEVELS := ["Easy", "Medium", "Hard"]
-
-
-## How hard that station is, of the ones to choose from: 0 to 2.
-static func hardness(s: Dictionary, station: String) -> int:
-	var i: int = s.draft.opts.find(station)  # sorted by score; a tie still has an order
-	return [0, 1, 1, 2][i] if s.draft.opts.size() == 4 else i
+const HARD := [1.4, 1.4, 1.4]  # every one the hard setting (the user, 2026-12-10; was easy 0.7, medium 1.0, hard 1.4)
+const HARD4 := [1.4, 1.4, 1.4, 1.4]  # Space Station's 4
 
 
 ## The station faced in that round's challenge: {station, cards, score, round}, or null.
@@ -649,7 +682,7 @@ static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
 		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
 		all = all.slice(all.size() / 3) if hard > 1.0 else all.slice(0, all.size() * 5 / 6)
 	var cap: String = Catalog.station(station).capstone[1]  # from challenge 9 its capstone is on it, to take once beaten (MECHANICS.md "F2")
-	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= CAP_DISPLAY and can_take(s, cap) else []
+	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= CAP_RIVAL else []  # played to make the most of it (the user, 2026-12-10)
 	var best := {}
 	var size := 3 + int(s.draft.n) / 3  # cards: one fewer after a score too high, one more after one too low
 	for i in 20:
@@ -684,14 +717,47 @@ static func choose_station(s: Dictionary, station: String) -> bool:
 
 # ---- paying (the user, 2026-12-04): elements, one per suit icon on the card
 
-## What a card on offer costs: {need: {suit: n}, either}, for SuitSpend. A
-## tier 1 card and a capstone taken: nothing (a capstone is paid when built).
-static func price(_s: Dictionary, name: String) -> Dictionary:
+## What a card on offer costs: nothing (the user, 2026-12-10: cards are
+## free to take, paid when played: play_price()). {need, either} for SuitSpend.
+static func price(_s: Dictionary, _name: String) -> Dictionary:
+	return {"need": {}, "either": false}
+
+
+## Playing these cards onto the mat (the user, 2026-12-10): an element of
+## each colour icon printed on each tier 2 and 3 card (tier 1: free; icons
+## gained or marked don't add to it). {suit: n}.
+static func play_price(names: Array) -> Dictionary:
 	var need := {}
-	if not ["MATERIAL", "CAPSTONE"].has(Data.t("ITEM_TIER").get(name)):
-		for su in Catalog.mat_card(name).pips:  # Planet's too, which costs no suits in Classic
-			need[su] = need.get(su, 0) + 1
-	return {"need": need, "either": false}
+	for n in names:
+		var c = Catalog.mat_card(n)
+		if c != null and not Mat.is_tier1(c) and not Mat.is_capstone(c):
+			for su in c.pips:
+				need[su] = need.get(su, 0) + 1
+	return need
+
+
+## Why these can't be paid for ("" if they can).
+static func cant_play(s: Dictionary, names: Array) -> String:
+	if not on(s):
+		return ""
+	var need := play_price(names)
+	var have := _held(s)
+	var short: Array = need.keys().filter(func(su): return have.get(su, 0) < need[su])
+	if short.is_empty():
+		return ""
+	return "You need %s to play that." % " and ".join(short.map(func(su): return "%d %s" % [need[su], su.capitalize()]))
+
+
+## Pays for a play: the most-held element of each colour first.
+static func pay_play(s: Dictionary, names: Array) -> void:
+	var need := play_price(names)
+	for su in need:
+		for i in need[su]:
+			var syms: Array = s.elements.keys().filter(func(sym): return Data.t("ELEMENT_SUIT").get(sym, "") == su and int(s.elements[sym]) > 0)
+			syms.sort_custom(func(a, b): return int(s.elements[a]) > int(s.elements[b]))
+			s.elements[syms[0]] = int(s.elements[syms[0]]) - 1
+			if s.elements[syms[0]] <= 0:
+				s.elements.erase(syms[0])
 
 
 ## Building a capstone: its usual suit cost (the user, 2026-12-04).
@@ -733,6 +799,28 @@ static func _pay(s: Dictionary, p: Dictionary, picks: Dictionary) -> bool:
 		s.elements[sym] = Catalog.count(s, sym) - int(picks[sym])
 		if s.elements[sym] <= 0:
 			s.elements.erase(sym)
+	return true
+
+
+## A station's name without its "The" (the user, 2026-12-10): "Ocean".
+static func short(station: String) -> String:
+	return station.trim_prefix("The ")
+
+
+## An owned capstone's power for this challenge (the user, 2026-12-10): played
+## from off the board onto the mat's capstone side by paying its colours, up
+## to MAT_CAPSTONE_SLOTS; they come off when the next challenge starts.
+static func can_activate(s: Dictionary, name: String) -> bool:
+	var on: Array = Util.get_or(s, "capsOn", [])
+	return phase(s) == "check" and Mat.caps_owned(s).has(name) and not on.has(name) \
+		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and can_pay(s, build_price(name))
+
+
+static func activate(s: Dictionary, name: String, picks: Dictionary) -> bool:
+	if not can_activate(s, name) or not _pay(s, build_price(name), picks):
+		return false
+	note(s, "activate", name)
+	s.capsOn = Util.get_or(s, "capsOn", []) + [name]
 	return true
 
 

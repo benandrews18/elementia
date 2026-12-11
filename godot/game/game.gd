@@ -495,6 +495,7 @@ func start_draft() -> void:
 
 func start_draft_check() -> void:
 	state.draft.phase = "check"
+	state.capsOn = []  # activated again each challenge (Draft.activate)
 	start_check_order()
 	_changed()
 
@@ -813,6 +814,8 @@ func toggle_mat_card(name: String) -> String:
 ## one picked first makes way. Not once a challenge's first card is played
 ## (the user, 2026-12-03). "" or why not.
 func toggle_capstone(name: String) -> String:
+	if Draft.on(state):
+		return "Activate a capstone with its elements during a challenge."
 	if check_hand() != null and not state.mat.is_empty():
 		return "Your capstones are set for this challenge."
 	var on := Mat.caps_on(state).duplicate()

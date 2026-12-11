@@ -14,7 +14,7 @@ extends Control
 
 signal lift(name: String)  # a card tapped (pick or put back); "": a blank tap, let go of all
 
-@export var card_w := 112.0  # at most: smaller when the two rows need it
+@export var card_w := 129.0  # at most: smaller when the two rows need it (112 until the user, 2026-12-10: 15% bigger)
 @export var per_row := 5
 @export var tilt_deg := 3.0  # per card from the row's middle
 @export var arc := 1.5  # px each card drops from the middle, by its distance squared
