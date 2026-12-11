@@ -41,7 +41,7 @@ func _ready() -> void:
 	_help.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.inventory_rules())  # the Inventory & Display tutorial
 	_pass.gui_input.connect(func(ev): if Tap.tap(ev): mat.hand.hand_pass())
 	_collections.gui_input.connect(func(ev): if Tap.tap(ev): CollectionsWindow.from_button(_collections.get_global_rect()))
-	_deck.gui_input.connect(func(ev): if Tap.tap(ev): mat._browse(true))
+	_deck.gui_input.connect(func(ev): if Tap.tap(ev): mat._browse(not mat.browsing))  # the deck view, and back
 
 
 ## The row right under the mat (the user, 2026-12-03): the page's views on
@@ -121,9 +121,25 @@ func _right(_block := true) -> float:
 func _show_deck(left: int, y := -1.0) -> void:
 	mat.put(_deck, Vector2(mat.size.x - (3.0 if y < 0 else mat.side) - DisplayMatScreen.CORNER, corner_y() if y < 0 else y))
 	_deck.get_node("Count").text = str(left)
+	_deck.self_modulate.a = 0.0 if mat.browsing else 1.0  # in the deck view: the hand, on a green disc
+	_deck.get_node("Count").visible = not mat.browsing
+	_deck.get_node("Edge").visible = not mat.browsing
+	if mat.browsing and not _deck.has_node("Hand"):
+		var c := DisplayMatScreen.CORNER
+		var disc := Panel.new()
+		disc.name = "Hand"
+		disc.add_theme_stylebox_override("panel", Tok.box(Color("#1f7a45"), c / 2, 2.5, Tok.GOLD, 0, 3, Color(0, 0, 0, 0.4)))
+		disc.size = Vector2(c, c)
+		disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := Tok.icon("ui:play", c * 0.68)
+		ic.position = Vector2(c * 0.16, c * 0.16)
+		disc.add_child(ic)
+		_deck.add_child(disc)
+	elif not mat.browsing and _deck.has_node("Hand"):
+		_deck.get_node("Hand").free()  # gone, as on a fresh mat
 	if is_instance_valid(_suits):
 		_suits.queue_free()
-	if Draft.on(Game.state):  # the suit strip out of the deck, as Classic's out of Convert (the user, 2026-12-10): a tap, the element side and back
+	if Draft.on(Game.state) and not mat.browsing:  # the suit strip out of the deck, as Classic's out of Convert (the user, 2026-12-10): a tap, the element side and back
 		var c := DisplayMatScreen.CORNER
 		_suits = StationScreen.suit_pill(_deck.position + Vector2(c / 2 - 29, c / 2 - 29), _flip_view)
 		_suits.set_meta("cmp", "mat:suits")

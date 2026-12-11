@@ -406,28 +406,6 @@ text = "12"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Filter" type="TextureRect" parent="Body"]
-layout_mode = 0
-offset_left = 337
-offset_top = 638
-offset_right = 387
-offset_bottom = 688
-mouse_filter = 0
-texture = ExtResource("t_filter")
-expand_mode = 1
-stretch_mode = 5
-metadata/cmp = "inv:filter"
-
-[node name="Lit" type="Panel" parent="Body/Filter"]
-layout_mode = 0
-offset_left = -3
-offset_top = -3
-offset_right = 53
-offset_bottom = 53
-mouse_filter = 2
-visible = false
-theme_override_styles/panel = ExtResource("lit")
-
 [node name="EditorSample" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15

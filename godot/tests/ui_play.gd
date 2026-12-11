@@ -886,7 +886,7 @@ func _cards(app: App) -> void:
 	# As at a challenge (the user, 2026-12-03): the view buttons, the filter and
 	# "?" in a row under the mat; Collections in the bottom-left corner.
 	var dmi := app.panel_node as DisplayMatScreen
-	check(_find_meta(dmi, "tab:Elements").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "hand:lab").position.y == _find_meta(dmi, "btn:rules").position.y and trophy.position.x < 20 and trophy.position.y > dmi._scroll.position.y and _find_meta(dmi, "inv:filter").position.y == trophy.position.y,
+	check(_find_meta(dmi, "tab:Elements").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "hand:lab").position.y == _find_meta(dmi, "btn:rules").position.y and trophy.position.x < 20 and trophy.position.y > dmi._scroll.position.y and _find_meta(dmi, "inv:filter").position.y == _find_meta(dmi, "inv:listview").position.y,
 		"as at a challenge: the views, the Combo Lab and ? in a row under the mat, Collections and the filter in the corners")
 	var shown_n: int = dmi._inv_cards.size()
 	_find_meta(dmi, "inv:filter").gui_input.emit(_release())

@@ -266,6 +266,8 @@ func _draw_mat() -> void:
 			_inv_ring.position = c.position - Vector2(6, 6)
 			_inv_ring.size = c.size + Vector2(12, 12)
 	buttons._show_collections()
+	if h != null:  # the deck view: the deck button, as Hand, back to the hand (the user, 2026-12-10)
+		buttons._show_deck(h.deck.size())
 	inventory._filter_button()
 
 

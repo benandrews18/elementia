@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-10
+- Challenges: in the deck view, the deck button turns into a Hand button. Tap it to go back to your hand.
+- The Inventory's filter button now sits beside the list view button, next to the search bar.
 - Draft & Craft challenges: your element suits and how many you hold sit in a strip out of the deck button. Tap it to see the element side of the mat, and tap again for the cards.
 - Draft & Craft: in your hand, a card's suit icons fade when you don't hold enough of that suit to play it. Picking cards you can't pay for says "Not enough" with the suits you're short of.
 - Draft & Craft: Gather's squares sit below the cards, not over them.

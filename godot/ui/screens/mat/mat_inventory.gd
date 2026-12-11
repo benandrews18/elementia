@@ -4,26 +4,16 @@ class_name MatInventory
 extends Node
 
 @onready var mat: DisplayMatScreen = get_parent()
-@onready var _filter: Control = $"../Body/Filter"
 ## The 📋 view: the station list view's one-line rows, across the screen
 ## (picture, name, suit icons, parts; the user, 2026-11-27); a tap puts the
 ## item on the Crafting Bench above, as in the card view.
 const ROW_FIT := 0.99  # row_parts' shared size: every row fits at it but Car, Fruit Cake (0.82) and Planet, which shrink
 
 
-func _ready() -> void:
-	_filter.gui_input.connect(func(ev): if Tap.tap(ev):
-		DisplayMatScreen.filter_open = not DisplayMatScreen.filter_open
-		mat._redraw())
-
-
 ## The Inventory's filter, in the bottom-right corner: its tray over it toggles stations
 ## and suits (lit: shown; none lit: everything). The button glows gold while
 ## a filter is on.
 func _filter_button() -> void:
-	var at := Vector2(mat.size.x - 3 - DisplayMatScreen.CORNER, mat.buttons.corner_y())
-	mat.put(_filter, at)
-	_filter.get_node("Lit").visible = not (DisplayMatScreen.filt_st.is_empty() and DisplayMatScreen.filt_su.is_empty())
 	if not DisplayMatScreen.filter_open:
 		return
 	var catch := Control.new()  # a tap outside closes it
@@ -32,7 +22,6 @@ func _filter_button() -> void:
 		DisplayMatScreen.filter_open = false
 		mat._redraw())
 	mat._body.add_child(catch)
-	mat._body.move_child(catch, _filter.get_index())
 	var stations: Array = Data.t("STATION_TRACKER_ORDER")
 	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
 	const CELL := 40.0
@@ -40,7 +29,7 @@ func _filter_button() -> void:
 	var tray := Panel.new()
 	tray.add_theme_stylebox_override("panel", Tok.box(Color("#14263a"), 12, 2, Tok.GOLD, 6, 3))
 	tray.size = Vector2(tw, 38 + 3 * (CELL + 6) + 8)
-	tray.position = Vector2(mat.size.x - 10 - tray.size.x, at.y - 8 - tray.size.y)
+	tray.position = Vector2(mat.size.x - 10 - tray.size.x, mat._scroll.position.y + 8 + 38 + 6 - mat._scroll.scroll_vertical)  # hung under its button by the search bar
 	tray.set_meta("cmp", "inv:filtertray")
 	mat._body.add_child(tray)
 	var title := Tok.label("Filter", 14, Color.WHITE, 900)
@@ -101,7 +90,7 @@ func _inventory(width: float) -> Control:
 	search.add_theme_stylebox_override("normal", ssb)
 	search.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	search.position = Vector2(pad, y)
-	search.size = Vector2(w - 38 - 8, 38)
+	search.size = Vector2(w - 2 * (38 + 8), 38)
 	search.set_meta("cmp", "inv:search")
 	list.add_child(search)
 	var b := Panel.new()  # 📋: the list view and back (Collections moved above, the user 2026-11-28)
@@ -116,6 +105,24 @@ func _inventory(width: float) -> Control:
 		DisplayMatScreen.list_mode = not DisplayMatScreen.list_mode
 		mat._redraw())
 	list.add_child(b)
+	var f := Panel.new()  # the filter, beside 📋 (the user, 2026-12-10; was in the bottom-right corner); gold while a filter is on
+	var on := not (DisplayMatScreen.filt_st.is_empty() and DisplayMatScreen.filt_su.is_empty())
+	f.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 2.5 if on else 1.5, Tok.GOLD if on else Color("#4a3a75")))
+	var fi := TextureRect.new()
+	fi.texture = load("res://assets/ui/btn_filter.webp")
+	fi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fi.size = Vector2(34, 34)
+	fi.position = Vector2(2, 2)
+	fi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	f.add_child(fi)
+	f.position = Vector2(pad + w - 2 * 38 - 8, y)
+	f.size = Vector2(38, 38)
+	f.set_meta("cmp", "inv:filter")
+	f.gui_input.connect(func(ev): if Tap.tap(ev):
+		DisplayMatScreen.filter_open = not DisplayMatScreen.filter_open
+		mat._redraw())
+	list.add_child(f)
 	y += 38 + 10
 	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null)
 	var all_n := inv.size()
