@@ -46,6 +46,13 @@ var _pips: Array[Control] = []
 @onready var _stations: HBoxContainer = $Stations
 
 
+## Its suit pips or station badges for a combo (kind "suit" / "station"),
+## to bounce with it in the count.
+func icons_for(kind: String, what: String) -> Array:
+	var key := "su" if kind == "suit" else "st"
+	return (_pips if kind == "suit" else _stations.get_children()).filter(func(n): return n.get_meta(key, "") == what)
+
+
 static func make(name: String, o := {}) -> ItemCard:
 	var c: ItemCard = Tok.make(SCENE)
 	c.item = name
@@ -148,6 +155,7 @@ func _ready() -> void:
 		if opts.get("fade_suits") and not Game.suit_held(su):  # a shop card: a suit you hold none of (the user, 2026-11-24)
 			pip.modulate.a = 0.35
 		pip.set_meta("cmp", "%s:pip%d" % [opts.get("tag", item), i])
+		pip.set_meta("su", su)
 		$Pips.add_child(pip)
 		_pips.append(pip)
 	# Station badges: a row centred on the bottom edge (placed in _place()).
@@ -163,6 +171,7 @@ func _ready() -> void:
 		g.material = Tok.outline(gpx)
 		var k := "%s:st%d" % [opts.get("tag", item), _stations.get_child_count()]
 		b.set_meta("cmp", k)
+		b.set_meta("st", st)
 		g.set_meta("cmp", k + "icon")
 		g.position = (Vector2(ssz, ssz) - g.size) / 2
 		b.add_child(g)

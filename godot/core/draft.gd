@@ -171,7 +171,7 @@ static func _take(from: Array, n: int) -> Array:
 
 const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
 const CAP_DISPLAY := 9  # a beaten display's capstone is offered from this challenge
-const CAP_RIVAL := 6  # displays play their capstone from this one (at 3 it scored 150-355 against a goal near 50)
+const CAP_RIVAL := 9  # displays play their capstone from this one (from 6: 1100-3500 at 6, against testers' 280-630)
 const CAP_CHOICE_FROM := 7  # from this challenge a capstone may come in a pack's card choice,
 const CAP_CHOICE := 0.15  # this often
 
@@ -671,36 +671,35 @@ static func rival(s: Dictionary, round: int) -> Variant:
 	return r if r != null and int(r.round) == round else null
 
 
-## A station's own display: its cards, scored as the player's are; of some
-## random ones, the nearest to what this challenge asks.
+## A station's own display (the user, 2026-12-10: much harder): a full
+## board of its cards, the best of a few; at challenge 3 one tier 1 card short.
 static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
-	var want: float = Data.t("DRAFT_TIERS")[int(s.draft.n) - 1][0] * hard
 	var order := station_order(s, station)
 	var mods := Mat.mods({"visits": s.visits, "order": order})
 	var all := pool(s, PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station))  # its cards are the reward once beaten
-	if hard != 1.0:  # a hard one's from the better two thirds of its cards, an easy one's from the other end
+	if hard > 1.0:  # a hard one's from the better two thirds of its cards
 		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
-		all = all.slice(all.size() / 3) if hard > 1.0 else all.slice(0, all.size() * 5 / 6)
-	var cap: String = Catalog.station(station).capstone[1]  # from challenge 9 its capstone is on it, to take once beaten (MECHANICS.md "F2")
+		all = all.slice(all.size() / 3)
+	var cap: String = Catalog.station(station).capstone[1]
 	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= CAP_RIVAL else []  # played to make the most of it (the user, 2026-12-10)
 	var best := {}
-	var size := 3 + int(s.draft.n) / 3  # cards: one fewer after a score too high, one more after one too low
-	for i in 20:
-		if not best.is_empty() and absf(best.score - want) < want * 0.2:  # near enough (every try is felt on a phone)
-			break
+	for i in TRIES:
 		var cards := with_cap.duplicate()
-		for n in _take(all, size):
+		for n in Hand._shuffled(all):
 			var c: Dictionary = Catalog.mat_card(n)
 			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s), mods):
 				cards.append(c)
-		if cards.size() - with_cap.size() < 3:  # too big to fit: more to pick from
-			size = mini(size + 1, 13)
-			continue
+		if int(s.draft.n) == 3:  # the first station: one tier 1 card short of full
+			var ones := cards.filter(func(c): return Mat.is_tier1(c))
+			if not ones.is_empty():
+				cards.erase(ones[0])
 		var sc: float = rival_score(s, cards, order).total
-		size = clampi(size + (1 if sc < want else -1), 3, 13)
-		if best.is_empty() or absf(sc - want) < absf(best.score - want):
+		if best.is_empty() or sc > best.score:
 			best = {"cards": cards.map(func(c): return c.name), "score": floorf(sc), "order": order}  # as the points pill shows it
 	return best
+
+
+const TRIES := 4  # full boards tried, the best kept
 
 
 ## The station to face next, and to visit once it's beaten.

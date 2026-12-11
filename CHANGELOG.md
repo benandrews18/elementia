@@ -12,7 +12,11 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: each challenge gives elements like Classic's dice: 4 at the first goal, 5 at the second, 6 at the third. A station beaten gives 4.
 - Draft & Craft: Skip and Gather gives 2 elements early on and 3 from the first station challenge. The elements it could give show beside the button.
 - Draft & Craft: your capstones stay off the board. In a challenge, activate up to 2 from the Capstones tab by paying their colours.
-- Draft & Craft: beating a station gives a pack of that station's cards, better as the run goes on. Every station plays at the hard setting, and from challenge 6 they play their capstone.
+- Draft & Craft: beating a station gives a pack of that station's cards, better as the run goes on.
+- Draft & Craft: stations are much tougher. Their board is full (one tier 1 card short at the first station), and from challenge 9 they play their capstone.
+- Draft & Craft: a station challenge shows its window first. Then a "Station's Turn" banner drops in before its cards come in and are counted. The window shows the challenge in big letters, with its icon on the banner.
+- Cards Sharing a Part: a spool of thread icon, and real items in its window.
+- The count: a combo's icons bounce on each card it counts, and those cards bounce a little less than the card a beat is for.
 - Draft & Craft: fewer silver and gold cards, and cards you already have turn up less, so new cards come in faster.
 - Draft & Craft: choose your capstone from the cards themselves. The one you pick lights up with the Go button.
 - Draft & Craft: your first packs swoop in, their cards fan out big enough to read, then fly into your deck's list. Tiers use proper Roman numerals.

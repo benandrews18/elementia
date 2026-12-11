@@ -629,10 +629,10 @@ func _ready() -> void:
 		Draft._round(ds)
 		for st in Data.t("STATION_BY_NAME"):
 			var b := Draft._display(ds, st)
-			r_ok = r_ok and b.cards.size() >= 3 and b.score > 0 and b.score < 3 * Data.t("DRAFT_TIERS")[n * 3 + 2][0]
-			if b.score >= 3 * Data.t("DRAFT_TIERS")[n * 3 + 2][0]:
-				print("display %d %s: %d (goal %d)" % [n * 3 + 3, st, b.score, Data.t("DRAFT_TIERS")[n * 3 + 2][0]])
-	check(r_ok, "draft: every station has a display to beat, near the score meant")
+			var full: Array = b.cards.map(func(x): return Catalog.mat_card(x))
+			var more: Array = Draft.pool(ds, Draft.PLAIN, "", true).filter(func(x): return Catalog.mat_card(x).stations.has(st) and not b.cards.has(x) and Mat.fits(full + [Catalog.mat_card(x)], Mat.stage(ds), Mat.mods({"visits": ds.visits, "order": b.order})))
+			r_ok = r_ok and b.cards.size() >= 3 and b.score > 0 and (more.is_empty() or n == 0)
+	check(r_ok, "draft: every station's display is a full board (one card short at 3)")
 	ds.draft.n = 3
 	Draft._round(ds)
 	ds.draft.opts = ["The Ocean"]

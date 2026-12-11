@@ -110,8 +110,18 @@ func play_lock_in(on_done: Callable) -> void:
 		if not is_instance_valid(mat):
 			return
 		var b: Dictionary = beats[i]
-		for n in b.cards:
-			bounce(mat._mat_nodes.get(n, mat._chip_nodes.get("cap:" + n)))
+		var kind: String = String(b.get("chip", "")).get_slice(":", 0)
+		var what: String = String(b.get("chip", "")).get_slice(":", 1)
+		for k in b.cards.size():
+			var n: String = b.cards[k]
+			var node = mat._mat_nodes.get(n, mat._chip_nodes.get("cap:" + n))
+			# The card a beat is for: a full bounce. One there for a combo or
+			# a recipe: a smaller one, its matching icon bouncing big (the user, 2026-12-10).
+			var itself: bool = n == what if kind == "component" else kind == "collection" or (kind == "" and k == 0)
+			bounce(node, 1.3 if itself else 1.12)
+			if node is ItemCard and kind in ["suit", "station"]:
+				for ic in node.icons_for(kind, what):
+					bounce(ic, 1.7)
 		if not b.cards.is_empty():
 			_beat_pop(mat._mat_nodes.get(b.cards[0], mat._chip_nodes.get("cap:" + b.cards[0])), b)
 		if b.has("chip"):
@@ -177,12 +187,12 @@ static func score_beats(cards: Array, sc: Dictionary) -> Array:
 ## A punch with weight (the user, 2026-11-26: Balatro-like, not a glide):
 ## snaps to 1.3x in 70 ms, then springs back past 1 and settles (elastic).
 ## A new punch on the same node replaces the one running.
-static func bounce(c) -> void:
+static func bounce(c, k := 1.3) -> void:
 	if not is_instance_valid(c):
 		return
 	c.pivot_offset = c.size / 2
 	var tw: Tween = Juice._tween(c)
-	tw.tween_property(c, "scale", Vector2(1.3, 1.3), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2(k, k), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(c, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 

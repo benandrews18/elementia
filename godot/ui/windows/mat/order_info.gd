@@ -147,10 +147,12 @@ func _build() -> void:
 	win.fit_title = true
 	win.title = "Station Challenge" if rival != null else title_of(o)
 	var text := "Win a medal at the final check"  # the Grand Exhibition's (the user, 2026-11-29); a challenge's: its pill
-	if rival != null:  # Draft & Craft (the user, 2026-12-04); its restriction, if any, under it
-		text = "Beat %s's display to continue!" % Draft.short(rival.station) + ("" if o == null else "\n" + (rule_text(o) if Orders.is_rule(o) else title_of(o)))
 	var d: Label = $Window/Desc
-	d.visible = grand or rival != null
+	d.remove_theme_font_size_override("font_size")
+	if rival != null:  # Draft & Craft: the challenge, big, under the banner (the user, 2026-12-10)
+		text = "" if o == null else rule_text(o) if Orders.is_rule(o) else title_of(o)
+		d.add_theme_font_size_override("font_size", 18 if o != null and Orders.is_rule(o) else 26)
+	d.visible = grand or (rival != null and text != "")
 	var f := d.get_theme_font("font")
 	var px := d.get_theme_font_size("font_size")
 	d.text = text.replace("⚛", "")
@@ -207,7 +209,25 @@ func _build() -> void:
 	var clock: Control = $Window/Clock
 	for c in clock.get_children():
 		c.queue_free()
+	clock.visible = rival == null or o == null  # a station's: the challenge's icon in its place
 	clock.add_child(_clock(Draft.number(int(Game.state.visits)) if Draft.on(Game.state) else int(o.round)))
+	if has_node("Window/Badge"):
+		$Window/Badge.free()
+	if rival != null and o != null:  # the challenge's round icon on the banner's left end
+		win._fit()
+		var bn: Control = win.get_node("Banner")
+		var key := MatChips.glyph_of(o)
+		var badge := Panel.new()
+		badge.name = "Badge"
+		badge.mouse_filter = MOUSE_FILTER_IGNORE
+		const BD := 62.0
+		badge.add_theme_stylebox_override("panel", Tok.box(Tok.CREAM, BD / 2, 3, Tok.GOLD, 0, 2, Color(0, 0, 0, 0.4)))
+		badge.size = Vector2(BD, BD)
+		badge.position = Vector2(bn.position.x - BD * 0.55, bn.position.y + (bn.size.y - BD) / 2)
+		var gi := Tok.icon("suitdisc:" + o.p if key.begins_with("suit:") else key, BD * 0.7)
+		gi.position = Vector2(BD * 0.15, BD * 0.15)
+		badge.add_child(gi)
+		win.add_child(badge)
 	# OK on the middle of the bottom edge, Reroll beside it (not for the Grand Exhibition or a station).
 	var ok: Control = $Window/RoundOK
 	ok.position = Vector2((win.size.x - ok.size.x) / 2, win.size.y - ok.size.y / 2 - 10)
@@ -323,43 +343,42 @@ static func _medals() -> Control:
 	return c
 
 
-## Cards Sharing a Part (the user, 2026-11-27): three little recipe trees,
-## each a card over two parts, one of them the same gold star in all three;
-## the rest plain black shapes (the point is what they share).
+## Cards Sharing a Part (the user, 2026-12-10: items, not shapes): three
+## little recipe trees, each a card over two of its parts, Wire (ringed in
+## gold) in all three; it moves about: a match, not a position.
+const THREAD := [["Clock", "Battery"], ["Light Bulb", "Glass"], ["Computer", "Plastic"]]
 static func _thread_trees() -> Control:
 	const TW := 78.0  # one tree's width
-	const H := 86.0
+	const H := 92.0
 	var c := Control.new()
 	c.size = Vector2(TW * 3 + 16, H)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
-	var ink := Tok.BROWN_INK
-	var trees := [["square", "circle"], ["circle", "triangle"], ["triangle", "square"]]  # each card's shape, its other part's
-	var draw_shape := func(kind: String, at: Vector2, r: float) -> void:
-		match kind:
-			"circle":
-				c.draw_circle(at, r, ink)
-			"triangle":
-				c.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r * 1.05), at + Vector2(r * 1.05, r * 0.8), at + Vector2(-r * 1.05, r * 0.8)]), ink)
-			_:
-				c.draw_rect(Rect2(at - Vector2(r, r) * 0.85, Vector2(r, r) * 1.7), ink)
+	var em: Dictionary = Data.t("ITEM_EMOJI")
+	var at := []
+	for t in 3:
+		var x0 := t * (TW + 8)
+		var top := Vector2(x0 + TW / 2, 20)
+		var kids := [Vector2(x0 + TW * 0.25, H - 18), Vector2(x0 + TW * 0.75, H - 18)]
+		var wire_left := t == 1
+		at.append([top, kids])
+		var parts := [[THREAD[t][0], top, 40.0, false],
+			["Wire", kids[0] if wire_left else kids[1], 32.0, true],
+			[THREAD[t][1], kids[1] if wire_left else kids[0], 30.0, false]]
+		for p in parts:
+			if p[3]:  # the shared part: a gold ring behind it
+				var ring := Panel.new()
+				ring.add_theme_stylebox_override("panel", Tok.box(Color(Tok.GOLD, 0.25), 19, 2.5, Tok.GOLD))
+				ring.size = Vector2(38, 38)
+				ring.position = p[1] - ring.size / 2
+				ring.mouse_filter = MOUSE_FILTER_IGNORE
+				c.add_child(ring)
+			var ic := Tok.icon(em.get(p[0], "?"), p[2])
+			ic.position = p[1] - Vector2(p[2], p[2]) / 2
+			c.add_child(ic)
 	c.draw.connect(func():
-		for t in 3:
-			var x0 := t * (TW + 8)
-			var top := Vector2(x0 + TW / 2, 18)
-			var kids := [Vector2(x0 + TW * 0.25, H - 16), Vector2(x0 + TW * 0.75, H - 16)]
-			var star_left := t == 1  # the shared part moves about: a match, not a position
-			for k in kids:  # lines first, under the shapes
-				c.draw_line(top, k, Tok.PARCH_NOTE, 2.5, true)
-			draw_shape.call(trees[t][0], top, 14.0)
-			draw_shape.call(trees[t][1], kids[1] if star_left else kids[0], 11.0)
-			var star: Vector2 = kids[0] if star_left else kids[1]
-			var sp := PackedVector2Array()  # the shared part: a gold star
-			for k in 10:
-				sp.append(star + Vector2.from_angle(-PI / 2 + PI * k / 5) * (14.0 if k % 2 == 0 else 6.0))
-			for k in 10:  # filled as a fan from its middle (a star isn't convex)
-				c.draw_colored_polygon(PackedVector2Array([star, sp[k], sp[(k + 1) % 10]]), Tok.GOLD)
-			sp.append(sp[0])
-			c.draw_polyline(sp, ink, 2, true))
+		for a in at:
+			for k in a[1]:
+				c.draw_line(a[0], k, Tok.PARCH_NOTE, 2.5, true))
 	return c
 
 

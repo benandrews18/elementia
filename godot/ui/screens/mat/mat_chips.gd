@@ -165,9 +165,7 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 				ic.position = Vector2(2.5 + i * 11, 8)
 				circle.add_child(ic)
 		_:
-			var glyph: String = {"grand": "🏛️", "collector": "★", "fullRecipe": "🧩", "commonThread": "🧵", "freshFaces": "🆕",
-				"rainbow": Data.t("ITEM_EMOJI")["Rainbow"], "grandTour": "🗺️",
-				"shortTable": "🪑", "thinStock": "📦", "spreadOut": "🏠"}.get(o.id, "?")
+			var glyph := glyph_of(o)
 			if kind == "rule":  # a station's rule: the station
 				circle = _icon_circle(Catalog.station(o.p).emoji, Tok.CREAM, Tok.GOLD, 2)
 			elif o.id == "collector":  # ★: drawn (not in Nunito)
@@ -185,6 +183,17 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 		circle.get_meta("box").bg_color = Color("#371913")
 	var chip := _chip(circle, "", 1.0 if bad or kind == "rule" or (kind == "request" and ok) else 0.55, Tok.BAD if bad else Tok.GOLD)
 	return chip
+
+
+## A challenge's own icon (a station's or a suit's: by its kind).
+static func glyph_of(o: Dictionary) -> String:
+	if o.id in ["stationWeek", "closedStation", "trendShift"] or Orders.is_rule(o):
+		return Catalog.station(o.p).emoji
+	if o.id in ["suitSet", "drought"]:
+		return "suit:" + o.p
+	return {"grand": "🏛️", "collector": "★", "fullRecipe": "🧩", "commonThread": "🧵", "freshFaces": "🆕",
+		"rainbow": Data.t("ITEM_EMOJI")["Rainbow"], "grandTour": "🗺️",
+		"shortTable": "🪑", "thinStock": "📦", "spreadOut": "🏠"}.get(o.id, "?")
 
 
 static func _num(x: float) -> String:

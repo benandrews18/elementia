@@ -26,21 +26,66 @@ func _draft_home() -> void:
 					app.panel_node.rival = foe
 					app.panel_node._redraw(), "THE FINALE" if final else "")
 			if foe != null:
-				sh.tree_exited.connect(_station_display)
+				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
 		"check", "pick", "badges", "galactic", "cards", "stations": app.open_panel("drawer")  # back to it (the app was closed in between)
 
 
-## The station shows its display and counts it (the user, 2026-12-04); then
-## the window says so, and it clears the mat for the player's.
+## A station's challenge (the user, 2026-12-10): its window first; then a
+## "<Station>'s Turn" banner drops over the combo row and shoots back up; its
+## cards come in and are counted; then it clears the mat for the player's.
 func _station_display() -> void:
-	if is_inside_tree() and app.panel_node is DisplayMatScreen and not app.panel_node.rival.is_empty():
-		app.check_flow._count_then(func():
-			OrderInfo.open(app).tree_exiting.connect(func():
-				if is_inside_tree() and app.panel_node is DisplayMatScreen:
-					app.panel_node.count.rival_out(func():
-						app.check_flow._deal_hand()
-						app.sync_hub()))
-			app.sync_hub())  # grey till the player's turn
+	if not (is_inside_tree() and app.panel_node is DisplayMatScreen and not app.panel_node.rival.is_empty()):
+		return
+	var station: String = app.panel_node.rival.station
+	OrderInfo.open(app).tree_exiting.connect(func():
+		_turn_banner(station, func():
+			if is_inside_tree() and app.panel_node is DisplayMatScreen:
+				app.check_flow._count_then(func():
+					if is_inside_tree() and app.panel_node is DisplayMatScreen:
+						app.panel_node.count.rival_out(func():
+							app.check_flow._deal_hand()
+							app.sync_hub()))), CONNECT_DEFERRED)  # not while the app removes the window
+	app.sync_hub()  # grey till the player's turn
+
+
+## The banner: the station's icon and "<Station>'s Turn", down over the combo
+## row, a beat, back up; then `done`.
+func _turn_banner(station: String, done: Callable) -> void:
+	var mat := app.panel_node as DisplayMatScreen
+	if mat == null:
+		done.call()
+		return
+	var y := app.local_rect(mat.get_global_rect()).position.y + mat.top + QuarkMeter.H + 3
+	var bar := Panel.new()
+	bar.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(station).darkened(0.2), 12, 3, Tok.GOLD, 8, 2, Color(0, 0, 0, 0.5)))
+	bar.size = Vector2(app.size.x - 16, 56)
+	bar.set_meta("cmp", "draft:turn")
+	bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	var ic := Tok.icon(Catalog.station(station).emoji, 40)
+	var l := Tok.label("%s's Turn" % Draft.short(station), 26, Tok.GLOW, 900)
+	l.add_theme_color_override("font_shadow_color", Color.BLACK)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.size = l.get_minimum_size()
+	var x := (bar.size.x - 40 - 10 - l.size.x) / 2
+	ic.position = Vector2(x, 8)
+	l.position = Vector2(x + 50, (bar.size.y - l.size.y) / 2)
+	bar.add_child(ic)
+	bar.add_child(l)
+	app.add_child(bar)
+	var at := Vector2(8, y)
+	if not Juice.on():
+		bar.position = at
+		bar.queue_free()
+		done.call()
+		return
+	bar.position = Vector2(8, -bar.size.y - 10)
+	var tw := bar.create_tween()
+	tw.tween_property(bar, "position", at, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.9)
+	tw.tween_property(bar, "position:y", -bar.size.y - 10, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		bar.queue_free()
+		done.call())
 
 
 ## Draft & Craft is on the mat all along, but for its start and first packs.
