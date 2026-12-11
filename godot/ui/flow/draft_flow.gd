@@ -178,6 +178,7 @@ Are you sure?", _draft_lock_in.bind(true))
 			return
 		var dlg := LockInReward.make()
 		var foe = Draft.rival(s, int(s.visits))
+		dlg.fanfare = foe != null  # a station beaten
 		if foe != null:
 			dlg.success = "%s\nChallenge Success!" % Draft.short(foe.station)
 		dlg.why_dice = "%s Quarks: +%d elements"

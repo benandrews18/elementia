@@ -105,6 +105,8 @@ func play_lock_in(on_done: Callable) -> void:
 	qm.show_score(0, tiers)
 	var pts := 0.0
 	var mult := 1.0
+	var n_pts := 0  # the count's notes climb (Sfx.STEPS)
+	var n_mult := 0
 	for i in beats.size():
 		await get_tree().create_timer(0.22 if i > 0 else 0.0).timeout
 		if not is_instance_valid(mat):
@@ -126,12 +128,19 @@ func play_lock_in(on_done: Callable) -> void:
 			_beat_pop(mat._mat_nodes.get(b.cards[0], mat._chip_nodes.get("cap:" + b.cards[0])), b)
 		if b.has("chip"):
 			bounce(mat._chip_nodes.get(b.chip, mat._chip_nodes.get("new") if b.chip == "collection" else null))
+		if b.points != 0:
+			Sfx.play("note", n_pts)
+			n_pts += 1
+		if b.mult != 0:
+			Sfx.play("mult", n_mult)
+			n_mult += 1
 		pts += b.points
 		mult += b.mult
 		qm.show_score(pts * mult, tiers)
 		bounce(qm.total_label())
 	await get_tree().create_timer(0.38 + 0.15).timeout
 	qm.show_score(sc.total, tiers)
+	Sfx.play("total")
 	bounce(qm.total_label())
 	bounce(mat._chip_nodes.get("order"))
 	await get_tree().create_timer(0.38 + 0.3).timeout

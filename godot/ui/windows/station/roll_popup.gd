@@ -250,6 +250,7 @@ func collect() -> void:
 		tw.parallel().tween_property(c, "scale", Vector2(0.55, 0.55), 0.48 * 0.72)
 		tw.tween_property(c, "scale", Vector2(0.15, 0.15), 0.48 * 0.28)
 		tw.parallel().tween_property(c, "modulate:a", 0.0, 0.48 * 0.28)
+		tw.tween_callback(Sfx.play.bind("plink", i))
 		if App.current:
 			tw.tween_callback(App.current.hub.punch.bind("inv"))  # the Inventory bounces as each lands (the user, 2026-11-23)
 	var end := create_tween()

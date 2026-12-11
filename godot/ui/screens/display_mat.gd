@@ -559,6 +559,7 @@ func _build_button(card: Control, nm: String, cell: Vector2, act := false) -> vo
 			if act:
 				if Game.draft_do(Draft.activate, [nm, picks]):
 					Juice.buzz()
+					Sfx.play("stamp")
 					_redraw()
 				return
 			if Game.draft_do(Draft.build, [nm, picks]):

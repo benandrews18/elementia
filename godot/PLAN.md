@@ -127,7 +127,8 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
-2. **Sound effects** (no music: the user brings their own later). Kenney CC0
+2. Done 2026-12-10 (first pass): **sound effects** (no music: the user brings their own later). Built: tools/make_sounds.py synthesises 21 WAVs into assets/sounds/ (Kenney's site refuses scripted and in-pane downloads, so none of theirs); data/sounds.json; the Sfx autoload (ui/audio/sfx.gd: 8 players on an SFX bus, HardLimiter on Master, cooldowns, ±pitch, Sfx.STEPS pentatonic for the count); Sound switch in Game Rules (prefs.sound). Hooked: taps (Juice._on_gui), windows (ParchDialog), the hand (deal/pick/play/discard), the count (note per points beat up the scale, mult bell, total), Gather plinks (RollPopup), packs (tear, deal, coin on land/take), capstone activate (stamp), rewards (chime; a station beaten: fanfare). Not yet: Classic crafting, dice rolls, travel, a by-ear pass on the phone.
+   Was: Kenney CC0
    packs (download approved, 2026-11-27): Interface, Casino (cards, chips),
    Impact. One `Sfx` autoload with a voice pool, `data/sounds.json`, SFX/UI
    buses with a limiter, a Sound switch in Settings. Plan in REVIEW.md.
@@ -541,6 +542,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 ## Log
 
 One line per batch (details: CHANGELOG.md and git).
+
+- 2026-12-10 (3): sounds (item 2, first pass); Gather picked like a card (MatChoice.GATHER, Draft.gather_suits: one suit per element, a random element of it); packs stay full when OWNED_ODDS skips too many (Draft._draw tops up); iPad mat buttons; capstone choice 7:5 (CardPop.keep_ratio); play toasts over the hand.
 
 - 2026-12-10: Draft & Craft rebalance (the user): cards free to take, tier 2/3 cost their colours to play (Draft.play_price, Hand._after/play); challenges give Classic's dice (Draft.dice: TAKE + breakpoint); Skip and Gather 2 then 3 from its shown pool (gather_count/gather_pool); capstones owned off the board, activated in a challenge with their colours (Draft.activate, s.capsOn reset per challenge; the Capstones tab's Activate); stations all hard, no labels, names without "The" (Draft.short), their capstone played from 6 (CAP_RIVAL: at 3 it scored 150-355 vs ~50), beaten: a pack of their own (station_tier); fewer silvers and owned cards in packs (OWNED_ODDS). UI: RoundButton (Nice, OK, Reroll, the choice's Open/Take/Skip and Gather), TierNumeral (serifed), the capstone choice as cards with a spotlight, packs swoop in and fan out (DraftScreen.reveal) into a deck list, the picked card big, a picked pack lights its deck rows, hand cards 15% bigger. Not retuned: DRAFT_TIERS (draft_sim not rerun on the new costs).
 - 2026-12-10 (2): stations full boards, best of 4 (Draft._display; one tier 1 short at 3), capstone from 9 (CAP_RIVAL; from 6 they scored 1100-3500 vs testers' 280-630). Rival scores now: 3: 70-480, 6: 240-1150, 9: 1200-3700, 12: 2200-7000; three tester runs (12-05..12-11) beat the old goals 1.5-3x. Station intro: window, then a "<Station>'s Turn" banner (DraftFlow._turn_banner), then the count. Window: the challenge big under the banner, its icon on the banner (MatChips.glyph_of). 🧵 = the user's spool. Thread trees with items. Count: suit/station icons bounce on the cards (ItemCard.icons_for), side cards a smaller bounce. Sound plan: PLAN item 2.

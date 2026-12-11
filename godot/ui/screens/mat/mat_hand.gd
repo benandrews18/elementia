@@ -139,6 +139,8 @@ func _lift(n: String) -> void:
 	else:
 		mat.picks.append(n)
 	mat.last_tap = n
+	if n != "":
+		Sfx.play("pick")
 	_show_viewer()
 	if mat.view == "elements" and not mat.picks.is_empty():  # picking to play: the mat again
 		mat.view = "mat"
@@ -351,6 +353,7 @@ func hand_discard() -> void:
 		return
 	mat.picks = []
 	Game._changed()
+	Sfx.play("discard")
 	for i in tossed.size():  # off to the left, the refill rising in their place (HandView)
 		if from.has(tossed[i]):
 			Juice.toss(ItemCard.make(tossed[i], {"size": true}), from[tossed[i]][0], from[tossed[i]][1], i)
@@ -423,6 +426,7 @@ func hand_play() -> void:
 	mat.picks = []
 	Game._changed()
 	Juice.buzz()
+	Sfx.play("play")
 	for n in played:
 		var to := mat._mat_nodes.get(n) as ItemCard
 		if to and from.has(n):  # its look there: a small card stays small

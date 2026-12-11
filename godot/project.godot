@@ -23,6 +23,7 @@ Data="*res://core/data.gd"
 Rng="*res://game/rng.gd"
 Progress="*res://game/progress.gd"
 Game="*res://game/game.gd"
+Sfx="*res://ui/audio/sfx.gd"
 
 [display]
 

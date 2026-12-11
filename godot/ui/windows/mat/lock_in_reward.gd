@@ -33,7 +33,11 @@ static func make() -> LockInReward:
 	return Tok.make(SCENE)
 
 
+var fanfare := false  # its sound: the fanfare (a station beaten), else a chime
+
+
 func _ready() -> void:
+	Sfx.play("fanfare" if fanfare else "chime")
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	$Dim.gui_input.connect(func(ev): if Tap.tap(ev): _done())
 	$Window/Nice.visible = false  # the round one on the bottom edge in its place (the user, 2026-12-10)

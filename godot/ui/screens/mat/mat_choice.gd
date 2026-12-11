@@ -389,6 +389,7 @@ func _take(picks := {}) -> void:
 	mat.choice = ""
 	var card := DisplayMatScreen._find_cmp(mat._page, "choice:" + n)
 	mat.playing = true  # stays as it is till the next challenge's curtain
+	Sfx.play("coin")
 	if card == null or not Game.draft_do(Draft.choose_card, [n, picks]):
 		mat.playing = false
 		return

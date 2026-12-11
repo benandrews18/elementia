@@ -41,6 +41,7 @@ static func open(on: Control, scene: String, vals := {}) -> ParchDialog:
 
 
 func _ready() -> void:
+	Sfx.play("pop_in")
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	if has_node("Dim"):
 		$Dim.gui_input.connect(func(ev): if Tap.tap(ev) and dim_closes: close())
@@ -103,6 +104,7 @@ static func emojify(text: String, px: int) -> String:
 ## Closes it: shrinks and fades out (Juice.leave: already out of the
 ## tree's way, so the window under it takes taps at once).
 func close() -> void:
+	Sfx.play("pop_out")
 	closed.emit()
 	Juice.leave(self, $Window)
 

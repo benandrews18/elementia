@@ -63,7 +63,14 @@ static func hold() -> void:
 	_arrive = {}
 
 
+var _dealt: Array = []  # the hand last shown: a card not in it is dealt (its sound)
+
+
 func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") -> void:
+	var fresh := names.filter(func(n): return not _dealt.has(n))
+	_dealt = names.duplicate()
+	for i in fresh.size():  # a flick each, one after another
+		get_tree().create_timer(i * 0.07).timeout.connect(Sfx.play.bind("deal"))
 	top = last_tap if picked.has(last_tap) else ""
 	picks = picked
 	starred = stars

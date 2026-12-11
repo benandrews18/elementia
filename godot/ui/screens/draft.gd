@@ -187,6 +187,9 @@ func _deck_list(y: float) -> void:
 ## A pack opened (the user, 2026-12-10): its cards fanned out as full cards,
 ## their components shown; a tap and they fly into the deck's list.
 func reveal(got: Array, done: Callable) -> void:
+	Sfx.play("tear")
+	for i in got.size():  # its cards fanning out
+		get_tree().create_timer(0.15 + i * 0.08).timeout.connect(Sfx.play.bind("deal"))
 	_arriving = got.duplicate()
 	_redraw()
 	var layer := Control.new()
@@ -240,6 +243,7 @@ func reveal(got: Array, done: Callable) -> void:
 
 ## The revealed cards fly down into their rows, as a card taken on the mat does.
 func _land(layer: Control, cards: Array, got: Array, done: Callable) -> void:
+	Sfx.play("coin")
 	var first: Control = _rows.get(got[0])
 	if first and is_instance_valid(first):  # the latest list's (an old one may still wait to be freed)
 		(first.get_parent().get_parent() as ScrollContainer).ensure_control_visible(first)

@@ -288,7 +288,14 @@ static func _shine(s: Dictionary, names: Array) -> Dictionary:
 
 ## owned: cards the deck has can come too (taken again, they're upgraded), but never only gold ones.
 static func _draw(s: Dictionary, pack: Dictionary, tier: int, n: int, owned := true) -> Array:
-	var left := pack_pool(s, pack, tier, owned).filter(func(n): return not s.items.has(n) or Rng.next() < OWNED_ODDS)
+	var all := pack_pool(s, pack, tier, owned)
+	var left := all.filter(func(n): return not s.items.has(n) or Rng.next() < OWNED_ODDS)
+	if left.size() < n:  # owned ones skipped: back in, so a pack stays full
+		for c in all:
+			if left.size() >= n:
+				break
+			if not left.has(c):
+				left.append(c)
 	var out := []
 	for i in mini(n, left.size()):
 		var r := Rng.next()

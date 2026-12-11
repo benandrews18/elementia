@@ -1,0 +1,19 @@
+{
+ "_about": "Each sound: files (one picked at random each play), db (its volume), pitch (random +- this, so none repeats exactly), cooldown (seconds; a second play sooner is dropped). Made by tools/make_sounds.py; any .wav/.ogg in assets/sounds/ can stand in.",
+ "tap": {"files": ["tap1", "tap2", "tap3"], "db": -16, "pitch": 0.04, "cooldown": 0.05},
+ "pop_in": {"files": ["pop_in"], "db": -18, "pitch": 0.04, "cooldown": 0.1},
+ "pop_out": {"files": ["pop_out"], "db": -22, "pitch": 0.04, "cooldown": 0.1},
+ "deal": {"files": ["deal1", "deal2", "deal3"], "db": -17, "pitch": 0.06, "cooldown": 0.035},
+ "pick": {"files": ["pick"], "db": -19, "pitch": 0.05, "cooldown": 0.05},
+ "play": {"files": ["play1", "play2"], "db": -13, "pitch": 0.04, "cooldown": 0.05},
+ "discard": {"files": ["discard"], "db": -17, "pitch": 0.05, "cooldown": 0.08},
+ "note": {"files": ["note"], "db": -14, "pitch": 0.0, "cooldown": 0.0},
+ "mult": {"files": ["mult"], "db": -15, "pitch": 0.0, "cooldown": 0.0},
+ "total": {"files": ["total"], "db": -12, "pitch": 0.0, "cooldown": 0.2},
+ "plink": {"files": ["plink"], "db": -17, "pitch": 0.0, "cooldown": 0.03},
+ "coin": {"files": ["coin"], "db": -16, "pitch": 0.03, "cooldown": 0.1},
+ "tear": {"files": ["tear"], "db": -15, "pitch": 0.05, "cooldown": 0.2},
+ "stamp": {"files": ["stamp"], "db": -12, "pitch": 0.03, "cooldown": 0.2},
+ "chime": {"files": ["chime"], "db": -14, "pitch": 0.0, "cooldown": 0.3},
+ "fanfare": {"files": ["fanfare"], "db": -12, "pitch": 0.0, "cooldown": 1.0}
+}

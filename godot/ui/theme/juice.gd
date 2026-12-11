@@ -485,9 +485,12 @@ func _hook(n: Node) -> void:
 func _on_gui(ev: InputEvent, c: Control) -> void:
 	if not (ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed):
 		return
-	if _frame == Engine.get_process_frames() or calm() or not _pressable(c):
+	if _frame == Engine.get_process_frames() or not _pressable(c):
 		return
 	_frame = Engine.get_process_frames()
+	Sfx.play("tap")
+	if calm():
+		return
 	_release()
 	_held = c
 	_held_at = ev.global_position

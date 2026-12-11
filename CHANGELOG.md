@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-10
+- Sound! Soft taps, card flicks and slaps, a note per beat of the count climbing a scale, chimes for rewards, a fanfare for a station beaten. A Sound switch is in Game Rules.
 - Draft & Craft: cards from packs are free to take. Playing a tier 2 or 3 card costs an element of each colour on it (tier 1 cards are free).
 - Draft & Craft: each challenge gives elements like Classic's dice: 4 at the first goal, 5 at the second, 6 at the third. A station beaten gives 4.
 - Draft & Craft: Gather is a choice like the cards. Its squares show exactly how many elements you get (2 early on, 3 from the first station challenge) and their suit. Each is a random element of that suit.
