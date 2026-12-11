@@ -29,6 +29,7 @@ var _bench: Control  # under the card, when it's sold where you are
 ## suit you hold none of faded too; an item component opens its own card.
 var side := false
 var plain := false  # a crafted card (the hand's): no fades, ⚛ or ticks on its parts (the user, 2026-11-23)
+var keep_ratio := false  # a capstone: 7:5 whatever its art (the art shrinks to fit)
 var pic_px := 0.0  # > 0: the picture this wide in the card's own units (the hand's full card: its fan card's size)
 
 
@@ -210,9 +211,11 @@ func show_item(name: String, keep_back := false) -> void:
 		# The art takes what's left (at least 56px); the card grows past 7:5
 		# when its parts don't fit (CSS aspect-ratio gives way to content).
 		icon_px = card.size.x * 0.32  # the capstone choice's proportions (the user, 2026-12-10; was 72 at most)
+		var rest := 2 + name_h + 6 + 1 + 6 + 14.8 + 5 + parts_h + (8 + sig_h if sig.visible else 0.0)
+		if keep_ratio:  # stays 7:5, the art as big as the room left (the capstone choice, the user, 2026-12-10)
+			icon_px = clampf((card.size.y - 50 - pad_top - rest) / k, 56, card.size.x * 0.4)
 		var tex := Data.icon(entry.emoji)
 		art_h = icon_px * k * tex.get_height() / tex.get_width() if k != 1.0 and tex else 0.0
-		var rest := 2 + name_h + 6 + 1 + 6 + 14.8 + 5 + parts_h + (8 + sig_h if sig.visible else 0.0)
 		card.size.y = maxf(card.size.y, pad_top + maxf(56, art_h if art_h > 0 else icon_px * k) + rest + 50)
 		bottom = card.size.y - 50
 		icon_h = bottom - pad_top - rest

@@ -50,19 +50,19 @@ func _ready() -> void:
 func _check_row(y: float, block := false) -> void:
 	var h = Game.check_hand()
 	if h != null:
-		mat.put(_pass, Vector2(mat.side + ROW + 4, y + ROW + 4) if block else Vector2(mat.size.x - mat.side - 2 * ROW - 6, y))
+		mat.put(_pass, Vector2(_right(block) + ROW + 4, y - 4) if block else Vector2(mat.size.x - mat.side - 2 * ROW - 6, y))
 		_pass.get_node("Lit").visible = MatHand.pass_hint(h)
 		var o = Orders.current(Game.state)
 		if o != null:
 			var k := DisplayMatScreen.ORDER_SCALE * 1.5
 			var rule := MatChips._bigger(MatChips._order_chip(o, mat._sc), k)
 			rule.size = rule.custom_minimum_size
-			rule.position = (Vector2(mat.size.x - mat.side - DisplayMatScreen.CORNER - 6 - 26, y + DisplayMatScreen.WIDE_BLOCK / 2) if block else Vector2(mat.size.x / 2, y + ROW / 2 - 2)) - Vector2(3 + 13.5, 6 + 13.5) * k  # its circle's middle there
+			rule.position = (Vector2(mat.side + ROW / 2 + 4, y + ROW + 4 + ROW / 2) if block else Vector2(mat.size.x / 2, y + ROW / 2 - 2)) - Vector2(3 + 13.5, 6 + 13.5) * k  # its circle's middle there
 			rule.set_meta("cmp", "hand:rule")
 			rule.get_child(0).modulate.a = 1.0  # the small one over the mat dims while it has no effect
 			rule.get_child(0).gui_input.connect(func(ev): if Tap.tap(ev) and App.current: OrderInfo.open(App.current))
 			mat._body.add_child(rule)
-	mat.put(_help, Vector2(mat.side + 2 * (ROW + 4), y + ROW + 4) if block else Vector2(mat.size.x - mat.side - ROW, y))
+	mat.put(_help, Vector2(_right(block) + 2 * (ROW + 4), y - 4) if block else Vector2(mat.size.x - mat.side - ROW, y))
 	var x := mat.side
 	for to in _views:
 		if to == "badges" and Badges.held(Game.state).is_empty():  # Draft & Craft's, once one's won
@@ -107,8 +107,13 @@ func _flip_view() -> void:
 ## Collections: in the bottom-left corner (the user, 2026-12-03), or a
 ## tablet's hand: in the row at y, its size.
 func _show_collections(y := -1.0) -> void:
-	mat.put(_collections, Vector2(3, corner_y()) if y < 0 else Vector2(mat.side, y))
+	mat.put(_collections, Vector2(3, corner_y()) if y < 0 else Vector2(_right(), y))  # a tablet: on the right, with Pass and ? over the deck (the user, 2026-12-10)
 	_collections.scale = Vector2.ONE * (1.0 if y < 0 else ROW / DisplayMatScreen.CORNER)
+
+
+## A tablet's right-hand buttons, three over the deck: the first one's x.
+func _right(_block := true) -> float:
+	return mat.size.x - mat.side - 3 * ROW - 2 * 4
 
 
 ## The deck and what's left in it, in the bottom-right corner or (a tablet) at y.

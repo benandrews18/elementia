@@ -80,7 +80,8 @@ func _capstones() -> void:
 		var c: CardPop = Tok.make(CardPop.SCENE)  # a side card, landscape (side_card's is portrait-wide)
 		c.side = true
 		c.plain = true
-		c.size = Vector2(440, 440)
+		c.keep_ratio = true  # its usual 7:5, wide enough for its parts on a line (the user, 2026-12-10)
+		c.size = Vector2(600, 600)
 		c.show_item(n)
 		var card: Control = c.get_node("Card")
 		var k := minf((size.x - 2 * PAD) / card.size.x, (cell_h - 10) / card.size.y)

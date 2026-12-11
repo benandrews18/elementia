@@ -744,7 +744,7 @@ static func cant_play(s: Dictionary, names: Array) -> String:
 	var short: Array = need.keys().filter(func(su): return have.get(su, 0) < need[su])
 	if short.is_empty():
 		return ""
-	return "You need %s to play that." % " and ".join(short.map(func(su): return "%d %s" % [need[su], su.capitalize()]))
+	return "Not enough elements: %s %s." % ["that card needs" if names.size() == 1 else "those cards need", " and ".join(short.map(func(su): return "%d %s" % [need[su], su.capitalize()]))]
 
 
 ## Pays for a play: the most-held element of each colour first.

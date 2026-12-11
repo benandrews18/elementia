@@ -550,7 +550,7 @@ func _ready() -> void:
 	var d_t1: String = Draft.pool(ds, ["MATERIAL"])[0]
 	ds.draft.phase = "check"
 	var d_hd := {"deck": [], "hand": [d_t2, d_t1], "discards": [], "fresh": [], "tosses": 0}
-	check(Draft.play_price([d_t2, d_t1]) == {d_t2su: 1} and Hand.play(d_hd, ds, [d_t2]).begins_with("You need") and ds.mat.is_empty() and not Hand.fits(ds, [d_t2]),
+	check(Draft.play_price([d_t2, d_t1]) == {d_t2su: 1} and Hand.play(d_hd, ds, [d_t2]).begins_with("Not enough elements") and ds.mat.is_empty() and not Hand.fits(ds, [d_t2]),
 		"draft: a tier 2 card isn't played without an element of its colour")
 	ds.elements[d_t2sym] = 1.0
 	check(Hand.play(d_hd, ds, [d_t2]) == "" and ds.mat == [d_t2] and ds.elements == {d_other: 1.0}, "draft: played, an element of its colour is spent")

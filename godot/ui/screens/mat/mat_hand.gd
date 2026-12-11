@@ -46,8 +46,8 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat._hand_view.position = Vector2(0, top_y)
 	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
 	if wide:
-		mat.buttons._show_collections(block_y + DisplayMatScreen.ROW + 4)
-		mat.buttons._show_deck(h.deck.size(), block_y + (DisplayMatScreen.WIDE_BLOCK - DisplayMatScreen.CORNER) / 2)
+		mat.buttons._show_collections(block_y - 4)
+		mat.buttons._show_deck(h.deck.size(), block_y + DisplayMatScreen.ROW + 2)  # under Capstones, Pass and ?
 	else:
 		mat.buttons._show_collections()
 		mat.buttons._show_deck(h.deck.size())

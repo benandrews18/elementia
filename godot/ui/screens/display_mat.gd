@@ -682,6 +682,9 @@ func _show_toast(msg: String) -> void:
 	t.add_theme_stylebox_override("normal", sb)
 	t.size = t.get_minimum_size()
 	t.position = Vector2((size.x - t.size.x) / 2, size.y - _hub_h - 16 - t.size.y)
+	if Game.check_hand() != null and is_instance_valid(_hand_view) and _hand_view.is_inside_tree():  # over the hand: never under the Play button (the user, 2026-12-10)
+		t.position.y = _hand_view.position.y - t.size.y - 4
+	t.z_index = 20
 	add_child(t)
 	Juice.pop_in(t)
 	get_tree().create_timer(2.0).timeout.connect(t.queue_free)
