@@ -18,6 +18,7 @@ const CLOSE := preload("res://assets/ui/btn_close.webp")
 @onready var _pass: Control = $"../Body/Pass"
 @onready var _collections: Control = $"../Body/Collections"
 @onready var _deck: Control = $"../Body/Deck"
+var _suits: Control  # Draft & Craft: the suit strip out of the deck
 
 
 func _ready() -> void:
@@ -120,6 +121,18 @@ func _right(_block := true) -> float:
 func _show_deck(left: int, y := -1.0) -> void:
 	mat.put(_deck, Vector2(mat.size.x - (3.0 if y < 0 else mat.side) - DisplayMatScreen.CORNER, corner_y() if y < 0 else y))
 	_deck.get_node("Count").text = str(left)
+	if is_instance_valid(_suits):
+		_suits.queue_free()
+	if Draft.on(Game.state):  # the suit strip out of the deck, as Classic's out of Convert (the user, 2026-12-10): a tap, the element side and back
+		var c := DisplayMatScreen.CORNER
+		_suits = StationScreen.suit_pill(_deck.position + Vector2(c / 2 - 29, c / 2 - 29), _flip_view)
+		_suits.set_meta("cmp", "mat:suits")
+		if y >= 0:  # a tablet: hung under the deck, clear of the last card's row
+			_suits.position = Vector2(_deck.position.x + c - (_suits.size.x - 29) - 14, _deck.position.y + c - 2)
+		_suits.z_index = 1  # over the hand's cards
+		_deck.get_parent().add_child(_suits)
+		_deck.get_parent().move_child(_deck, -1)
+	_deck.z_index = 1 if Draft.on(Game.state) else 0  # over its strip
 
 
 func corner_y() -> float:

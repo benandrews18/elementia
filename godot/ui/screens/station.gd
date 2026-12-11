@@ -690,7 +690,9 @@ static func corner_buttons(on: Control, settings: bool, convert := true, suits :
 ## in a thin gold ring sitting on a narrow pill, how many of its elements
 ## are held in a bubble on the ring's top right (what suit costs are paid
 ## from). A tap opens Convert too. Hidden over the Convert tray.
-static func suit_pill(conv_at: Vector2) -> Control:
+## on_tap: what any tap on it does instead (Draft & Craft's, out of the deck:
+## the mat's element side and back, the user 2026-12-10).
+static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	var k := Tok.up(1.5)
 	var D := 28.0 * k  # a ring (four fit right of the screen's middle, clear of the tracked pill)
 	var GAP := 4.0 * k
@@ -717,7 +719,10 @@ static func suit_pill(conv_at: Vector2) -> Control:
 		ring.size = Vector2(D, D)
 		ring.position = Vector2(4 + i * (D + GAP), (58 - D) / 2)
 		ring.set_meta("cmp", "suits:ring:" + su)
-		SuitSpend.on_tap(ring, su, true)  # its balloon with how many of each you hold (the user, 2026-11-26); the pill: Convert
+		if on_tap.is_valid():
+			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the strip's tap
+		else:
+			SuitSpend.on_tap(ring, su, true)  # its balloon with how many of each you hold (the user, 2026-11-26); the pill: Convert
 		var ic := Tok.icon("suitdisc:" + su, D)  # the suit disc in the gold ring (the user, 2026-11-28)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.add_child(ic)
@@ -725,7 +730,11 @@ static func suit_pill(conv_at: Vector2) -> Control:
 		n.set_meta("cmp", "suits:" + su)
 		ring.add_child(n)
 		strip.add_child(ring)
-	strip.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.open_panel("convert"))
+	strip.gui_input.connect(func(ev): if Tap.tap(ev):
+		if on_tap.is_valid():
+			on_tap.call()
+		elif App.current:
+			App.current.open_panel("convert"))
 	return strip
 
 

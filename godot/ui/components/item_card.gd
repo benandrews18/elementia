@@ -152,7 +152,7 @@ func _ready() -> void:
 		pip.mouse_filter = MOUSE_FILTER_IGNORE
 		var g := Tok.icon("suitdisc:" + su, psz)  # the user's suit discs (2026-11-27); lit: a gold ring round it
 		pip.add_child(g)
-		if opts.get("fade_suits") and not Game.suit_held(su):  # a shop card: a suit you hold none of (the user, 2026-11-24)
+		if opts.get("fade_suits") and not Game.suit_held(su) or opts.get("dim_suits", []).has(su):  # a shop card: a suit you hold none of (the user, 2026-11-24); a hand card: one you can't pay (Draft & Craft, 2026-12-10)
 			pip.modulate.a = 0.35
 		pip.set_meta("cmp", "%s:pip%d" % [opts.get("tag", item), i])
 		pip.set_meta("su", su)

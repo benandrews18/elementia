@@ -311,6 +311,16 @@ func _draft(app: App) -> void:
 	check(Game.state.items.size() == 7 and Mat.caps_owned(Game.state) == [cap] and Draft.caps(Game.state).is_empty(), "draft: 6 cards and the capstone owned, then straight to the first challenge")
 	for n in 3:
 		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
+		if n == 0:  # the suit strip out of the deck: a tap, the element side; again, the cards
+			var strip := _find_meta(app.panel_node, "mat:suits")
+			check(strip != null, "draft: the suit strip out of the deck")
+			if strip:
+				strip.gui_input.emit(_release())
+				await get_tree().process_frame
+				check(app.panel_node.view == "elements", "draft: its tap shows the element side")
+				_find_meta(app.panel_node, "mat:suits").gui_input.emit(_release())
+				await get_tree().process_frame
+				check(app.panel_node.view == "mat", "draft: tapped again, the cards")
 		for k in 2:  # the challenges tip, the challenge
 			for c in app.get_children().filter(func(c): return c is ParchDialog or c is OrderInfo):
 				c.queue_free()

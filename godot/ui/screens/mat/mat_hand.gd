@@ -168,13 +168,23 @@ func _show_preview() -> void:
 	var before: Dictionary = mat._sc  # the mat's score as drawn (picks don't change it)
 	var g = after.total - before.total if after != null else null
 	var d := roundi(g) if g != null else 0
-	var pill := Tok.label("No room on the mat" if g == null else "+%d" % d if d > 0 else "%d" % d if d < 0 else "±0", 13, Color.WHITE, 900)
+	var short := Draft.short_suits(Game.state, mat.picks) if g == null else []  # not paid for: "Not enough" and the suits (the user, 2026-12-10)
+	var pill := Tok.label("Not enough" if not short.is_empty() else "No room on the mat" if g == null else "+%d" % d if d > 0 else "%d" % d if d < 0 else "±0", 13, Color.WHITE, 900)
 	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sb := Tok.box(Tok.MUTE if g == null or d == 0 else Tok.OK if d > 0 else Tok.BAD, 10, 2, Color.WHITE, 3, 2, Color(0, 0, 0, 0.4))
 	sb.content_margin_left = 9
 	sb.content_margin_right = 9
 	pill.add_theme_stylebox_override("normal", sb)
 	pill.size = pill.get_minimum_size()
+	if not short.is_empty():
+		pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var w0 := 9 + Tok.font(900).get_string_size(pill.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pill.get_theme_font_size("font_size")).x + 5
+		for i in short.size():
+			var ic := Tok.icon("suitdisc:" + short[i], 18)
+			ic.position = Vector2(w0 + i * 20, (pill.size.y - 18) / 2)
+			pill.add_child(ic)
+		pill.size.x = w0 + short.size() * 20 + 7
+		pill.set_meta("short", short)
 	pill.position = Vector2((mat._page.size.x - pill.size.x) / 2, 6)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.set_meta("cmp", "hand:gain")

@@ -8,6 +8,9 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-10
+- Draft & Craft challenges: your element suits and how many you hold sit in a strip out of the deck button. Tap it to see the element side of the mat, and tap again for the cards.
+- Draft & Craft: in your hand, a card's suit icons fade when you don't hold enough of that suit to play it. Picking cards you can't pay for says "Not enough" with the suits you're short of.
+- Draft & Craft: Gather's squares sit below the cards, not over them.
 - Sound! Soft taps, card flicks and slaps, a note per beat of the count climbing a scale, chimes for rewards, a fanfare for a station beaten. A Sound switch is in Game Rules.
 - Draft & Craft: cards from packs are free to take. Playing a tier 2 or 3 card costs an element of each colour on it (tier 1 cards are free).
 - Draft & Craft: each challenge gives elements like Classic's dice: 4 at the first goal, 5 at the second, 6 at the third. A station beaten gives 4.

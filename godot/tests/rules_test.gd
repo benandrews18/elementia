@@ -560,6 +560,10 @@ func _ready() -> void:
 	ds.draft.merge({"phase": "cards", "opts": [d_t1], "from": {"kind": "suit", "name": "earth"}}, true)
 	check(Draft.price(ds, d_t1).need.is_empty() and Draft.choose_card(ds, d_t1) and ds.items.has(d_t1), "draft: a tier 1 card is free")
 	ds.draft.merge({"phase": "cards", "opts": [Draft.pool(ds, ["MATERIAL"])[0]], "from": {"kind": "suit", "name": "earth"}}, true)
+	var d_two: Array = Data.t("ITEM_TIER").keys().filter(func(x): return Data.t("ITEM_TIER")[x] == "COMPONENT" and Catalog.mat_card(x) != null and not Catalog.mat_card(x).pips.is_empty())
+	var d_bare: Dictionary = ds.duplicate(true)
+	d_bare.elements = {}
+	check(d_two.is_empty() or Draft.short_suits(d_bare, d_two[0]) == Catalog.mat_card(d_two[0]).pips.duplicate().reduce(func(a, x): return a if a.has(x) else a + [x], []), "draft: a hand card's suits it can't pay for (faded)")
 	var d_suits := Draft.gather_suits(ds)  # what its squares show
 	var d_skipped := Draft.skip(ds)
 	check(d_suits == ["earth", "earth"] and d_skipped.size() == 2 and d_skipped.all(func(g): return Data.t("ELEMENT_SUIT")[g.sym] == "earth")

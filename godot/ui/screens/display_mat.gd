@@ -220,7 +220,7 @@ func _draw_mat() -> void:
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
 			_scroll.visible = true
-			draft._deck_list(y + RoundButton.D / 2 + 8)  # under the choice's round button
+			draft._deck_list(y + RoundButton.D / 2 + 8 + (MatChoice.GATHER_ROW if Draft.phase(Game.state) == "cards" else 0.0))  # under the choice's round button (and Gather's squares)
 			draft._spotlight(page)
 			buttons._show_collections()  # what to choose for
 			return

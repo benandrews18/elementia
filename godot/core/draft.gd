@@ -756,6 +756,16 @@ static func play_price(names: Array) -> Dictionary:
 	return need
 
 
+## The suits a card's play costs more of than are held (the hand fades
+## those icons, the user 2026-12-10).
+static func short_suits(s: Dictionary, name) -> Array:
+	if not on(s):
+		return []
+	var need := play_price(name if name is Array else [name])  # a card, or the picks together
+	var have := _held(s)
+	return need.keys().filter(func(su): return have.get(su, 0) < need[su])
+
+
 ## Why these can't be paid for ("" if they can).
 static func cant_play(s: Dictionary, names: Array) -> String:
 	if not on(s):

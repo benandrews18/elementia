@@ -119,14 +119,14 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 	for i in range(n - 1, -1, -1):  # right to left: each card drawn over the one to its right
 		var nm: String = names[i]
 		var no_name := cw < 96  # too small for a name clear of the badges: as on the mat
-		var o := {"size": true, "star": starred.get(nm, ""), "no_name": no_name}
+		var o := {"size": true, "star": starred.get(nm, ""), "no_name": no_name, "dim_suits": Draft.short_suits(Game.state, nm)}
 		var sz := Vector2(cw, ch)
 		if nm == top:
 			o.no_name = false
 			o.icon_px = maxf(44.0, cw * 0.666) * (0.8 if ItemCard.WRAP_NAMES.has(nm) and not no_name else 1.0)  # its picture as in the fan (ItemCard._ready)
 			sz.y = maxf(ch, o.icon_px + NAME_ROOM + (10 if nm.contains(" ") else 0))
 			sz.x = sz.y / 1.4
-		var card := _kept_node("fan|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top], func():
+		var card := _kept_node("fan|%s|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top, o.dim_suits], func():
 			var made := ItemCard.make(nm, o)
 			made.size = sz
 			made.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))

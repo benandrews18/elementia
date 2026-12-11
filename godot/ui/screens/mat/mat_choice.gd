@@ -25,6 +25,7 @@ func chosen() -> bool:
 
 ## Skip and Gather, picked like a card (the user, 2026-12-10).
 const GATHER := "@gather"
+const GATHER_ROW := 30.0  # its squares hang below the display (the user, 2026-12-10): the list starts this much lower
 
 
 func take_choice() -> void:
@@ -303,7 +304,7 @@ func _action(r: Rect2) -> void:
 	const CW := 46.0
 	var group := Control.new()
 	group.size = Vector2(suits.size() * (CW + 8) - 8, CW)
-	group.position = Vector2(r.get_center().x + b.size.x / 2 + 12, r.end.y - CW / 2)
+	group.position = Vector2(r.get_center().x + b.size.x / 2 + 12, r.end.y + 10)  # below the display, not over it
 	group.set_meta("cmp", "choice:gather")
 	group.gui_input.connect(func(ev): if Tap.tap(ev):
 		mat.choice = GATHER
