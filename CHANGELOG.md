@@ -12,6 +12,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - The element suit strip no longer shows through the main menu or windows.
 - Draft & Craft challenges: your hand sits a little higher, so the suit strip no longer covers the bottom of the lower cards.
 - Cards in your hand, and cards offered for your deck: station icons now run across the top from the left corner, and the points sit in the bottom right corner, where they show even when cards overlap. In Draft & Craft the front row also spreads wider.
+- Cards on the mat and in its Capstones tab match: station icons top left, points bottom right.
 
 ## 2026-12-10
 - Challenges: in the deck view, the deck button turns into a Hand button. Tap it to go back to your hand.

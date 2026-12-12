@@ -1272,6 +1272,11 @@ func _collections(app: App) -> void:
 	check(hc._stations.position.y < 10 and hc._stations.position.x < 10 and hc.get_node("Badge").get_rect().end.distance_to(hc.size) < 6, "a hand card: its stations top left, its points bottom right")
 	check(hc._stations.position.x + hc._stations.size.x * hc._stations.scale.x <= hc.size.x - hc._pip_px(), "a hand card: its stations clear of its suits")
 	hc.queue_free()
+	var mat_c := ItemCard.make("Water", {"mini": true, "in_grid": false, "no_name": true, "corners": true, "complete": true})  # a mat card: the same corners
+	mat_c.size = Vector2(90, 62)
+	add_child(mat_c)
+	check(mat_c._stations.position.y < 10 and mat_c.get_node("Badge").get_rect().end.distance_to(mat_c.size) < 6 and mat_c.get_node("Glow").get_rect().encloses(mat_c.get_node("Badge").get_rect()), "a mat card: points bottom right, the completed glow round them")
+	mat_c.queue_free()
 	var sc := ItemCard.make(col.items[0], {"star": col.id})
 	sc.size = Vector2(100, 140)
 	app.add_child(sc)

@@ -10,8 +10,9 @@
 ## combo: a solid gold border, the rest black; no glow: the user,
 ## 2026-11-26), star (a ⭐ in the top right: a known collection it's part of
 ## can be finished from the hand), size (a hand card, and one offered for the
-## deck: the size badge bottom left, the points bottom right, the stations
-## from the top-left corner across; the user, 2026-12-11), level (its upgrade,
+## deck: the size badge bottom left, and corners), corners (the points bottom
+## right, the stations from the top-left corner across: hand cards and the
+## mat's; the user, 2026-12-11), level (its upgrade,
 ## Mat.level: a silver or gold face, more points; default the run's), up (an
 ## "Upgrade" tag on its top edge), k (its badges and name this many times as
 ## big: a tablet's).
@@ -135,9 +136,9 @@ func _ready() -> void:
 	if opts.get("complete"):
 		# Whole recipe on the mat: a 2px gold ring and glow round the badge (.mm-card.complete .mm-pts).
 		var glow := Panel.new()
+		glow.name = "Glow"
 		glow.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD, bsz / 2 + 2, 0, Color.BLACK, 3, 0, Color(Tok.GOLD, 0.85)))
 		glow.mouse_filter = MOUSE_FILTER_IGNORE
-		glow.position = b_panel.position - Vector2(2, 2)
 		glow.size = b_panel.size + Vector2(4, 4)
 		add_child(glow)
 		move_child(glow, b_panel.get_index())  # behind the badge
@@ -315,7 +316,7 @@ func _place() -> void:
 	var border := 3 if mini else 4
 	# CSS offsets are from inside the border: top/right -3px, bottom -3px (mini -6px).
 	# A tall stack (Cruise Ship, Planet: 4 suits) shrinks just enough to stay on the card.
-	var hand: bool = opts.get("size", false)
+	var hand: bool = opts.get("size", false) or opts.get("corners", false)
 	var room: float = size.y - 2 * (border - 3) - ($Badge.size.y if hand else 0.0)
 	var k := minf(1.0, (room + 2) / maxf(1.0, _pips.size() * (psz + 2)))
 	for i in _pips.size():
@@ -336,6 +337,9 @@ func _place() -> void:
 		$Badge.position = size - Vector2.ONE * (border - 3) - $Badge.size
 		_stations.position = Vector2.ONE * (border - 3)
 		_stations.scale = Vector2.ONE * minf(1.0, (size.x - 2 * (border - 3) - psz - 2) / maxf(1.0, _stations.size.x))  # clear of the suits
+	var glow := get_node_or_null("Glow") as Control
+	if glow:
+		glow.position = $Badge.position - Vector2(2, 2)
 
 
 func _pip_px() -> float:
