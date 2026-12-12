@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_over", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_over", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -283,7 +283,7 @@ func _ready() -> void:
 			busy = true
 			await get_tree().create_timer(2.5).timeout
 			busy = false
-		"draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_over":
+		"draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_over":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()
 			if state == "draft_start":
@@ -297,6 +297,10 @@ func _ready() -> void:
 			if not state in ["draft_packs", "draft_open"]:
 				for i in 2:
 					Game.draft_do(Draft.open_start_pack)
+				if state == "draft_gift":  # the opening: its station's elements
+					app.draft_flow._draft_home()
+					return
+				Draft.welcome(Game.state)
 			var want: String = {"draft_boosters": "pick", "draft_cards": "cards", "draft_skip": "cards", "draft_stations": "stations", "draft_badges": "badges", "draft_chart": "pick", "draft_galactic": "pick"}.get(state, "")
 			if state == "draft_chart":  # Star Chart and Seed Tray: the packs' 4 cards seen
 				Game.state.draft.badges = ["star_chart", "seed_tray"]
@@ -304,9 +308,12 @@ func _ready() -> void:
 			for i in to:
 				Game.start_draft_check()
 				Game.state.hand = null
-				Draft.finish(Game.state, 3)
+				if Game.state.draft.has("leg"):  # a station reached at once
+					Game.state.draft.leg.to = 0.0
+				Draft.finish(Game.state, 4)
 				while Draft.phase(Game.state) != "ready" and not (i == to - 1 and Draft.phase(Game.state) == want):
 					match Draft.phase(Game.state):
+						"badges": Game.draft_do(Draft.choose_badge, [Game.state.draft.opts[0]])
 						"pick": Game.draft_do(Draft.choose_pack, [Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name])
 						"cards": Game.draft_do(Draft.skip)
 						"stations": Game.draft_do(Draft.choose_station, [Game.state.draft.opts[1]])
@@ -391,6 +398,19 @@ Challenge Success!" % Game.state.draft.rival.station
 				app.panel_node.choice = MatChoice.GATHER if state == "draft_skip" else Game.state.draft.opts[1] if not state in ["draft_boosters", "draft_chart"] else Game.state.draft.opts[1].name  # draft_skip: nothing picked, Skip and Gather
 				app.sync_hub()
 				app.panel_node._redraw()
+			elif state in ["draft_board", "draft_pour", "draft_reached"]:  # the board as it is; a score on its way in; a station reached
+				var ds: Dictionary = Game.state
+				ds.draft.log = [{"n": 1, "k": "capstone", "got": "Robot"}] + ["Deep Mine", "The Bakery", "The Ocean"].map(func(st): return {"n": 2, "k": "station", "got": st})
+				ds.draft.merge({"stop": 3, "n": 12, "leg": {"from": 4200.0, "to": 5600.0}}, true)
+				ds.checkLog = [{"v": 300, "q": 4200.0}, {"v": 333, "q": 560.0}]
+				Draft._round(ds)
+				app.open_panel("drawer")
+				var pour := {"from": 3.4, "to": 4.0 if state == "draft_reached" else 3.8, "was": 4760.0, "q": 840.0, "tiers": Orders.tiers(Draft.round_of(11)), "due": state == "draft_reached"}
+				if state == "draft_reached":
+					ds.checkLog.append({"v": 336, "q": 840.0})
+				DraftBoard.show_on(app, {} if state == "draft_board" else pour)
+				if state == "draft_reached":
+					app.get_children().filter(func(c): return c is DraftBoard)[0]._finish()
 			elif state == "draft_over":
 				Game.start_draft_check()
 				Game.finish_draft_check()

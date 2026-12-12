@@ -22,7 +22,7 @@ static func make() -> HistEntry:
 func fill(h: Dictionary, open: bool) -> void:
 	var row := $Body/Line/Row/Pad/H
 	var v := int(h.get("visits", 0))
-	row.get_node("Visits").text = "%d / %d" % [v, Draft.LAST] if h.get("mode") == "draft" else "%d turn%s" % [v, "" if v == 1 else "s"]
+	row.get_node("Visits").text = "%d / %d" % [v, int(h.get("of", 12))] if h.get("mode") == "draft" else "%d turn%s" % [v, "" if v == 1 else "s"]
 	if h.get("mode") in ["hard", "zen", "draft"]:  # the mode's badge after the turns (MECHANICS.md)
 		var badge := Tok.label(String(h.mode).to_upper(), 11, Color("#fff4dc"), 900)
 		var sb := Tok.box({"hard": Tok.NEED_INK, "zen": Color("#2c7a5c"), "draft": Color("#6a3fb5")}[h.mode], 6)

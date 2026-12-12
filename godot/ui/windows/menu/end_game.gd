@@ -44,8 +44,8 @@ static func sub_text() -> String:
 	if Draft.on(s):
 		var foe = Draft.rival(s, int(s.visits))
 		if foe != null and not s.draft.get("won"):
-			return "%s's display beat yours on challenge %d of %d." % [foe.station, int(s.draft.n), Draft.LAST]
-		return _won(Orders.medal(float(s.lastCheck.total))) if s.draft.get("won") else "Your display missed the first breakpoint on challenge %d of %d." % [int(s.draft.n), Draft.LAST]
+			return "%s's display beat yours on challenge %d of %d." % [foe.station, int(s.draft.n), Draft.FINAL]
+		return _won(Orders.medal(float(s.lastCheck.total))) if s.draft.get("won") else "Your display missed the first breakpoint on challenge %d of %d." % [int(s.draft.n), Draft.FINAL]
 	if s.get("runComplete") and not s.ended:
 		return ""
 	if s.get("craftedEverything"):

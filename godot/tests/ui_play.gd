@@ -309,8 +309,28 @@ func _draft(app: App) -> void:
 			t.custom_step(10)
 		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") == null), "draft: tapped, they fly into the deck's list")
 	check(Game.state.items.size() == 7 and Mat.caps_owned(Game.state) == [cap] and Draft.caps(Game.state).is_empty(), "draft: 6 cards and the capstone owned, then straight to the first challenge")
+	check(await _until(func(): return app.home_face() == "gather"), "draft: first its station's elements")
+	check(_find_meta(app, "roll:station") != null and Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) >= 6, "draft: 6 of them, under the station's name")
+	for t in get_tree().get_processed_tweens():
+		t.custom_step(10)
+	app._on_hub("home")
+	var their_turn := func():  # its window, its turn's banner, its count, swept away
+		for c in app.get_children().filter(func(c): return c is OrderInfo):
+			c.queue_free()
+		return app.panel_node is DisplayMatScreen and app.panel_node.rival.is_empty() and not app.panel_node.playing
 	for n in 3:
 		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
+		if n == 0:  # the station shows its display first
+			check(await _until(func(): return not app.panel_node.rival.is_empty()), "draft 1: the station's display on the mat")
+			var foe: Dictionary = app.panel_node.rival
+			check(app.panel_node._mat_nodes.keys().all(func(x): return foe.cards.has(x)), "draft 1: its cards, not the player's")
+			var seen := []  # its window, its turn's banner, its count, swept away: the tally seen on the way
+			check(await _until(func():
+				if app.panel_node._tally != null and is_instance_valid(app.panel_node._tally):
+					seen.append(app.panel_node._tally._score)
+				return their_turn.call()), "draft 1: swept away, the player's turn")
+			check(seen.has(foe.score), "draft 1: counted, its points are the score to beat")
+			Game.state.draft.rival.score = 1.0  # beaten by any hand
 		if n == 0:  # the suit strip out of the deck: a tap, the element side; again, the cards
 			var strip := _find_meta(app.panel_node, "mat:suits")
 			check(strip != null, "draft: the suit strip out of the deck")
@@ -346,24 +366,13 @@ func _draft(app: App) -> void:
 			check(_find_meta(app.panel_node, "mat:capstone:suit0") == null, "draft: active, no suits to pay")
 			Game.state.elements = held
 			app.panel_node._redraw()
-		if n == 2:  # the station shows its display first
-			check(await _until(func(): return not app.panel_node.rival.is_empty()), "draft 3: the station's display on the mat")
-			var foe: Dictionary = app.panel_node.rival
-			check(app.panel_node._mat_nodes.keys().all(func(x): return foe.cards.has(x)), "draft 3: its cards, not the player's")
-			var seen := []  # its window, its turn's banner, its count, swept away: the tally seen on the way
-			check(await _until(func():
-				for c in app.get_children().filter(func(c): return c is OrderInfo):
-					c.queue_free()
-				if app.panel_node._tally != null and is_instance_valid(app.panel_node._tally):
-					seen.append(app.panel_node._tally._score)
-				return app.panel_node.rival.is_empty() and not app.panel_node.playing), "draft 3: swept away, the player's turn")
-			check(seen.has(foe.score), "draft 3: counted, its points are the score to beat")
-			Game.state.draft.rival.score = 1.0  # beaten by any hand
 		var h: Dictionary = Game.check_hand()
 		for i in 20:
 			for card in h.hand.duplicate():
 				Hand.play(h, Game.state, [card])
 		Game.state_changed.emit()
+		if n == 2:  # the next stop within reach
+			Game.state.draft.leg.to = Draft.quarks(Game.state) + 1
 		app.check_flow.hand_lock_in()
 		for c in app.get_children().filter(func(c): return c is ConfirmDialog):  # a card left that still fits
 			c.queue_free()
@@ -371,31 +380,38 @@ func _draft(app: App) -> void:
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
 			c._done()
-		if n == 2:  # the station beaten: its elements, 1 of 3 of its badges, then its own pack's cards on the mat, then Skip and Gather
-			check(await _until(func(): return app.home_face() == "gather"), "draft 3: its elements to gather")
+		check(await _until(func(): return _find_meta(app, "draft:board") != null), "draft %d: cut to the board" % (n + 1))
+		var board: DraftBoard = _find_meta(app, "draft:board")
+		check(board.score.to > board.score.from and board.total < Draft.quarks(Game.state) and not board.get_node("Close").visible, "draft %d: the score pours in" % (n + 1))
+		board._tap()
+		check(board.at == board.score.to and board.total == Draft.quarks(Game.state) and board.get_node("Close").visible, "draft %d: a tap, all of it in" % (n + 1))
+		check(board.score.due == (n == 2), "draft %d: a station only when its stop's reached" % (n + 1))
+		board.get_node("Close").pressed.emit()
+		if n == 0:  # the station beaten: its elements, 1 of 3 of its badges, then its own pack's cards on the mat, then Skip and Gather
+			check(await _until(func(): return app.home_face() == "gather"), "draft 1: its elements to gather")
 			for t in get_tree().get_processed_tweens():
 				t.custom_step(10)
 			app._on_hub("home")
-			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 3: the station's badges to choose from")
+			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 1: the station's badges to choose from")
 			var badge: String = Game.state.draft.opts[0]
-			check(_find_meta(app.panel_node, "choice:" + badge) != null, "draft 3: its badges on the mat")
+			check(_find_meta(app.panel_node, "choice:" + badge) != null, "draft 1: its badges on the mat")
 			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
 			await get_tree().process_frame
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
-			check(Badges.has(Game.state, badge), "draft 3: the badge taken")
-			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:gather") != null), "draft 3: the station's cards to choose from")
-			check(Game.state.draft.opts.all(func(x): return Draft.shows(x, Game.state.draft.from)), "draft 3: from its own pack")
+			check(Badges.has(Game.state, badge), "draft 1: the badge taken")
+			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:gather") != null), "draft 1: the station's cards to choose from")
+			check(Game.state.draft.opts.all(func(x): return Draft.shows(x, Game.state.draft.from)), "draft 1: from its own pack")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
-			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 3: nothing picked, nothing to take")
+			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 1: nothing picked, nothing to take")
 			_find_meta(app.panel_node, "choice:gather").gui_input.emit(_release())  # its elements picked like a card
 			await get_tree().process_frame
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
-			check(await _until(func(): return app.home_face() == "gather"), "draft 3: gathered, elements to collect")
+			check(await _until(func(): return app.home_face() == "gather"), "draft 1: gathered, elements to collect")
 			for t in get_tree().get_processed_tweens():
 				t.custom_step(10)
 			app._on_hub("home")
-			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 3), "draft 3: Skip and Gather, 3 elements")
-			break
+			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 2), "draft 1: Skip and Gather, 2 elements")
+			continue
 		check(await _until(func(): return app.home_face() == "gather"), "draft %d: Gather" % (n + 1))
 		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
 		for t in get_tree().get_processed_tweens():
@@ -423,24 +439,25 @@ func _draft(app: App) -> void:
 		_find_meta(app.panel_node, "choice:" + _new_card()).gui_input.emit(_release())
 		await get_tree().process_frame
 		_find_meta(app.panel_node, "choice:take").pressed.emit()
-		check(Game.state.items.size() == 8 + n, "draft %d: one taken" % (n + 1))
-		var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Data.t("ITEM_POINTS")[x])
+		check(Game.state.items.size() == 7 + n, "draft %d: one taken" % (n + 1))
+		var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)
 		var sorted := rows.duplicate()
 		sorted.sort()
-		check(rows.size() == 7 + n and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
+		check(rows.size() == 6 + n and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
 		await get_tree().create_timer(2.1).timeout  # it flies into the deck, then the next one starts
-		if n == 1:
-			check(await _until(func(): return not app.panel_node.playing), "draft 2: the card in the deck")
+		if n == 2:
+			check(await _until(func(): return not app.panel_node.playing), "draft 3: the card in the deck")
 			var pick: String = Game.state.draft.opts[0]
-			check(_find_meta(app.panel_node, "choice:" + pick) != null, "draft 2: then 3 stations on the mat")
+			check(_find_meta(app.panel_node, "choice:" + pick) != null, "draft 3: then 3 stations on the mat")
 			_find_meta(app.panel_node, "choice:" + pick).gui_input.emit(_release())
 			await get_tree().process_frame
-			check(app.hub.face == "visit" and not app.hub.muted, "draft 2: the hub's middle button faces it")
+			check(app.hub.face == "visit" and not app.hub.muted, "draft 3: the hub's middle button faces it")
 			app._on_hub("home")
-			check(Game.state.draft.rival.station == pick, "draft 2: the station is the next challenge's rival")
+			check(Game.state.draft.rival.station == pick, "draft 3: the station is the next challenge's rival")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
-	real[3] = [100000, 100001, 100002, 100003]
-	check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft 4: the hand")
+	check(await _until(func(): return app.hand_mat() != null and not _busy(app) and not app.panel_node.rival.is_empty()), "draft 4: the station's display")
+	check(await _until(their_turn), "draft 4: the hand")
+	Game.state.draft.rival.score = 1000000.0
 	app.draft_flow._draft_lock_in(true)
 	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)), "draft: a miss ends the run")
 	for i in 4:
@@ -450,6 +467,34 @@ func _draft(app: App) -> void:
 	app.end_run()
 	await get_tree().process_frame
 	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 3, "draft: in History; the map again after it")
+	Game.start_draft()  # the Grand Exhibition: the medal, then the board to its finish, then the end
+	Draft.begin(Game.state, Game.state.draft.opts[0])
+	for i in 2:
+		Game.draft_do(Draft.open_start_pack)
+	Draft.welcome(Game.state)
+	Game.state.draft.merge({"n": Draft.FINAL, "stop": Draft.STATIONS - 1, "leg": {"from": 0.0, "to": 900.0}}, true)
+	Game.state.draft.erase("rival")
+	Draft._round(Game.state)
+	Game.start_draft_check()
+	Game.deal_hand()
+	app.open_panel("drawer")
+	Game.state_changed.emit()
+	await get_tree().process_frame
+	app.panel_node.playing = false
+	app.draft_flow._draft_lock_in(true)
+	check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "finale: the medal")
+	for c in app.get_children().filter(func(c): return c is LockInReward):
+		c._done()
+	check(await _until(func(): return _find_meta(app, "draft:board") != null), "finale: then the board")
+	var last: DraftBoard = _find_meta(app, "draft:board")
+	check(last.score.to == Draft.STATIONS, "finale: to the finish")
+	last._tap()
+	last._tap()
+	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)) and Game.state.draft.won, "finale: the run's won")
+	for c in app.get_children().filter(func(c): return c is EndGame):
+		c.queue_free()
+	app.end_run()
+	await get_tree().process_frame
 	finished.draft = true
 
 

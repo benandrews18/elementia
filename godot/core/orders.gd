@@ -113,9 +113,9 @@ static func key(o: Dictionary) -> String:
 static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 	var last := int(Data.t("RUN_COMPLETE_VISIT"))
 	var dn := Draft.number(round)  # Draft & Craft's own: none, a request, the station's (set when it was chosen)
-	if dn > 0 and Draft.station(dn):
-		var r = Draft.rival(s, round)
-		return r.get("order") if r != null else null
+	var foe = Draft.rival(s, round) if dn > 0 else null
+	if foe != null:
+		return foe.get("order")
 	if dn == 0 and round > last or dn > 0 and Draft.kind(dn) == "":
 		return null
 	if round == last or dn == Draft.FINAL:

@@ -7,65 +7,93 @@
 extends "res://tests/sim.gd"
 
 
+## --skill weak, mid (default) or good: how it picks cards and packs. --free: the
+## scores whatever the breakpoints (no run ends); else a run ends as in the game.
 func _ready() -> void:
 	Progress.autosave = false
 	Progress.prefs.devMode = false
 	var args := OS.get_cmdline_user_args()
 	seed(int(_arg(args, "--seed", "1")))
+	skill = _arg(args, "--skill", "mid")
+	var free := args.has("--free")
 	var runs := int(_arg(args, "--runs", "100"))
 	var scores := range(Draft.FINAL).map(func(_i): return [])
-	var alive := range(Draft.FINAL).map(func(_i): return 0)
+	var totals := range(Draft.FINAL).map(func(_i): return [])
+	var gaps := {}  # mat challenges between two stations: how often
+	var by_stop := {}  # the stop: those gaps
+	var foes := []  # the opening's: [its score, ours]
+	var stations := []
+	var lost := [0, 0]  # runs ended by a mat challenge, by a station
 	for r in runs:
 		Game.start_draft()
 		s = Game.state
 		Draft.begin(s, Rng.pick(s.draft.opts))
 		while Draft.phase(s) == "packs":
 			Draft.open_start_pack(s)
-		var ok := true
+		Draft.welcome(s)
+		var since := 0
+		var raw := []
 		while not s.ended:
-			for c in Draft.caps(s).duplicate():  # built as soon as it's paid for
-				if Draft.can_build(s, c):
-					Draft.build(s, c, _picks(Draft.build_price(c)))
-					_settle(args)  # its bonus may come first (Fruit Cake's badges)
-			if s.ended:
-				break
+			_settle()  # Fruit Cake's badges come first
 			var i := int(s.draft.n) - 1
 			Game.start_draft_check()
 			_play_hand(false)
+			for c in Mat.caps_owned(s):
+				Draft.activate(s, c)
 			var total: float = Game.mat_score().total
 			scores[i].append(total)
+			var foe = Draft.rival(s, int(s.visits))
+			if foe != null and i > 0:
+				gaps[since] = gaps.get(since, 0) + 1
+				by_stop[int(s.draft.stop)] = by_stop.get(int(s.draft.stop), []) + [since]
+			elif foe != null:
+				foes.append([foe.score, total])
+			since = 0 if foe != null else since + 1
+			raw.append([total, foe.score if foe != null else 0])
 			var tier := Orders.reward_for(total, int(s.visits))
-			ok = ok and tier > 0
-			alive[i] += int(ok)
+			if tier == 0 and not free:
+				lost[int(foe != null)] += 1
+			s.checkLog.append({"v": s.visits, "q": total})
+			totals[i].append(Draft.quarks(s))
 			s.erase("hand")
-			Draft.finish(s, maxi(1, tier))
-			_settle(args)
+			Draft.finish(s, maxi(1, tier) if free else tier)
+			if not s.ended:
+				_settle()
+		stations.append(int(s.draft.stop) + 1)
+		if args.has("--raw"):  # each run's scores, for tuning by hand: [score, the station's (0: a mat challenge)]
+			print("RAW ", JSON.stringify(raw))
+	var pct := func(a: Array) -> String:
+		a.sort()
+		return ", ".join([0.1, 0.2, 0.5, 0.75, 0.92].map(func(p): return str(int(a[int(p * (a.size() - 1))])))) if not a.is_empty() else "-"
 	for i in Draft.FINAL:
-		scores[i].sort()
-		print("%2d  [%s]  now %s  still in: %d%%" % [i + 1, ", ".join([0.1, 0.2, 0.5, 0.75, 0.92].map(func(p): return str(int(scores[i][int(p * (runs - 1))])))),
-			Data.t("DRAFT_TIERS")[i].map(func(x): return int(x)), 100 * alive[i] / runs])
+		print("%2d  [%s]  total [%s]  now %s  played: %d%%" % [i + 1, pct.call(scores[i]), pct.call(totals[i]), Data.t("DRAFT_TIERS")[i].map(func(x): return int(x)), 100 * scores[i].size() / runs])
+	print("opening beaten: %d%%, its score [%s], ours [%s]" % [100 * foes.filter(func(f): return f[1] >= f[0]).size() / runs, pct.call(foes.map(func(f): return f[0])), pct.call(foes.map(func(f): return f[1]))])
+	print("mats between stations: ", gaps, "  by stop: ", by_stop.keys().map(func(k): return "%d: %.1f" % [k, by_stop[k].reduce(func(a, x): return a + x, 0.0) / by_stop[k].size()]))
+	print("stations met [%s]  lost to mats %d, to stations %d" % [pct.call(stations), lost[0], lost[1]])
 	get_tree().quit(0)
+
+
+var skill := "mid"
 
 
 func _draw_syms(h: Dictionary, final: bool) -> Array:
 	return super(h, final) if int(s.draft.n) == Draft.FINAL else []
 
 
-## Elements that pay this price exactly ({sym: n}), the first of each suit first.
-func _picks(p: Dictionary) -> Dictionary:
-	var picks := {}
-	for su in p.need:
-		var left := int(p.need[su])
-		for sym in Data.t("SUIT_CORE_ELEMENTS")[su]:
-			var k := mini(left, int(Catalog.count(s, sym)))
-			if k > 0:
-				picks[sym] = k
-				left -= k
-	return picks
+## A card's worth to the deck: its points, and the cards it makes sets with (good).
+func _worth(n: String) -> float:
+	var c: Dictionary = Mat.card(s, n)
+	var kin := 0
+	if skill == "good":
+		for x in s.items:
+			var m: Dictionary = Mat.card(s, x)
+			if not Mat.is_capstone(m) and x != n and (m.stations.any(func(st): return c.stations.has(st)) or m.pips.any(func(p): return c.pips.has(p))):
+				kin += 1
+	return c.points * (1.0 + 0.15 * kin)
 
 
 ## Every choice made until the next challenge waits.
-func _settle(args: PackedStringArray) -> void:
+func _settle() -> void:
 	while not s.ended and Draft.phase(s) != "ready":
 		match Draft.phase(s):
 			"pick": Draft.choose_pack(s, s.draft.opts[0].name)
@@ -79,11 +107,11 @@ func _settle(args: PackedStringArray) -> void:
 					cs.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
 					Draft.cosmic_card(s, cs[-1] if s.draft.cosmic.id == "black_hole" else cs[0])
 				Draft.cosmic_done(s)
-			"cards":  # the most points it can pay for, else skip
-				var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c) and Draft.can_pay(s, Draft.price(s, c)))
-				best.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
-				if best.is_empty():
+			"cards":  # the best one (weak: any); short of elements, now and then Skip and Gather
+				var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c))
+				best.sort_custom(func(a, b): return _worth(a) > _worth(b))
+				if best.is_empty() or s.elements.values().reduce(func(a, x): return a + x, 0.0) < 4 and s.items.size() > 9 and Rng.next() < 0.5:
 					Draft.skip(s)
 				else:
-					Draft.choose_card(s, best[0], _picks(Draft.price(s, best[0])))
-			"stations": Draft.choose_station(s, s.draft.opts[int(_arg(args, "--hard", "1"))])
+					Draft.choose_card(s, Rng.pick(best) if skill == "weak" else best[0])
+			"stations": Draft.choose_station(s, s.draft.opts[0 if skill == "good" else 1])

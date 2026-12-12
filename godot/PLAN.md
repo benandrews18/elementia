@@ -543,6 +543,13 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-11 (6): Draft & Craft by Quarks: 24 challenges, 8 stations (the opening
+  one and 7 stops), met when the run's total reaches the next stop (MECHANICS.md
+  "F2", `Draft._next_leg` / `station_due`; tuned with `tests/draft_sim.gd`,
+  `DRAFT_TIERS` 24 rows). The opening: `Draft.welcome`'s 6 elements, then that
+  station. `DraftBoard` (`ui/screens/draft_board`): the track round the map, each
+  score poured in; the hub's Market is its Map. Saves: SAVE_VERSION 3 moves older
+  runs on. The capstone button has the hub's brass rim, its suits over it.
 - 2026-12-11 (5): the new corners on every card: ItemCard's only layout now (no
   corners / stations_left / stations_right opts), CardPop's too; the shop's pin
   bottom right. The fan's stacking back to left over right (the user, asked: suits

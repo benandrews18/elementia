@@ -23,6 +23,9 @@ const SIDES := [["jobs", "Jobs"], ["inv", "Inv"], ["market", "Market"], ["codex"
 const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market": ["card.png", "Draw", "hand:draw"],
 	"jobs": ["btn_settings.webp", "Settings", "settings"]}
 
+## Draft & Craft between challenges: the Market is its board (the user, 2026-12-11).
+const BOARD := {"market": ["icon_map.webp", "Map", "draft:map"]}
+
 ## Home's faces: id -> [emoji, label, colour ("" = flat, inert)].
 @export var faces := {
 	"roll": ["🎲", "Roll", "#3fb46c"], "shop": ["🛒", "Shop", "#122e3c"], "start": ["🛒", "Start", "#1f7a45"], "travel": ["🥾", "Travel", "#3aa9a0"],
@@ -42,6 +45,7 @@ var muted := false  # Play with nothing to play: its colour faded (the user, 202
 var active := {}  # id -> true for a lit side button (its panel is open)
 var badges := {}  # id -> text of its red badge ("!")
 var via_air := false  # Travel by helicopter (off the paths): 🚁 instead of 🥾
+var board := false  # Draft & Craft: BOARD's faces (app.sync_hub() sets it before show_state())
 var hand := false  # a check with cards (CheckFlow._hand_tap() takes some taps)
 var off := {}  # id -> true for a greyed side button (its tap still comes, the screen says why)
 
@@ -152,14 +156,15 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 	b.size = r.size
 	b.modulate = Color(0.6, 0.6, 0.6, 0.75) if off.get(id) else Color.WHITE
 	var ic: TextureRect = b.get_node("Icon")
-	var swap: bool = hand and HAND.has(id)
-	ic.texture = load("res://assets/ui/" + HAND[id][0]) if swap else _own[id][0]
-	b.get_node("Label").text = HAND[id][1] if swap else _own[id][1]
-	b.set_meta("cmp", HAND[id][2] if swap else _own[id][2])
+	var faces_now: Dictionary = HAND if hand else BOARD if board else {}
+	var swap: bool = faces_now.has(id)
+	ic.texture = load("res://assets/ui/" + faces_now[id][0]) if swap else _own[id][0]
+	b.get_node("Label").text = faces_now[id][1] if swap else _own[id][1]
+	b.set_meta("cmp", faces_now[id][2] if swap else _own[id][2])
 	var plus := ic.get_node_or_null("Plus")
 	if plus:
 		plus.free()
-	if swap and id == "market":  # Draw: a card with a gold "+"
+	if hand and id == "market":  # Draw: a card with a gold "+"
 		plus = Tok.label("+", 26, Tok.GOLD, 900)
 		plus.name = "Plus"
 		plus.add_theme_color_override("font_outline_color", Tok.PARCH_INK)

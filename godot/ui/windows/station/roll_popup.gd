@@ -24,6 +24,7 @@ const SPOT := preload("res://ui/theme/spotlight.gdshader")
 
 var roll: Array  # [{face, sym}]
 var pool := ""  # the station whose elements show over the dice (Draft & Craft; the user, 2026-12-04)
+var station := ""  # its icon and name on a pill in the title's place: the opening's gift (Draft & Craft, the user 2026-12-11)
 var bonus := 0  # the last this many dice are the bonus earned at the last check: a row of their own in one frame
 var fly_to := Vector2.ZERO  # the Inventory button's centre
 var _chips: Array[Control] = []
@@ -57,12 +58,15 @@ func _ready() -> void:
 	if pool != "":
 		bw = size.x - 16
 		top += _pool(bw)
+	if station != "":
+		top += _station_pill(bw)
 	var bh := top + row_h + 20  # no Collect button: the hub's Gather (the user, 2026-11-26)
 	_box.size = Vector2(bw, bh)
 	_box.position = (size - _box.size) / 2
 	var title: Control = $Box/Title
 	title.size = title.get_combined_minimum_size()
 	title.position.x = (bw - title.size.x) / 2
+	title.visible = station == ""
 	var bonus_rect := Rect2()
 	for i in roll.size():
 		var c := _chip(roll[i])
@@ -99,6 +103,28 @@ func _ready() -> void:
 	var show := create_tween()
 	show.tween_interval(last)
 	show.tween_callback(func(): _rolled = true)
+
+
+## The starting station's pill over the dice. Returns the room it takes past the title's.
+func _station_pill(bw: float) -> float:
+	var pill := Panel.new()
+	pill.name = "Station"
+	pill.set_meta("cmp", "roll:station")
+	pill.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(station).darkened(0.2), 21, 2.5, Tok.GOLD, 6, 2, Color(0, 0, 0, 0.4)))
+	var ic := Tok.icon(Catalog.station(station).emoji, 28)
+	var l := Tok.label(Draft.short(station), 20, Color.WHITE, 900)
+	var tw := Tok.font(900).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	pill.size = Vector2(tw + 28 + 8 + 32, 42)
+	pill.position = Vector2((bw - pill.size.x) / 2, 14)
+	ic.position = Vector2(14, 7)
+	l.position = Vector2(50, 0)
+	l.size = Vector2(tw + 2, 42)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pill.add_child(ic)
+	pill.add_child(l)
+	Juice._ignore_mouse(pill)
+	_box.add_child(pill)
+	return 20.0
 
 
 ## The station's elements, as a station's header shows them, at the window's

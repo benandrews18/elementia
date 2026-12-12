@@ -1,10 +1,12 @@
-## Draft & Craft (MECHANICS.md "F", the user 2026-12-03): 12 challenges, no
-## map. The run's own part is s.draft:
+## Draft & Craft (MECHANICS.md "F", the user 2026-12-03): 24 challenges (12
+## until 2026-12-11), the last the Grand Exhibition. The first is against the
+## starting capstone's station; after it a station comes only when the run's
+## total Quarks reach the next stop (station_due(); the board: DraftBoard). The run's own part is s.draft:
 ##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival}
 ## phase: "start" (choose 1 of 3 capstones), "packs" (2 to open), "ready" (the next challenge waits), "check"
 ## (it's being played), "badges" (a station beaten: 1 of 3 of its badges), "pick" (choose 1 of 3 packs), "cards" (1 of 3 cards,
-## paid, or skip), "stations" (choose 1 of 3). n: the challenge faced, 1 to 12
-## (every 3rd a station's display to beat), then the Grand Exhibition.
+## paid, or skip), "stations" (choose 1 of 3). n: the challenge faced, 1 to
+## FINAL. stop: the stations beaten on the board (the opening one is its start).
 ## Second version (MECHANICS.md "F2", the user 2026-12-04): no shops; caps
 ## holds the capstones not built yet; from: what the cards on offer came
 ## from (a pack, or a beaten station); shine: an offered card's own upgrade.
@@ -14,8 +16,9 @@
 class_name Draft
 
 const BASE := 300
-const LAST := 12
-const FINAL := 13  # the Grand Exhibition (the user, 2026-12-04)
+const FINAL := 24  # the Grand Exhibition (the user, 2026-12-04)
+const LAST := FINAL - 1
+const LATE := 13  # the run's second half: station rules, capstones on displays and in packs
 const PACK := 3  # cards in a pack
 const GOLD := 2  # the last upgrade (Mat.level)
 
@@ -49,24 +52,93 @@ static func number(round: int) -> int:
 	return 0 if round <= BASE else mini(FINAL, (round - BASE) / int(Data.t("MAT_CHECK_EVERY")))
 
 
-## A station's display is what it takes to beat (the user, 2026-12-04).
-static func station(n: int) -> bool:
-	return n % 3 == 0 and n <= LAST
-
-
-## Its rule: "" (none), "request", "station" (the station's own, MECHANICS.md "F2") or "grand".
+## A mat challenge's rule: "" (none), "request" or "grand" (a station's: rival().order).
 static func kind(n: int) -> String:
-	if n == FINAL:
-		return "grand"
-	return "request" if n % 3 == 2 else "station" if station(n) else ""
+	return "grand" if n == FINAL else "request" if n % 3 == 0 else ""
+
+
+# ---- the board (the user, 2026-12-11)
+
+## The run's Quarks so far: every challenge's score.
+static func quarks(s: Dictionary) -> float:
+	return Util.get_or(s, "checkLog", []).reduce(func(a, c): return a + float(c.q), 0.0)
+
+
+## The stops on the board: the start (the opening station), STATIONS - 1 more, the finish.
+const STATIONS := 8
+const LEG := 0.8  # of the next two challenges' second breakpoints: the Quarks to the next stop
+const FORM := 3  # the last challenges that say how the player's doing
+
+
+## How the last few scores compare with their challenges' second breakpoint (1: as it).
+static func form(s: Dictionary) -> float:
+	var last: Array = Util.get_or(s, "checkLog", []).slice(-FORM)
+	if last.is_empty():
+		return 1.0
+	var sum := 0.0
+	for c in last:
+		sum += float(c.q) / Data.t("DRAFT_TIERS")[maxi(1, number(int(c.v))) - 1][1]
+	return clampf(sum / last.size(), 0.1, 10.0)
+
+
+## A station beaten: the next stop is set from the Quarks so far. Its distance
+## is the next two challenges' breakpoints, more for a player who scores well
+## above them and less for one below (the square root: scoring well still gets
+## there sooner). Tuned on tests/draft_sim: 2 mat challenges in 60%, 3 in 22%, 1 in 9%.
+## s.draft.leg: {from: the total before that station's score, to}.
+static func _next_leg(s: Dictionary) -> void:
+	var t: Array = Data.t("DRAFT_TIERS")
+	var n := int(s.draft.n)  # the next challenge
+	var total := quarks(s)
+	var past: Array = Util.get_or(s, "checkLog", [])
+	s.draft.leg = {"from": total - (float(past[-1].q) if not past.is_empty() else 0.0),
+		"to": total + LEG * (t[mini(n, LAST) - 1][1] + t[mini(n + 1, LAST) - 1][1]) * sqrt(form(s))}
+
+
+## The next challenge is a station's: the total has reached the next stop. Never
+## two in a row, and after a single mat challenge only if it reached its top breakpoint.
+static func station_due(s: Dictionary) -> bool:
+	var n := int(s.draft.n)
+	if n >= FINAL or int(s.draft.get("stop", 0)) >= STATIONS - 1 or not s.draft.has("leg") or quarks(s) < float(s.draft.leg.to):
+		return false
+	if rival(s, round_of(n - 1)) != null:
+		return false
+	return rival(s, round_of(n - 2)) == null or int(s.draft.get("tier", 0)) >= 4
+
+
+## The stations beaten, in order: the opening one, then one a stop ("": an older run's, not known).
+static func beaten_stations(s: Dictionary) -> Array:
+	var log_: Array = Util.get_or(s.draft, "log", [])
+	if not s.draft.has("leg"):  # the opening one isn't beaten yet
+		return []
+	var first: Array = log_.filter(func(e): return e.k == "capstone")
+	var out := ["" if first.is_empty() else Catalog.entry(first[0].got).station]
+	var met: Array = log_.filter(func(e): return e.k == "station").map(func(e): return e.got)
+	for i in int(s.draft.get("stop", 0)):
+		out.append(met[i] if i < met.size() else "")
+	return out
+
+
+## Where the run is on the board: 0 the start, 1 the first station after it,
+## ..., STATIONS the finish. Waits at (or just short of) a stop till its station's beaten.
+static func board_at(s: Dictionary) -> float:
+	if s.draft.get("won"):
+		return STATIONS
+	var stop := int(s.draft.get("stop", 0))
+	if not s.draft.has("leg"):
+		return stop
+	var leg: Dictionary = s.draft.leg
+	var part: float = (quarks(s) - leg.from) / maxf(1, leg.to - leg.from)
+	return stop + (1.0 if part >= 1 and (station_due(s) or rival(s, int(s.visits)) != null)
+		else part if part < 0.8 else 0.87 - 0.07 * exp(-3 * (part - 0.8)))  # slower and slower: a score always moves it
 
 
 ## A station's challenge (the user, 2026-12-04): a request that suits its
-## cards at 3 and 6, its rule at 9 and 12 (STATION_CHALLENGES). The display
+## cards in the first half, its rule in the second (STATION_CHALLENGES). The display
 ## faces it too.
 static func station_order(s: Dictionary, station: String) -> Dictionary:
 	var ch: Dictionary = Data.t("STATION_CHALLENGES")[station]
-	if int(s.draft.n) >= 9:
+	if int(s.draft.n) >= LATE:
 		return {"id": ch.rule, "p": station, "round": int(s.visits)}
 	return {"id": ch.request[0], "p": ch.request[1], "round": int(s.visits)}
 
@@ -82,24 +154,24 @@ static func rival_score(s: Dictionary, cards: Array, order) -> Dictionary:
 	return Mat.score(cards, {"visits": s.visits, "order": order}, {})
 
 
-## Challenges beaten so far (History: "3 / 12").
+## Challenges beaten so far (History: "3 / 24").
 static func beaten(s: Dictionary) -> int:
-	return LAST if s.draft.get("won") else int(s.draft.n) - 1
+	return FINAL if s.draft.get("won") else int(s.draft.n) - 1
 
 
 static func tiers(round: int) -> Dictionary:
 	var r: Array = Data.t("DRAFT_TIERS")[number(round) - 1]
 	if number(round) == FINAL:  # the medals
 		return {"one": r[0], "two": r[1], "three": r[2], "four": r[2]}
-	if station(number(round)):  # one breakpoint, the top one: the station's score
-		var ri = rival(Game.state, round)
-		var goal: float = ri.score if ri != null else r[0]
+	var ri = rival(Game.state, round)
+	if ri != null:  # one breakpoint, the top one: the station's score
+		var goal: float = ri.score
 		return {"one": goal, "two": goal, "three": goal, "four": goal}
 	return {"one": r[0], "two": r[1], "three": r[2], "four": r[3]}
 
 
 static func start(s: Dictionary) -> void:
-	s.draft = {"phase": "start", "n": 1, "opts": _take(Data.t("CAPSTONES"), 3), "caps": []}
+	s.draft = {"phase": "start", "n": 1, "opts": _take(Data.t("CAPSTONES"), 3), "caps": [], "stop": 0}
 	s.capsOn = []  # none beside the mat till activated in a challenge (activate())
 	_round(s)
 
@@ -149,7 +221,7 @@ static func _start_packs(s: Dictionary, station: String) -> Array:
 
 static func _round(s: Dictionary) -> void:
 	s.visits = round_of(int(s.draft.n))
-	s.demoStage = mini(3, (int(s.draft.n) - 1) / 3)  # the mat grows with each group
+	s.demoStage = mini(3, (int(s.draft.n) - 1) / 6)  # the mat grows three times, every 6 challenges
 
 
 # ---- cards
@@ -170,10 +242,7 @@ static func _take(from: Array, n: int) -> Array:
 
 
 const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
-const CAP_DISPLAY := 9  # a beaten display's capstone is offered from this challenge
-const CAP_RIVAL := 9  # displays play their capstone from this one (from 6: 1100-3500 at 6, against testers' 280-630)
-const CAP_CHOICE_FROM := 7  # from this challenge a capstone may come in a pack's card choice,
-const CAP_CHOICE := 0.15  # this often
+const CAP_CHOICE := 0.15  # from LATE a capstone comes in a pack's card choice this often
 
 
 # The choice after a challenge (the user, 2026-12-03): 1 of 3 packs, then 1 of
@@ -254,7 +323,7 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 	s.draft.opts = pack.cards if pack.has("cards") else _draw(s, pack, int(s.draft.tier), choice_size(s))  # Star Chart: drawn when offered
 	pack.erase("cards")
 	var caps_left: Array = Data.t("CAPSTONES").filter(func(c): return can_take(s, c))
-	if int(s.draft.n) - 1 >= CAP_CHOICE_FROM and not caps_left.is_empty() and Rng.next() < CAP_CHOICE:  # a capstone takes 2 of the places
+	if int(s.draft.n) - 1 >= LATE and not caps_left.is_empty() and Rng.next() < CAP_CHOICE:  # a capstone takes 2 of the places
 		s.draft.opts = [Rng.pick(caps_left)] + s.draft.opts.slice(0, maxi(1, s.draft.opts.size() - 2))
 	s.draft.from = pack
 	s.draft.shine = _shine(s, s.draft.opts)
@@ -268,7 +337,7 @@ static func choice_size(s: Dictionary) -> int:
 
 
 ## Silver and gold cards in packs (the user, 2026-12-04; gold rare): from 8%
-## silver and 1% gold at the first challenge to 20% and 5% at the 12th.
+## silver and 1% gold at the first challenge to 20% and 5% at the last.
 const SILVER := [0.03, 0.10]  # 8% to 20% until the user, 2026-12-10: new cards more often
 const GOLDEN := [0.005, 0.02]
 const OWNED_ODDS := 0.35  # a card the deck has stays in a pack's pool this often (the user, 2026-12-10)
@@ -322,8 +391,27 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 		s.draft.opts = _start_packs(s, Rng.pick(Data.t("STATION_BY_NAME").keys()))
 	var got: Array = s.draft.opts.pop_at(i).cards
 	s.items.append_array(got)
-	if s.draft.opts.is_empty():
+	if s.draft.opts.is_empty():  # then its station's elements (welcome()) and its challenge, the first (the user, 2026-12-11)
+		var cap: Array = s.items.filter(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE")
+		if not cap.is_empty():
+			var st: String = Catalog.entry(cap[0]).station
+			s.draft.welcome = st
+			s.draft.rival = _display(s, st, 1.0, OPENING).merged({"station": st, "round": int(s.visits)})
 		_now_ready(s)
+	return got
+
+
+## The opening's gift, once: an element of each kind found at the starting
+## station. [{face, sym}] for RollPopup; none if it's been given.
+static func welcome(s: Dictionary) -> Array:
+	var st = s.draft.get("welcome")
+	if st == null:
+		return []
+	s.draft.erase("welcome")
+	var got := []
+	for sym in Catalog.sorted_dice(Catalog.station(st)):
+		s.elements[sym] = Catalog.count(s, sym) + 1
+		got.append({"face": got.size() % 6 + 1, "sym": sym})
 	return got
 
 
@@ -378,9 +466,9 @@ static func choose_card(s: Dictionary, name: String, picks := {}) -> bool:
 
 
 ## Skip and Gather's elements (the user, 2026-12-10): 2 after the first two
-## challenges, 3 from the first station challenge on.
+## challenges, 3 from the 6th on.
 static func gather_count(s: Dictionary) -> int:
-	return 2 if int(s.draft.n) - 1 < 3 else 3
+	return 2 if int(s.draft.n) - 1 < 6 else 3
 
 
 ## What Skip and Gather gives, one suit per element (the user, 2026-12-10):
@@ -431,9 +519,12 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS"))
 		s.elements[sym] = Catalog.count(s, sym) + 1
 		got.append({"face": 1 + int(floor(Rng.next() * 6)), "sym": sym})
+	if foe != null and n > 1:  # the opening one is the board's start
+		s.draft.stop = int(s.draft.get("stop", 0)) + 1
 	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04)
 		s.draft.n = n + 1
 		_round(s)
+		_next_leg(s)
 		s.draft.opts = Badges.offer(s, foe.station)
 		s.draft.phase = "badges"
 		if s.draft.opts.is_empty():
@@ -470,17 +561,17 @@ static func choose_badge(s: Dictionary, id: String) -> bool:
 	return true
 
 
-## A beaten station's pack: tier I after the 3rd challenge, II after the 6th, III after.
+## A beaten station's pack: tier I in the first 6 challenges, II in the next 6, III after.
 static func station_tier(s: Dictionary) -> int:
-	return clampi((int(s.draft.n) - 1) / 3, 1, 3)
+	return clampi(1 + (int(s.draft.n) - 2) / 6, 1, 3)
 
 
 ## 1 of 3 cards of a pack of the beaten station's (the user, 2026-12-10; its
-## display's cards before); from 9 its capstone always among them.
+## display's cards before); from LATE its capstone always among them.
 static func _display_cards(s: Dictionary) -> void:
 	var foe: Dictionary = s.draft.rival
 	var offer: Array = foe.cards.filter(func(c): return can_take(s, c))
-	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE") if int(s.draft.n) - 1 >= CAP_DISPLAY else []
+	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE") if int(s.draft.n) - 1 >= LATE else []
 	var pack := {"kind": "station", "name": foe.station}  # its own pack, of the run's stage (the user, 2026-12-10)
 	s.draft.opts = cap + _draw(s, pack, station_tier(s), choice_size(s) - cap.size())
 	if s.draft.get("metro"):  # Metropolis's: any card of its display, once
@@ -517,8 +608,8 @@ static func _badges_after(s: Dictionary) -> Array:
 
 const TOP := {"kind": "top", "name": "Tier IV"}
 const GALACTIC := {"kind": "galactic", "name": "Galactic Pack"}
-const TOP_ODDS := [[4, 0.05], [7, 0.45], [10, 1.0]]  # [from the challenge just played, the chance], once a run
-const GALACTIC_FROM := 2
+const TOP_ODDS := [[7, 0.05], [13, 0.45], [19, 1.0]]  # [from the challenge just played, the chance], once a run
+const GALACTIC_FROM := 3
 const GALACTIC_ODDS := 0.10
 
 
@@ -653,7 +744,7 @@ static func _after_cards(s: Dictionary) -> void:
 	s.draft.opts = []
 	s.draft.erase("from")
 	s.draft.erase("shine")
-	if not station(int(s.draft.n)):
+	if not station_due(s):
 		_now_ready(s)
 		return
 	s.draft.phase = "stations"
@@ -662,7 +753,7 @@ static func _after_cards(s: Dictionary) -> void:
 	s.draft.opts = _take(Data.t("STATION_BY_NAME").keys(), hard.size())
 	s.draft.rivals = {}
 	for i in hard.size():
-		s.draft.rivals[s.draft.opts[i]] = _display(s, s.draft.opts[i], hard[i])
+		s.draft.rivals[s.draft.opts[i]] = _display(s, s.draft.opts[i], hard[i], station_most(s))
 	s.draft.opts.sort_custom(func(a, b): return s.draft.rivals[a].score < s.draft.rivals[b].score)
 
 
@@ -693,8 +784,9 @@ static func rival(s: Dictionary, round: int) -> Variant:
 
 
 ## A station's own display (the user, 2026-12-10: much harder): a full
-## board of its cards, the best of a few; at challenge 3 one tier 1 card short.
-static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
+## board of its cards, the best of a few; the board's first one tier 1 card short.
+## most: a score it stays under (the opening's), by fewer cards.
+static func _display(s: Dictionary, station: String, hard := 1.0, most := INF) -> Dictionary:
 	var order := station_order(s, station)
 	var mods := Mat.mods({"visits": s.visits, "order": order})
 	var all := pool(s, PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station))  # its cards are the reward once beaten
@@ -702,15 +794,16 @@ static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
 		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
 		all = all.slice(all.size() / 3)
 	var cap: String = Catalog.station(station).capstone[1]
-	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= CAP_RIVAL else []  # played to make the most of it (the user, 2026-12-10)
+	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= LATE else []  # played to make the most of it (the user, 2026-12-10)
 	var best := {}
 	for i in TRIES:
 		var cards := with_cap.duplicate()
 		for n in Hand._shuffled(all):
 			var c: Dictionary = Catalog.mat_card(n)
-			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s), mods):
+			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s), mods) \
+					and (most == INF or rival_score(s, cards + [c], order).total <= most):
 				cards.append(c)
-		if int(s.draft.n) == 3:  # the first station: one tier 1 card short of full
+		if int(s.draft.get("stop", 0)) == 0 and most == INF:  # the board's first station: one tier 1 card short of full
 			var ones := cards.filter(func(c): return Mat.is_tier1(c))
 			if not ones.is_empty():
 				cards.erase(ones[0])
@@ -720,7 +813,16 @@ static func _display(s: Dictionary, station: String, hard := 1.0) -> Dictionary:
 	return best
 
 
+const MOST := 0.3  # a station's display scores at most this far from the first breakpoint to the second
+
+
+static func station_most(s: Dictionary) -> float:
+	var t: Array = Data.t("DRAFT_TIERS")[int(s.draft.n) - 1]
+	return lerpf(t[0], t[1], MOST)
+
+
 const TRIES := 4  # full boards tried, the best kept
+const OPENING := 30.0  # the opening station's display: at most this, for a deck of 6 cards
 
 
 ## The station to face next, and to visit once it's beaten.

@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 2  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 3  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -162,6 +162,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		push_warning("A save from a newer version (%d): loading what this one knows" % v)
 	if v < 2 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v2(s)
+	if v < 3 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v3(s)
 	s.erase("saveVersion")
 	return s
 
@@ -179,9 +181,26 @@ static func _draft_v2(s: Dictionary) -> void:
 	var phase: String = d.get("phase", "")
 	if phase == "start":
 		d.opts = Hand._shuffled(Data.t("CAPSTONES")).slice(0, 3)
-	elif phase == "shop" or phase == "cards" and shop is Dictionary and not shop.is_empty() 			or phase == "stations" and not Draft.station(int(d.get("n", 1))):
+	elif phase == "shop" or phase == "cards" and shop is Dictionary and not shop.is_empty() 			or phase == "stations" and int(d.get("n", 1)) % 3 != 0:
 		d.phase = "ready"
 		d.opts = []
+
+
+## Draft & Craft with 24 challenges, stations by the run's Quarks (2026-12-11):
+## an older run (12 challenges, then the Grand Exhibition) goes on at the same
+## point of the longer one, its mat the same size.
+static func _draft_v3(s: Dictionary) -> void:
+	var d: Dictionary = s.draft
+	var n := int(d.get("n", 1))
+	var to := Draft.FINAL if n > 12 else 2 * n - 1
+	var was := Draft.round_of(n)
+	for at in [[s, "visits"], [s, "checkRound"], [s.get("order"), "round"], [s.get("lastCheck"), "v"], [d.get("rival"), "round"]]:
+		if at[0] is Dictionary and int(Util.get_or(at[0], at[1], 0)) == was:
+			at[0][at[1]] = Draft.round_of(to)
+	d.n = to
+	d.stop = mini(2 * ((n - 1) / 3), Draft.STATIONS - 1)
+	if n > 1:
+		Draft._next_leg(s)
 
 
 func has_save() -> bool:
@@ -283,7 +302,7 @@ func record_history() -> void:
 	var dev: bool = Game.state.get("dev") == true
 	var list := dev_history if dev else history
 	list.push_front({"mode": Game.state.get("mode"), "date": Time.get_datetime_string_from_system(true) + "Z",
-		"visits": Draft.beaten(Game.state) if Draft.on(Game.state) else Game.state.visits, "score": Util.js_round(Util.get_or(Game.state, "bestMatScore", 0)), "itemScore": item_score,
+		"visits": Draft.beaten(Game.state) if Draft.on(Game.state) else Game.state.visits, "of": Draft.FINAL if Draft.on(Game.state) else null, "score": Util.js_round(Util.get_or(Game.state, "bestMatScore", 0)), "itemScore": item_score,
 		"checks": Util.get_or(Game.state, "checkLog", []).duplicate(true), "capstones": Trophies.run_caps(Game.state),
 		"visitLog": Util.get_or(Game.state, "visitLog", []).duplicate(true),
 		"bingoCard": Game.state.bingoCard.duplicate() if Game.state.get("bingoCard") != null else null,

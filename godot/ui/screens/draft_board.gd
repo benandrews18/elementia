@@ -1,0 +1,292 @@
+## Draft & Craft's board (the user, 2026-12-11): the run's total Quarks round
+## the map like a crib board: up the left side, across the top, down the
+## right, then back along the bottom and up the middle. A station stands at
+## each stop (Draft.STATIONS), empty till it's beaten; Draft.board_at() says
+## how far along the run is. After a challenge its score pours out of the
+## Quark Meter at the top into the track (pour()); the hub's Map only shows it.
+## The layout is ui/screens/draft_board.tscn (the map, the plaque); the track
+## and its stations are laid out here for the screen's size.
+class_name DraftBoard
+extends Control
+
+const SCENE := "res://ui/screens/draft_board.tscn"
+const RIM := preload("res://assets/ui/clock_rim.webp")
+const STOP := 54.0  # a station on the track
+const END := 72.0  # the Grand Exhibition's
+const HOLES := 8  # peg holes from a stop to the next
+const DROPS := 16  # Quarks flying from the meter
+
+## The track: the brass, the groove in it, the Quarks filling it.
+@export var edge := Color("#4a2a08")
+@export var brass := Color("#d8952b")
+@export var groove := Color("#0c2029")
+@export var fill := Color("#ffb31f")
+@export var shine := Color("#ffe9a3")
+
+var at := 0.0  # along the board: 0 the start, 1 the first station, ...
+var total := 0.0
+var score := {}  # a challenge's to pour in: {from, to: along the board, was: the total before, q, tiers, due: a station's reached}
+var done: Callable
+var _pts := PackedVector2Array()
+var _len := PackedFloat32Array()  # how far along each point is
+var _tween: Tween
+var _meter: QuarkMeter
+var _stops: Array[Control] = []
+var _ended := false
+var _k := 1.0  # a tablet's bigger
+
+
+## The board as it is, over everything; score: poured in first. then: called once it's closed.
+static func show_on(app: App, pour := {}, then := Callable()) -> DraftBoard:
+	var b: DraftBoard = Tok.make(SCENE)
+	b.score = pour
+	b.done = then
+	b.size = app.size
+	app.add_child(b)
+	return b
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	set_meta("cmp", "draft:board")
+	_k = Tok.up(1.35)
+	at = score.get("from", Draft.board_at(Game.state))
+	total = score.get("was", Draft.quarks(Game.state))
+	$Track.draw.connect(_draw_track)
+	gui_input.connect(func(ev): if Tap.tap(ev): _tap())
+	var b := RoundButton.make("Next" if not score.is_empty() else "Close", Color("#1f7a45"))
+	b.name = "Close"  # Android's Back presses it
+	b.set_meta("cmp", "board:next")
+	b.pressed.connect(_tap)
+	add_child(b)
+	resized.connect(_layout)
+	_layout()
+	if not score.is_empty():
+		_pour()
+
+
+# ---- the track
+
+func _layout() -> void:
+	var b: Control = get_node("Close")
+	b.position = Vector2((size.x - b.size.x) / 2, size.y - b.size.y - 12)
+	var side := 42.0 * _k
+	var top := 62.0 + 40 * _k
+	var low := size.y - b.size.y - 24 - 34 * _k
+	var mid := size.x / 2
+	var plaque: Control = $Total
+	plaque.size = Vector2(minf(190 * _k, size.x - 2 * side - 70 * _k), 74)
+	plaque.position = Vector2(mid - plaque.size.x / 2, top + 46 * _k)
+	var corners := [Vector2(side, low), Vector2(side, top), Vector2(size.x - side, top), Vector2(size.x - side, low), Vector2(mid, low),
+		Vector2(mid, plaque.position.y + plaque.size.y + 24 + END * _k / 2)]
+	var r := 34.0 * _k
+	_pts = PackedVector2Array([corners[0]])
+	for i in range(1, corners.size() - 1):  # each turn rounded
+		var c: Vector2 = corners[i]
+		var a: Vector2 = c.move_toward(corners[i - 1], r)
+		var z: Vector2 = c.move_toward(corners[i + 1], r)
+		for j in 13:
+			_pts.append(a.bezier_interpolate(a.lerp(c, 0.55), z.lerp(c, 0.55), z, j / 12.0))
+	_pts.append(corners[-1])
+	_len = PackedFloat32Array([0.0])
+	for i in range(1, _pts.size()):
+		_len.append(_len[i - 1] + _pts[i].distance_to(_pts[i - 1]))
+	_place_stops()
+	_show(at, total)
+
+
+## The point this far along the board.
+func point(x: float) -> Vector2:
+	var d := clampf(x / Draft.STATIONS, 0, 1) * _len[-1]
+	var i := clampi(_len.bsearch(d), 1, _len.size() - 1)
+	return _pts[i - 1].lerp(_pts[i], (d - _len[i - 1]) / maxf(0.001, _len[i] - _len[i - 1]))
+
+
+func _draw_track() -> void:
+	var t: Control = $Track
+	for w in [[30.0, edge], [25.0, brass], [17.0, groove]]:
+		_line(t, _pts, w[0] * _k, w[1])
+	for i in Draft.STATIONS * HOLES + 1:  # the peg holes
+		t.draw_circle(point(i / float(HOLES)), 2.4 * _k, Color(brass, 0.55), true, -1, true)
+	var d := clampf(at / Draft.STATIONS, 0, 1) * _len[-1]
+	var n := _len.bsearch(d)
+	var full := _pts.slice(0, n)
+	var head := point(at)
+	full.append(head)
+	if full.size() > 1 and d > 0.5:
+		_line(t, full, 22 * _k, Color(fill, 0.28))
+		_line(t, full, 13 * _k, fill)
+		_line(t, full, 4 * _k, shine)
+	t.draw_circle(head, 15 * _k, Color(fill, 0.35), true, -1, true)
+	t.draw_circle(head, 9.5 * _k, Color.WHITE, true, -1, true)
+	t.draw_circle(head, 6.5 * _k, fill, true, -1, true)
+
+
+func _line(t: Control, pts: PackedVector2Array, w: float, c: Color) -> void:
+	if pts.size() > 1:
+		t.draw_polyline(pts, c, w, true)
+	if c.a == 1:
+		for p in [pts[0], pts[-1]]:
+			t.draw_circle(p, w / 2, c, true, -1, true)
+
+
+## The stations at the stops: the beaten ones with their icons, the next ones
+## empty; the Grand Exhibition at the finish.
+func _place_stops() -> void:
+	for s in _stops:
+		s.queue_free()
+	_stops.clear()
+	var names := Draft.beaten_stations(Game.state)
+	for i in Draft.STATIONS + 1:
+		var last := i == Draft.STATIONS
+		var d := (END if last else STOP) * _k
+		var s := Control.new()
+		s.size = Vector2(d, d)
+		s.pivot_offset = s.size / 2
+		s.position = point(i) - s.size / 2
+		s.mouse_filter = MOUSE_FILTER_IGNORE
+		s.set_meta("cmp", "board:stop%d" % i)
+		var won: bool = i < names.size()
+		var disc := Panel.new()
+		disc.name = "Disc"
+		disc.position = Vector2.ONE * d * 0.07
+		disc.size = Vector2.ONE * d * 0.86
+		disc.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(names[i]).darkened(0.25) if won and names[i] != "" else Color("#122e3c"), d / 2, 0, Color.BLACK, 6, 3, Color(0, 0, 0, 0.5)))
+		s.add_child(disc)
+		var key: String = "🏛️" if last else Catalog.station(names[i]).emoji if won and names[i] != "" else "✅" if won else ""
+		if key != "":
+			var ic := Tok.icon(key, d * 0.54)
+			ic.position = (s.size - ic.size) / 2
+			if last and not Game.state.draft.get("won"):
+				ic.modulate = Color(1, 1, 1, 0.75)
+			s.add_child(ic)
+		var rim := TextureRect.new()
+		rim.name = "Rim"
+		rim.texture = RIM
+		rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		rim.size = s.size
+		rim.modulate = Color.WHITE if won or last else Color(0.72, 0.72, 0.78)
+		s.add_child(rim)
+		Juice._ignore_mouse(s)
+		$Stops.add_child(s)
+		_stops.append(s)
+
+
+# ---- what it says
+
+func _show(x: float, q: float) -> void:
+	at = x
+	total = q
+	$Total/Count.text = Util.thousands(int(q))
+	$Total/Left.text = _left()
+	$Track.queue_redraw()
+
+
+## Under the total: the Quarks to the next stop.
+func _left() -> String:
+	var s := Game.state
+	if s.draft.get("won") or score.get("to", 0.0) >= Draft.STATIONS:
+		return "The finish!"
+	if not s.draft.has("leg"):
+		return "Beat your first station"
+	var last := int(s.draft.stop) >= Draft.STATIONS - 1
+	var more := int(ceilf(s.draft.leg.to - total))
+	if more > 0:
+		return "%s to the %s" % [Util.thousands(more), "finish" if last else "next station"]
+	if Draft.station_due(s) or Draft.rival(s, int(s.visits)) != null:
+		return "Station reached!"
+	return "The finish is near" if last else "One more challenge to go"
+
+
+# ---- the pour
+
+## The challenge's score runs out of the meter at the top and along the track.
+func _pour() -> void:
+	var bar := Panel.new()
+	bar.add_theme_stylebox_override("panel", Tok.box(Tok.BG_SOFT, 14, 2, Tok.GOLD, 8, 3, Color(0, 0, 0, 0.5)))
+	bar.position = Vector2(8, 6)
+	bar.size = Vector2(size.x - 16, QuarkMeter.H + 18)
+	bar.mouse_filter = MOUSE_FILTER_IGNORE
+	_meter = QuarkMeter.new()
+	_meter.position = Vector2(12, 9)
+	_meter.size = Vector2(bar.size.x - 24, QuarkMeter.H)
+	_meter.mouse_filter = MOUSE_FILTER_IGNORE
+	_meter.show_score(score.q, score.tiers)
+	_meter.hide_numbers()
+	bar.add_child(_meter)
+	add_child(bar)
+	get_node("Close").visible = false
+	if not Juice.on():
+		_finish()
+		return
+	var long := clampf(1.3 + absf(score.to - score.from) * 1.1, 1.4, 2.4)
+	_tween = create_tween()
+	_tween.tween_interval(0.45)
+	_tween.tween_callback(_drops.bind(long))
+	_tween.tween_method(_step, 0.0, 1.0, long).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.35)
+	_tween.tween_callback(_finish)
+
+
+func _step(p: float) -> void:
+	_meter.show_score(score.q * (1 - p), score.tiers)
+	_show(lerpf(score.from, score.to, p), score.was + score.q * p)
+
+
+## Quarks leaving the meter's total one after another for the track's end,
+## wherever it has got to.
+func _drops(long: float) -> void:
+	for i in DROPS:
+		var d := Panel.new()
+		var px := 12.0 * _k
+		d.add_theme_stylebox_override("panel", Tok.box(shine, px / 2, 2, fill, 6, 0, Color(fill, 0.6)))
+		d.size = Vector2(px, px)
+		d.mouse_filter = MOUSE_FILTER_IGNORE
+		d.modulate.a = 0.0
+		d.set_meta("drop", true)
+		add_child(d)
+		var from := _meter.total_label().get_global_rect().get_center() - global_position + Vector2(-8.0 * (i % 3), 0)
+		var bend := Vector2(size.x * (0.35 + 0.3 * (i % 2)), from.y + size.y * 0.16)
+		var tw := d.create_tween()
+		tw.tween_interval(long * 0.85 * i / DROPS)
+		tw.tween_callback(func(): d.modulate.a = 1.0)
+		tw.tween_method(func(p: float): d.position = from.bezier_interpolate(from.lerp(bend, 0.6), bend, point(at), p) - d.size / 2, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_callback(Sfx.play.bind("plink", mini(i, 8)))
+		tw.tween_callback(d.queue_free)
+
+
+func _finish() -> void:
+	if _ended:
+		return
+	_ended = true
+	if _tween:
+		_tween.kill()
+	for c in get_children().filter(func(c): return c.has_meta("drop")):
+		c.queue_free()
+	_step(1.0)
+	var b: Control = get_node("Close")
+	b.visible = true
+	if not score.get("due", false):
+		Juice.pop_in(b)
+		return
+	var s := _stops[roundi(score.to)]  # a station reached
+	s.get_node("Rim").modulate = Color.WHITE
+	Sfx.play("fanfare")
+	Juice.buzz(true)
+	if Juice.on():
+		Juice.firework(self, s.position + s.size / 2)
+		var tw := s.create_tween()
+		tw.tween_property(s, "scale", Vector2.ONE * 1.45, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(s, "scale", Vector2.ONE * 1.15, 0.25).set_trans(Tween.TRANS_SINE)
+	Juice.pop_in(b)
+
+
+## A tap: the pour to its end; then (Next, or anywhere) on.
+func _tap() -> void:
+	if is_queued_for_deletion():
+		return
+	if not score.is_empty() and not _ended:
+		_finish()
+		return
+	queue_free()
+	if done.is_valid():
+		done.call()

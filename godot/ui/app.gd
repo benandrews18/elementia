@@ -613,6 +613,7 @@ func sync_hub() -> void:
 	hub.shop_glyph = Catalog.station(here).emoji if here else ""  # Shop shows where you are (the user)
 	var mat := hand_mat()
 	hub.muted = false
+	hub.board = Draft.on(s)
 	if mat:  # a check with cards: Play in the middle (muted until picked cards fit), the Challenge on Jobs
 		hub.greyed = mat.playing
 		hub.muted = not mat.browsing and not mat.hand.can_play()
@@ -633,11 +634,11 @@ func sync_hub() -> void:
 		var face: String = Game.ctx.qr.face if Game.ctx.qr.face != "" else home_face()
 		hub.show_state("map" if panel == "market" else face, {"market": panel == "market", "inv": panel == "drawer", "jobs": panel == "todo"}, {})
 		return
-	if Draft.on(s):  # no To-Do List or Market
+	if Draft.on(s):  # no To-Do List; the Market is its board
 		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing() and not panel_node.draft.chosen() \
 			or panel == "" and Draft.phase(s) == "start" and _screen is DraftScreen and _screen.choice == ""
 		_start_lock(false)
-		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"jobs": true, "market": true})
+		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"jobs": true, "market": Draft.phase(s) in ["start", "packs"]})
 		return
 	hub.muted = home_face() == "start" and Game.ctx.get("tracked") == null
 	_start_lock(hub.muted)
@@ -744,6 +745,8 @@ func _on_hub(id: String) -> void:
 			panel_node.draft.take_choice()
 		elif id == "home":
 			draft_flow._draft_home()
+		elif id == "market" and not Draft.phase(Game.state) in ["start", "packs"]:
+			DraftBoard.show_on(self)
 		return
 	if id == "market" and Game.state.get("mode") == "mission":
 		return

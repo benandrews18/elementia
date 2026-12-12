@@ -105,7 +105,7 @@ static func mult(s: Dictionary, cards: Array, cols: int) -> int:
 		for x in c.stations:
 			stations[x] = true
 	var out := 0
-	if bs.has("sprout"): out += 1 + (int(s.draft.n) - 1) / 3  # +1 more for each station beaten
+	if bs.has("sprout"): out += 1 + int(s.draft.get("stop", 0))  # +1 more for each station beaten
 	if bs.has("chain_reaction"): out += clampi(plays.size() - 1, 0, 3)
 	if bs.has("power_surge") and plays.any(func(p): return p.size() >= 5): out += 3
 	if bs.has("spare_battery") and h is Dictionary: out += int(h.tosses)

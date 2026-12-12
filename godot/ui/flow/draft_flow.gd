@@ -11,6 +11,10 @@ func _draft_home() -> void:
 		"start": (app._screen as DraftScreen).begin()
 		"packs": draft_pack()
 		"ready":
+			var gift: Array = Game.draft_do(Draft.welcome)
+			if not gift.is_empty():  # the opening: its station's elements, then straight to its challenge (the user, 2026-12-11)
+				_gather(gift, _draft_home, Draft.rival(Game.state, int(Game.state.visits)).station)
+				return
 			Game.start_draft_check()
 			var foe = Draft.rival(Game.state, int(Game.state.visits))
 			var final := int(Game.state.draft.n) == Draft.FINAL
@@ -169,8 +173,9 @@ Are you sure?", _draft_lock_in.bind(true))
 	app.check_flow._count_then(func():
 		if final:
 			app.check_flow._medal(func():
-				app.close_panel(false)
-				Game.finish_draft_check())
+				DraftBoard.show_on(app, _to_pour(func(): pass, Draft.STATIONS), func():
+					app.close_panel(false)
+					Game.finish_draft_check()))
 			return
 		if tier == 0:
 			app.close_panel(false)
@@ -199,19 +204,36 @@ func _draft_gather() -> void:
 	Game.ctx.gathering = true  # the mat's choices wait for it
 	if app.panel_node is DisplayMatScreen:
 		app.panel_node.playing = false  # counted: the mat stays open here, so it redraws again
+	var got := []
+	var pour := _to_pour(func(): got.append_array(Game.finish_draft_check()))
+	DraftBoard.show_on(app, pour, func():  # the score into the board first (the user, 2026-12-11)
+		_gather(got, func():
+			Game.ctx.erase("gathering")
+			if Draft.phase(Game.state) == "ready":
+				_draft_next()
+			else:
+				Game.state_changed.emit()))
+
+
+## What the board pours in (DraftBoard.score): the run before and after `step`,
+## which ends the challenge. to: where it ends (the finish), else where the run is then.
+func _to_pour(step: Callable, to := -1) -> Dictionary:
+	var s := Game.state
+	var p := {"from": Draft.board_at(s), "was": Draft.quarks(s), "q": Game.mat_score().total, "tiers": Orders.tiers(int(s.visits))}
+	step.call()
+	p.to = float(to) if to >= 0 else Draft.board_at(s)
+	p.due = to < 0 and Draft.station_due(s)
+	return p
+
+
+## The gathering window, with a station's name on it if given; then `then`.
+func _gather(roll: Array, then: Callable, station := "") -> void:
 	var pop := RollPopup.make()
-	pop.roll = Game.finish_draft_check()
-	if pop.roll.is_empty():
-		pop.free()
-		return
+	pop.roll = roll
+	pop.station = station
 	pop.fly_to = app.hub.button_center("inv")
 	pop.size = app.size
-	pop.done.connect(func():
-		Game.ctx.erase("gathering")
-		if Draft.phase(Game.state) == "ready":
-			_draft_next()
-		else:
-			Game.state_changed.emit())
+	pop.done.connect(then)
 	app.add_child(pop)
 	app.sync_hub()
 	pop.tree_exited.connect(func(): if is_inside_tree(): app.sync_hub())

@@ -25,6 +25,34 @@ func fresh(station := "The Ocean") -> Dictionary:
 	return Game.state
 
 
+
+## Stations by the run's Quarks (the user, 2026-12-11), from a run whose opening station is beaten.
+func _board(s: Dictionary) -> void:
+	var leg: Dictionary = s.draft.leg
+	s.draft.tier = 1
+	check(not Draft.station_due(s), "board: no station before its stop")
+	s.checkLog.append({"v": s.visits, "q": leg.to})
+	check(not Draft.station_due(s), "board: never two stations in a row")
+	s.draft.n = 3  # one mat challenge since
+	check(not Draft.station_due(s) and Draft.board_at(s) < 1, "board: after one mat challenge, not without its top breakpoint: just short of it")
+	s.draft.tier = 4
+	check(Draft.station_due(s) and Draft.board_at(s) == 1, "board: with it, the station's reached")
+	s.draft.merge({"n": 4, "tier": 1}, true)
+	check(Draft.station_due(s), "board: after two, the Quarks are enough")
+	s.draft.stop = Draft.STATIONS - 1
+	check(not Draft.station_due(s), "board: the last leg is to the finish")
+	s.draft.merge({"stop": 1, "n": Draft.FINAL}, true)
+	check(not Draft.station_due(s), "board: the Grand Exhibition is never a station's")
+	var legs := []
+	for q in [0.5, 1.0, 4.0]:  # of the second breakpoint
+		var t := s.duplicate(true)
+		t.draft.n = 10
+		t.checkLog = [7, 8, 9].map(func(n): return {"v": Draft.round_of(n), "q": q * Data.t("DRAFT_TIERS")[n - 1][1]})
+		Draft._next_leg(t)
+		legs.append((t.draft.leg.to - Draft.quarks(t)) / q)
+	check(legs[0] > legs[1] and legs[1] > legs[2] and legs[2] * 4 > legs[1], "board: scoring well, the next stop is further but still sooner reached")
+
+
 func _ready() -> void:
 	Progress.autosave = false
 	# Util
@@ -520,11 +548,24 @@ func _ready() -> void:
 	var first: Array = Game.draft_do(Draft.open_start_pack) + Game.draft_do(Draft.open_start_pack)
 	check(first.all(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" or Catalog.mat_card(n).points <= 12), "draft: the first packs are tier I")
 	check(first.size() == 6 and ds.items == ["Coral Reef"] + first and Draft.phase(ds) == "ready" and Draft.open_start_pack(ds).is_empty(), "draft: two packs of 3 different cards")
+	var d_foe = Draft.rival(ds, int(ds.visits))
+	check(d_foe != null and d_foe.station == "The Ocean" and d_foe.score > 0 and d_foe.score <= Draft.OPENING, "draft: the first challenge is the starting capstone's station's, an easy display")
+	var d_gift := Draft.welcome(ds)
+	check(d_gift.size() == 6 and d_gift.map(func(g): return g.sym) == Catalog.sorted_dice(Catalog.station("The Ocean")) and d_gift.all(func(g): return Catalog.count(ds, g.sym) >= 1)
+		and Draft.welcome(ds).is_empty(), "draft: first the 6 elements found there, once")
 	Game.start_draft_check()
 	Game.deal_hand()
-	check(Game.check_hand() != null and ds.hand.hand.size() == 6 and Orders.current(ds) == null and Orders.tiers(int(ds.visits)).one == Data.t("DRAFT_TIERS")[0][0],
-		"draft: challenge 1, its own breakpoint, no rule")
+	check(Game.check_hand() != null and ds.hand.hand.size() == 6 and Orders.current(ds).hash() == d_foe.order.hash() and Orders.tiers(int(ds.visits)).one == d_foe.score,
+		"draft: challenge 1, the station's score to beat")
 	ds.erase("hand")
+	var d_open: Dictionary = ds.duplicate(true)
+	check(Draft.board_at(d_open) == 0 and Draft.beaten_stations(d_open).is_empty(), "board: at the start till the opening station's beaten")
+	d_open.checkLog = [{"v": d_open.visits, "q": 100.0}]
+	Draft.finish(d_open, 4)
+	check(Draft.phase(d_open) == "badges" and int(d_open.draft.stop) == 0 and d_open.draft.leg.from == 0 and d_open.draft.leg.to > 100 and Draft.beaten_stations(d_open) == ["The Ocean"]
+		and Draft.board_at(d_open) > 0 and Draft.board_at(d_open) < 1, "board: the opening station beaten, its score starts the track")
+	_board(d_open)
+	ds.draft.erase("rival")  # the mat challenges below go on from here
 	var fresh := func() -> String: return ds.draft.opts.filter(func(n): return not ds.items.has(n))[0]
 	var rolled := Draft.finish(ds, 2)
 	check(rolled.size() == 5 and Draft.dice(1) == 4 and Draft.dice(4) == 6 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == 3, "draft: 3 elements and the breakpoint's 2, as Classic's dice; then 3 packs")
@@ -580,7 +621,7 @@ func _ready() -> void:
 	ds.draft.merge({"phase": "cards", "opts": [d_shiny], "shine": {d_shiny: 1}}, true)
 	check(Draft.next_level(ds, d_shiny) == 1 and Draft.choose_card(ds, d_shiny) and Mat.level(ds, d_shiny) == 1, "draft: a silver card from a pack comes silver")
 	var d_shone := 0
-	ds.draft.n = 13
+	ds.draft.n = Draft.FINAL
 	for k in 400:
 		d_shone += Draft._shine(ds, ["a"]).get("a", 0)
 	check(d_shone > 20 and d_shone < 100, "draft: silver and gold now and then (%d)" % d_shone)  # 56 on average, sd 8
@@ -620,8 +661,12 @@ func _ready() -> void:
 	ds.elements = {"Fe": 3.0, "K": 1.0}
 	ds.mat = []
 	ds.draft.phase = "ready"
+	ds.draft.n = 3
+	Draft._round(ds)
+	ds.checkLog = [{"v": ds.visits, "q": 500.0}]
+	ds.draft.merge({"stop": 0, "leg": {"from": 0.0, "to": 400.0}}, true)  # the next stop's reached
 	Game.start_draft_check()
-	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 2nd is a request")
+	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 3rd is a request")
 	Draft.finish(ds, 4)
 	check(not Draft.choose_pack(ds, "Nothing") and Draft.choose_pack(ds, ds.draft.opts.filter(func(p): return p.kind != "galactic")[0].name) and ds.emptyElements >= 1, "draft: a tier IV pack, an Unknown Element")
 	ds.draft.shine = {}
@@ -631,18 +676,20 @@ func _ready() -> void:
 	else:
 		check(Draft.choose_card(ds, d_free_one[0]), "draft: the chosen card joins the deck")
 	check(Draft.HARD.all(func(k): return k == 1.4), "draft: every station at the hard setting")
-	check(Draft.phase(ds) == "stations" and ds.draft.opts.size() == 3, "draft: before a group's last challenge, 3 stations to choose from")
+	check(Draft.phase(ds) == "stations" and ds.draft.opts.size() == 3, "draft: the total at the next stop: 3 stations to choose from")
 	var r_ok := true
 	for n in 4:
-		ds.draft.n = n * 3 + 3
+		ds.draft.n = n * 6 + 3
+		ds.draft.stop = n
 		Draft._round(ds)
 		for st in Data.t("STATION_BY_NAME"):
 			var b := Draft._display(ds, st)
 			var full: Array = b.cards.map(func(x): return Catalog.mat_card(x))
 			var more: Array = Draft.pool(ds, Draft.PLAIN, "", true).filter(func(x): return Catalog.mat_card(x).stations.has(st) and not b.cards.has(x) and Mat.fits(full + [Catalog.mat_card(x)], Mat.stage(ds), Mat.mods({"visits": ds.visits, "order": b.order})))
 			r_ok = r_ok and b.cards.size() >= 3 and b.score > 0 and (more.is_empty() or n == 0)
-	check(r_ok, "draft: every station's display is a full board (one card short at 3)")
-	ds.draft.n = 3
+	check(r_ok, "draft: every station's display is a full board (one card short at the first stop)")
+	ds.draft.n = 4
+	ds.draft.stop = 0
 	Draft._round(ds)
 	ds.draft.opts = ["The Ocean"]
 	ds.draft.rivals = {"The Ocean": Draft._display(ds, "The Ocean")}
@@ -650,11 +697,11 @@ func _ready() -> void:
 		and Orders.reward_for(ds.draft.rival.score, int(ds.visits)) == 4 and Orders.reward_for(ds.draft.rival.score - 1, int(ds.visits)) == 0, "draft: the station's score is the one breakpoint, the top one")
 	Game.start_draft_check()
 	check(Orders.current(ds) != null and Orders.current(ds).id == "commonThread" and Orders.current(ds).hash() == ds.draft.rival.order.hash()
-		and Draft.kind(6) == "station" and Draft.kind(12) == "station", "draft: a station's challenge: the one set when it was chosen, its request at 3")
+		and Draft.kind(6) == "request" and Draft.kind(Draft.FINAL) == "grand", "draft: a station's challenge: the one set when it was chosen, its request early on")
 	ds.emptyElements = 1
 	check(not Game.reroll_order() and ds.emptyElements == 1, "draft: a station's challenge can't be swapped")
 	# The station rules (MECHANICS.md "F2"), each on a state of its own.
-	var r_round := Draft.round_of(9)
+	var r_round := Draft.round_of(17)
 	var r_of := func(id: String) -> Dictionary:
 		return {"mode": "draft", "visits": r_round, "matPlays": [], "mat": [], "order": {"id": id, "p": "The City", "round": r_round}}
 	var r_t1: Dictionary = Catalog.mat_card(Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" and Catalog.mat_card(n) != null)[0])
@@ -674,17 +721,17 @@ func _ready() -> void:
 	r_oven.matPlays = [["a"], ["b"]]
 	check(Hand._after(r_oven, ["x"]) is String and Hand._after(r_of.call("ovenTimer"), [r_t1.name]) is Array, "station rule: Oven Timer, 2 plays")
 	var r_ds: Dictionary = ds.duplicate(true)
-	r_ds.draft.n = 9
+	r_ds.draft.n = 17
 	var r_bakery := Draft._display(r_ds, "The Bakery")
-	check(Draft.station_order(r_ds, "The Power Plant").id == "highVoltage" and r_bakery.order.id == "ovenTimer", "draft: its rule at 9 and 12, on its display too")
-	check(r_bakery.cards.has("Fruit Cake"), "draft: from challenge 9 a display holds its station's capstone")
-	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(9)})}, true)
+	check(Draft.station_order(r_ds, "The Power Plant").id == "highVoltage" and r_bakery.order.id == "ovenTimer", "draft: its rule in the second half, on its display too")
+	check(r_bakery.cards.has("Fruit Cake"), "draft: in the second half a display holds its station's capstone")
+	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(17)})}, true)
 	Draft.finish(r_ds, 4)
 	Draft.choose_badge(r_ds, r_ds.draft.opts[0])
 	check(r_ds.draft.opts.has("Fruit Cake") and Draft.choose_card(r_ds, "Fruit Cake") and r_ds.items.has("Fruit Cake"),
 		"draft: its capstone always offered once beaten, taken free")
-	r_ds.draft.n = 6
-	check(Draft.station_order(r_ds, "The Power Plant").p == "reactive", "draft: a request that suits it at 3 and 6")
+	r_ds.draft.n = 12
+	check(Draft.station_order(r_ds, "The Power Plant").p == "reactive", "draft: a request that suits it in the first half")
 	var d_had: Dictionary = ds.elements.duplicate()
 	var d_shown: Array = ds.draft.rival.cards
 	check(Draft.finish(ds, 4).size() == 4 and Draft.phase(ds) == "badges" and ds.draft.opts.size() == 3
@@ -693,12 +740,16 @@ func _ready() -> void:
 	var d_badge: String = ds.draft.opts[0]
 	check(not Draft.choose_badge(ds, "nothing") and Draft.choose_badge(ds, d_badge) and Badges.has(ds, d_badge) and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
 		and ds.draft.opts.all(func(n): return Draft.shows(n, ds.draft.from)) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 cards of its own pack")
-	check(Mat.stage(ds) == 1, "draft: the mat grows with the next group")
+	check(int(ds.draft.stop) == 1 and Draft.beaten_stations(ds).size() == 2, "board: a station beaten, one stop further")
+	check(Mat.stage(ds) == 0 and Data.t("DRAFT_TIERS").size() == Draft.FINAL, "draft: the mat as it was")
+	ds.draft.n = 7
+	Draft._round(ds)
+	check(Mat.stage(ds) == 1, "draft: the mat grows every 6 challenges")
 	Draft.skip(ds)
 	check(Data.t("DRAFT_PACK_SUITS")["The Ocean"].has(Data.t("ELEMENT_SUIT")[ds.elements.keys().filter(func(k): return not d_had.has(k) or ds.elements[k] > d_had[k])[0]]),
 		"draft: skipping a station's cards, an element of its colours")
 	ds = JSON.parse_string(JSON.stringify(ds))  # a save and load
-	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 4 and ds.items.has("Robot"), "draft: the same after a save and load")
+	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 7 and ds.items.has("Robot"), "draft: the same after a save and load")
 	# Saves of the first version (SAVE_VERSION 2): no shops.
 	var d_old := {"mode": "draft", "saveVersion": 1, "items": ["Water"], "draft": {"phase": "shop", "n": 4, "opts": [], "shop": {"station": "The Ocean", "cards": ["Coral Reef"]}}}
 	var d_up_old := Progress.upgrade(d_old.duplicate(true))
@@ -710,12 +761,22 @@ func _ready() -> void:
 	check(d_st_old.draft.phase == "start" and d_st_old.draft.opts.size() == 3 and d_st_old.draft.opts.all(func(n): return Data.t("CAPSTONES").has(n)), "save: choosing a station: capstones now")
 	d_old.draft = {"phase": "pick", "n": 5, "opts": [{"kind": "suit", "name": "earth"}], "shop": {}}
 	check(Progress.upgrade(d_old.duplicate(true)).draft.phase == "pick", "save: a pack choice stays")
-	ds.draft.merge({"n": 12, "phase": "check", "rival": {"station": "The City", "score": 10, "cards": [], "round": Draft.round_of(12)}}, true)
+	# Saves from before the board (SAVE_VERSION 3): 12 challenges, every 3rd a station's.
+	var d_v2 := {"mode": "draft", "saveVersion": 2, "visits": Draft.round_of(6), "demoStage": 1, "items": ["Water"], "checkLog": [{"v": Draft.round_of(5), "q": 900.0}],
+		"order": {"id": "suitSet", "p": "metal", "round": Draft.round_of(6)},
+		"draft": {"phase": "check", "n": 6, "opts": [], "log": [], "rival": {"station": "The City", "score": 10, "cards": [], "order": null, "round": Draft.round_of(6)}}}
+	var d_v3 := Progress.upgrade(d_v2.duplicate(true))
+	check(d_v3.draft.n == 11 and d_v3.visits == Draft.round_of(11) and Draft.rival(d_v3, int(d_v3.visits)) != null and int(d_v3.order.round) == int(d_v3.visits)
+		and d_v3.draft.stop == 2 and d_v3.draft.leg.to > 900, "save: an older run goes on at the same point of the longer one, its station's challenge too")
+	d_v2.draft.n = 13
+	d_v2.visits = Draft.round_of(13)
+	check(Progress.upgrade(d_v2.duplicate(true)).draft.n == Draft.FINAL, "save: at the Grand Exhibition, still there")
+	ds.draft.merge({"n": Draft.LAST, "phase": "check", "stop": 6, "rival": {"station": "The City", "score": 10, "cards": [], "round": Draft.round_of(Draft.LAST)}}, true)
 	Game.state = ds
 	Draft._round(ds)
 	Draft.finish(ds, 4)
 	Draft.choose_badge(ds, ds.draft.opts[0])
-	check(not ds.ended and Draft.phase(ds) == "cards" and ds.draft.from.name == "The City" and Draft.station_tier(ds) == 3, "draft: the 4th station beaten: a tier III pack of its own")
+	check(not ds.ended and Draft.phase(ds) == "cards" and ds.draft.from.name == "The City" and Draft.station_tier(ds) == 3, "draft: the last station beaten: a tier III pack of its own")
 	Draft.skip(ds)
 	check(Draft.phase(ds) == "ready", "draft: then on")
 	Game.start_draft_check()
@@ -727,10 +788,10 @@ func _ready() -> void:
 		d_few.ups[n] = 2
 	var d_filled := Draft._draw(d_few, d_earth, 1, 3)
 	check(d_filled.size() == 3 and d_filled.any(func(n): return not d_few.items.has(n)), "draft: a pack always has a card to add, even with its tier all gold")
-	check(Orders.current(ds).id == "grand" and Orders.medals() == Data.t("DRAFT_TIERS")[12], "draft: then the Grand Exhibition, its own medals")
+	check(Orders.current(ds).id == "grand" and Orders.medals() == Data.t("DRAFT_TIERS")[-1], "draft: then the Grand Exhibition, its own medals")
 	ds.mat = []
 	Game.finish_draft_check()
-	check(ds.ended and ds.draft.won and Draft.beaten(ds) == 12, "draft: the run is won, medal or not")
+	check(ds.ended and ds.draft.won and Draft.beaten(ds) == 24 and Draft.board_at(ds) == Draft.STATIONS, "draft: the run is won, medal or not")
 	check(ds.draft.log[-1].k == "check" and ds.draft.log[-1].n == Draft.FINAL and ds.draft.log[-1].m == [], "draft: a challenge's display and score go in the log")
 	ds.merge({"ended": false, "ecoStreak": 1, "mat": []}, true)
 	ds.items.append("Ecosystem")
@@ -1011,7 +1072,8 @@ func _badge_tests() -> void:
 	Draft._display_cards(metro)
 	check(metro.draft.opts.size() == 6, "draft: Metropolis built, the next display's every card")
 	var space: Dictionary = built.call("Space Station")
-	space.draft.n = 3
+	space.draft.leg = {"from": 0.0, "to": 0.0}
+	space.draft.tier = 4
 	Draft._after_cards(space)
 	check(space.draft.opts.size() == 4, "draft: Space Station built, 4 stations to choose from")
 	var coral: Dictionary = built.call("Coral Reef")
@@ -1023,10 +1085,10 @@ func _badge_tests() -> void:
 	check(not tops.is_empty() and tops.all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION") and Draft.pack_pool(hs.call([]), Draft.TOP, 4) == tops.filter(func(n): return not deck.has(n)),
 		"packs: Tier IV holds the top tier 3 cards")
 	var late: Dictionary = hs.call([])
-	late.draft.n = 11
+	late.draft.n = 20
 	var offer := [{"kind": "suit", "name": "earth"}, {"kind": "suit", "name": "metal"}, {"kind": "suit", "name": "organic"}]
 	Draft._special_packs(late, offer)
-	check(offer.any(func(p): return p.kind == "top") and late.draft.topSeen, "packs: Tier IV certain at 10-12 if not seen yet")
+	check(offer.any(func(p): return p.kind == "top") and late.draft.topSeen, "packs: Tier IV certain from 19 if not seen yet")
 	offer = [{"kind": "suit", "name": "earth"}]
 	Draft._special_packs(late, offer)
 	check(not offer.any(func(p): return p.kind == "top"), "packs: Tier IV once a run")
@@ -1076,8 +1138,8 @@ func _badge_tests() -> void:
 	var sun: Dictionary = gal.call("solar_flare")
 	check(sun.elements.values().reduce(func(a, n): return a + n, 0.0) == 6.0, "galactic: Solar Flare, the elements doubled")
 	var cs: Dictionary = hs.call([])
-	cs.draft.merge({"phase": "pick", "n": 8, "tier": 2, "opts": [{"kind": "suit", "name": "earth"}], "caps": []}, true)
+	cs.draft.merge({"phase": "pick", "n": 14, "tier": 2, "opts": [{"kind": "suit", "name": "earth"}], "caps": []}, true)
 	Rng.feed(range(80).map(func(_i): return 0.01))
 	Draft.choose_pack(cs, "earth")
 	Rng.feed([])
-	check(Data.t("ITEM_TIER")[cs.draft.opts[0]] == "CAPSTONE" and cs.draft.opts.size() == 2, "packs: from challenge 7 a capstone may take 2 of a choice's 3 places")
+	check(Data.t("ITEM_TIER")[cs.draft.opts[0]] == "CAPSTONE" and cs.draft.opts.size() == 2, "packs: in the second half a capstone may take 2 of a choice's 3 places")

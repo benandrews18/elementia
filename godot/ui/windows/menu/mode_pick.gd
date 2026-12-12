@@ -10,7 +10,7 @@ const MODES := [
 	["classic", "⚗️", "Classic", ""],
 	["hard", "💥", "Hard Mode", "Items break after 3 crafts!"],
 	["zen", "🧘", "Zen Mode", "No challenges. Fly anywhere!"],
-	["draft", "🃏", "Draft & Craft", "Build a deck. Beat 12 challenges!"],
+	["draft", "🃏", "Draft & Craft", "Build a deck. Beat 24 challenges!"],
 	["mission", "🎯", "Missions", "Short puzzles. Earn 3 stars on each!"],  # across both columns
 ]
 

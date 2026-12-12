@@ -8,6 +8,11 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-11
+- Draft & Craft: a new board tracks your total Quarks. The track runs up the left side of the map, across the top, down the right and up the middle to the Grand Exhibition. After each challenge your score pours out of the meter and along the track.
+- Draft & Craft: station challenges now come when your Quarks reach the next station on the track, not every third challenge. The better you score, the sooner you get there. A run is now 24 challenges, with up to 8 stations.
+- Draft & Craft: you start with all 6 elements from your capstone's station, then face that station right away. Beat it for a badge, a card and elements.
+- Draft & Craft: between challenges, the Map button shows the board. A run you already started carries on at the same point of the longer run.
+- Draft & Craft challenges: the capstone button has a bold brass rim, and the suits it costs overlap it.
 - Draft & Craft challenges: your capstone has its own button in the middle, under the mat, with the suits it costs below it (the ones you're short of are faded). Tap it to activate: its card shows, then shrinks onto its icon at the top left of the mat. The challenge's details are still on its icon beside the meter.
 - The element suit strip no longer shows through the main menu or windows.
 - Draft & Craft challenges: your hand sits a little higher, so the suit strip no longer covers the bottom of the lower cards.

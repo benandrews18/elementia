@@ -774,7 +774,7 @@ func todo_hint() -> Variant:
 ## Swap the challenge in force for another, for one "?".
 func reroll_order() -> bool:
 	var o = Orders.current(state)
-	if o == null or o.id == "grand" or Draft.on(state) and Draft.station(Draft.number(int(o.round))) or ctx.lockInCommitted or Util.get_or(state, "emptyElements", 0) <= 0:
+	if o == null or o.id == "grand" or Draft.rival(state, int(o.round)) != null or ctx.lockInCommitted or Util.get_or(state, "emptyElements", 0) <= 0:
 		return false
 	var next = Orders.draw(state, int(o.round), o)
 	if next == null:

@@ -26,7 +26,7 @@ func _ready() -> void:
 	for n in s.get("items", []):
 		pts += Data.t("ITEM_POINTS").get(n, 0)
 	var stats: Label = $Window/Content/Card/Body/Info/StatsWrap/Stats
-	stats.text = "Draft & Craft · %d / %d" % [mini(int(s.draft.n), Draft.LAST), Draft.LAST] if Draft.on(s) else "%d visits · %d points" % [int(s.get("visits", 0)), int(pts)] if Progress.has_save() and int(s.get("visits", 0)) > 0 else "New"
+	stats.text = "Draft & Craft · %d / %d" % [mini(int(s.draft.n), Draft.FINAL), Draft.FINAL] if Draft.on(s) else "%d visits · %d points" % [int(s.get("visits", 0)), int(pts)] if Progress.has_save() and int(s.get("visits", 0)) > 0 else "New"
 	if s.get("mode") == "mission":
 		stats.text = "%s · turn %d / %d" % [Missions.of(s).name, int(s.visits), Missions.limit(Missions.of(s))]
 	pressed.connect(_on_pressed)

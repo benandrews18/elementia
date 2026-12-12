@@ -38,6 +38,7 @@ Screens and windows are added to it while you play.
 | The Display Mat and the Inventory (its parts' scripts: `mat/`) | `display_mat.tscn` |
 | The Items button's list | `items_screen.tscn` |
 | Draft & Craft's first choices | `draft.tscn` |
+| Draft & Craft's board: the map, the total's plaque, the track's colours (its script lays the track out) | `draft_board.tscn` |
 
 **Always on screen** (`ui/components/`):
 
