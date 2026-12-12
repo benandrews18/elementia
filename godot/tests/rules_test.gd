@@ -768,6 +768,11 @@ func _ready() -> void:
 	var d_v3 := Progress.upgrade(d_v2.duplicate(true))
 	check(d_v3.draft.n == 11 and d_v3.visits == Draft.round_of(11) and Draft.rival(d_v3, int(d_v3.visits)) != null and int(d_v3.order.round) == int(d_v3.visits)
 		and d_v3.draft.stop == 2 and d_v3.draft.leg.to > 900, "save: an older run goes on at the same point of the longer one, its station's challenge too")
+	var d_first := {"mode": "draft", "saveVersion": 2, "visits": Draft.round_of(1), "items": ["Water"], "elements": {}, "checkLog": [{"v": Draft.round_of(1), "q": 400.0}],
+		"draft": {"phase": "check", "n": 1, "opts": [], "log": []}}
+	d_first = Progress.upgrade(d_first)
+	Draft.finish(d_first, 2)
+	check(d_first.draft.has("leg") and d_first.draft.leg.to > 400, "save: an older run in its first challenge still gets its next stop")
 	d_v2.draft.n = 13
 	d_v2.visits = Draft.round_of(13)
 	check(Progress.upgrade(d_v2.duplicate(true)).draft.n == Draft.FINAL, "save: at the Grand Exhibition, still there")

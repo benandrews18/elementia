@@ -543,6 +543,12 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-11 (7): tier 1 pictures on the mat x1.25 (`ItemCard.MAT_TIER1`); review of
+  (6): `Draft.finish` sets a missing leg (older runs in their first challenge), the
+  board's track drawn once and only its fill each frame (5.7 to 2.9 ms). Measured,
+  desktop, opening a screen: Items 180-260 ms (2,085 nodes; 50 more to free),
+  Inventory 90-260 (797), station 50-80, Market 20-85; steady frames are fine.
+  Proposed to the user, not started: Items and Inventory built over several frames.
 - 2026-12-11 (6): Draft & Craft by Quarks: 24 challenges, 8 stations (the opening
   one and 7 stops), met when the run's total reaches the next stop (MECHANICS.md
   "F2", `Draft._next_leg` / `station_due`; tuned with `tests/draft_sim.gd`,

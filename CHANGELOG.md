@@ -8,6 +8,9 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-11
+- Display Mat: the pictures on tier 1 cards are 25% larger.
+- Fixed: a Draft & Craft run started before the new board, and saved during its first challenge, never met a station.
+- Draft & Craft: the board's pouring animation runs smoother.
 - Draft & Craft: a new board tracks your total Quarks. The track runs up the left side of the map, across the top, down the right and up the middle to the Grand Exhibition. After each challenge your score pours out of the meter and along the track.
 - Draft & Craft: station challenges now come when your Quarks reach the next station on the track, not every third challenge. The better you score, the sooner you get there. A run is now 24 challenges, with up to 8 stations.
 - Draft & Craft: you start with all 6 elements from your capstone's station, then face that station right away. Beat it for a badge, a card and elements.

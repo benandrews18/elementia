@@ -52,7 +52,8 @@ func _ready() -> void:
 	_k = Tok.up(1.35)
 	at = score.get("from", Draft.board_at(Game.state))
 	total = score.get("was", Draft.quarks(Game.state))
-	$Track.draw.connect(_draw_track)
+	$Track.draw.connect(_draw_track)  # drawn once; only Fill again as the Quarks run in
+	$Fill.draw.connect(_draw_fill)
 	gui_input.connect(func(ev): if Tap.tap(ev): _tap())
 	var b := RoundButton.make("Next" if not score.is_empty() else "Close", Color("#1f7a45"))
 	b.name = "Close"  # Android's Back presses it
@@ -91,6 +92,7 @@ func _layout() -> void:
 	_len = PackedFloat32Array([0.0])
 	for i in range(1, _pts.size()):
 		_len.append(_len[i - 1] + _pts[i].distance_to(_pts[i - 1]))
+	$Track.queue_redraw()
 	_place_stops()
 	_show(at, total)
 
@@ -108,6 +110,10 @@ func _draw_track() -> void:
 		_line(t, _pts, w[0] * _k, w[1])
 	for i in Draft.STATIONS * HOLES + 1:  # the peg holes
 		t.draw_circle(point(i / float(HOLES)), 2.4 * _k, Color(brass, 0.55), true, -1, true)
+
+
+func _draw_fill() -> void:
+	var t: Control = $Fill
 	var d := clampf(at / Draft.STATIONS, 0, 1) * _len[-1]
 	var n := _len.bsearch(d)
 	var full := _pts.slice(0, n)
@@ -179,7 +185,7 @@ func _show(x: float, q: float) -> void:
 	total = q
 	$Total/Count.text = Util.thousands(int(q))
 	$Total/Left.text = _left()
-	$Track.queue_redraw()
+	$Fill.queue_redraw()
 
 
 ## Under the total: the Quarks to the next stop.

@@ -534,6 +534,8 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.emptyElements = int(Util.get_or(s, "emptyElements", 0)) + 1
 	s.draft.n = n + 1
 	_round(s)
+	if not s.draft.has("leg"):  # a run from before the board, saved in its first challenge: no opening station to set it
+		_next_leg(s)
 	s.draft.tier = tier
 	_offer_packs(s)
 	return got
