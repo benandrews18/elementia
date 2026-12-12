@@ -26,6 +26,18 @@ func _ready() -> void:
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
 	_app.show_welcome.call_deferred()  # after the app's own deferred end screen, so it's on top
+	_warm_up()
+
+
+## The biggest screens and every item picture loaded behind the title screen,
+## a few a frame: loading them made each screen's first opening a stutter.
+func _warm_up() -> void:
+	var ahead := Staged.new()
+	add_child(ahead)
+	for path in [ItemCard.SCENE, RefRow.SCENE, ItemsScreen.SCENE, DisplayMatScreen.SCENE, StationScreen.SCENE, MapScreen.SCENE, CardPop.SCENE, DraftBoard.SCENE, RollPopup.SCENE]:
+		ahead.add(Tok.warm.bind(path))
+	for key in Data.icons:
+		ahead.add(Data.icon.bind(key))
 
 
 func _fit_safe_area() -> void:

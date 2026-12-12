@@ -14,6 +14,7 @@ var market_plays := 0  # how often the Market's moment has played (tests read it
 var _screen: Control
 var _screen_name := ""
 var panel_node: Control
+var _items: ItemsScreen  # the Items screen once opened: hidden when closed, its rows kept (building and freeing ~100 was a stutter)
 var _under: Control  # the Display Mat kept open under the Convert tray (back to it on close)
 @onready var hub: HubBar = $Hub
 @onready var _floats: Control = $Floats  # the 🔍 button and the tracked pill, under the hub, over the panels
@@ -359,9 +360,14 @@ func open_panel(name: String) -> void:
 	if name == "drawer":
 		Game.deal_hand()  # a check's mat: its hand, the first time
 	panel = name
-	if name in ["drawer", "convert", "market", "todo", "codex", "pins"]:
+	if name == "codex" and is_instance_valid(_items):
+		panel_node = _items
+		_items.reopen()
+	elif name in ["drawer", "convert", "market", "todo", "codex", "pins"]:
 		panel_node = {"drawer": DisplayMatScreen, "convert": ConvertTray, "market": MarketTray, "todo": TodoTray, "codex": ItemsScreen, "pins": PinsTray}[name].make()
 		add_child(panel_node)
+		if name == "codex":
+			_items = panel_node
 		move_child(panel_node, _floats.get_index())  # under the 🔍 button and the hub
 		if name in ["convert", "market", "todo", "pins"]:  # the trays slide in from their own sides (the user, 2026-11-23)
 			Juice.slide_in(panel_node, {"todo": Vector2(-size.x * 0.6, 0), "market": Vector2(0, -size.y * 0.4)}.get(name, Vector2.ZERO))
@@ -374,7 +380,9 @@ func close_panel(back := true) -> void:
 	var stay := back and (Game.check_hand() != null or draft_flow._draft_mat())
 	if stay and panel == "drawer":
 		return
-	if is_instance_valid(panel_node):
+	if is_instance_valid(_items) and panel_node == _items:
+		_items.hide()
+	elif is_instance_valid(panel_node):
 		panel_node.queue_free()
 	panel_node = null
 	panel = ""

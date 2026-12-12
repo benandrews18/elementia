@@ -359,26 +359,30 @@ func _deck_list(y: float) -> void:
 
 ## A pack picked (the user, 2026-12-10): the deck's cards with its icon lit, the rest dimmed.
 func _lit_rows() -> void:
+	for n in mat._inv_cards:
+		_lit_row(n)
+
+
+func _lit_row(n: String) -> void:
 	var pack = null
 	if Draft.phase(Game.state) == "pick":
 		for o in Game.state.draft.opts:
 			if o.name == mat.choice and o.kind in ["suit", "station", "item"]:
 				pack = o
-	for n in mat._inv_cards:
-		var row: Control = mat._inv_cards[n]
-		var on: bool = pack != null and Draft.matches(n, pack)
-		row.modulate = Color.WHITE if pack == null or on else Color(1, 1, 1, 0.4)
-		var ring := row.get_node_or_null("Lit")
-		if on and ring == null:
-			ring = Panel.new()
-			ring.name = "Lit"
-			ring.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_picked.tres"))
-			ring.position = Vector2(-4, -4)
-			ring.size = row.size + Vector2(8, 8)
-			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			row.add_child(ring)
-		elif not on and ring != null:
-			ring.queue_free()
+	var row: Control = mat._inv_cards[n]
+	var on: bool = pack != null and Draft.matches(n, pack)
+	row.modulate = Color.WHITE if pack == null or on else Color(1, 1, 1, 0.4)
+	var ring := row.get_node_or_null("Lit")
+	if on and ring == null:
+		ring = Panel.new()
+		ring.name = "Lit"
+		ring.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_picked.tres"))
+		ring.position = Vector2(-4, -4)
+		ring.size = row.size + Vector2(8, 8)
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ring)
+	elif not on and ring != null:
+		ring.queue_free()
 
 
 ## The picked card taken: it swooshes down to its place in the deck's list,
@@ -402,7 +406,12 @@ func _take(picks := {}) -> void:
 	card.modulate.a = 0
 	var from := mat._scroll.scroll_vertical
 	_deck_list(mat._scroll.position.y)
-	var row: Control = mat._inv_cards[n]
+	mat.inventory.flush()  # its row may be far down
+	var row: Control = mat._inv_cards.get(n)
+	if row == null:  # a capstone: not in the deck's list, its own card shows instead
+		fly.queue_free()
+		App.current.draft_flow.draft_got(n, false)
+		return
 	row.modulate.a = 0
 	App.current.draft_flow.draft_got(n, false)
 	await get_tree().process_frame  # the list's new height

@@ -67,9 +67,14 @@ static func up(k: float) -> float:
 
 ## A new instance of the scene at path (kept loaded after its first use).
 static func make(path: String) -> Node:
+	warm(path)
+	return _scenes[path].instantiate()
+
+
+## Loads the scene at path ahead of its first use.
+static func warm(path: String) -> void:
 	if not _scenes.has(path):
 		_scenes[path] = load(path)
-	return _scenes[path].instantiate()
 
 
 ## Hard Mode's "2/3": an item's uses left, a dark pill centred on centre

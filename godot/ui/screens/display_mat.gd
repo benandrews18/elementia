@@ -258,17 +258,21 @@ func _draw_mat() -> void:
 	else:
 		for n in _inv_cards:
 			_inv_cards[n].modulate = Color(0.6, 0.6, 0.6) if _spent(n) else Color.WHITE
-	# The selection's green ring, moved onto its card (no list rebuild).
+	_ring_selected()
+	buttons._show_collections()
+	if h != null:  # the deck view: the deck button, as Hand, back to the hand (the user, 2026-12-10)
+		buttons._show_deck(h.deck.size())
+	inventory._filter_button()
+
+
+## The selection's green ring, moved onto its card (no list rebuild).
+func _ring_selected() -> void:
 	if is_instance_valid(_inv_ring):
 		_inv_ring.visible = _inv_cards.has(selected)
 		if _inv_ring.visible:
 			var c: Control = _inv_cards[selected]
 			_inv_ring.position = c.position - Vector2(6, 6)
 			_inv_ring.size = c.size + Vector2(12, 12)
-	buttons._show_collections()
-	if h != null:  # the deck view: the deck button, as Hand, back to the hand (the user, 2026-12-10)
-		buttons._show_deck(h.deck.size())
-	inventory._filter_button()
 
 
 ## The mat minimised: never while it's played on, shown in a tutorial or changed at will.

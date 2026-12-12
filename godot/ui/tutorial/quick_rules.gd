@@ -687,6 +687,7 @@ func _rise_items() -> void:
 	var mat := _app.panel_node as DisplayMatScreen
 	if mat == null or not Juice.on():
 		return
+	mat.inventory.flush()
 	var k := 0
 	for n in items:
 		var c: Control = mat._inv_cards.get(n)

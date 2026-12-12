@@ -1,6 +1,8 @@
 ## The redraw budget (review 2026-11-27, fix 6): one state change with each
 ## screen and panel open, on a late-run save (tests/fixtures/late_run.json),
-## best of 5. A budget about twice the desktop time when it was set: a
+## best of 5; then opening and closing the two biggest (the user, 2026-12-12),
+## the slowest frame of it: a screen that builds all its rows at once shows
+## here. A budget about twice the desktop time when it was set: a
 ## phone is 3-5x slower, so a rebuild that grows past it shows as a stutter.
 ## Run by tools/check.py full.
 extends Node
@@ -8,6 +10,8 @@ extends Node
 const TAP_MS := 30.0  # a check's hand: picking a card
 const CHECK_MS := 20.0  # a check's whole mat drawn again (its cards, chips and hand are kept)
 const CARD_MS := 10.0  # a station's shop: a card onto the Crafting Bench
+const OPEN_MS := {"codex": 60.0, "drawer": 80.0}  # 182 and 88 ms when every row was built at once
+const CLOSE_MS := 25.0
 const BUDGET_MS := {"map": 20.0, "station": 40.0, "drawer": 15.0, "market": 35.0, "todo": 20.0, "codex": 35.0}
 
 
@@ -38,6 +42,23 @@ func _ready() -> void:
 		var ok: bool = best <= BUDGET_MS[where]
 		failed += 0 if ok else 1
 		print("%s  %s %.1f ms (budget %.0f, %d nodes)" % ["ok  " if ok else "FAIL", where, best, BUDGET_MS[where], get_tree().get_node_count()])
+	for where in OPEN_MS:
+		app.close_panel()
+		await get_tree().process_frame
+		var slow := [0.0, 0.0]
+		for i in 2:  # opening, closing
+			var t := Time.get_ticks_usec()
+			if i == 0:
+				app.open_panel(where)
+			else:
+				app.close_panel()
+			for f in 30:
+				await get_tree().process_frame
+				slow[i] = maxf(slow[i], (Time.get_ticks_usec() - t) / 1000.0)
+				t = Time.get_ticks_usec()
+		var fine: bool = slow[0] <= OPEN_MS[where] and slow[1] <= CLOSE_MS
+		failed += 0 if fine else 1
+		print("%s  %s opens %.1f ms (budget %.0f), closes %.1f ms (budget %.0f)" % ["ok  " if fine else "FAIL", where, slow[0], OPEN_MS[where], slow[1], CLOSE_MS])
 	# A shop card tapped, then put back: only its ring and the bench change.
 	var shop: Array = StationScreen.shop_entries(StationScreen.here()).filter(func(e): return not Game.state.items.has(e.name))  # an owned one opens nothing
 	app.open_card(shop[0].name)

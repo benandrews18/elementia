@@ -3,7 +3,8 @@
 ## is made), one row each (RefRow), pinned ones in their own table on top.
 ## Search filters by name, tier, station or recipe; sort by name or points.
 ## The search bar sticks under the Quark bar as the list scrolls. A row opens
-## its breakdown (RefTree, dark).
+## its breakdown (RefTree, dark). Opening it builds the rows on screen, the
+## rest a few a frame (Staged); closed, the App hides it and keeps its rows.
 ## Hard Mode: My Recipes first (_book()). The layout is
 ## ui/screens/items_screen.tscn.
 class_name ItemsScreen
@@ -17,7 +18,9 @@ static var query := ""  # the search (refFilterQuery)
 @export var table_gap := 14.0  # under the search bar, and between the tables
 @export var pinned_gap := 20.0
 
-var _rows: Array[RefRow] = []
+var _rows: Array[RefRow] = []  # those built so far
+var _order: Array = []  # every item shown: [its entry, pinned]
+var _later := Staged.new()
 var _kept := {}  # item -> [its row, what it was filled with]: unchanged rows are kept
 static var folded := false  # My Recipes folded away
 static var crafted := false  # its Crafted Items unfolded
@@ -32,6 +35,7 @@ static func make() -> ItemsScreen:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_later)
 	$Scroll/Page/Title/Icon.texture = Data.icon("📖")
 	$Scroll/Page/Title/Icon.visible = $Scroll/Page/Title/Icon.texture != null
 	$Bar/Search.text = query
@@ -48,8 +52,15 @@ func _ready() -> void:
 	_redraw()
 
 
+## Shown again (App.open_panel), from its top.
+func reopen() -> void:
+	show()
+	_scroll.scroll_vertical = 0
+	_redraw()
+
+
 func _redraw() -> void:
-	if is_queued_for_deletion():
+	if is_queued_for_deletion() or not visible:  # hidden: drawn again as it opens
 		return
 	var keep := _scroll.scroll_vertical
 	var s := Game.state
@@ -77,8 +88,11 @@ func _redraw() -> void:
 		_: items = Util.stable_sort(items, by_name)
 	# A row is made again only when what it shows changed (rebuilding all
 	# ~99 took ~360 ms per change: review 11). An open row always is: its
-	# breakdown shows what else is owned.
+	# breakdown shows what else is owned. A row not built yet waits its turn
+	# unless it's on the first screen; _layout() leaves its room.
 	_rows.clear()
+	_order.clear()
+	_later.clear()
 	var w: float = size.x - 24 - 2
 	var tree := RefTree.new(RefTree.DARK, func(path):
 		if TodoTray.expanded.has(path):
@@ -86,43 +100,47 @@ func _redraw() -> void:
 		else:
 			TodoTray.expanded[path] = true
 		_redraw())
+	if _kept.values().any(func(k): return not k[1].is_empty() and k[1][2] != w):  # another width: all of them
+		for k in _kept.values():
+			k[0].queue_free()
+		_kept.clear()
 	var kept := {}
-	var at := {$Scroll/Page/PinTable: 0, $Scroll/Page/Table: 0}
-	for e in items:
+	var q := query.strip_edges().to_lower()
+	var room := size.y  # for the first screenful
+	for e in Util.stable_sort(items, func(a, b): return int(Progress.is_pinned(b.name)) - int(Progress.is_pinned(a.name))):  # the pinned table's first
+		_order.append([e, Progress.is_pinned(e.name)])
 		var path: String = "refroot/" + e.name
 		var open := TodoTray.expanded.has(path)
 		var pinned := Progress.is_pinned(e.name)
 		var sig := [Catalog.owns(s, e.name), pinned, w]
 		var old: Array = _kept.get(e.name, [])
-		var row: RefRow
-		if not open and not old.is_empty() and old[1] == sig:
-			row = old[0]
-			_kept.erase(e.name)
-		else:
-			row = RefRow.make()
+		var i := _order.size() - 1
+		var build := func() -> void:
+			var row := RefRow.make()
 			row.fill(e, w, open, tree)
-			row.set_meta("search", RefRow.search_text(e))
 			row.gui_input.connect(func(ev): if Tap.tap(ev): tree.on_toggle.call(path))
-		kept[e.name] = [row, sig if not open else []]
-		var table: Control = $Scroll/Page/PinTable if pinned else $Scroll/Page/Table
-		if row.get_parent() != table:
-			if row.get_parent():
-				row.reparent(table, false)
-			else:
-				table.add_child(row)
-		table.move_child(row, at[table])
-		at[table] += 1
-		_rows.append(row)
+			row.tag("ref:row%d" % i)
+			kept[e.name] = [row, sig if not open else []]
+			(($Scroll/Page/PinTable if pinned else $Scroll/Page/Table) as Control).add_child(row)
+			_rows.append(row)
+		if not open and not old.is_empty() and old[1] == sig:  # its table goes with sig's pinned
+			_kept.erase(e.name)
+			old[0].tag("ref:row%d" % i)
+			kept[e.name] = old
+			_rows.append(old[0])
+		elif not old.is_empty() or room > 0 and _matches(e, q):
+			build.call()
+		else:
+			_later.add(func():
+				build.call()
+				_layout())
+		if _matches(e, q):
+			room -= RefRow.H
 	for left in _kept.values():  # rows no longer shown, or made again
 		left[0].queue_free()
 	_kept = kept
 	_book()
 	_layout()
-	var i := 0
-	for t in [$Scroll/Page/PinTable, $Scroll/Page/Table]:  # tagged (meta cmp) in page order
-		for r in t.get_children().filter(func(c): return c is RefRow):
-			r.tag("ref:row%d" % i)
-			i += 1
 	_scroll.set_deferred("scroll_vertical", keep)
 	_stick.call_deferred()
 
@@ -198,6 +216,22 @@ func _heading(text: String, tag: String, y: float, open: bool, flip: Callable) -
 	_made.add_child(head)
 
 
+## Every row built now (the tests look at them all).
+func flush() -> void:
+	_later.flush()
+
+
+static var _search := {}  # item -> what the search matches
+
+
+static func _matches(e: Dictionary, q: String) -> bool:
+	if q == "":
+		return true
+	if not _search.has(e.name):
+		_search[e.name] = RefRow.search_text(e)
+	return _search[e.name].contains(q)
+
+
 ## Stacks the rows the search keeps, in their tables, and sizes the page.
 func _layout() -> void:
 	var q := query.strip_edges().to_lower()
@@ -207,14 +241,22 @@ func _layout() -> void:
 		_made.visible = q == ""
 		_made.position = Vector2(12, y)
 		y += _made.size.y if q == "" else 0.0
+	var built := {}
+	for r in _rows:
+		built[r.item] = r
 	var pin_head: Control = $Scroll/Page/PinHead
 	for t: Control in [$Scroll/Page/PinTable, $Scroll/Page/Table]:
 		var ty := 1.0
-		for r: RefRow in t.get_children().filter(func(c): return c is RefRow and not c.is_queued_for_deletion()):
-			r.visible = q == "" or String(r.get_meta("search")).contains(q)
-			if r.visible:
+		for o in _order:
+			if o[1] != (t == $Scroll/Page/PinTable):
+				continue
+			var r: RefRow = built.get(o[0].name)
+			var on := _matches(o[0], q)
+			if r:
+				r.visible = on
 				r.position = Vector2(1, ty)
-				ty += r.size.y
+			if on:
+				ty += r.size.y if r else RefRow.H
 		t.visible = ty > 1.0
 		if t == $Scroll/Page/PinTable:
 			pin_head.visible = t.visible
