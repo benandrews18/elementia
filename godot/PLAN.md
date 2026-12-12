@@ -126,8 +126,8 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
       this log; `check.py full`; phone and website.
 J. Done 2026-12-12: **Draft & Craft: suit elements** (MECHANICS.md "F3"). Not yet: the user's
    play-test of Convert's easier rate (any 3 of a suit; draft_sim never converts).
-K. **Draft & Craft: reward nodes on the board, one reward window** (MECHANICS.md "F4", 4 steps).
-   Decided 2026-12-12; waits for the user's go.
+K. **Draft & Craft: reward nodes on the board, one reward window, selling after a station** (MECHANICS.md "F4", 5 steps).
+   Go given 2026-12-12; one step at a time. Done: 1 (the window). Next: 2, the rules.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
@@ -685,3 +685,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-05: Draft & Craft second version built (item I): capstone start, paid cards, station requests and rules (rival orders), 48 badges (core/badges.gd), the capstones' bonuses, Tier IV and galactic packs (a galactic pack never takes Tier IV's place), DRAFT_TIERS retuned on 150-run sims: 82% past 3, 66% past 6, 55% past 9, 47% past 12, 32% a medal. Left: Maglev's skip re-runs Fertilizer/Crystal on the old mat and isn't shown rolling; badges have no chips in the count.
 - 2026-12-05: Maglev Train's bonus is Freight (deck's tier 1 cards +3; the user), in place of the skip. Badges on the mat page's top edge from the right (DisplayMatScreen._place_badges) and a Badges tab (_badges, MatButtons 'badges').
 - 2026-12-05: Draft & Craft runs in shared codes (the user: "a way to export my runs to you"): the same ELM1 code (History ⧉ Share). Draft.note() logs every choice in s.draft.log ({n, k, got, of, ...}: capstone, pack, card (lv, paid), skip, badge, galactic and its picks, station ("name score"), build, remove) and each challenge (k "check": q, t the breakpoint, goal the station's score, m, elements held, ups); History keeps it as "draft" with the end "deck". tools/run_code.py unpacks it unchanged.
+- 2026-12-12: Draft & Craft: the reward window holds the gathering (RollPopup.reward, LockInReward.hold); the challenge ends at Nice, the board pours after the gathering.

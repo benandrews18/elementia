@@ -449,8 +449,19 @@ func _draft(app: App) -> void:
 			app.draft_flow._draft_lock_in(true)
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
+			var qm: Control = c.get_node("MeterBar")
+			var at := qm.global_position
 			c._done()
-		check(await _until(func(): return _find_meta(app, "draft:board") != null), "draft %d: cut to the board" % (n + 1))
+			check(app.hub.face == "gather" and qm.is_inside_tree() and qm.global_position.is_equal_approx(at), "draft %d: Nice, its elements to gather in the same window, the meter where it was" % (n + 1))
+			var pop: RollPopup = app.get_children().filter(func(p): return p is RollPopup)[0]
+			var held: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
+			check(pop.roll.filter(func(r): return r.sym != "?").size() == c.dice and held >= c.dice and pop.roll.any(func(r): return r.sym == "?") == c.unknown, "draft %d: as many elements as its dice, and its ?" % (n + 1))
+		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
+		for t in get_tree().get_processed_tweens():
+			t.custom_step(10)
+		app._on_hub("home")
+		check(await _until(func(): return _find_meta(app, "draft:board") != null), "draft %d: gathered, then the board" % (n + 1))
+		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before the board" % (n + 1))
 		var board: DraftBoard = _find_meta(app, "draft:board")
 		check(board.score.to > board.score.from and board.total < Draft.quarks(Game.state) and not board.get_node("Close").visible, "draft %d: the score pours in" % (n + 1))
 		if n == 0:
@@ -459,12 +470,8 @@ func _draft(app: App) -> void:
 		board._tap()
 		check(board._face_down == -1 and board.at == board.score.to and board.total == Draft.quarks(Game.state) and not board.get_node("Close").visible, "draft %d: a tap, all of it in" % (n + 1))
 		check(board.score.due == (n == 2), "draft %d: a station only when its stop's reached" % (n + 1))
-		# no tap: the gathering opens by itself (the user, 2026-12-12)
+		# no tap: it closes by itself, the choices under it (the user, 2026-12-12)
 		if n == 0:  # the station beaten: its elements, 1 of 3 of its badges, then its own pack's cards on the mat, then Skip and Gather
-			check(await _until(func(): return app.home_face() == "gather"), "draft 1: its elements to gather")
-			for t in get_tree().get_processed_tweens():
-				t.custom_step(10)
-			app._on_hub("home")
 			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 1: the station's badges to choose from")
 			var badge: String = Game.state.draft.opts[0]
 			check(_find_meta(app.panel_node, "choice:" + badge) != null, "draft 1: its badges on the mat")
@@ -485,12 +492,7 @@ func _draft(app: App) -> void:
 			app._on_hub("home")
 			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 2), "draft 1: Skip and Gather, 2 elements")
 			continue
-		check(await _until(func(): return app.home_face() == "gather"), "draft %d: Gather" % (n + 1))
-		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
-		for t in get_tree().get_processed_tweens():
-			t.custom_step(10)
-		app._on_hub("home")
-		check(await _until(func(): return not app.get_children().any(func(c): return c is RollPopup)), "draft %d: gathered" % (n + 1))
+		check(await _until(func(): return app.panel_node.draft._draft_cards() and _find_meta(app, "draft:board") == null), "draft %d: the board closed, the choices" % (n + 1))
 		await get_tree().process_frame
 		var pack: String = Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name
 		check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + pack) != null, "draft %d: 3 packs on the mat" % (n + 1))

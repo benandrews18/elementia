@@ -26,6 +26,7 @@ var roll: Array  # [{face, sym}]
 var pool := ""  # the station whose elements show over the dice (Draft & Craft; the user, 2026-12-04)
 var station := ""  # its icon and name on a pill in the title's place: the opening's gift (Draft & Craft, the user 2026-12-11)
 var bonus := 0  # the last this many dice are the bonus earned at the last check: a row of their own in one frame
+var reward: LockInReward  # its window, meter and all, holds the dice in place of this one's card (Draft & Craft, the user 2026-12-12)
 var fly_to := Vector2.ZERO  # the Inventory button's centre
 var _chips: Array[Control] = []
 var collecting := false  # Collect tapped: the chips are flying (Home is back to its own face)
@@ -60,13 +61,18 @@ func _ready() -> void:
 		top += _pool(bw)
 	if station != "":
 		top += _station_pill(bw)
-	var bh := top + row_h + 20  # no Collect button: the hub's Gather (the user, 2026-11-26)
+	if reward != null:
+		bw = reward.get_node("Window").size.x
+		top = 76  # under its banner
+	var bh := top + row_h + (20.0 if reward == null else 36.0)  # no Collect button: the hub's Gather (the user, 2026-11-26)
 	_box.size = Vector2(bw, bh)
 	_box.position = (size - _box.size) / 2
 	var title: Control = $Box/Title
 	title.size = title.get_combined_minimum_size()
 	title.position.x = (bw - title.size.x) / 2
-	title.visible = station == ""
+	title.visible = station == "" and reward == null
+	if reward != null:
+		_box.position = reward.hold(_box, bh)
 	var bonus_rect := Rect2()
 	for i in roll.size():
 		var c := _chip(roll[i])
@@ -85,8 +91,9 @@ func _ready() -> void:
 	if bonus > 0:
 		_bonus_frame(bonus_rect.grow(6))
 	_spotlight()
-	modulate.a = 0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
+	if reward == null:
+		modulate.a = 0
+		create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
 	# Each die tumbles, holds on its face, then fades off the element.
 	for i in _chips.size():
 		var die: Control = _chips[i].get_meta("die")
@@ -158,6 +165,13 @@ func _chip(r: Dictionary) -> Control:
 	var color := Color(Data.t("ELEMENT_COLOR").get(sym, "#8a94a6"))
 	var c := Control.new()
 	c.size = Vector2(CHIP, CHIP + 17)
+	if sym == "?":  # the top breakpoint's Unknown Element: never a die
+		c.add_child(LockInReward.unknown_square(CHIP))
+		for part in ["die", "face"]:
+			var none := Control.new()
+			c.add_child(none)
+			c.set_meta(part, none)
+		return c
 	var face := Control.new()  # everything revealed (faded in)
 	face.size = c.size
 	face.modulate.a = 0

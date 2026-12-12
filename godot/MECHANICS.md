@@ -345,7 +345,7 @@ on any card or token), and the rules lock untouched: Classic didn't move.
 Main risk: a "?" also takes any deck card, so paying with it by itself can use up one the
 player was saving. The lit "?" ring is the only warning before Play.
 
-### F4. Draft & Craft: reward nodes on the board, one reward window (decided 2026-12-12, waits for the user's go)
+### F4. Draft & Craft: reward nodes on the board, one reward window, selling (go given 2026-12-12)
 
 | Decision | Choice | By |
 |---|---|---|
@@ -359,6 +359,9 @@ player was saving. The lit "?" ring is the only warning before Play.
 | The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 4 tier 1 packs, 1 tier 2 pack (second half), 2 single cards (one in each half) | **assumed** |
 | Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`Draft.top_cards`) | **assumed** |
 | Nothing kept | A card skipped, or no card of a pack kept: Skip and Gather's 2 or 3 elements | **assumed** |
+| Selling | After a station challenge, once every reward and choice is taken, sell any number of cards to the station just beaten; replaces "no selling" (F2, 2026-12-04) | The user |
+| Sale price | One element per suit icon on the card; tier 1 (no icons) one of the station's colours. Silver and gold the same | **assumed** |
+| Not for sale | Capstones; a deck keeps 6 cards, as when there were shops | **assumed** |
 
 **Step 1. One reward window.** `LockInReward` shows the elements itself after Nice, with
 `RollPopup`'s chips (shared, not copied). `DraftFlow._draft_lock_in`: the challenge ends
@@ -374,7 +377,11 @@ a run under way gets its nodes, those already passed marked collected, not paid.
 **Step 3. The board.** The nodes and their icons on the track, each popping as the Quarks pass;
 collecting; the card window (cards tapped on and off, one button).
 
-**Step 4. Finish.** Rules tests, `ui_play --only draft`, the `draft*` screens, CHANGELOG, PLAN
+**Step 4. Selling.** A last phase, "sell", after a beaten station's choices (`_after_cards`):
+the deck's list on the mat, cards tapped on and off, what they pay shown, one button (Sell,
+or Done with none picked). Saved, so it resumes; `Draft.note` logs it.
+
+**Step 5. Finish.** Rules tests, `ui_play --only draft`, the `draft*` screens, CHANGELOG, PLAN
 log, `check.py full`, phone and website.
 
 Risk: up to 16 more rewards make runs easier (35% reached the Exhibition in the last sim).

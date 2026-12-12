@@ -158,7 +158,7 @@ func draft_skip() -> void:
 	app.sync_hub()
 
 
-## Its Lock In: the count, the reward, then the elements to gather; the
+## Its Lock In: the count, the reward, its elements to gather, the board; the
 ## choices follow on the mat. A miss (or
 ## the last challenge) ends the run; stopping early on a miss asks first.
 func _draft_lock_in(sure := false) -> void:
@@ -194,26 +194,30 @@ Are you sure?", _draft_lock_in.bind(true))
 		dlg.tiers = Orders.tiers(int(s.visits))
 		dlg.sc = Game.mat_score()
 		dlg.size = app.size
-		dlg.on_done = _draft_gather if foe == null else func():  # its elements, then its badges and display's cards
-			if app.panel_node is DisplayMatScreen:
+		dlg.on_done = func():
+			if foe != null and app.panel_node is DisplayMatScreen:
 				app.panel_node.rival = {}
-			_draft_gather()
+			_draft_gather(dlg)
 		app.add_child(dlg))
 
 
-func _draft_gather() -> void:
+## Nice: the elements roll in the same window, to gather; then the score
+## pours into the board; then the choices (the user, 2026-12-12).
+func _draft_gather(dlg: LockInReward) -> void:
 	Game.ctx.gathering = true  # the mat's choices wait for it
 	if app.panel_node is DisplayMatScreen:
 		app.panel_node.playing = false  # counted: the mat stays open here, so it redraws again
 	var got := []
 	var pour := _to_pour(func(): got.append_array(Game.finish_draft_check()))
-	DraftBoard.show_on(app, pour, func():  # the score into the board first (the user, 2026-12-11)
-		_gather(got, func():
+	if dlg.unknown:
+		got.append({"face": 1, "sym": "?"})
+	_gather(got, func():
+		DraftBoard.show_on(app, pour, func():
 			Game.ctx.erase("gathering")
 			if Draft.phase(Game.state) == "ready":
 				_draft_next()
 			else:
-				Game.state_changed.emit()))
+				Game.state_changed.emit()), "", dlg)
 
 
 ## What the board pours in (DraftBoard.score): the run before and after `step`,
@@ -230,11 +234,13 @@ func _to_pour(step: Callable, to := -1) -> Dictionary:
 	return p
 
 
-## The gathering window, with a station's name on it if given; then `then`.
-func _gather(roll: Array, then: Callable, station := "") -> void:
+## The gathering window, with a station's name on it if given, or in the
+## reward's own window; then `then`.
+func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = null) -> void:
 	var pop := RollPopup.make()
 	pop.roll = roll
 	pop.station = station
+	pop.reward = reward
 	pop.fly_to = app.hub.button_center("inv")
 	pop.size = app.size
 	pop.done.connect(then)

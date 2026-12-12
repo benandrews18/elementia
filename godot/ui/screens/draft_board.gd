@@ -4,7 +4,7 @@
 ## each stop (Draft.STATIONS), empty till it's beaten; Draft.board_at() says
 ## how far along the run is. After a challenge its score pours out of the
 ## Quark Meter at the top into the track (_pour()), a station just beaten first
-## flipping over to its icon; then the gathering opens by itself (the user,
+## flipping over to its icon; then it closes by itself (the user,
 ## 2026-12-12). The hub's Map only shows it.
 ## The layout is ui/screens/draft_board.tscn (the map, the plaque); the track
 ## and its stations are laid out here for the screen's size.
@@ -17,7 +17,7 @@ const STOP := 54.0  # a station on the track
 const END := 72.0  # the Grand Exhibition's
 const HOLES := 8  # peg holes from a stop to the next
 const DROPS := 16  # Quarks flying from the meter
-const HOLD := 0.7  # once it's all in, before the gathering opens
+const HOLD := 0.7  # once it's all in, before it closes
 const HOLD_DUE := 1.7  # a station reached: its firework seen
 const FLIP := 0.44
 

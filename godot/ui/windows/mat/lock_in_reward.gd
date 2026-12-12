@@ -101,6 +101,29 @@ func _done() -> void:
 	on_done.call()
 
 
+## Nice tapped in Draft & Craft (the user, 2026-12-12): the window and its meter
+## go into `box` (RollPopup's), emptied for dice `h` tall in all. Returns where
+## the box goes: the meter stays put, unless the window wouldn't fit under it.
+func hold(box: Panel, h: float) -> Vector2:
+	var win: Control = $Window
+	for n in ["Dice", "Why", "Unknown", "Hint", "Help", "Round"]:
+		win.get_node(n).visible = false
+	win.title = "Gathering"
+	var at := Vector2(win.position.x, minf(win.position.y, size.y - HubBar.H - h - 24))
+	box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var bar := get_node_or_null("MeterBar") as Control
+	for n: Control in [bar, win]:
+		if n == null:
+			continue
+		var was := n.position - win.position if n == bar else Vector2.ZERO
+		Juice._ignore_mouse(n)
+		n.reparent(box, false)
+		box.move_child(n, 0 if n == bar else int(bar != null))  # behind the dice
+		n.position = was
+	win.size.y = h
+	return at
+
+
 ## The quark meter as it stands (the user, 2026-11-26), so the player sees
 ## which breakpoints earned the dice: on a dark strip on top of the window.
 func _meter(w: float) -> void:
