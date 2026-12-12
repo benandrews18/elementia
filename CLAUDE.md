@@ -30,6 +30,8 @@ project) and `archive/`.
 - `python godot/tools/check.py fast` after a change (add `--only <section>`
   for the play-test part that changed); `full` at the end of a step and
   before a release. It must print `ALL PASSED`.
+- No balance simulations (`draft_sim`, `sim.py`, `missions_sim`) unless the
+  user asks for one; don't plan them as a step either (2026-12-12).
 - The rules lock (`godot/tests/goldens`, in git): a rule changed on purpose
   makes it fail; re-record with `parity.tscn -- --accept` and say why in the
   commit.
