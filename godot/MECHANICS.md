@@ -360,8 +360,8 @@ player was saving. The lit "?" ring is the only warning before Play.
 | Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`Draft.top_cards`) | **assumed** |
 | Nothing kept | A card skipped, or no card of a pack kept: Skip and Gather's 2 or 3 elements | **assumed** |
 | Selling | After a station challenge, once every reward and choice is taken, sell any number of cards to the station just beaten; replaces "no selling" (F2, 2026-12-04) | The user |
-| Sale price | One element per suit icon on the card; tier 1 (no icons) one of the station's colours. Silver and gold the same | **assumed** |
-| Not for sale | Capstones; a deck keeps 6 cards, as when there were shops | **assumed** |
+| Sale price | Tier 1: 1 random element. Tier 2 and 3: 1 element matching the card (one of its suit icons). Silver pays 2, gold 3 | The user, 2026-12-12 (several suits on a card: picked at random; silver and gold tier 1: 2 and 3 random ones: **assumed**) |
+| Not for sale | Capstones; a deck keeps 6 cards, as when there were shops | The user, 2026-12-12 |
 
 **Step 1. One reward window.** `LockInReward` shows the elements itself after Nice, with
 `RollPopup`'s chips (shared, not copied). `DraftFlow._draft_lock_in`: the challenge ends
