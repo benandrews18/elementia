@@ -280,6 +280,50 @@ func _new_card(but := "") -> String:
 
 ## Draft & Craft (MECHANICS.md "F2"): a capstone to start, a group of 3
 ## challenges by its buttons, the station's cards skipped, then a miss.
+## After the first station a card is taken, whatever it is and whatever the
+## starting capstone brings: the run goes on (the user, 2026-12-12: it hung on
+## Coral Reef's second card, a capstone taken, and Fruit Cake's badges).
+func _draft_takes(app: App) -> void:
+	for t in [["Coral Reef", "", "cards"], ["Homestead", "", "check"], ["Homestead", "Robot", "check"], ["Homestead", "Fruit Cake", "badges"]]:
+		app.end_run()
+		for c in app.get_children().filter(func(c): return c is EndGame or c is CardPop or c is OrderInfo or c is ParchDialog):
+			c.free()
+		Game.start_draft()
+		var s := Game.state
+		s.draft.opts[0] = t[0]
+		Draft.begin(s, t[0])
+		while Draft.phase(s) == "packs":
+			Draft.open_start_pack(s)
+		Draft.welcome(s)
+		Game.start_draft_check()
+		s.checkLog = [{"v": s.visits, "q": 300.0}]
+		Draft.finish(s, 4)
+		s.erase("hand")
+		Draft.choose_badge(s, s.draft.opts[0])
+		if t[1] != "":
+			s.draft.opts[0] = t[1]
+		else:
+			s.draft.opts[0] = Draft.pool(s, ["MATERIAL"])[0]
+		app.open_panel("drawer")
+		await get_tree().process_frame
+		app.panel_node.choice = s.draft.opts[0]
+		app._on_hub("home")
+		if Data.t("CAPSTONES").has(t[1]):
+			check(Game.state.items.has(t[1]) and app.get_children().any(func(c): return c is CardPop), "draft: %s taken, its card shows" % t[1])
+			await get_tree().create_timer(2.0).timeout
+			check(Draft.phase(s) != "check" and app.panel_node.playing, "draft: nothing starts under it")
+			for c in app.get_children().filter(func(c): return c is CardPop):
+				c.queue_free()
+		check(await _until(func(): return Draft.phase(s) == t[2] and (t[2] == "check" or app.panel_node is DisplayMatScreen and not app.panel_node.playing)),
+			"draft: %s, %s taken: on to %s" % [t[0], "a card" if t[1] == "" else t[1], t[2]])
+	for i in 60:  # its curtain, its windows
+		await get_tree().process_frame
+	app.end_run()
+	for c in app.get_children().filter(func(c): return c is EndGame or c is CardPop or c is OrderInfo or c is ParchDialog or c is Shutter or c is UnlockReveal):
+		c.queue_free()
+	await get_tree().process_frame
+
+
 func _draft(app: App) -> void:
 	var real: Array = Data.t("DRAFT_TIERS")
 	var keep := real.duplicate()  # the first breakpoints within any hand's reach
@@ -383,10 +427,13 @@ func _draft(app: App) -> void:
 		check(await _until(func(): return _find_meta(app, "draft:board") != null), "draft %d: cut to the board" % (n + 1))
 		var board: DraftBoard = _find_meta(app, "draft:board")
 		check(board.score.to > board.score.from and board.total < Draft.quarks(Game.state) and not board.get_node("Close").visible, "draft %d: the score pours in" % (n + 1))
+		if n == 0:
+			check(board.score.beat == 0 and board._face_down == 0, "draft 1: the station's stop empty till it flips")
+			check(await _until(func(): return not is_instance_valid(board) or board._face_down == -1 and not board._ended), "draft 1: it flips over before the pour")
 		board._tap()
-		check(board.at == board.score.to and board.total == Draft.quarks(Game.state) and board.get_node("Close").visible, "draft %d: a tap, all of it in" % (n + 1))
+		check(board._face_down == -1 and board.at == board.score.to and board.total == Draft.quarks(Game.state) and not board.get_node("Close").visible, "draft %d: a tap, all of it in" % (n + 1))
 		check(board.score.due == (n == 2), "draft %d: a station only when its stop's reached" % (n + 1))
-		board.get_node("Close").pressed.emit()
+		# no tap: the gathering opens by itself (the user, 2026-12-12)
 		if n == 0:  # the station beaten: its elements, 1 of 3 of its badges, then its own pack's cards on the mat, then Skip and Gather
 			check(await _until(func(): return app.home_face() == "gather"), "draft 1: its elements to gather")
 			for t in get_tree().get_processed_tweens():
@@ -495,6 +542,7 @@ func _draft(app: App) -> void:
 		c.queue_free()
 	app.end_run()
 	await get_tree().process_frame
+	await _draft_takes(app)
 	finished.draft = true
 
 
@@ -953,6 +1001,7 @@ func _cards(app: App) -> void:
 	var dmi := app.panel_node as DisplayMatScreen
 	check(_find_meta(dmi, "tab:Elements").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "hand:lab").position.y == _find_meta(dmi, "btn:rules").position.y and trophy.position.x < 20 and trophy.position.y > dmi._scroll.position.y and _find_meta(dmi, "inv:filter").position.y == _find_meta(dmi, "inv:listview").position.y,
 		"as at a challenge: the views, the Combo Lab and ? in a row under the mat, Collections and the filter in the corners")
+	dmi.inventory.flush()
 	var shown_n: int = dmi._inv_cards.size()
 	_find_meta(dmi, "inv:filter").gui_input.emit(_release())
 	var names0: Array = dmi._inv_cards.keys()
@@ -964,10 +1013,12 @@ func _cards(app: App) -> void:
 			break
 	print("filter test: %s of %d cards" % [st0, names0.size()])
 	_find_meta(dmi, "filter:" + st0).gui_input.emit(_release())
+	dmi.inventory.flush()
 	var kept: Array = dmi._inv_cards.keys()
 	check(DisplayMatScreen.filt_st.has(st0) and kept.size() < shown_n and kept.all(func(n): return Catalog.mat_card(n).stations.has(st0)),
 		"the filter: a station tapped shows only its cards")
 	_find_meta(dmi, "inv:filterclear").gui_input.emit(_release())
+	dmi.inventory.flush()
 	check(DisplayMatScreen.filt_st.is_empty() and dmi._inv_cards.size() == shown_n, "Clear shows everything again")
 	DisplayMatScreen.filter_open = false
 	Game.state.mat = []
@@ -1110,6 +1161,11 @@ func _items(app: App) -> void:
 	app._on_hub("codex")
 	check(app.panel == "codex" and app.home_face() == "close", "the hub's Items opens the Items screen (Home reads Close)")
 	var scr: ItemsScreen = app.panel_node
+	scr.flush()
+	app._on_hub("codex")
+	check(app.panel == "" and is_instance_valid(scr) and not scr.visible, "closed, it's hidden")
+	app._on_hub("codex")
+	check(app.panel_node == scr and scr.visible and scr._scroll.scroll_vertical == 0, "opened again: the same one, its rows kept")
 	var rows := func(): return scr._rows.filter(func(r): return is_instance_valid(r) and not r.is_queued_for_deletion())
 	var open_items: Array = Data.t("ENTRIES").map(func(e): return e.name).filter(func(n): return Catalog.item_open(Game.state, n))
 	var uniq := {}
@@ -1118,7 +1174,7 @@ func _items(app: App) -> void:
 	check(rows.call().size() == uniq.size(), "one row per open item (%d)" % uniq.size())
 	scr.get_node("Bar/Search").text_changed.emit("steel")
 	var shown: Array = rows.call().filter(func(r): return r.visible)
-	check(not shown.is_empty() and shown.all(func(r): return String(r.get_meta("search")).contains("steel")), "searching keeps only the matches")
+	check(not shown.is_empty() and shown.all(func(r): return ItemsScreen._matches(Catalog.entry(r.item), "steel")), "searching keeps only the matches")
 	scr.get_node("Bar/Search").text_changed.emit("")
 	var row: RefRow = rows.call().filter(func(r): return r.item == "Bridge")[0]
 	row.gui_input.emit(_press(Vector2(100, 400)))  # a finger that drags the list by this row
@@ -1404,6 +1460,7 @@ func _collections(app: App) -> void:
 	check(flying.call() == 2 and hd.hand.filter(func(n): return not held.has(n)).all(func(n): return HandView._arrive.has(n)), "the discards fly off, the refills rise")
 	dm = app.panel_node as DisplayMatScreen
 	_find_meta(dm, "hand:deck").gui_input.emit(_release())
+	dm.inventory.flush()
 	var faded := func(n): return _find_meta(dm, "inv:" + n) != null and _find_meta(dm, "inv:" + n).modulate != Color.WHITE
 	check(faded.call(two[0]) and faded.call(first) and not faded.call(hd.hand[0]), "browsing: the mat's cards and the discards faded, the rest not")
 	app.hub.pressed.emit("home")

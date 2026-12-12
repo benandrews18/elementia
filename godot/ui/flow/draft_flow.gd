@@ -109,7 +109,7 @@ func _draft_next() -> void:
 		if app.panel_node is DisplayMatScreen:
 			app.panel_node.playing = true  # as it is until the curtain covers it
 		_draft_home()
-	elif Draft.phase(Game.state) == "stations" and app.panel_node is DisplayMatScreen:  # the card's in the deck: now a station
+	elif _draft_mat() and Draft.phase(Game.state) != "check" and app.panel_node is DisplayMatScreen:  # the card's in the deck and there's more to choose: a station, Coral Reef's second card, Fruit Cake's badges
 		app.panel_node.playing = false
 		app.panel_node._redraw()
 		app.sync_hub()
@@ -128,15 +128,16 @@ func draft_pack(i := 0) -> void:
 			UnlockReveal.show_on(app, "", got, "Card Pack!").tree_exited.connect(func(): _draft_next.call_deferred())
 
 
-## A capstone built: its card and confetti; a card chosen on the mat flies
-## to the deck itself.
+## A capstone taken: its card and confetti; a card chosen on the mat flies
+## to the deck itself. Then on.
 func draft_got(name: String, flies := true) -> void:
 	Juice.buzz()
 	if Data.t("ITEM_TIER").get(name) == "CAPSTONE":
-		app.craft_flow._celebrate(name)
-	elif flies:
+		app.craft_flow._celebrate(name).tree_exited.connect(_draft_next, CONNECT_DEFERRED)  # its card put away first
+		return
+	if flies:
 		app.craft_flow._craft_peek(name)
-	create_tween().tween_callback(_draft_next).set_delay(1.8)  # a chosen card: once it's in the deck (a capstone built: nothing)
+	create_tween().tween_callback(_draft_next).set_delay(1.8)  # once it's in the deck
 
 
 ## No card taken: its element flies to the deck, then on.
@@ -216,11 +217,14 @@ func _draft_gather() -> void:
 
 
 ## What the board pours in (DraftBoard.score): the run before and after `step`,
-## which ends the challenge. to: where it ends (the finish), else where the run is then.
+## which ends the challenge. to: where it ends (the finish, closed by a tap), else where the run is then.
 func _to_pour(step: Callable, to := -1) -> Dictionary:
 	var s := Game.state
 	var p := {"from": Draft.board_at(s), "was": Draft.quarks(s), "q": Game.mat_score().total, "tiers": Orders.tiers(int(s.visits))}
+	var beaten := Draft.beaten_stations(s).size()
 	step.call()
+	p.beat = beaten if Draft.beaten_stations(s).size() > beaten else -1
+	p.wait = to >= 0
 	p.to = float(to) if to >= 0 else Draft.board_at(s)
 	p.due = to < 0 and Draft.station_due(s)
 	return p

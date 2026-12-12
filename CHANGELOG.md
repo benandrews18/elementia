@@ -8,6 +8,11 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-12
+- Fixed: Draft & Craft froze after Take when there was more to choose: Coral Reef's second card, Fruit Cake's badges, or a capstone taken as a card.
+- Draft & Craft: after taking a capstone, the next challenge waits until you put its card away.
+- Display Mat: the circles on tier 1 cards (points, suits, stations) are 25% larger. Their pictures are back to their usual size.
+- Draft & Craft: a station you beat flips over on the map to show its icon. Once your Quarks have filled the track, the gathering window opens by itself.
+- The Items screen and the Inventory open much faster.
 - Fixed: the website played no sound at all.
 - Sound effects are louder everywhere.
 

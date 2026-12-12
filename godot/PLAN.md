@@ -543,6 +543,15 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-12 (2): Draft & Craft's freeze after Take (`DraftFlow._draft_next` only
+  woke the mat for stations, not a second card or badges; a capstone has no row in
+  the deck's list, so `MatChoice._take` stopped there). `MAT_TIER1` is the circles'
+  size now (`opts.k`), not the picture's. The board: a beaten stop flips (`beat`),
+  then the pour, then the gathering by itself (`wait`: the finale's Next stays).
+  `Staged` (ui/components): long lists built a few ms a frame. Items 182 to 26 ms
+  (kept hidden when closed), the Inventory 88 to 41; first openings 256 to 46-58
+  (`main.gd` loads pictures behind the title). `tests/perf.gd` budgets openings.
+  Not measured on a phone. The gameplay suggestions: the user said leave them.
 - 2026-12-12: the website was silent: `AudioServer.add_bus()` puts a bus before
   Master in the browser (Godot 4.7.2 web samples), so Master lost the speakers.
   A new bus (music) is `bus_count += 1` too. Every sound +8 dB (the SFX bus).

@@ -74,13 +74,14 @@ func _craft_peek(name: String, wait := 0.5) -> void:
 
 ## celebrate(): the capstone's card, "Capstone complete!" and how many of the
 ## eight, confetti; once it's closed, the items it opened up.
-func _celebrate(name: String) -> void:
+func _celebrate(name: String) -> CardPop:
 	var tiers: Dictionary = Data.t("ITEM_TIER")
 	var caps: Array = tiers.keys().filter(func(n): return tiers[n] == "CAPSTONE")
 	var p := CardPop.open(app, name)
 	p.show_celebration(caps.filter(func(n): return Catalog.owns(Game.state, n)).size(), caps.size())
 	_confetti()
 	p.tree_exited.connect(func(): if is_inside_tree(): _unlock_reveal(name))
+	return p
 
 
 ## queueUnlockReveal(): "New Items Unlocked!" once the screen is clear.
@@ -94,6 +95,8 @@ func _unlock_reveal(cap: String) -> void:
 		await get_tree().create_timer(0.4).timeout
 		if not is_inside_tree():
 			return
+	if not Catalog.owns(Game.state, cap):  # that run's over
+		return
 	UnlockReveal.show_on(app, cap, names)
 
 

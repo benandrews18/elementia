@@ -3,7 +3,9 @@
 ## right, then back along the bottom and up the middle. A station stands at
 ## each stop (Draft.STATIONS), empty till it's beaten; Draft.board_at() says
 ## how far along the run is. After a challenge its score pours out of the
-## Quark Meter at the top into the track (pour()); the hub's Map only shows it.
+## Quark Meter at the top into the track (_pour()), a station just beaten first
+## flipping over to its icon; then the gathering opens by itself (the user,
+## 2026-12-12). The hub's Map only shows it.
 ## The layout is ui/screens/draft_board.tscn (the map, the plaque); the track
 ## and its stations are laid out here for the screen's size.
 class_name DraftBoard
@@ -15,6 +17,9 @@ const STOP := 54.0  # a station on the track
 const END := 72.0  # the Grand Exhibition's
 const HOLES := 8  # peg holes from a stop to the next
 const DROPS := 16  # Quarks flying from the meter
+const HOLD := 0.7  # once it's all in, before the gathering opens
+const HOLD_DUE := 1.7  # a station reached: its firework seen
+const FLIP := 0.44
 
 ## The track: the brass, the groove in it, the Quarks filling it.
 @export var edge := Color("#4a2a08")
@@ -25,7 +30,7 @@ const DROPS := 16  # Quarks flying from the meter
 
 var at := 0.0  # along the board: 0 the start, 1 the first station, ...
 var total := 0.0
-var score := {}  # a challenge's to pour in: {from, to: along the board, was: the total before, q, tiers, due: a station's reached}
+var score := {}  # a challenge's to pour in: {from, to: along the board, was: the total before, q, tiers, due: a station's reached, beat: the stop just beaten (-1: none), wait: closed by a tap, not by itself}
 var done: Callable
 var _pts := PackedVector2Array()
 var _len := PackedFloat32Array()  # how far along each point is
@@ -33,6 +38,7 @@ var _tween: Tween
 var _meter: QuarkMeter
 var _stops: Array[Control] = []
 var _ended := false
+var _face_down := -1  # the stop just beaten, empty till it flips over
 var _k := 1.0  # a tablet's bigger
 
 
@@ -54,6 +60,7 @@ func _ready() -> void:
 	total = score.get("was", Draft.quarks(Game.state))
 	$Track.draw.connect(_draw_track)  # drawn once; only Fill again as the Quarks run in
 	$Fill.draw.connect(_draw_fill)
+	_face_down = score.get("beat", -1)
 	gui_input.connect(func(ev): if Tap.tap(ev): _tap())
 	var b := RoundButton.make("Next" if not score.is_empty() else "Close", Color("#1f7a45"))
 	b.name = "Close"  # Android's Back presses it
@@ -152,7 +159,7 @@ func _place_stops() -> void:
 		s.position = point(i) - s.size / 2
 		s.mouse_filter = MOUSE_FILTER_IGNORE
 		s.set_meta("cmp", "board:stop%d" % i)
-		var won: bool = i < names.size()
+		var won: bool = i < names.size() and i != _face_down
 		var disc := Panel.new()
 		disc.name = "Disc"
 		disc.position = Vector2.ONE * d * 0.07
@@ -228,9 +235,27 @@ func _pour() -> void:
 	var long := clampf(1.3 + absf(score.to - score.from) * 1.1, 1.4, 2.4)
 	_tween = create_tween()
 	_tween.tween_interval(0.45)
+	if _face_down >= 0:
+		_tween.tween_property(_stops[_face_down], "scale:x", 0.0, FLIP / 2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween.tween_callback(_flip)
+		_tween.tween_interval(FLIP / 2 + 0.35)
 	_tween.tween_callback(_drops.bind(long))
 	_tween.tween_method(_step, 0.0, 1.0, long).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.35)
 	_tween.tween_callback(_finish)
+
+
+## The beaten stop's other side: its station's icon.
+func _flip() -> void:
+	var i := _face_down
+	_face_down = -1
+	_place_stops()
+	Sfx.play("deal")
+	Juice.buzz()
+	var s := _stops[i]
+	s.scale = Vector2(0, 1.3)
+	var tw := s.create_tween()
+	tw.tween_property(s, "scale", Vector2.ONE * 1.3, FLIP / 2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
 
 
 func _step(p: float) -> void:
@@ -269,10 +294,16 @@ func _finish() -> void:
 	for c in get_children().filter(func(c): return c.has_meta("drop")):
 		c.queue_free()
 	_step(1.0)
-	var b: Control = get_node("Close")
-	b.visible = true
-	if not score.get("due", false):
+	if _face_down >= 0:  # tapped before it flipped
+		_face_down = -1
+		_place_stops()
+	if score.get("wait", false):
+		var b: Control = get_node("Close")
+		b.visible = true
 		Juice.pop_in(b)
+	else:
+		create_tween().tween_callback(_tap).set_delay(HOLD_DUE if score.get("due", false) else HOLD)
+	if not score.get("due", false):
 		return
 	var s := _stops[roundi(score.to)]  # a station reached
 	s.get_node("Rim").modulate = Color.WHITE
@@ -283,16 +314,23 @@ func _finish() -> void:
 		var tw := s.create_tween()
 		tw.tween_property(s, "scale", Vector2.ONE * 1.45, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(s, "scale", Vector2.ONE * 1.15, 0.25).set_trans(Tween.TRANS_SINE)
-	Juice.pop_in(b)
 
 
-## A tap: the pour to its end; then (Next, or anywhere) on.
+## A tap: the pour to its end; then (Next, anywhere, or by itself) on, what
+## follows opening over it as it fades.
 func _tap() -> void:
-	if is_queued_for_deletion():
+	if is_queued_for_deletion() or has_meta("fx"):
 		return
 	if not score.is_empty() and not _ended:
 		_finish()
 		return
-	queue_free()
 	if done.is_valid():
+		set_meta("fx", true)  # not a window any more (App.window_open)
+		mouse_filter = MOUSE_FILTER_IGNORE
 		done.call()
+	if score.is_empty() or not Juice.on():
+		queue_free()
+		return
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(queue_free)
