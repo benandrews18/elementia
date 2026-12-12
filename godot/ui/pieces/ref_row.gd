@@ -30,7 +30,7 @@ func fill(e: Dictionary, w: float, open: bool, tree: RefTree) -> float:
 		add_theme_stylebox_override("panel", owned_style)
 	$Icon.texture = Data.icon(e.emoji)
 	$Icon.material = Tok.outline(62)
-	for su in Data.t("ITEM_SUIT_COST_TABLE").get(e.name, []):  # the suit discs (the user, 2026-11-28)
+	for su in RefTree.suits(e.name):  # the suit discs (the user, 2026-11-28)
 		var g := Tok.icon("suitdisc:" + su, 20)
 		$Suits.add_child(g)
 	var name_l: Label = $Name

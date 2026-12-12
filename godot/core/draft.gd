@@ -356,8 +356,8 @@ const CAP_CHOICE := 0.15  # from LATE a capstone comes in a pack's card choice t
 
 # The choice after a challenge (the user, 2026-12-03): 1 of 3 packs, then 1 of
 # the 3 cards in it. A pack is {kind, name}: every card in it shows its icon,
-# a station's or an element suit's; a suit's also has the tier 1 cards (they
-# show no suit) of the stations with that colour (the user, 2026-12-04).
+# a station's or an element suit's; tier 1 cards have a suit in this mode
+# too (the user, 2026-12-12).
 
 ## Chances of a tier 1, 2 and 3 card, by the breakpoint reached.
 const ODDS := [[0.6, 0.4, 0.0], [0.5, 0.4, 0.1], [0.35, 0.4, 0.25], [0.15, 0.45, 0.4]]
@@ -365,20 +365,20 @@ const FIRST_MOST := 10  # points: the most a tier I pack's tier 2 cards have
 
 
 static func shows(name: String, pack: Dictionary) -> bool:
-	var card: Dictionary = Catalog.mat_card(name)
+	var card: Dictionary = Catalog.draft_card(name)
 	match pack.kind:
 		"station":
 			return card.stations.has(pack.name)
 		"suit":
-			return card.pips.has(pack.name) or Data.t("ITEM_TIER")[name] == "MATERIAL" and card.stations.any(func(st): return Data.t("DRAFT_PACK_SUITS")[st].has(pack.name))
+			return card.pips.has(pack.name)
 	return name == pack.name or Mat.direct_items(card).has(pack.name)  # an item's: a starting pack
 
 
 ## A deck card that shares the pack's own icon (the user, 2026-12-10): its
 ## station, its suit pip, or the item itself or one of its parts. Lights its
-## row while the pack is picked; no indirect kin (a material by its stations).
+## row while the pack is picked.
 static func matches(name: String, pack: Dictionary) -> bool:
-	var card: Dictionary = Catalog.mat_card(name)
+	var card: Dictionary = Catalog.draft_card(name)
 	match pack.kind:
 		"station":
 			return card.stations.has(pack.name)
@@ -888,12 +888,12 @@ static func _display(s: Dictionary, station: String, hard := 1.0, most := INF) -
 		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
 		all = all.slice(all.size() / 3)
 	var cap: String = Catalog.station(station).capstone[1]
-	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= LATE else []  # played to make the most of it (the user, 2026-12-10)
+	var with_cap: Array = [Catalog.draft_card(cap)] if int(s.draft.n) >= LATE else []  # played to make the most of it (the user, 2026-12-10)
 	var best := {}
 	for i in TRIES:
 		var cards := with_cap.duplicate()
 		for n in Hand._shuffled(all):
-			var c: Dictionary = Catalog.mat_card(n)
+			var c: Dictionary = Catalog.draft_card(n)
 			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s), mods) \
 					and (most == INF or rival_score(s, cards + [c], order).total <= most):
 				cards.append(c)
@@ -934,13 +934,13 @@ static func choose_station(s: Dictionary, station: String) -> bool:
 # ---- paying (the user, 2026-12-04): elements, one per suit icon on the card
 
 ## Playing these cards onto the mat (the user, 2026-12-10): an element of
-## each colour icon printed on each tier 2 and 3 card (tier 1: free; icons
-## gained or marked don't add to it). {suit: n}.
+## each colour icon printed on each card, tier 1 too (the user, 2026-12-12);
+## icons gained or marked don't add to it. {suit: n}.
 static func play_price(names: Array) -> Dictionary:
 	var need := {}
 	for n in names:
-		var c = Catalog.mat_card(n)
-		if c != null and not Mat.is_tier1(c) and not Mat.is_capstone(c):
+		var c = Catalog.draft_card(n)
+		if c != null and not Mat.is_capstone(c):
 			for su in c.pips:
 				need[su] = need.get(su, 0) + 1
 	return need
@@ -972,6 +972,14 @@ static func payment(s: Dictionary, need: Dictionary) -> Dictionary:
 ## The suits of a price that can't be paid, "?" counted.
 static func lacks(s: Dictionary, need: Dictionary) -> Array:
 	return payment(s, need).short
+
+
+## Could a price be paid once elements it doesn't need are converted?
+static func could_pay(s: Dictionary, need: Dictionary) -> bool:
+	var more := int(Util.get_or(s, "emptyElements", 0))
+	for su in Data.t("ELEMENT_SUIT_LABEL"):
+		more += maxi(0, int(Catalog.count(s, su)) - int(need.get(su, 0))) / int(Data.t("CONVERT_RATE"))
+	return payment(s, need).unknown <= more
 
 
 ## Why these can't be paid for ("" if they can).

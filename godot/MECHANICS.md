@@ -234,7 +234,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | Building a capstone | Pay its usual suit cost (3 elements) from the Capstones tab, any time outside a challenge's plays; then its power, points and icons count | The user: elements need a job without shops | builds come too early (sims: one capstone takes 13% to 90%+) |
 | One-time bonus on building | Coral Reef: take 2 cards from the next choice. Robot: upgrade the 2 best cards. Homestead: 4 elements of your choice. Maglev Train: Freight, every tier 1 card in the deck +3 points for the run (the user, 2026-12-05; it was a skipped challenge). Ecosystem: remove up to 2 cards. Fruit Cake: a badge from any station. Metropolis: any card from the next station's display. Space Station: choose from 4 stations next time | The user liked them | |
 | More capstones | On rival displays in later rounds (their own station's), and now and then in the card choice after a challenge, where one takes 2 of the 3 places; taken free, unbuilt, into the Capstones tab and built there for its 3 elements (the user, 2026-12-04); 2 on the mat at most (the toggle picks) | 7 Wonders Duel's wonders | |
-| Paying for cards | Every card from a pack or display costs an element per suit icon on it; tier 1 free; silver and gold cost the same | Elements' job | |
+| Paying for cards | Every card from a pack or display costs an element per suit icon on it, tier 1 too (F5, 2026-12-12); silver and gold cost the same | Elements' job | |
 | Nothing taken | Skipping is always allowed and pays 1 element of the pack's colour (a display: of the station's colours) | The user | |
 | Silver and gold in packs | Mixed in all run; gold rare | The user | playtests |
 | Shops | Gone: no station shop, roll, selling or shop packs | Streamlines the mode | |
@@ -280,7 +280,7 @@ don't change.
 | Decision | Choice | By |
 |---|---|---|
 | What's shown | Suit tokens for gathering, stock and spending | The user |
-| Cards | No element ingredients anywhere. A tier 1 card made only of elements shows no cost at all (13 of 28); item ingredients stay (combos use them) | The user |
+| Cards | No element ingredients anywhere. A tier 1 card made only of elements shows only its suit (F5); item ingredients stay (combos use them) | The user |
 | "?" when playing cards | Pays by itself for each suit icon you're short of; your own elements always go first | The user |
 | Highlight | With cards picked, the suits that will pay light up on the strip, "?" too; only when the play can be made | The user |
 | "?" on the strip | A fifth ring, shown while you hold one (the strip doesn't show "?" today) | **assumed** |
@@ -416,7 +416,12 @@ has 2 Organic elements to 1 Reactive, but it's calcium rock, and Reactive has fe
 `Draft.on(s)`; `Catalog.mat_card` stays Classic's, so every place that reads its `pips` in
 this mode must get the icon too: `Draft.play_price` (drop the tier 1 exception), `shows` and
 `matches` (tier 1 cards are matched by their station's suits now), `ItemCard`, `CardPop`, the mat's filters. Icons gained or marked still
-don't add to the price. Nothing new is saved: a run under way simply starts paying.
+don't add to the price. A run under way starts paying; a station on offer or faced gets its
+score counted again with the new icons (saves v6).
+
+**Built 2026-12-12.** Found on the way: a challenge ends by itself once nothing in the hand
+or deck can be paid for (as before, but tier 1 cards used to prevent it). It now waits while
+Convert (3 of a suit to 1) could still pay for a card (`Draft.could_pay`).
 
 **Check:** rules tests (price, "?", combos, packs, Classic unchanged), `ui_play --only draft`,
 the `draft*` screens, CHANGELOG, phone and website.

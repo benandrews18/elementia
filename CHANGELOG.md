@@ -8,11 +8,12 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-12
+- Draft & Craft: tier 1 cards now have a suit too, shown in the upper right corner like on every other card. Playing one costs 1 element of that suit, and its suit counts for combos. A run you already started plays by this rule too.
 - Draft & Craft: rewards between the stations on the map! Two small stops on every stretch, each showing what it gives: elements, an Unknown Element, a pack of cards or a rare single card (gold, or one of the top cards). When your score passes one it pops up; tap Collect to get it.
 - Draft & Craft: a pack from the map is yours to keep whole: tap the cards you want, up to all 3. Don't want any? Gather its elements instead. A run you already started gets the rewards still ahead of it.
 - Draft & Craft: after a challenge, tap Nice and the dice turn into your elements right there, under the Quark Meter. Gather them, then your score fills the map. An Unknown Element you earned is gathered with them. Beating a station works the same way.
 - Draft & Craft: elements are now just the four suits: Organic, Reactive, Earth and Metal. Every element you gather, hold or spend shows its suit's icon. A run you already started keeps its elements, as suits.
-- Draft & Craft: cards no longer list single elements. Many tier 1 cards show no cost at all.
+- Draft & Craft: cards no longer list single elements.
 - Draft & Craft: Unknown Elements (?) now pay for any suit you're short of when you play cards or activate your capstone. Your own elements are always spent first.
 - Draft & Craft: when you pick cards that cost elements, the suits that will pay light up on the suit strip. The strip also shows your Unknown Elements.
 - Draft & Craft: Convert takes any 3 elements of one suit.

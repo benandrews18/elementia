@@ -80,19 +80,25 @@ static func ready(name: String) -> bool:
 	return e != null and not Catalog.owns(Game.state, name) and Catalog.can_craft(Game.state, e) and Game.suit_cost_payable(name)
 
 
+## An item's suits: its suit cost, or in Draft & Craft its card's icons (tier 1 too).
+static func suits(name: String) -> Array:
+	var c = Catalog.draft_card(name) if Draft.on(Game.state) else null
+	return c.pips if c else Data.t("ITEM_SUIT_COST_TABLE").get(name, [])
+
+
 ## An item's suit cost (its "element tax"), as a row of suit icons centred
 ## on `at` (x: the middle; y: the top). Empty if it has none. ringed: each in
 ## the suit strip's gold ring, px wide (station.gd suit_pill).
 static func suit_row(name: String, at: Vector2, px: float, ringed := false) -> Control:
-	var suits: Array = Data.t("ITEM_SUIT_COST_TABLE").get(name, [])
+	var row := suits(name)
 	var r := Control.new()
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.set_meta("cmp", "suitcost:" + name)
 	var step := px + 3
-	r.size = Vector2(maxf(0, suits.size() * step - 3), px)
+	r.size = Vector2(maxf(0, row.size() * step - 3), px)
 	r.position = Vector2(at.x - r.size.x / 2, at.y)
-	for i in suits.size():
-		var slot: Control = Tok.icon("suitdisc:" + suits[i], px)  # the suit discs (the user, 2026-11-28)
+	for i in row.size():
+		var slot: Control = Tok.icon("suitdisc:" + row[i], px)  # the suit discs (the user, 2026-11-28)
 		if ringed:  # the user, 2026-11-27: a gold ring round it
 			var g := slot
 			slot = Panel.new()
@@ -100,7 +106,7 @@ static func suit_row(name: String, at: Vector2, px: float, ringed := false) -> C
 			slot.size = Vector2(px, px)
 			slot.add_child(g)
 		slot.position = Vector2(i * step, 0)
-		var su: String = suits[i]
+		var su: String = row[i]
 		SuitSpend.on_tap(slot, su)  # the suit and its elements (step 27; the user, 2026-11-26)
 		r.add_child(slot)
 	return r
@@ -287,8 +293,8 @@ func _flat(parent: Control, name: String, kind: String, path: String, seen: Dict
 		var seen2 := seen.duplicate()
 		seen2[name] = true
 		var top := y
-		if not Data.t("ITEM_SUIT_COST_TABLE").get(name, []).is_empty():  # its suit cost first (the user, 2026-11-26)
-			var sw: float = Data.t("ITEM_SUIT_COST_TABLE")[name].size() * 25 - 3
+		if not suits(name).is_empty():  # its suit cost first (the user, 2026-11-26)
+			var sw: float = suits(name).size() * 25 - 3
 			parent.add_child(suit_row(name, Vector2(at.x + 16 + sw / 2, y + 4), 22, true))  # from the parts' left edge
 			y += 30
 		y = nodes(parent, components(e), path, seen2, Vector2(at.x + 16, y), w - 16)

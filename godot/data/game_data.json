@@ -2236,6 +2236,12 @@
   "The Power Plant": ["metal", "reactive"],
   "The Observatory": ["metal", "reactive"]
  },
+ "DRAFT_TIER1_SUITS": {
+  "organic": ["Water", "Seaweed", "Sugar", "Yeast", "DNA", "Natural Gas", "Rubber", "Plastic", "Plant Fiber", "Fabric"],
+  "earth": ["Sand", "Glass", "Clay", "Concrete", "Soil", "Furnace", "Tools", "Aluminum Alloy"],
+  "reactive": ["Fireworks", "Fertilizer", "Bone", "Battery", "Limestone"],
+  "metal": ["Wire", "Magnet", "Steel", "Stainless Steel", "Brass"]
+ },
  "MAT_CHECK_EVERY": 3,
  "MAT_PRE_CHECK_DICE": 4,
  "PIPS": {

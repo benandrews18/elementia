@@ -75,12 +75,12 @@ static func fresh_left(h: Dictionary) -> int:
 const OVEN_TIMER := 2  # The Bakery's rule: plays in a challenge
 
 
-## The mat with `names` added, or why they don't fit.
-static func _after(s: Dictionary, names: Array) -> Variant:
+## The mat with `names` added, or why they don't fit. converting: elements Convert could make count too.
+static func _after(s: Dictionary, names: Array, converting := false) -> Variant:
 	if Draft.rule(s) == "ovenTimer" and Util.get_or(s, "matPlays", []).size() >= OVEN_TIMER:
 		return "Oven Timer: only %d plays this challenge." % OVEN_TIMER
 	var cost := Draft.cant_play(s, names)  # Draft & Craft: paid in elements (the user, 2026-12-10)
-	if cost != "":
+	if cost != "" and not (converting and Draft.could_pay(s, Draft.play_price(names))):
 		return cost
 	var mat: Array = s.mat + names
 	if Mat.fits(Mat.on_mat(s.merged({"mat": mat}, true)), Mat.stage(s), Mat.mods(s)):  # the whole state: upgrades, the picked capstones
@@ -134,9 +134,10 @@ static func gain(s: Dictionary, ctx: Dictionary, names: Array, base := NAN) -> V
 	return sc.total - base
 
 
-## Is the check over? Nothing in the hand or the deck fits on the mat.
+## Is the check over? Nothing in the hand or the deck fits on the mat (or,
+## in Draft & Craft, can be paid for, even by converting).
 static func mat_full(h: Dictionary, s: Dictionary) -> bool:
-	return not (h.hand + h.deck).any(func(n): return fits(s, [n]))
+	return not (h.hand + h.deck).any(func(n): return _after(s, [n], true) is Array)
 
 
 ## Discards any number of hand cards at once, for one discard; with

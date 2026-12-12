@@ -22,6 +22,11 @@ static func mat_card(name: String) -> Variant:
 	return Data.t("MAT_CARD_BY_NAME").get(name)
 
 
+## As Draft & Craft prints it: tier 1 cards have a suit icon (the user, 2026-12-12).
+static func draft_card(name: String) -> Variant:
+	return Data.t("DRAFT_CARD_BY_NAME").get(name)
+
+
 ## sortedDice(): a station's dice by atomic number.
 static func sorted_dice(st: Dictionary) -> Array:
 	var an: Dictionary = Data.t("ATOMIC_NUMBER")

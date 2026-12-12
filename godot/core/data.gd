@@ -46,7 +46,7 @@ func _icon(key: String) -> Texture2D:
 static func derive(t: Dictionary) -> Dictionary:
 	var stations: Array = t.DATA.stations
 	var d := {"ENTRIES": [], "ITEM_EMOJI": {}, "ITEM_TIER": {}, "ITEM_POINTS": {}, "UNLOCKED_BY": {},
-		"STATION_BY_NAME": {}, "CORE_ITEM_STATION": {}, "MAP_ADJ": {}, "STATION_SHOP": {}, "MAT_CARD_BY_NAME": {}}
+		"STATION_BY_NAME": {}, "CORE_ITEM_STATION": {}, "MAP_ADJ": {}, "STATION_SHOP": {}, "MAT_CARD_BY_NAME": {}, "DRAFT_CARD_BY_NAME": {}}
 	var dice := []
 	for s in stations:
 		for el in s.dice:
@@ -98,6 +98,10 @@ static func derive(t: Dictionary) -> Dictionary:
 			"components": entry.reqs if entry else []}
 		d.MAT_CARDS.append(card)
 		d.MAT_CARD_BY_NAME[name] = card
+	d.DRAFT_CARD_BY_NAME = d.MAT_CARD_BY_NAME.duplicate()
+	for suit in t.DRAFT_TIER1_SUITS:
+		for name in t.DRAFT_TIER1_SUITS[suit]:
+			d.DRAFT_CARD_BY_NAME[name] = d.MAT_CARD_BY_NAME[name].merged({"pips": [suit]}, true)
 	for edge in t.MAP_EDGES:
 		for i in 2:
 			var adj: Array = d.MAP_ADJ.get_or_add(edge[i], [])

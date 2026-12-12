@@ -22,9 +22,9 @@ static func level(s: Dictionary, name: String) -> int:
 ## (Draft & Craft, the user 2026-12-04): points with any bonus (Fertilizer,
 ## Pulsar: s.cardBonus) and mark (s.marks), doubled (silver) or tripled
 ## (gold); any suit icons gained (s.gains). `lv`: at another level (a card
-## on offer). Nothing of these in the state: the plain row, as in Classic.
+## on offer). Nothing of these in the state: the plain row (Draft & Craft's: draft_card()).
 static func card(s: Dictionary, name: String, lv := -1) -> Variant:
-	var c = Catalog.mat_card(name)
+	var c = Catalog.draft_card(name) if Draft.on(s) else Catalog.mat_card(name)
 	if c == null:
 		return null
 	if lv < 0:

@@ -394,13 +394,14 @@ func _draft(app: App) -> void:
 			await get_tree().process_frame
 		if n == 0:  # the Capstone Activation button (the user, 2026-12-11)
 			var held: Dictionary = Game.state.elements.duplicate()
-			Game.state.elements = {"metal": 1.0}
+			Game.state.elements = {"metal": 1.0, "reactive": 1.0}  # Reactive: a card can still be played, the challenge goes on
 			app.panel_node._redraw()
 			check(_find_meta(app.panel_node, "mat:suits").z_index == 0, "draft: the suit strip never shows through a window or the title screen")
 			check(_find_meta(app.panel_node, "mat:capstone:suit2").modulate.a == 1.0 and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a < 1.0, "draft: the capstone button's suits, those short faded")
 			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
 			check(Mat.caps_on(Game.state).is_empty() and is_instance_valid(app.panel_node._toast), "draft: short of elements, it says so")
 			Game.state.elements = {"metal": 1.0, "organic": 1.0, "earth": 1.0}
+			Game.state.emptyElements = 1  # here too
 			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
 			check(Mat.caps_on(Game.state) == [cap] and Game.state.elements.is_empty(), "draft: the capstone activated, its elements paid")
 			check(app.get_children().any(func(c): return c is CardPop), "draft: its card shows")

@@ -311,7 +311,7 @@ func _browse(on: bool) -> void:
 
 ## What's on the mat: the player's cards, or the station's.
 func _shown() -> Array:
-	return Mat.on_mat(Game.state) if rival.is_empty() else rival.cards.map(func(n): return Catalog.mat_card(n))
+	return Mat.on_mat(Game.state) if rival.is_empty() else rival.cards.map(func(n): return Catalog.draft_card(n))
 
 
 func _score(cards: Array) -> Dictionary:

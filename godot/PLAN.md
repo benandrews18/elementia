@@ -127,8 +127,8 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
 J. Done 2026-12-12: **Draft & Craft: suit elements** (MECHANICS.md "F3"). Not yet: the user's
    play-test of Convert's easier rate (any 3 of a suit; draft_sim never converts).
 K. **Draft & Craft: reward nodes on the board, one reward window, selling after a station** (MECHANICS.md "F4", 5 steps).
-   Go given 2026-12-12; one step at a time. Done: 1 (the window), 2 (the rules), 3 (the board and the card window). Then: 4, selling to the beaten station (after L).
-L. **Next: Draft & Craft: tier 1 cards cost 1 element of their suit, its icon in the upper right corner** (MECHANICS.md "F5"; the user, 2026-12-12). One step, before K's step 4.
+   Go given 2026-12-12; one step at a time. Done: 1 (the window), 2 (the rules), 3 (the board and the card window). Then: 4, selling to the beaten station (**next**).
+L. Done 2026-12-12: **Draft & Craft: tier 1 cards cost 1 element of their suit** (MECHANICS.md "F5"). To watch: too few elements to play with, worst in the opening challenge.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
@@ -689,3 +689,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-12: Draft & Craft: the reward window holds the gathering (RollPopup.reward, LockInReward.hold); the challenge ends at Nice, the board pours after the gathering.
 - 2026-12-12: Draft & Craft reward nodes, the rules: s.draft.nodes (16, `got` once passed), Draft._pay_nodes in finish(); card nodes wait in s.draft.queue, the first open as Draft.prize(), closed by take_prize(names) ([] = Skip and Gather's). Step 3 must show prize() before the usual choices and on resume, and close one with no cards left (everything gold) itself. SAVE_VERSION 5.
 - 2026-12-12: Draft & Craft step 3: the reward nodes on the board (DraftBoard), Collect, CardPrize for a node's cards (also on resume); `Juice.to_inventory` shared with RollPopup. Steps 2 and 3 released together.
+- 2026-12-12: Draft & Craft tier 1 suits: DRAFT_TIER1_SUITS -> Catalog.draft_card() (Mat.card() uses it in this mode; mat_card() stays Classic's). Saves v6. Hand.mat_full waits while Convert could pay.
