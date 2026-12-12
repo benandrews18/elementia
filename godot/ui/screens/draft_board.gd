@@ -5,7 +5,9 @@
 ## how far along the run is. After a challenge its score pours out of the
 ## Quark Meter at the top into the track (_pour()), a station just beaten first
 ## flipping over to its icon; then it closes by itself (the user,
-## 2026-12-12). The hub's Map only shows it.
+## 2026-12-12). Between the stops are the reward nodes (Draft._nodes()): each
+## pops as the Quarks pass, then a tap collects them all: elements and "?" fly
+## to the Inventory, cards open in CardPrize. The hub's Map only shows it.
 ## The layout is ui/screens/draft_board.tscn (the map, the plaque); the track
 ## and its stations are laid out here for the screen's size.
 class_name DraftBoard
@@ -15,6 +17,7 @@ const SCENE := "res://ui/screens/draft_board.tscn"
 const RIM := preload("res://assets/ui/clock_rim.webp")
 const STOP := 54.0  # a station on the track
 const END := 72.0  # the Grand Exhibition's
+const NODE := 38.0  # a reward between two stations
 const HOLES := 8  # peg holes from a stop to the next
 const DROPS := 16  # Quarks flying from the meter
 const HOLD := 0.7  # once it's all in, before it closes
@@ -30,13 +33,17 @@ const FLIP := 0.44
 
 var at := 0.0  # along the board: 0 the start, 1 the first station, ...
 var total := 0.0
-var score := {}  # a challenge's to pour in: {from, to: along the board, was: the total before, q, tiers, due: a station's reached, beat: the stop just beaten (-1: none), wait: closed by a tap, not by itself}
+var score := {}  # a challenge's to pour in: {from, to: along the board, was: the total before, q, tiers, due: a station's reached, beat: the stop just beaten (-1: none), wait: closed by a tap, not by itself, nodes: the reward nodes passed}
 var done: Callable
 var _pts := PackedVector2Array()
 var _len := PackedFloat32Array()  # how far along each point is
 var _tween: Tween
 var _meter: QuarkMeter
 var _stops: Array[Control] = []
+var _nodes: Array[Control] = []
+var _new: Array = []  # the nodes passed now, not collected yet
+var _popped := {}
+var _collecting := false
 var _ended := false
 var _face_down := -1  # the stop just beaten, empty till it flips over
 var _k := 1.0  # a tablet's bigger
@@ -61,6 +68,7 @@ func _ready() -> void:
 	$Track.draw.connect(_draw_track)  # drawn once; only Fill again as the Quarks run in
 	$Fill.draw.connect(_draw_fill)
 	_face_down = score.get("beat", -1)
+	_new = score.get("nodes", [])
 	gui_input.connect(func(ev): if Tap.tap(ev): _tap())
 	var b := RoundButton.make("Next" if not score.is_empty() else "Close", Color("#1f7a45"))
 	b.name = "Close"  # Android's Back presses it
@@ -101,6 +109,7 @@ func _layout() -> void:
 		_len.append(_len[i - 1] + _pts[i].distance_to(_pts[i - 1]))
 	$Track.queue_redraw()
 	_place_stops()
+	_place_nodes()
 	_show(at, total)
 
 
@@ -185,6 +194,76 @@ func _place_stops() -> void:
 		_stops.append(s)
 
 
+## The reward nodes: what each gives on it; one collected is only its faded icon.
+func _place_nodes() -> void:
+	for n in _nodes:
+		n.queue_free()
+	_nodes.clear()
+	var all: Array = Game.state.draft.get("nodes", [])
+	for i in all.size():
+		var n := node_disc(all[i], NODE * _k)
+		n.position = point(Draft.node_at(i)) - n.size / 2
+		n.set_meta("cmp", "board:node%d" % i)
+		if all[i].get("got") and not i in _new:
+			n.modulate = Color(0.75, 0.75, 0.8, 0.5)
+			n.scale = Vector2.ONE * 0.8
+			if n.get_child_count() > 1:  # how many: said and done
+				n.get_child(1).visible = false
+		elif _popped.has(i):
+			n.scale = Vector2.ONE * 1.3
+		$Nodes.add_child(n)
+		_nodes.append(n)
+
+
+## A reward's picture on a small brass-rimmed disc: the suit and how many, a "?", a card, a pack.
+static func node_disc(d: Dictionary, px: float) -> Control:
+	var n := Panel.new()
+	n.size = Vector2(px, px)
+	n.pivot_offset = n.size / 2
+	n.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), px / 2, px * 0.07, Tok.GOLD, 5, 2, Color(0, 0, 0, 0.5)))
+	match d.k:
+		"elements", "unknown":
+			var w := px * (0.66 if d.k == "elements" else 0.56)
+			var ic: Control = Tok.icon("suitdisc:" + d.suit, w) if d.k == "elements" else LockInReward.unknown_square(w)
+			ic.position = Vector2.ONE * (px - w) / 2
+			n.add_child(ic)
+			if int(d.n) > 1:
+				var l := Tok.label(str(int(d.n)), maxf(11, px * 0.32), Color.WHITE, 900)
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				l.add_theme_stylebox_override("normal", Tok.box(Color("#1f7a45"), px * 0.22, 1.5, Color.WHITE))
+				l.size = Vector2.ONE * px * 0.44
+				l.position = Vector2(px * 0.68, -px * 0.1)
+				n.add_child(l)
+		_:
+			var pack: bool = d.k == "pack"
+			var c := Panel.new()
+			c.size = Vector2(px * 0.46, px * 0.62)
+			c.position = (n.size - c.size) / 2
+			c.add_theme_stylebox_override("panel", Tok.box(Color("#6a3fb5") if pack else ItemCard.LEVELS[Draft.GOLD], px * 0.07, px * 0.05, Tok.GOLD if pack else Color("#5c4a20")))
+			var g: Control = TierNumeral.make(int(d.tier), px * 0.28, Color.WHITE) if pack else Tok.icon("⭐", px * 0.34)
+			g.position = (c.size - g.size) / 2
+			c.add_child(g)
+			n.add_child(c)
+	Juice._ignore_mouse(n)
+	return n
+
+
+## The Quarks reach a node: it jumps up and stays big till it's collected.
+func _pop(i: int) -> void:
+	_popped[i] = true
+	var n := _nodes[i]
+	$Nodes.move_child(n, -1)
+	if not Juice.on():
+		n.scale = Vector2.ONE * 1.3
+		return
+	Sfx.play("mult")
+	Juice.buzz()
+	var tw := n.create_tween()
+	tw.tween_property(n, "scale", Vector2.ONE * 1.8, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "scale", Vector2.ONE * 1.3, 0.22).set_trans(Tween.TRANS_SINE)
+
+
 # ---- what it says
 
 func _show(x: float, q: float) -> void:
@@ -193,6 +272,11 @@ func _show(x: float, q: float) -> void:
 	$Total/Count.text = Util.thousands(int(q))
 	$Total/Left.text = _left()
 	$Fill.queue_redraw()
+	if _new.is_empty() or _collecting:
+		return
+	for i in _new:
+		if not _popped.has(i) and (x >= Draft.node_at(i) or x >= score.to):
+			_pop(i)
 
 
 ## Under the total: the Quarks to the next stop.
@@ -297,8 +381,10 @@ func _finish() -> void:
 	if _face_down >= 0:  # tapped before it flipped
 		_face_down = -1
 		_place_stops()
-	if score.get("wait", false):
-		var b: Control = get_node("Close")
+	if score.get("wait", false) or not _new.is_empty():
+		var b: RoundButton = get_node("Close")
+		if not _new.is_empty():
+			b.text = "Collect"
 		b.visible = true
 		Juice.pop_in(b)
 	else:
@@ -324,6 +410,11 @@ func _tap() -> void:
 	if not score.is_empty() and not _ended:
 		_finish()
 		return
+	if _collecting:
+		return
+	if not _new.is_empty():
+		_collect()
+		return
 	if done.is_valid():
 		set_meta("fx", true)  # not a window any more (App.window_open)
 		mouse_filter = MOUSE_FILTER_IGNORE
@@ -334,3 +425,31 @@ func _tap() -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(queue_free)
+
+
+## The nodes passed: their elements and "?" (paid already) fly to the
+## Inventory, then the cards open one after another; then the board closes.
+func _collect() -> void:
+	_collecting = true
+	get_node("Close").visible = false
+	var fly := []
+	for i in _new:
+		var d: Dictionary = Game.state.draft.nodes[i]
+		if not d.k in ["elements", "unknown"]:
+			continue
+		for j in int(d.n):
+			var c: Control = LockInReward.unknown_square(NODE * _k) if d.k == "unknown" else Tok.icon("suitdisc:" + d.suit, NODE * _k)
+			c.position = _nodes[i].position + Vector2((j - (int(d.n) - 1) / 2.0) * NODE * _k * 0.7, 0)
+			c.mouse_filter = MOUSE_FILTER_IGNORE
+			add_child(c)
+			fly.append(c)
+	_new = []
+	_place_nodes()
+	var on := func(): CardPrize.run(App.current, func():
+		_collecting = false
+		_tap())
+	if fly.is_empty():
+		on.call()
+	else:
+		Juice.buzz()
+		Juice.to_inventory(fly, on)

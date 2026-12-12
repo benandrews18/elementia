@@ -127,7 +127,7 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
 J. Done 2026-12-12: **Draft & Craft: suit elements** (MECHANICS.md "F3"). Not yet: the user's
    play-test of Convert's easier rate (any 3 of a suit; draft_sim never converts).
 K. **Draft & Craft: reward nodes on the board, one reward window, selling after a station** (MECHANICS.md "F4", 5 steps).
-   Go given 2026-12-12; one step at a time. Done: 1 (the window), 2 (the rules; not released: a node's cards need step 3's window). Next: 3, the board.
+   Go given 2026-12-12; one step at a time. Done: 1 (the window), 2 (the rules), 3 (the board and the card window). Next: 4, selling to the beaten station.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
@@ -687,3 +687,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-05: Draft & Craft runs in shared codes (the user: "a way to export my runs to you"): the same ELM1 code (History ⧉ Share). Draft.note() logs every choice in s.draft.log ({n, k, got, of, ...}: capstone, pack, card (lv, paid), skip, badge, galactic and its picks, station ("name score"), build, remove) and each challenge (k "check": q, t the breakpoint, goal the station's score, m, elements held, ups); History keeps it as "draft" with the end "deck". tools/run_code.py unpacks it unchanged.
 - 2026-12-12: Draft & Craft: the reward window holds the gathering (RollPopup.reward, LockInReward.hold); the challenge ends at Nice, the board pours after the gathering.
 - 2026-12-12: Draft & Craft reward nodes, the rules: s.draft.nodes (16, `got` once passed), Draft._pay_nodes in finish(); card nodes wait in s.draft.queue, the first open as Draft.prize(), closed by take_prize(names) ([] = Skip and Gather's). Step 3 must show prize() before the usual choices and on resume, and close one with no cards left (everything gold) itself. SAVE_VERSION 5.
+- 2026-12-12: Draft & Craft step 3: the reward nodes on the board (DraftBoard), Collect, CardPrize for a node's cards (also on resume); `Juice.to_inventory` shared with RollPopup. Steps 2 and 3 released together.

@@ -31,7 +31,9 @@ func _draft_home() -> void:
 					app.panel_node._redraw(), "THE FINALE" if final else "")
 			if foe != null:
 				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
-		"check", "pick", "badges", "galactic", "cards", "stations": app.open_panel("drawer")  # back to it (the app was closed in between)
+		"check", "pick", "badges", "galactic", "cards", "stations":  # back to it (the app was closed in between)
+			app.open_panel("drawer")
+			CardPrize.run(app)
 
 
 ## A station's challenge (the user, 2026-12-10): its window first; then a
@@ -101,6 +103,7 @@ func _draft_mat() -> bool:
 func _draft_resume() -> void:
 	if _draft_mat() and app.panel == "":
 		app.open_panel("drawer")
+		CardPrize.run(app)  # a node's cards still to take: first
 
 
 ## Straight on to the next challenge when nothing else is to choose (the user, 2026-12-03).
@@ -221,12 +224,15 @@ func _draft_gather(dlg: LockInReward) -> void:
 
 
 ## What the board pours in (DraftBoard.score): the run before and after `step`,
-## which ends the challenge. to: where it ends (the finish, closed by a tap), else where the run is then.
+## which ends the challenge, and the nodes it passed. to: where it ends (the finish, closed by a tap), else where the run is then.
 func _to_pour(step: Callable, to := -1) -> Dictionary:
 	var s := Game.state
 	var p := {"from": Draft.board_at(s), "was": Draft.quarks(s), "q": Game.mat_score().total, "tiers": Orders.tiers(int(s.visits))}
 	var beaten := Draft.beaten_stations(s).size()
+	var nodes: Array = s.draft.get("nodes", [])
+	var left := range(nodes.size()).filter(func(i): return not nodes[i].get("got"))
 	step.call()
+	p.nodes = left.filter(func(i): return nodes[i].get("got"))
 	p.beat = beaten if Draft.beaten_stations(s).size() > beaten else -1
 	p.wait = to >= 0
 	p.to = float(to) if to >= 0 else Draft.board_at(s)

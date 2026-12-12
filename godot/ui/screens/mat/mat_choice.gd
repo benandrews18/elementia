@@ -11,7 +11,7 @@ var _jumped_at := 0
 ## Draft & Craft: 1 of 3 packs, cards or stations to choose, on the mat once
 ## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "stations"] and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
+	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "stations"] and Draft.prize(Game.state).is_empty() and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
 
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
@@ -61,14 +61,7 @@ func _choice(page: Control) -> void:
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.set_meta("cmp", "choice:" + n)
 		if up and not Draft.can_take(Game.state, n):  # gold already: only to look at
-			var grey := Panel.new()
-			grey.add_theme_stylebox_override("panel", Tok.box(Color(0.2, 0.22, 0.25, 0.6), 12))
-			grey.size = sz
-			grey.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			card.add_child(grey)
-			var t := Tok.tick(Color.WHITE, 30, Tok.OK)
-			t.position = Vector2(sz.x - 22, -8)
-			card.add_child(t)
+			maxed(card)
 			page.add_child(card)
 			_jump(card, i)
 			continue
@@ -80,13 +73,8 @@ func _choice(page: Control) -> void:
 		if up:
 			card.opts.up = true
 		if n == mat.choice:
-			var ring := Panel.new()
-			ring.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_picked.tres"))
-			ring.position = Vector2(-6, -6)
-			ring.size = card.size + Vector2(12, 12)
-			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			card.add_child(ring)
-			card.move_child(ring, 0)  # under a pack's tier
+			card.add_child(ring(card.size))
+			card.move_child(card.get_child(-1), 0)  # under a pack's tier
 		page.add_child(card)
 		_jump(card, i)
 	if phase == "cards" and opts.has(mat.choice):  # the picked card big, its components shown (the user, 2026-12-10)
@@ -103,6 +91,29 @@ func _choice(page: Control) -> void:
 		if Juice.on():
 			big.scale = Vector2.ONE * k * 0.7
 			big.create_tween().tween_property(big, "scale", Vector2.ONE * k, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## The picked one's ring, round something this big.
+static func ring(sz: Vector2) -> Panel:
+	var r := Panel.new()
+	r.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_picked.tres"))
+	r.position = Vector2(-6, -6)
+	r.size = sz + Vector2(12, 12)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_meta("ring", true)
+	return r
+
+
+## Gold already: greyed, ticked.
+static func maxed(card: Control) -> void:
+	var grey := Panel.new()
+	grey.add_theme_stylebox_override("panel", Tok.box(Color(0.2, 0.22, 0.25, 0.6), 12))
+	grey.size = card.size
+	grey.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(grey)
+	var t := Tok.tick(Color.WHITE, 30, Tok.OK)
+	t.position = Vector2(card.size.x - 22, -8)
+	card.add_child(t)
 
 
 func _jump(card: Control, i: int) -> void:
@@ -318,13 +329,8 @@ func _action(r: Rect2) -> void:
 		Juice._ignore_mouse(chip)
 		group.add_child(chip)
 	if gather:
-		var ring := Panel.new()
-		ring.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_picked.tres"))
-		ring.position = Vector2(-6, -6)
-		ring.size = group.size + Vector2(12, 12)
-		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		group.add_child(ring)
-		group.move_child(ring, 0)
+		group.add_child(ring(group.size))
+		group.move_child(group.get_child(-1), 0)
 	group.modulate.a = 0.45 if picked and not gather else 1.0
 	mat._body.add_child(group)
 

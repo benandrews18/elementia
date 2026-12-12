@@ -295,16 +295,7 @@ func collect() -> void:
 		var at := c.global_position
 		c.reparent(self)
 		c.global_position = at
-		var target := get_global_transform().affine_inverse() * (App.current.hub.button_global_center("inv") if App.current else fly_to) - c.size / 2  # its middle on the button's
-		var tw := create_tween()
-		tw.tween_interval(i * 0.045)
-		tw.tween_property(c, "position", target, 0.48 * 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-		tw.parallel().tween_property(c, "scale", Vector2(0.55, 0.55), 0.48 * 0.72)
-		tw.tween_property(c, "scale", Vector2(0.15, 0.15), 0.48 * 0.28)
-		tw.parallel().tween_property(c, "modulate:a", 0.0, 0.48 * 0.28)
-		tw.tween_callback(Sfx.play.bind("plink", i))
-		if App.current:
-			tw.tween_callback(App.current.hub.punch.bind("inv"))  # the Inventory bounces as each lands (the user, 2026-11-23)
+		Juice.fly_to(c, App.current.hub.button_global_center("inv") if App.current else fly_to, i)
 	var end := create_tween()
 	end.tween_interval((_chips.size() - 1) * 0.045 + 0.5)
 	end.tween_callback(func():

@@ -374,8 +374,10 @@ app never loses one. A queued reward comes before any other step on resume. `SAV
 a run under way gets its nodes, those already passed marked collected, not paid.
 `Draft.note` logs them for shared codes; `draft_sim` takes its rewards too, so it still plays.
 
-**Step 3. The board.** The nodes and their icons on the track, each popping as the Quarks pass;
-collecting; the card window (cards tapped on and off, one button).
+**Step 3. The board (done 2026-12-12).** The nodes and their icons on the track (`DraftBoard._place_nodes`),
+each popping as the Quarks pass. With any passed the board waits for a tap (Collect): elements and "?"
+fly to the Inventory, then the card window (`CardPrize`): cards tapped on and off, or the elements in
+their place, picked as on the mat; one button. Collected nodes fade. On resume it opens over the mat first.
 
 **Step 4. Selling.** A last phase, "sell", after a beaten station's choices (`_after_cards`):
 the deck's list on the mat, cards tapped on and off, what they pay shown, one button (Sell,
