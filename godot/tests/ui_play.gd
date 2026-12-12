@@ -424,6 +424,13 @@ func _draft(app: App) -> void:
 			Game.state.emptyElements = 0
 			app.panel_node.hand._lift(pay_card)
 			check(lit.call().is_empty(), "draft: not enough to play it, nothing lit")
+			for e in Data.t("ENTRIES"):  # no card shows a single element (the user, 2026-12-12)
+				if RefTree.components(e).any(func(r): return r.kind == "element"):
+					check(false, "draft: %s shows an element" % e.name)
+			app.show_card("Water")
+			var t1_card: CardPop = app.get_children().filter(func(c): return c is CardPop)[-1]
+			check(not t1_card.get_node("Card/Components").visible and t1_card.get_node("Card/Parts").get_child_count() == 0, "draft: a card made of elements only shows no cost")
+			t1_card.free()
 			app.panel_node.hand._lift(pay_card)
 			Game.state.hand.hand.erase(pay_card)
 			Game.state.items.erase(pay_card)

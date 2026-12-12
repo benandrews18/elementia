@@ -92,12 +92,17 @@ func _build() -> void:
 	var need := {} if view else _need()
 	var suits: Array = [view_suit] if view else Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(s): return need.has(s))
 	var rows: Array = suits.map(func(su): return Data.t("SUIT_CORE_ELEMENTS")[su])
+	if view and Draft.on(Game.state):  # the suit is the element there: how many are held
+		rows = [suits]
+		view_counts = true
 	var cols := 0
 	for r in rows:
 		cols = maxi(cols, r.size())
 	var row_h := pick if view and not view_counts else pick + 5 + 18  # no counts: just looking
 	var top := TITLE_H  # view: the suit's name; paying: "Choose 1 (icon), 2 (icon)" (what's still to pick)
-	var w := pad * 2 + cols * pick + (cols - 1) * gap.x
+	var row_w := cols * pick + (cols - 1) * gap.x
+	var name_w := 26 + Tok.font(900, 1).get_string_size(str(Data.t("ELEMENT_SUIT_LABEL")[view_suit]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if view else 0.0
+	var w := pad * 2 + maxf(row_w, name_w)
 	var h := pad * 2 + top + rows.size() * row_h + (rows.size() - 1) * gap.y
 	_balloon.size = Vector2(w, h)
 	_above = anchor.position.y - h - 12 >= 4
@@ -109,8 +114,7 @@ func _build() -> void:
 		var g := Tok.icon("suitdisc:" + view_suit, 20)
 		var t := Tok.label(str(Data.t("ELEMENT_SUIT_LABEL")[view_suit]), 15, Tok.INK, 900)
 		t.add_theme_font_override("font", Tok.font(900, 1))
-		var tw := 20 + 6 + Tok.font(900, 1).get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		g.position = Vector2((w - tw) / 2, pad + 2)
+		g.position = Vector2((w - name_w) / 2, pad + 2)
 		t.position = Vector2(g.position.x + 26, pad + 2 + (20 - Tok.font(900, 1).get_height(15)) / 2)
 		t.set_meta("cmp", "suitview:title")
 		_balloon.add_child(g)
@@ -124,7 +128,7 @@ func _build() -> void:
 			var sym: String = row[ci]
 			var avail := -1.0 if view and not view_counts else float(Catalog.count(Game.state, sym)) if view else maxf(0, Catalog.count(Game.state, sym) - reserved.get(sym, 0))
 			var p := _pick(sym, int(avail), _picks.get(sym, 0), suits[ri], view)
-			p.position = Vector2(pad + ci * (pick + gap.x), pad + top + ri * (row_h + gap.y))
+			p.position = Vector2((w - row_w) / 2 + ci * (pick + gap.x), pad + top + ri * (row_h + gap.y))
 			_balloon.add_child(p)
 
 
@@ -141,12 +145,19 @@ func _pick(sym: String, avail: int, have: int, suit: String, view := false) -> C
 	box.size = Vector2(pick, pick)
 	box.mouse_filter = MOUSE_FILTER_IGNORE
 	c.add_child(box)
-	var l := Tok.label(sym, 23, Tok.ELEMENT_INK, 800)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.size = box.size
-	c.add_child(l)
 	var es: String = Data.t("ELEMENT_SUIT").get(sym, "")
+	if StationScreen.is_token(sym):
+		var g := Tok.icon("suitdisc:" + sym, pick * StationScreen.TOKEN)
+		g.position = Vector2.ONE * pick * (1 - StationScreen.TOKEN) / 2
+		g.mouse_filter = MOUSE_FILTER_IGNORE
+		c.add_child(g)
+		es = ""
+	else:
+		var l := Tok.label(sym, 23, Tok.ELEMENT_INK, 800)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size = box.size
+		c.add_child(l)
 	if es != "":
 		var b := Panel.new()
 		b.add_theme_stylebox_override("panel", StyleBoxEmpty.new())

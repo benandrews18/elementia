@@ -51,11 +51,14 @@ static func sorted(toks: Array) -> Array:
 		func(a, b): return pts.get(a.name, 0) - pts.get(b.name, 0))
 
 
-## An item's components, each once, sorted.
+## An item's components, each once, sorted: what every card and list shows.
+## Draft & Craft has no single elements, so only the items (the user, 2026-12-12).
 static func components(e: Dictionary) -> Array:
 	var dedup := {}
 	var toks := []
 	for r in e.reqs:
+		if r.kind == "element" and Draft.on(Game.state):
+			continue
 		if not dedup.has(r.kind + ":" + r.name):
 			dedup[r.kind + ":" + r.name] = true
 			toks.append(r)

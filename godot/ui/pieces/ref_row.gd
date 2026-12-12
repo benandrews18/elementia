@@ -59,10 +59,12 @@ func fill(e: Dictionary, w: float, open: bool, tree: RefTree) -> float:
 	$Pin.gui_input.connect(func(ev): if Tap.tap(ev):
 		App.pin(e.name))
 	var h := H
-	if open:  # .ref-tree: the full row's width, under the body
+	var comps := RefTree.components(e)
+	$Expand.visible = not comps.is_empty()
+	if open and not comps.is_empty():  # .ref-tree: the full row's width, under the body
 		var tr: Control = $Tree
 		tr.size.x = w - 32
-		var bottom := tree.nodes(tr, RefTree.components(e), "ref/" + e.name, {e.name: true}, Vector2.ZERO, tr.size.x)
+		var bottom := tree.nodes(tr, comps, "ref/" + e.name, {e.name: true}, Vector2.ZERO, tr.size.x)
 		h = tr.position.y + bottom + 14
 	size.y = h
 	return h

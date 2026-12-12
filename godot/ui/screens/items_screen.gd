@@ -112,7 +112,7 @@ func _redraw() -> void:
 		var path: String = "refroot/" + e.name
 		var open := TodoTray.expanded.has(path)
 		var pinned := Progress.is_pinned(e.name)
-		var sig := [Catalog.owns(s, e.name), pinned, w]
+		var sig := [Catalog.owns(s, e.name), pinned, w, Draft.on(s)]
 		var old: Array = _kept.get(e.name, [])
 		var i := _order.size() - 1
 		var build := func() -> void:

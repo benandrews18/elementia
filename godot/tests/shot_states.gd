@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_over", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_over", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -283,7 +283,7 @@ func _ready() -> void:
 			busy = true
 			await get_tree().create_timer(2.5).timeout
 			busy = false
-		"draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_over":
+		"draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_over", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()
 			if state == "draft_start":
@@ -362,6 +362,19 @@ Challenge Success!" % Game.state.draft.rival.station
 					app.panel_node.activate(nm)
 				if state == "draft_capstone_on":
 					app.get_children().filter(func(c): return c is CardPop)[0].queue_free()
+			elif state in ["draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown"]:  # no single elements anywhere (the user, 2026-12-12)
+				Game.start_draft_check()
+				Game.state.emptyElements = 1
+				Game.state.elements = {"metal": 4.0, "organic": 2.0, "earth": 1.0}
+				app.open_panel("drawer")
+				match state:
+					"draft_items": app.open_items()
+					"draft_card_t1": app.show_card("Water")
+					"draft_card_mix": app.show_card("Solar Panel")
+					"draft_card_planet": app.show_card("Planet")
+					"draft_suit": SuitSpend.show_suit("reactive", app.hub.button("home"))
+					"draft_convert": app.open_convert("earth")
+					"draft_unknown": app.show_tip("unknown")
 			elif state == "draft_tools":  # badges held: Corner Lot's slot, the ones to use on the Elements page
 				Game.state.draft.badges = ["corner_lot", "telescope", "wishing_star", "second_helping"]
 				Game.start_draft_check()

@@ -283,6 +283,9 @@ func show_item(name: String, keep_back := false) -> void:
 		var rest_p := 6 + name_h + 10 + 1 + 10 + 14.8 + 9 + parts_h + 8 + sig_h
 		icon_h = minf(icon_h, card.size.y - 50 - pad_top - rest_p)
 		icon_px = minf(icon_px, icon_h - 6)
+	if not $Card/Components.visible:  # nothing under the name: the art has the room, bigger
+		icon_h = bottom - pad_top - 6 - name_h - 24
+		icon_px *= 1.5
 	if pic_px > 0 and not cap:
 		icon_px = minf(icon_px, pic_px)
 	var icon: TextureRect = $Card/Icon
@@ -449,15 +452,11 @@ func _parts(w: float, _cap: bool) -> float:
 	var holder: Control = $Card/Parts
 	for c in holder.get_children():
 		c.queue_free()
-	var seen := {}
-	var toks := []
-	for r in entry.reqs:
-		if not seen.has(r.kind + ":" + r.name):
-			seen[r.kind + ":" + r.name] = true
-			toks.append(r)
-	var pts: Dictionary = Data.t("ITEM_POINTS")
-	toks = toks.filter(func(r): return r.kind == "element") + Util.stable_sort(toks.filter(func(r): return r.kind != "element"),
-		func(a, b): return pts.get(a.name, 0) - pts.get(b.name, 0))
+	var toks := RefTree.components(entry)
+	$Card/Divider.visible = not toks.is_empty()  # Draft & Craft: made of elements only
+	$Card/Components.visible = not toks.is_empty()
+	if toks.is_empty():
+		return 0.0
 	var lots := toks.size() >= 10  # Planet: small chips, no "+"
 	var k := FIT if lots or not side else SIDE_FIT
 	var wraps := lots or _row(toks, k, false, null, 0.0) > w  # too long: a second row, never smaller (the user, 2026-11-26: Car, Cruise Ship)

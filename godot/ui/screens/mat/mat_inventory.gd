@@ -255,17 +255,8 @@ static func row_parts(name: String, at: Vector2, room: float, wrap := 0.0, u := 
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if e == null:
 		return holder
-	var seen := {}
-	var toks := []
-	for r in e.reqs:
-		if not seen.has(r.kind + ":" + r.name):
-			seen[r.kind + ":" + r.name] = true
-			toks.append(r)
-	var pts: Dictionary = Data.t("ITEM_POINTS")
-	toks = toks.filter(func(r): return r.kind == "element") + Util.stable_sort(toks.filter(func(r): return r.kind != "element"),
-		func(a, b): return pts.get(a.name, 0) - pts.get(b.name, 0))
 	var x := 0.0
-	for r in toks:
+	for r in RefTree.components(e):
 		var part: Control
 		if r.kind == "element":
 			var l := Tok.label(r.name, 11 * u, Tok.CARD_INK, 800)

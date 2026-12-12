@@ -477,6 +477,9 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	var room := lw - 26 - x  # clear of the owned tick
 	var parts := MatInventory.row_parts(name, Vector2(x, 28.5), room, 0, ROW_ICONS)
 	row.size = Vector2(lw, WIDE_ROW_H)
+	if parts.get_child_count() == 0:  # Draft & Craft: made of elements only, its name in the middle
+		for n: Control in [pts, nm, marks]:
+			n.position.y += WIDE_ROW_H / 2 - 15
 	if parts.get_meta("fit", 1.0) < 0.6:  # Planet
 		parts.free()
 		parts = MatInventory.row_parts(name, Vector2(x, 30), room, room)
