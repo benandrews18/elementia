@@ -248,7 +248,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | Tier IV pack | The highest-point tier 3 cards (many capstone special cards). Never before challenge 7; rare at 7-12; likely at 13-18; certain from 19 if not seen yet; once a run | The user | |
 | Galactic packs | Rare among the pack choices, free; they change the deck, after Balatro's Tarot cards; card removal is one of them | The user | |
 | Space Station | Mission Control: +1 multiplier for each tier 3 card on your mat, in every mode | The user disliked Orbit | |
-| Ecosystem | Grows each challenge in Draft & Craft too (it never did: a bug) | | |
+| Ecosystem | In Draft & Craft +1 multiplier for each time it's been activated this run; a challenge without it loses nothing (Classic: checks in a row) | The user, 2026-12-12 | |
 | Early elements | Breakpoints 2 and up hard to reach in challenges 1-3, so 1-2 elements each; the first breakpoint generous | The user | playtests |
 
 Badges (6 per station; art prompts in `assets/badges/prompts.md`):

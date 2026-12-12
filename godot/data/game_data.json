@@ -2073,6 +2073,9 @@
   "Space Station": "Mission Control: +1 multiplier for each tier 3 card on your mat.",
   "Cruise Ship": "Grand Voyage: +1 multiplier for each capstone crafted this run."
  },
+ "DRAFT_SIGNATURES": {
+  "Ecosystem": "Old Growth: +1 multiplier for each time you've activated it this run."
+ },
  "BINGO_RANDOM_CAPSTONE": "__RANDOM__",
  "FUNDAMENTAL_ITEMS": [
   "Water",

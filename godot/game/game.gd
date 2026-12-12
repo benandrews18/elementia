@@ -430,7 +430,8 @@ func _finish_lock_in(reward: int) -> void:
 
 ## What a scored challenge leaves for the next, in every mode: Trend Shift's
 ## station (the biggest station combo, the first on a tie), the cards it
-## scored, and Ecosystem's count (Draft & Craft too: it never grew there).
+## scored, and Ecosystem's count: checks in a row; in Draft & Craft every
+## challenge it was activated in, skipped ones between or not (the user, 2026-12-12).
 func _note_check_end(cards: Array) -> void:
 	var top = null
 	var st: Dictionary = Mat.groups(cards).st
@@ -439,7 +440,10 @@ func _note_check_end(cards: Array) -> void:
 			top = k
 	state.lastTopStation = top
 	state.lastCheckedMat = state.mat.duplicate()
-	state.ecoStreak = int(Util.get_or(state, "ecoStreak", 0)) + 1 if Mat.has(cards, "Ecosystem") else 0
+	if Mat.has(cards, "Ecosystem"):
+		state.ecoStreak = int(Util.get_or(state, "ecoStreak", 0)) + 1
+	elif not Draft.on(state):
+		state.ecoStreak = 0
 
 
 ## The Display Mat trophies' feats this run (noteMatFeats()).

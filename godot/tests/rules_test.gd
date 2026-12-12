@@ -929,7 +929,11 @@ func _ready() -> void:
 	ds.capsOn = ["Ecosystem"]
 	ds.draft.merge({"n": 4, "phase": "check"}, true)
 	Game.finish_draft_check()
-	check(ds.ecoStreak == 2 and ds.lastCheckedMat == [], "draft: Ecosystem grows with each challenge, as in Classic")
+	check(ds.ecoStreak == 2 and ds.lastCheckedMat == [], "draft: Ecosystem grows with each challenge it's activated in")
+	ds.merge({"ended": false, "capsOn": []}, true)
+	ds.draft.merge({"n": 4, "phase": "check"}, true)
+	Game.finish_draft_check()
+	check(ds.ecoStreak == 2, "draft: and keeps it through one without it")
 	ds.ended = false
 	ds.draft.n = 4
 	Draft.finish(ds, 0)

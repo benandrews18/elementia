@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-12
+- Draft & Craft: Ecosystem now gives +1 multiplier for every time you've activated it this run. Skipping a challenge no longer sets it back.
 - Draft & Craft: sell cards you don't want! Once you've beaten a station and taken its rewards, tap any cards in your deck and sell them to it. A card pays 1 element of its suit, silver cards 2 and gold ones 3. Cards that belong to that station pay double: look for the x2. Your deck always keeps at least 6 cards.
 - Draft & Craft: after Fruit Cake's badge the next challenge starts by itself.
 - Draft & Craft: tier 1 cards now have a suit too, shown in the upper right corner like on every other card. Playing one costs 1 element of that suit, and its suit counts for combos. A run you already started plays by this rule too.

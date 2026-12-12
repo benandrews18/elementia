@@ -255,6 +255,8 @@ func show_item(name: String, keep_back := false) -> void:
 	var sig_h := 0.0
 	if sig.visible:
 		sig.text = Data.t("CAPSTONE_SIGNATURES")[name]
+		if Draft.on(Game.state):  # the ones that work differently there
+			sig.text = Data.t("DRAFT_SIGNATURES").get(name, sig.text)
 		sig.size.x = parts_w - sig_in
 		var sf := sig.get_theme_font("font")
 		var spx := sig.get_theme_font_size("font_size")
