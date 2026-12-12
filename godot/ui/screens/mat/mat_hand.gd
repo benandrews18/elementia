@@ -7,6 +7,7 @@ extends Node
 var _preview: Control  # with cards picked: what playing them adds, over the mat
 var _fits := false  # the picked cards fit on the mat (_show_preview works it out once per change)
 var _ending := false  # the mat is full: its Lock In is on its way
+const STRIP_CLEAR := 32.0
 const WIDE_SIDE := 3 * DisplayMatScreen.ROW + 2 * 4 + 6  # the buttons at each end of it
 const SET_NAMES := {3: "Triplet", 4: "Quadruplet", 5: "Quintuplet", 6: "Hextuple", 7: "Septuple", 8: "Octuple", 9: "Nonuple", 10: "Decuple"}
 
@@ -24,6 +25,8 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	var bottom := mat.size.y - mat._hub_h - 18  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + 6  # right under the page
 	var wide := Tok.wide()
+	if Draft.on(Game.state) and not wide:  # the cards' feet clear of the suit strip and its counts (the user, 2026-12-11)
+		bottom -= STRIP_CLEAR
 	var block_y := row_y
 	mat.buttons._check_row(row_y, wide)
 	if wide:
