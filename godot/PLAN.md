@@ -127,7 +127,8 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
 J. Done 2026-12-12: **Draft & Craft: suit elements** (MECHANICS.md "F3"). Not yet: the user's
    play-test of Convert's easier rate (any 3 of a suit; draft_sim never converts).
 K. **Draft & Craft: reward nodes on the board, one reward window, selling after a station** (MECHANICS.md "F4", 5 steps).
-   Go given 2026-12-12; one step at a time. Done: 1 (the window), 2 (the rules), 3 (the board and the card window). Next: 4, selling to the beaten station.
+   Go given 2026-12-12; one step at a time. Done: 1 (the window), 2 (the rules), 3 (the board and the card window). Then: 4, selling to the beaten station (after L).
+L. **Next: Draft & Craft: tier 1 cards cost 1 element of their suit, its icon in the upper right corner** (MECHANICS.md "F5"; the user, 2026-12-12). One step, before K's step 4.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.

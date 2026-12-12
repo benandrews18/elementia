@@ -389,6 +389,44 @@ log, `check.py full`, phone and website.
 Risk: up to 16 more rewards make runs easier (35% reached the Exhibition in the last sim).
 `DRAFT_TIERS` stays as it is until the user has played it.
 
+### F5. Draft & Craft: tier 1 cards cost 1 element (the user, 2026-12-12)
+Playing a tier 1 card costs 1 element of its own suit, shown as an icon in its upper
+right corner, as on every other card. Draft & Craft only: Classic, Hard, Zen and Missions
+don't change (the rules lock proves it). Replaces "tier 1: free" (F2, 2026-12-10).
+
+| Decision | Choice | By |
+|---|---|---|
+| Price | 1 element, of the suit closest to its usual recipe; a "?" pays as for any card | The user |
+| Shown | The suit's icon, upper right, only in this mode | The user |
+| Which suit | The table below: the suit most of its own elements have; a tie goes to the element the item is known for | **assumed** |
+| Counts as an icon | Yes, like the other cards' icons: suit combos, suit packs, requests and rules | **assumed** |
+| Discarding to draw by suit | A tier 1 card matches its own suit only (today: any suit) | **assumed** |
+
+| Suit | Tier 1 cards |
+|---|---|
+| Organic (10) | Water, Seaweed, Sugar, Yeast, DNA, Natural Gas, Rubber, Plastic, Plant Fiber, Fabric |
+| Earth (8) | Sand, Glass, Clay, Concrete, Soil, Furnace, Tools, Aluminum Alloy |
+| Reactive (5) | Fireworks, Fertilizer, Bone, Battery, Limestone |
+| Metal (5) | Wire, Magnet, Steel, Stainless Steel, Brass |
+
+Ties or near: Wire (copper), Battery (potassium), Sand (silicon), Steel (iron). Limestone
+has 2 Organic elements to 1 Reactive, but it's calcium rock, and Reactive has few cards.
+
+**How.** The table goes in `data/game_data.json`. `Mat.card(s, name)` adds the icon when
+`Draft.on(s)`; `Catalog.mat_card` stays Classic's, so every place that reads its `pips` in
+this mode must get the icon too: `Draft.play_price` (drop the tier 1 exception), `shows` and
+`matches` (tier 1 cards are matched by their station's suits now), `Hand`'s draw by suit
+(lines 176, 249), `ItemCard`, `CardPop`, the mat's filters. Icons gained or marked still
+don't add to the price. Nothing new is saved: a run under way simply starts paying.
+
+**Check:** rules tests (price, "?", combos, packs, Classic unchanged), `ui_play --only draft`,
+the `draft*` screens, CHANGELOG, phone and website.
+
+Risk: free tier 1 cards were what you could always play. Elements only come after a challenge,
+so a hand can now be unplayable, worst in the opening one (6 elements, 6 mostly tier 1 cards).
+To watch when the user plays it; if it's too tight, a bigger welcome or more elements per
+challenge. No simulation.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its
