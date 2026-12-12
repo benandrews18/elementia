@@ -420,8 +420,8 @@ func _shop_list(page: Control, station: String, w: float, y: float) -> float:
 
 
 ## The list view's row (the user, 2026-12-03: icons half as big again): the
-## picture, then the points (on the round buttons' blue and gold), name and
-## suit icons over the parts. Planet's 16 elements run onto a second line.
+## picture, then the points (on the round buttons' blue and gold), name, suit
+## and station icons over the parts. Planet's 16 elements run onto a second line.
 const WIDE_ROW_H := 66.0
 const ROW_ICONS := 1.5  # row_parts' size here
 
@@ -454,13 +454,26 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	var nm := Tok.label(name, 13, Tok.CARD_INK, 800)
 	nm.position = Vector2(x + 32, 15 - Tok.font(800).get_height(13) / 2)
 	row.add_child(nm)
-	var sx := x + 32 + Tok.font(800).get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 6
-	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
+	var marks := Control.new()  # its suits, then its stations (the user, 2026-12-11)
+	marks.position = Vector2(x + 32 + Tok.font(800).get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 6, 4.5)
+	marks.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(marks)
+	var card: Dictionary = Mat.card(Game.state, name)
+	var mx := 0.0
+	for su in card.pips:
 		var g := Tok.icon("suitdisc:" + su, 21)
-		g.position = Vector2(sx, 4.5)
+		g.position.x = mx
 		g.set_meta("glow", "suit:" + su)
-		row.add_child(g)
-		sx += 22
+		marks.add_child(g)
+		mx += 22
+	mx += 4.0 if mx > 0 else 0.0
+	for st in card.stations:
+		var b := ItemCard.station_badge(st, 21)
+		b.position.x = mx
+		b.set_meta("glow", "station:" + st)
+		marks.add_child(b)
+		mx += 22
+	marks.scale = Vector2.ONE * minf(1.0, (lw - 26 - marks.position.x) / maxf(1.0, mx))  # clear of the owned tick
 	var room := lw - 26 - x  # clear of the owned tick
 	var parts := MatInventory.row_parts(name, Vector2(x, 28.5), room, 0, ROW_ICONS)
 	row.size = Vector2(lw, WIDE_ROW_H)
@@ -539,7 +552,7 @@ func _cell(page: Control, e: Dictionary, pos: Vector2, card_size: Vector2, t1: b
 		page.add_child(_pin_slot(e.name, page, pos, card_size, t1))
 
 
-## The card's bottom-left circle (the user, 2026-11-23): a 🔍
+## The card's bottom-right circle, across from the points (the user, 2026-11-23, 2026-12-11): a 🔍
 ## when the tracked item still needs this one (a tap: the To-Do List,
 ## this one lit in its breakdown); else the 📌 (a tap pins and tracks it, or
 ## unpins it), the tracked item's own card included.
@@ -550,7 +563,7 @@ func _pin_slot(item: String, page: Control, pos: Vector2, card_size: Vector2, t1
 	var b := Panel.new()
 	b.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if feeds else Tok.box(Tok.GOLD_SOFT, d / 2, 2, Tok.GOLD if pinned else Tok.PIN_LINE))
 	b.size = Vector2(d, d)
-	b.position = pos + Vector2(-5, card_size.y - d + 5)  # straddling the corner, like the points badge
+	b.position = pos + card_size - Vector2(d - 5, d - 5)  # straddling the corner
 	b.set_meta("cmp", "st:slot:" + item)
 	var ic := Tok.icon("📌", d * 0.6)
 	if feeds:  # the tracked pill's own 🔍 button, easier to see (the user, 2026-12-03)

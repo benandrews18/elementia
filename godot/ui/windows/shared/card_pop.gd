@@ -1,6 +1,6 @@
 ## An item's card, big (showCardPop(), #cardPop): white face in a heavy
-## black frame, the points top-left, its suit costs down the top-right, its
-## station bottom-right, the art, the name, and its components (an item's
+## black frame, its station top-left, its suit costs down the top-right, the
+## points bottom-left, its tier bottom-right, the art, the name, and its components (an item's
 ## icon, an element's symbol; a tick on what you own). A capstone is the same
 ## card in landscape, with its Display Mat rule. A tap on a component opens
 ## that card (Back returns); 📌 pins it (on the Crafting Bench when it's
@@ -218,14 +218,14 @@ func show_item(name: String, keep_back := false) -> void:
 	for c in card.get_children():
 		if c.has_meta("extra_station"):
 			c.free()
-	if entry.tier == "MATERIAL":  # sold at several: every station, right to left along the bottom (the user, 2026-11-26)
+	if entry.tier == "MATERIAL":  # sold at several: every station, left to right along the top (the user, 2026-11-26, 2026-12-11)
 		var mc = Catalog.mat_card(name)
 		var others: Array = (mc.stations if mc else []).filter(func(st): return st != entry.station)
 		for i in others.size():
 			var b: Control = $Card/Station.duplicate(Node.DUPLICATE_GROUPS | Node.DUPLICATE_SCRIPTS)  # not its tap
 			b.set_meta("extra_station", true)
 			b.set_meta("cmp", "cp:station:" + others[i])
-			b.position.x -= (i + 1) * ($Card/Station.size.x - 6)
+			b.position.x += (i + 1) * ($Card/Station.size.x - 6)
 			b.get_node("Icon").texture = Data.icon(Catalog.station(others[i]).emoji)
 			var stn: String = others[i]
 			Explain.on_tap(b, func(): return "Made at " + stn)
@@ -251,15 +251,16 @@ func show_item(name: String, keep_back := false) -> void:
 	var parts_h := _parts(parts_w, cap)
 	var sig: Label = $Card/Sig
 	sig.visible = Data.t("CAPSTONE_SIGNATURES").has(name)  # Cruise Ship too (a tier 3 card with one)
+	var sig_in := 28.0 if cap else 0.0  # a capstone's rule: clear of the points
 	var sig_h := 0.0
 	if sig.visible:
 		sig.text = Data.t("CAPSTONE_SIGNATURES")[name]
-		sig.size.x = parts_w
+		sig.size.x = parts_w - sig_in
 		var sf := sig.get_theme_font("font")
 		var spx := sig.get_theme_font_size("font_size")
 		var line := spx * 1.3  # CSS line-height 1.3 (Godot's own line is the font's height)
 		sig.add_theme_constant_override("line_spacing", int(round(line - sf.get_height(spx))))
-		sig_h = roundf(sf.get_multiline_string_size(sig.text, HORIZONTAL_ALIGNMENT_LEFT, parts_w - 16, spx).y / sf.get_height(spx)) * line + 12 + 3
+		sig_h = roundf(sf.get_multiline_string_size(sig.text, HORIZONTAL_ALIGNMENT_LEFT, parts_w - sig_in - 16, spx).y / sf.get_height(spx)) * line + 12 + 3
 	var icon_px := 100.0
 	var k: float = ItemCard.BIG_ART.get(name, 1.0)
 	var art_h := 0.0  # a BIG_ART picture's own height
@@ -312,13 +313,13 @@ func show_item(name: String, keep_back := false) -> void:
 	$Card/Parts.position = Vector2(inner_x, y)
 	y += parts_h
 	if sig.visible:
-		sig.position = Vector2(inner_x, y + 8)
-		sig.size = Vector2(parts_w, sig_h)
-	# The size badge: the bottom-left corner circle (the station's is
-	# bottom-right, the points top-left).
+		sig.position = Vector2(inner_x + sig_in, y + 8)
+		sig.size = Vector2(parts_w - sig_in, sig_h)
+	# The size badge: the bottom-right corner circle, the points across from it.
 	var sb := SizeBadge.make(name, 60, 4)
 	sb.name = "Size"
-	sb.position = Vector2(0, card.size.y - 60)
+	sb.position = card.size - Vector2(60, 60)
+	$Card/Pts.position = Vector2(0, card.size.y - 60)
 	card.add_child(sb)
 	# Centred in the screen above the hub (and the bench); the buttons 12px under the card.
 	var sold := not side and _sold_here()

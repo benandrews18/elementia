@@ -1272,11 +1272,15 @@ func _collections(app: App) -> void:
 	check(hc._stations.position.y < 10 and hc._stations.position.x < 10 and hc.get_node("Badge").get_rect().position.x < 6 and hc.size.y - hc.get_node("Badge").get_rect().end.y < 6 and hc.get_node("Size").get_rect().end.distance_to(hc.size) < 6, "a hand card: its stations top left, its points bottom left, its tier bottom right")
 	check(hc._stations.position.x + hc._stations.size.x * hc._stations.scale.x <= hc.size.x - hc._pip_px(), "a hand card: its stations clear of its suits")
 	hc.queue_free()
-	var mat_c := ItemCard.make("Water", {"mini": true, "in_grid": false, "no_name": true, "corners": true, "complete": true})  # a mat card: the same corners
+	var mat_c := ItemCard.make("Water", {"mini": true, "in_grid": false, "no_name": true, "complete": true})  # a mat card: the same corners
 	mat_c.size = Vector2(90, 62)
 	add_child(mat_c)
 	check(mat_c._stations.position.y < 10 and mat_c.get_node("Badge").get_rect().position.x < 6 and mat_c.size.y - mat_c.get_node("Badge").get_rect().end.y < 6 and mat_c.get_node("Glow").get_rect().encloses(mat_c.get_node("Badge").get_rect()), "a mat card: points bottom left, the completed glow round them")
 	mat_c.queue_free()
+	var wr := StationScreen.wide_row("Bicycle", 354)
+	var glows := wr.find_children("*", "", true, false).map(func(n): return n.get_meta("glow", ""))
+	check(Mat.card(Game.state, "Bicycle").pips.all(func(su): return glows.has("suit:" + su)) and Mat.card(Game.state, "Bicycle").stations.all(func(st): return glows.has("station:" + st)), "an item's row: its suits and stations")
+	wr.free()
 	var sc := ItemCard.make(col.items[0], {"star": col.id})
 	sc.size = Vector2(100, 140)
 	app.add_child(sc)

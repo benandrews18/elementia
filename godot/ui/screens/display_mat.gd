@@ -505,7 +505,7 @@ func _caps(page: Control) -> void:
 	var cell := Vector2((scroll.size.x - 8 - gap) / 2, 84)
 	for k in owned.size():
 		var nm: String = owned[k]
-		var card := ItemCard.make(nm, {"in_grid": false, "no_name": true, "corners": true})  # as on the mat: no names
+		var card := ItemCard.make(nm, {"in_grid": false, "no_name": true})  # as on the mat: no names
 		card.size = cell
 		card.position = Vector2(4 + (k % 2) * (cell.x + gap), 5 + floorf(k / 2.0) * (cell.y + gap))
 		card.set_meta("cmp", "caps:" + nm)
@@ -885,7 +885,7 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 	var in_combo := MatChips.combo_members(cards, sc)
 	var stars := MatChips.starred(Game.check_hand()) if Game.check_hand() != null else {}
 	var card_opts := func(c: Dictionary, mini: bool) -> Dictionary:
-		return {"mini": mini, "in_grid": false, "corners": true, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
+		return {"mini": mini, "in_grid": false, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
 			"combo": in_combo.has(c.name), "star": stars.get(c.name, ""), "no_name": true,
 			"level": Mat.level(Game.state, c.name) if rival.is_empty() else 0}  # no names on the mat (the user, 2026-11-27)
 	for i in pack.slot.size():

@@ -173,8 +173,9 @@ metadata/cmp = "cp:sig"
 
 [node name="Pts" type="Panel" parent="Card"]
 layout_mode = 0
+offset_top = 360.0
 offset_right = 60.0
-offset_bottom = 60.0
+offset_bottom = 420.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("pts")
 metadata/cmp = "cp:pts"
@@ -201,14 +202,9 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="Station" type="Panel" parent="Card"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -60.0
-offset_top = -60.0
+layout_mode = 0
+offset_right = 60.0
+offset_bottom = 60.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("station")
 metadata/cmp = "cp:station"

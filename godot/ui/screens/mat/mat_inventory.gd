@@ -167,8 +167,7 @@ func _inventory(width: float) -> Control:
 			if x + span > 4:
 				x = 0
 				y += h + 8
-			var opts := {"mini": t1, "wide": span == 2, "on": mat._spent(c.name), "tag": "inv:" + c.name,
-				"stations_left": true}  # stations bottom-left, left to right (the user, 2026-11-27)
+			var opts := {"mini": t1, "wide": span == 2, "on": mat._spent(c.name), "tag": "inv:" + c.name}
 			if Game.uses_left(c.name) >= 0:  # Hard Mode: uses left on the picture (the Inventory, never the mat)
 				opts.uses = Game.uses_left(c.name)
 			var card := ItemCard.make(c.name, opts)

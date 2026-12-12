@@ -543,6 +543,13 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-11 (5): the new corners on every card: ItemCard's only layout now (no
+  corners / stations_left / stations_right opts), CardPop's too; the shop's pin
+  bottom right. The fan's stacking back to left over right (the user, asked: suits
+  and tier show, over stations and points). wide_row: stations beside the suits
+  (ItemCard.station_badge). "Play isn't working" (desktop iPad window): the button
+  works; a Draft & Craft run starts with 0 elements, so tier 2 cards can't be paid
+  for in challenge 1, open question to the user.
 - 2026-12-11 (4): points bottom left, the tier badge bottom right (the user),
   replacing (2)'s corners; the fan's stacking flipped with it (right over left), or
   the points would hide. Capstone button over the mat's bottom edge, its suits on an

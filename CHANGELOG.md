@@ -11,8 +11,9 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft challenges: your capstone has its own button in the middle, under the mat, with the suits it costs below it (the ones you're short of are faded). Tap it to activate: its card shows, then shrinks onto its icon at the top left of the mat. The challenge's details are still on its icon beside the meter.
 - The element suit strip no longer shows through the main menu or windows.
 - Draft & Craft challenges: your hand sits a little higher, so the suit strip no longer covers the bottom of the lower cards.
-- Cards in your hand, and cards offered for your deck: station icons run across the top from the left corner, the points sit in the bottom left corner and the tier icon in the bottom right. Cards in the hand now overlap the other way, so every card's station and points show. In Draft & Craft the front row also spreads wider.
-- Cards on the mat and in its Capstones tab match: station icons top left, points bottom left.
+- Cards in your hand, and cards offered for your deck: station icons run across the top from the left corner, the points sit in the bottom left corner and the tier icon in the bottom right. In Draft & Craft the front row also spreads wider.
+- Every other card matches: the mat, Inventory, shops, packs and the full card have station icons top left and points bottom left. In shops the pin is now bottom right.
+- An item's row (above your hand, and in every list) shows its station icons beside its suit icons.
 - Draft & Craft challenges: the capstone button sits on the mat's bottom edge, with its suits curved around it.
 - Draft & Craft on tablets: the capstone button is in the middle, and the deck, its suit strip and Collections are below the hand, as on phones.
 

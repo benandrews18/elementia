@@ -1,6 +1,7 @@
 ## An item card (matCardHTML(), .mm-card in display-mat.css): parchment
-## face, points badge top-left, suit pips top-right, icon, name, station
-## badges on the bottom edge. The parent sets its size (the grid cell).
+## face, station badges from the top-left corner across, suit pips down the
+## right, points badge bottom-left (the user, 2026-12-11), icon, name. The
+## parent sets its size (the grid cell).
 ##   ItemCard.make("Water", {"mini": true})
 ## opts: mini (tier 1 small card), in_grid (false = on the mat: a mini card
 ## drops its name), wide (capstone art 1.5x), complete (points doubled),
@@ -10,9 +11,7 @@
 ## combo: a solid gold border, the rest black; no glow: the user,
 ## 2026-11-26), star (a ⭐ in the top right: a known collection it's part of
 ## can be finished from the hand), size (a hand card, and one offered for the
-## deck: the size badge bottom right, and corners), corners (the points bottom
-## left, the stations from the top-left corner across: hand cards and the
-## mat's; the user, 2026-12-11), level (its upgrade,
+## deck: the size badge bottom right), level (its upgrade,
 ## Mat.level: a silver or gold face, more points; default the run's), up (an
 ## "Upgrade" tag on its top edge), k (its badges and name this many times as
 ## big: a tablet's).
@@ -91,6 +90,8 @@ func _ready() -> void:
 	if opts.get("wide") and not shop:
 		col.offset_top -= 19  # capstone art rides up into the free top centre (margin-top:-19px)
 	col.offset_bottom = -(border + side)
+	if not mini and not shop and not opts.get("wide") and not opts.get("no_name", false) and size.y < 140:  # a small card (the Inventory's): its name over the points, not behind them
+		col.offset_bottom -= 22
 	col.alignment = BoxContainer.ALIGNMENT_BEGIN if grid_mini and not shop and not opts.get("no_name", false) else BoxContainer.ALIGNMENT_CENTER
 	var icon_px := (17.0 if opts.get("wrap") else 26.0) if grid_mini else 32.0 if mini else 66.0 if opts.get("wide") else 44.0
 	if shop:
@@ -100,6 +101,12 @@ func _ready() -> void:
 	if opts.get("wrap") and not mini and not shop and not opts.get("no_name", false):  # two lines of name, clear of the badges
 		icon_px *= 0.8
 	icon_px = opts.get("icon_px", icon_px)  # a caller's own size (the craft's poke-up cards)
+	var name_box: Control = null
+	if (not mini or grid_mini) and not opts.get("no_name", false):  # no_name: the Display Mat's cards (the user, 2026-11-27)
+		# shortcut: wraps by the size set before _ready (fine while parents size cards first), re-measure on resize when a container sizes them
+		name_box = _name_box(item, grid_mini, size.x - 2 * (border + side))
+		if grid_mini and name_box.has_meta("two"):  # room for both lines
+			icon_px *= 0.7
 	var ic := art(card.emoji, icon_px, BIG_ART.get(item, 1.0))
 	ic.size_flags_horizontal = SIZE_SHRINK_CENTER
 	ic.set_meta("cmp", opts.get("tag", item) + ":icon")
@@ -108,10 +115,9 @@ func _ready() -> void:
 	if opts.get("wide") and not shop:
 		col.add_child(_gap(5))  # the HTML icon's line box sits ~5px above 66px art (inline image)
 	col.add_child(ic)
-	if (not mini or grid_mini) and not opts.get("no_name", false):  # no_name: the Display Mat's cards (the user, 2026-11-27)
-		# shortcut: wraps by the size set before _ready (fine while parents size cards first), re-measure on resize when a container sizes them
-		col.add_child(_name_box(item, grid_mini, size.x - 2 * (border + side)))
-	# Points badge, top-left, straddling the border.
+	if name_box:
+		col.add_child(name_box)
+	# Points badge, bottom-left (placed in _place()).
 	var pts: int = int(card.points) * (2 if opts.get("complete") else 1)
 	var big: float = opts.get("k", 1.0)
 	var bsz := (SHOP_CIRCLE if shop else 22.0 if mini else 28.0) * big
@@ -127,9 +133,6 @@ func _ready() -> void:
 		bs = bs.duplicate()
 		bs.set_corner_radius_all(ceili(bsz / 2))
 	b_panel.add_theme_stylebox_override("panel", bs)
-	# CSS top/left are from inside the border: -3px (mini -5px).
-	var off := border - (5 if mini else 3)
-	b_panel.position = Vector2(off, off)
 	# min-width 28px (mini 22), padding 0 4px, border 2px.
 	var text_w := num.get_theme_font("font").get_string_size(num.text, HORIZONTAL_ALIGNMENT_LEFT, -1, num.get_theme_font_size("font_size")).x
 	b_panel.size = Vector2(maxf(bsz, ceilf(text_w) + 12), bsz)
@@ -160,23 +163,14 @@ func _ready() -> void:
 		pip.set_meta("su", su)
 		$Pips.add_child(pip)
 		_pips.append(pip)
-	# Station badges: a row centred on the bottom edge (placed in _place()).
+	# Station badges: a row from the top-left corner (placed in _place()).
 	var ssz: float = opts.get("station_px", (18.0 if mini else 26.0) * big)  # station_px: a caller's own size (the shop's tier 1 cards)
 	for st in card.stations:
-		var b := Panel.new()
-		var lit_st: bool = opts.get("lit_stations", []).has(st)
-		b.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(st), ssz / 2, 2.5 if lit_st else 1.5, Tok.GOLD if lit_st else Color.BLACK))
-		b.custom_minimum_size = Vector2(ssz, ssz)
-		b.mouse_filter = MOUSE_FILTER_IGNORE
-		var gpx := roundf(ssz * 0.66)
-		var g := Tok.icon(Catalog.station(st).emoji, gpx)
-		g.material = Tok.outline(gpx)
+		var b := station_badge(st, ssz, opts.get("lit_stations", []).has(st))
 		var k := "%s:st%d" % [opts.get("tag", item), _stations.get_child_count()]
 		b.set_meta("cmp", k)
 		b.set_meta("st", st)
-		g.set_meta("cmp", k + "icon")
-		g.position = (Vector2(ssz, ssz) - g.size) / 2
-		b.add_child(g)
+		b.get_child(0).set_meta("cmp", k + "icon")
 		_stations.add_child(b)
 	_stations.set_meta("cmp", opts.get("tag", item) + ":stations")
 	_stations.visible = not opts.get("no_stations", false)
@@ -207,6 +201,21 @@ func _ready() -> void:
 	_place()
 
 
+## A station's icon on its colour, px wide; lit: a gold ring (a live combo).
+static func station_badge(st: String, px: float, lit := false) -> Panel:
+	var b := Panel.new()
+	b.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(st), px / 2, 2.5 if lit else 1.5, Tok.GOLD if lit else Color.BLACK))
+	b.custom_minimum_size = Vector2(px, px)
+	b.size = b.custom_minimum_size
+	b.mouse_filter = MOUSE_FILTER_IGNORE
+	var gpx := roundf(px * 0.66)
+	var g := Tok.icon(Catalog.station(st).emoji, gpx)
+	g.material = Tok.outline(gpx)
+	g.position = (b.size - g.size) / 2
+	b.add_child(g)
+	return b
+
+
 ## The name (.mm-name): 10.5px bold, line-height 1.1, padding 1px 2px; a
 ## grid mini card shows one line with 14px sides. Godot gives a line the
 ## font's full height, so a holder sized to the CSS line boxes keeps the
@@ -217,21 +226,26 @@ func _name_box(text: String, one_line: bool, width: float) -> Control:
 	var SIZE: int = roundi((SHOP_NAME if shop else 11) * k)  # Godot font sizes are whole pixels (CSS 10.5)
 	var line: float = (float(SHOP_NAME) if shop else 10.5) * 1.1 * k
 	var side := 14.0 if one_line and not shop else 2.0
+	var left := 18.0 if one_line else side  # clear of the points beside it
+	var right := -2.0 if one_line else side
 	var f := Tok.font(800)
 	var lines := 1
 	if opts.get("wrap") and text.contains(" "):  # two lines, split at the first space (the shop's wrapped names)
 		text = text.substr(0, text.find(" ")) + "\n" + text.substr(text.find(" ") + 1)
 		lines = 2
-	if lines == 1 and width > 0 and text.contains(" ") and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Tok.MIN_TEXT).x > width - 2 * side - 2:
+	if lines == 1 and width > 0 and text.contains(" ") and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Tok.MIN_TEXT).x > width - left - right - 1:
 		var cut := _middle_space(text)  # under the smallest text on one line: two lines (Stainless Steel)
 		text = text.substr(0, cut) + "\n" + text.substr(cut + 1)
 		lines = 2
 	var longest := ""
 	for part in text.split("\n"):
 		longest = part if part.length() > longest.length() else longest
-	var px := Tok.fit_px(longest, f, SIZE, width - 2 * side - 2) if width > 0 else SIZE  # one line always (the user, 2026-11-23), but for wrapped names
+	var px := Tok.fit_px(longest, f, SIZE, width - left - right - 1) if width > 0 else SIZE  # one line always (the user, 2026-11-23), but for wrapped names
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(0, (line - 2) * lines + 2 + (1 if one_line else 2))
+	if lines > 1 and one_line:
+		holder.custom_minimum_size.y = 25
+		holder.set_meta("two", true)
 	holder.mouse_filter = MOUSE_FILTER_IGNORE
 	holder.set_meta("cmp", opts.get("tag", item) + ":name")
 	var nm := Tok.label(text, px, Tok.CARD_INK, 800)
@@ -240,8 +254,8 @@ func _name_box(text: String, one_line: bool, width: float) -> Control:
 	if lines > 1:
 		nm.add_theme_constant_override("line_spacing", -3)
 	nm.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	nm.offset_left = side
-	nm.offset_right = -side
+	nm.offset_left = left
+	nm.offset_right = -right
 	nm.offset_top = 1
 	nm.offset_bottom = 0 if one_line else -1
 	holder.add_child(nm)
@@ -314,29 +328,20 @@ func _place() -> void:
 	var mini: bool = opts.get("mini", false)
 	var psz := _pip_px()
 	var border := 3 if mini else 4
-	# CSS offsets are from inside the border: top/right -3px, bottom -3px (mini -6px).
 	# A tall stack (Cruise Ship, Planet: 4 suits) shrinks just enough to stay on the card.
-	var hand: bool = opts.get("size", false) or opts.get("corners", false)
-	var room: float = size.y - 2 * (border - 3) - (psz if opts.get("size", false) else 0.0)
+	var foot: float = psz if opts.get("size", false) else 30.0 if opts.get("no_stations", false) else 0.0  # bottom right: the size badge, the shop's pin
+	var room: float = size.y - 2 * (border - 3) - foot
 	var k := minf(1.0, (room + 2) / maxf(1.0, _pips.size() * (psz + 2)))
 	for i in _pips.size():
 		_pips[i].scale = Vector2(k, k)
 		_pips[i].position = Vector2(size.x - border + 3 - psz * k, border - 3 + i * (psz * k + 2))
 	_stations.size = _stations.get_combined_minimum_size()
-	_stations.position = Vector2((size.x - _stations.size.x) / 2, size.y - border + (6 if mini else 3) - _stations.size.y)
-	if opts.get("stations_right"):  # from the bottom-right corner (the left one is the shop's pin)
-		_stations.position.x = size.x - border + 3 - _stations.size.x
-		_stations.position.y += 4  # straddling the edge: clear of the name
-	elif opts.get("stations_left"):  # the bottom-left corner, left to right (the Inventory and the Combo Lab: the user, 2026-11-27)
-		_stations.position.x = border - 3
-		_stations.position.y += 4
+	_stations.position = Vector2.ONE * (border - 3)
+	_stations.scale = Vector2.ONE * minf(1.0, (size.x - 2 * (border - 3) - psz - 2) / maxf(1.0, _stations.size.x))  # clear of the suits
 	var sb := get_node_or_null("Size") as Control
 	if sb:
 		sb.position = size - Vector2.ONE * (border - 3 + psz)
-	if hand:
-		$Badge.position = Vector2(border - 3, size.y - border + 3 - $Badge.size.y)
-		_stations.position = Vector2.ONE * (border - 3)
-		_stations.scale = Vector2.ONE * minf(1.0, (size.x - 2 * (border - 3) - psz - 2) / maxf(1.0, _stations.size.x))  # clear of the suits
+	$Badge.position = Vector2(border - 3, size.y - border + 3 - $Badge.size.y)
 	var glow := get_node_or_null("Glow") as Control
 	if glow:
 		glow.position = $Badge.position - Vector2(2, 2)
