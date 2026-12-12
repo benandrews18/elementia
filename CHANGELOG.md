@@ -7,6 +7,10 @@ project in `godot/` (the HTML entries before 2026-11-21 are history). See
 Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
+## 2026-12-12
+- Fixed: the website played no sound at all.
+- Sound effects are louder everywhere.
+
 ## 2026-12-11
 - Display Mat: the pictures on tier 1 cards are 25% larger.
 - Fixed: a Draft & Craft run started before the new board, and saved during its first challenge, never met a station.

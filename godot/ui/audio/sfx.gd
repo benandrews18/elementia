@@ -20,10 +20,12 @@ func _ready() -> void:
 	_table = JSON.parse_string(FileAccess.get_file_as_string("res://data/sounds.json"))
 	_table.erase("_about")
 	if AudioServer.get_bus_index("SFX") < 0:
-		AudioServer.add_bus()
+		# Not add_bus(): on the web it puts the new bus before Master, which cuts Master off the speakers (all silent).
+		AudioServer.bus_count += 1
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, "SFX")
 		AudioServer.set_bus_send(i, "Master")
+		AudioServer.set_bus_volume_db(i, 8)  # every sound's loudness at once; sounds.json balances them
 		AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())  # never clips, however many at once
 	for i in POOL:
 		var p := AudioStreamPlayer.new()

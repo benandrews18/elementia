@@ -543,6 +543,9 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-12: the website was silent: `AudioServer.add_bus()` puts a bus before
+  Master in the browser (Godot 4.7.2 web samples), so Master lost the speakers.
+  A new bus (music) is `bus_count += 1` too. Every sound +8 dB (the SFX bus).
 - 2026-12-11 (7): tier 1 pictures on the mat x1.25 (`ItemCard.MAT_TIER1`); review of
   (6): `Draft.finish` sets a missing leg (older runs in their first challenge), the
   board's track drawn once and only its fill each frame (5.7 to 2.9 ms). Measured,
