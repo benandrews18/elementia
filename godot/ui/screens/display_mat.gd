@@ -243,7 +243,7 @@ func _draw_mat() -> void:
 		buttons._tool_row(row_y)
 	y = row_y + ROW + 4
 	if not _plain_list():
-		y = hand._add_viewer(row_y + ROW + 6)
+		y = hand._add_viewer(row_y + ROW + 6 + buttons.cap_room())
 		y = maxf(y, _viewer.position.y + _viewer.get_child(0).size.y) + 4  # Planet's row is taller
 	# The item list: search bar, then the owned cards by tier.
 	_scroll.position = Vector2(0, y)
@@ -559,10 +559,7 @@ func _build_button(card: Control, nm: String, cell: Vector2, act := false) -> vo
 		sp.size = App.current.size
 		sp.on_pay = func(picks):
 			if act:
-				if Game.draft_do(Draft.activate, [nm, picks]):
-					Juice.buzz()
-					Sfx.play("stamp")
-					_redraw()
+				activate(nm, picks)
 				return
 			if Game.draft_do(Draft.build, [nm, picks]):
 				App.current.draft_flow.draft_got(nm)
@@ -573,6 +570,16 @@ func _build_button(card: Control, nm: String, cell: Vector2, act := false) -> vo
 					_redraw()
 		App.current.add_child(sp))
 	card.add_child(b)
+
+
+## Activates a capstone for this challenge (picks: Draft.activate): its full
+## card shows, then shrinks onto its icon on the page's top edge (the user, 2026-12-11).
+func activate(nm: String, picks := {}) -> bool:
+	if not Game.draft_do(Draft.activate, [nm, picks]):
+		return false
+	_redraw()
+	CardPop.open(App.current, nm).land_on(_chip_nodes.get("cap:" + nm))
+	return true
 
 
 ## The Elements page: every element held, 8 to a row (elementsGridHTML()).

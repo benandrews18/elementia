@@ -604,6 +604,10 @@ func _ready() -> void:
 	check(Draft.build_price("Coral Reef").need == {"organic": 3} and not Draft.activate(ds, "Coral Reef", {"C": 2}) and Draft.activate(ds, "Coral Reef", {"C": 3})
 		and Mat.caps_on(ds) == ["Coral Reef"] and ds.elements == {"H": 1.0} and not Draft.can_activate(ds, "Coral Reef"), "draft: a capstone activated with its colours, once a challenge")
 	check(not Draft.can_activate(ds, "Robot"), "draft: not without the elements")
+	check(Draft.button_cap(ds) == "Robot" and Draft.lacks(ds, Draft.build_price("Robot").need) == ["metal", "reactive"], "draft: the mat's button: the next capstone, the suits it lacks")
+	check(not Draft.activate(ds, "Robot") and ds.elements == {"H": 1.0}, "draft: the button spends nothing when short")
+	ds.elements = {"Fe": 3.0, "K": 1.0}
+	check(Draft.activate(ds, "Robot") and ds.elements == {"Fe": 1} and Draft.button_cap(ds) == "Coral Reef", "draft: the button pays by itself; both active, it shows the first")
 	ds.capsOn = []
 	ds.draft.phase = "ready"
 	ds.draft.erase("coral")

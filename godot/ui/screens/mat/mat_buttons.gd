@@ -54,7 +54,9 @@ func _check_row(y: float, block := false) -> void:
 		mat.put(_pass, Vector2(_right(block) + ROW + 4, y - 4) if block else Vector2(mat.size.x - mat.side - 2 * ROW - 6, y))
 		_pass.get_node("Lit").visible = MatHand.pass_hint(h)
 		var o = Orders.current(Game.state)
-		if o != null:
+		if Draft.on(Game.state) and mat.rival.is_empty() and Draft.button_cap(Game.state) != "":  # its challenge: the chip beside the meter
+			_capstone(y, block)
+		elif o != null:
 			var k := DisplayMatScreen.ORDER_SCALE * 1.5
 			var rule := MatChips._bigger(MatChips._order_chip(o, mat._sc), k)
 			rule.size = rule.custom_minimum_size
@@ -72,6 +74,58 @@ func _check_row(y: float, block := false) -> void:
 		if mat.view == to and not mat._folded():
 			_views[to].modulate = Color(0.55, 0.55, 0.55, 0.85)  # showing: greyed
 		x += ROW + 4
+
+
+const CAP_D := 50.0  # the capstone button
+const CAP_GAP := 4.0
+
+
+## Draft & Craft's Capstone Activation button (the user, 2026-12-11), in the
+## challenge's place in the middle: the capstone's icon over the suits it costs, as in the
+## suit strip, those not all held faded. Active: a tick, no suits, a tap shows its card.
+## A tablet: at the left, the suits across from the strip.
+func _capstone(y: float, block: bool) -> void:
+	var nm := Draft.button_cap(Game.state)
+	var active := Mat.caps_on(Game.state).has(nm)
+	var suits: Array = [] if active else Data.t("ITEM_SUIT_COST_TABLE").get(nm, [])
+	var short := Draft.lacks(Game.state, Draft.build_price(nm).need)
+	var d := StationScreen.SUIT_D * Tok.up(1.5)
+	var w := 3 * d + 2 * CAP_GAP
+	var mid := mat.side + w / 2 if block else mat.size.x / 2
+	var top := y + ROW + 2 if block else y - 12
+	var circle := MatChips._icon_circle(Data.t("ITEM_EMOJI")[nm], Tok.PARCHMENT, Tok.GOLD, 2)
+	circle.scale = Vector2.ONE * CAP_D / circle.size.x
+	circle.position = Vector2(mid - CAP_D / 2, top)
+	circle.mouse_filter = Control.MOUSE_FILTER_STOP
+	circle.set_meta("cmp", "mat:capstone")
+	circle.gui_input.connect(func(ev): if Tap.tap(ev): _capstone_tap(nm))
+	mat._body.add_child(circle)
+	if active:
+		var t := Tok.tick(Color.WHITE, 20, Tok.OK, Tok.CARD)
+		t.position = circle.position + Vector2(CAP_D - 16, CAP_D - 18)
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mat._body.add_child(t)
+	for i in suits.size():
+		var ring := StationScreen.suit_ring(suits[i], d)
+		ring.position = Vector2(mid + (i - (suits.size() - 1) / 2.0) * (d + CAP_GAP) - d / 2, top + CAP_D + 1)
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.modulate.a = 0.35 if short.has(suits[i]) else 1.0
+		ring.set_meta("cmp", "mat:capstone:suit%d" % i)
+		mat._body.add_child(ring)
+
+
+## The room its suits take under the row, on a phone.
+func cap_room() -> float:
+	return CAP_D - 12 + StationScreen.SUIT_D + 5 - ROW - 6 if Draft.on(Game.state) and Game.check_hand() != null and not Tok.wide() and Draft.button_cap(Game.state) != "" else 0.0
+
+
+func _capstone_tap(nm: String) -> void:
+	if mat.playing or App.current == null:
+		return
+	if Mat.caps_on(Game.state).has(nm):
+		App.current.show_card(nm)
+	elif not mat.activate(nm):
+		mat._show_toast("Not enough elements to activate %s." % nm)
 
 
 ## Between checks, in the row under the mat: the fold in the middle, the Combo
@@ -145,10 +199,8 @@ func _show_deck(left: int, y := -1.0) -> void:
 		_suits.set_meta("cmp", "mat:suits")
 		if y >= 0:  # a tablet: hung under the deck, clear of the last card's row
 			_suits.position = Vector2(_deck.position.x + c - (_suits.size.x - 29) - 14, _deck.position.y + c - 2)
-		_suits.z_index = 1  # over the hand's cards
 		_deck.get_parent().add_child(_suits)
-		_deck.get_parent().move_child(_deck, -1)
-	_deck.z_index = 1 if Draft.on(Game.state) else 0  # over its strip
+		_deck.get_parent().move_child(_deck, -1)  # over its strip, both over the hand (by order, never z_index: that shows through the windows and the title screen)
 
 
 func corner_y() -> float:

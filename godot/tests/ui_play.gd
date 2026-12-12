@@ -326,6 +326,26 @@ func _draft(app: App) -> void:
 				c.queue_free()
 			await get_tree().process_frame
 			await get_tree().process_frame
+		if n == 0:  # the Capstone Activation button (the user, 2026-12-11)
+			var held: Dictionary = Game.state.elements.duplicate()
+			Game.state.elements = {"Fe": 1.0}
+			app.panel_node._redraw()
+			check(_find_meta(app.panel_node, "mat:suits").z_index == 0, "draft: the suit strip never shows through a window or the title screen")
+			check(_find_meta(app.panel_node, "mat:capstone:suit2").modulate.a == 1.0 and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a < 1.0, "draft: the capstone button's suits, those short faded")
+			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
+			check(Mat.caps_on(Game.state).is_empty() and is_instance_valid(app.panel_node._toast), "draft: short of elements, it says so")
+			Game.state.elements = {"Fe": 1.0, "C": 1.0, "Si": 1.0}
+			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
+			check(Mat.caps_on(Game.state) == [cap] and Game.state.elements.is_empty(), "draft: the capstone activated, its elements paid")
+			check(app.get_children().any(func(c): return c is CardPop), "draft: its card shows")
+			app.panel_node._redraw()
+			check(app.panel_node._chip_nodes["cap:" + cap].modulate.a == 0.0, "draft: its icon on the mat waits for it")
+			check(await _until(func(): return not app.get_children().any(func(c): return c is CardPop)), "draft: the card flies off")
+			check(app.panel_node._chip_nodes["cap:" + cap].modulate.a == 1.0, "draft: onto its icon on the mat")
+			await get_tree().process_frame
+			check(_find_meta(app.panel_node, "mat:capstone:suit0") == null, "draft: active, no suits to pay")
+			Game.state.elements = held
+			app.panel_node._redraw()
 		if n == 2:  # the station shows its display first
 			check(await _until(func(): return not app.panel_node.rival.is_empty()), "draft 3: the station's display on the mat")
 			var foe: Dictionary = app.panel_node.rival

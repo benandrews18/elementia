@@ -30,7 +30,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 		_add_viewer(row_y + (DisplayMatScreen.WIDE_BLOCK - StationScreen.WIDE_ROW_H) / 2, WIDE_SIDE)
 		row_y += DisplayMatScreen.WIDE_BLOCK + 6
 	else:
-		row_y = _add_viewer(row_y + DisplayMatScreen.ROW + 6)
+		row_y = _add_viewer(row_y + DisplayMatScreen.ROW + 6 + mat.buttons.cap_room())
 	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
 		_ending = true
 		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.check_flow.auto_lock_in())  # no node captured: a freed one errors

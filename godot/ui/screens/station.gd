@@ -694,7 +694,7 @@ static func corner_buttons(on: Control, settings: bool, convert := true, suits :
 ## the mat's element side and back, the user 2026-12-10).
 static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	var k := Tok.up(1.5)
-	var D := 28.0 * k  # a ring (four fit right of the screen's middle, clear of the tracked pill)
+	var D := SUIT_D * k  # a ring (four fit right of the screen's middle, clear of the tracked pill)
 	var GAP := 4.0 * k
 	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
 	var held := {}
@@ -714,18 +714,13 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	strip.add_child(pill)
 	for i in suits.size():
 		var su: String = suits[i]
-		var ring := Panel.new()
-		ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, D / 2 + 1, 1.5, Tok.GOLD))
-		ring.size = Vector2(D, D)
+		var ring := suit_ring(su, D)
 		ring.position = Vector2(4 + i * (D + GAP), (58 - D) / 2)
 		ring.set_meta("cmp", "suits:ring:" + su)
 		if on_tap.is_valid():
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the strip's tap
 		else:
 			SuitSpend.on_tap(ring, su, true)  # its balloon with how many of each you hold (the user, 2026-11-26); the pill: Convert
-		var ic := Tok.icon("suitdisc:" + su, D)  # the suit disc in the gold ring (the user, 2026-11-28)
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ring.add_child(ic)
 		var n := count_bubble(held.get(su, 0), Vector2(D - 11 * k, -9 * k), k)
 		n.set_meta("cmp", "suits:" + su)
 		ring.add_child(n)
@@ -736,6 +731,20 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 		elif App.current:
 			App.current.open_panel("convert"))
 	return strip
+
+
+const SUIT_D := 28.0
+
+
+## A suit's disc in a thin gold ring (the user, 2026-11-28), px wide.
+static func suit_ring(su: String, px: float) -> Panel:
+	var ring := Panel.new()
+	ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, px / 2 + 1, 1.5, Tok.GOLD))
+	ring.size = Vector2(px, px)
+	var ic := Tok.icon("suitdisc:" + su, px)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.add_child(ic)
+	return ring
 
 
 ## A count in a small round bubble (the suit strip's, the "?" counter's):

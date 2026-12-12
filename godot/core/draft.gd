@@ -759,9 +759,11 @@ static func play_price(names: Array) -> Dictionary:
 ## The suits a card's play costs more of than are held (the hand fades
 ## those icons, the user 2026-12-10).
 static func short_suits(s: Dictionary, name) -> Array:
-	if not on(s):
-		return []
-	var need := play_price(name if name is Array else [name])  # a card, or the picks together
+	return lacks(s, play_price(name if name is Array else [name])) if on(s) else []  # a card, or the picks together
+
+
+## The suits of a price ({suit: n}) that aren't all held.
+static func lacks(s: Dictionary, need: Dictionary) -> Array:
 	var have := _held(s)
 	return need.keys().filter(func(su): return have.get(su, 0) < need[su])
 
@@ -771,16 +773,19 @@ static func cant_play(s: Dictionary, names: Array) -> String:
 	if not on(s):
 		return ""
 	var need := play_price(names)
-	var have := _held(s)
-	var short: Array = need.keys().filter(func(su): return have.get(su, 0) < need[su])
+	var short := lacks(s, need)
 	if short.is_empty():
 		return ""
 	return "Not enough elements: %s %s." % ["that card needs" if names.size() == 1 else "those cards need", " and ".join(short.map(func(su): return "%d %s" % [need[su], su.capitalize()]))]
 
 
-## Pays for a play: the most-held element of each colour first.
+## Pays for a play.
 static func pay_play(s: Dictionary, names: Array) -> void:
-	var need := play_price(names)
+	_spend(s, play_price(names))
+
+
+## Spends a price that's covered: the most-held element of each colour first.
+static func _spend(s: Dictionary, need: Dictionary) -> void:
 	for su in need:
 		for i in need[su]:
 			var syms: Array = s.elements.keys().filter(func(sym): return Data.t("ELEMENT_SUIT").get(sym, "") == su and int(s.elements[sym]) > 0)
@@ -846,12 +851,25 @@ static func can_activate(s: Dictionary, name: String) -> bool:
 		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and can_pay(s, build_price(name))
 
 
-static func activate(s: Dictionary, name: String, picks: Dictionary) -> bool:
-	if not can_activate(s, name) or not _pay(s, build_price(name), picks):
+## picks: the elements it's paid with ({sym: n}); none, the most-held ones.
+static func activate(s: Dictionary, name: String, picks := {}) -> bool:
+	if not can_activate(s, name) or not picks.is_empty() and not _pay(s, build_price(name), picks):
 		return false
+	if picks.is_empty():
+		_spend(s, build_price(name).need)
 	note(s, "activate", name)
 	s.capsOn = Util.get_or(s, "capsOn", []) + [name]
 	return true
+
+
+## The capstone on the mat's Activate button (the user, 2026-12-11): the first
+## owned that's not active yet; with no more to activate, the first active; "" with none.
+static func button_cap(s: Dictionary) -> String:
+	var active := Mat.caps_on(s)
+	var left := Mat.caps_owned(s).filter(func(n): return not active.has(n))
+	if not left.is_empty() and active.size() < int(Data.t("MAT_CAPSTONE_SLOTS")):
+		return left[0]
+	return "" if active.is_empty() else active[0]
 
 
 ## A drafted capstone can be built now: outside a challenge's plays, and paid for.

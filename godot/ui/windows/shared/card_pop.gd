@@ -137,6 +137,63 @@ func show_celebration(n: int, of: int) -> void:
 	b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+const LAND_HOLD := 1.3  # the look at it
+const LAND_TIME := 0.5
+
+
+## A capstone activated (the user, 2026-12-11): the card pops in, a moment's
+## look (a tap: at once), then it shrinks and flies onto `to`, its icon on the
+## mat, hidden till then.
+func land_on(to: Control) -> void:
+	$Actions.visible = false
+	$Close.visible = false
+	var card: Control = $Card
+	var ref: WeakRef = weakref(to)  # a redraw frees it
+	if to:
+		to.modulate.a = 0.0
+		to.set_meta("alpha", 0.0)  # through the mat's redraws too (DisplayMatScreen.keep)
+	tree_exiting.connect(func():  # however it closes, the icon shows
+		var t: Control = ref.get_ref()
+		if t:
+			t.remove_meta("alpha")
+			t.modulate.a = 1.0)
+	var shield := Control.new()  # over the card: its taps are only this
+	shield.size = size
+	add_child(shield)
+	var tw := create_tween()
+	var go := func():
+		shield.mouse_filter = MOUSE_FILTER_IGNORE
+		tw.kill()
+		Juice.buzz()
+		Sfx.play("stamp")
+		var t: Control = ref.get_ref()
+		if not Juice.on() or t == null:
+			queue_free()
+			return
+		var dest := App.current.local_rect(t.get_global_rect())
+		var k := dest.size.y / card.size.y
+		card.position += card.pivot_offset * (Vector2.ONE - card.scale)  # from its corner now, where it is
+		card.pivot_offset = Vector2.ZERO
+		var fly := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		fly.tween_property(card, "position", dest.get_center() - card.size * k / 2, LAND_TIME)
+		fly.tween_property(card, "scale", Vector2.ONE * k, LAND_TIME)
+		fly.tween_property($Dim, "modulate:a", 0.0, LAND_TIME)
+		fly.chain().tween_callback(func():
+			var at: Control = ref.get_ref()
+			if at:  # it lands with a bounce
+				at.pivot_offset = at.size / 2
+				at.scale = Vector2.ONE * 1.5
+				at.create_tween().tween_property(at, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			queue_free())
+	shield.gui_input.connect(func(ev): if Tap.tap(ev): go.call())
+	if Juice.on():
+		card.pivot_offset = card.size / 2
+		card.scale = Vector2(0.6, 0.6)
+		tw.tween_property(card, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(LAND_HOLD)
+	tw.tween_callback(go)
+
+
 func show_item(name: String, keep_back := false) -> void:
 	if not keep_back:
 		_back.clear()
