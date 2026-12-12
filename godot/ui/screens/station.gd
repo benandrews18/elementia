@@ -590,6 +590,7 @@ func _pin_slot(item: String, page: Control, pos: Vector2, card_size: Vector2, t1
 ## and w. The name stays the last child (callers recaption or hide it).
 ## big (a tablet's rows): the suit twice the size, the number half as big again, the name in
 ## black inside the square (the user, 2026-12-04).
+## Draft & Craft's (sym is the suit itself): the suit's icon in the middle.
 static func element_chip(sym: String, w: float, big := false) -> Control:
 	var col: Control = Tok.make("res://ui/pieces/element_chip.tscn")
 	col.size = Vector2(w, w + 13.8)
@@ -617,11 +618,18 @@ static func element_chip(sym: String, w: float, big := false) -> Control:
 		g.texture = Data.icon("suitdisc:" + suit)  # the suit disc (the user, 2026-11-28)
 		g.position = Vector2.ZERO
 		g.size = b.size
+	var token := is_token(sym)
+	sym_l.visible = not token
+	num.visible = not token
+	if token:
+		b.size = Vector2.ONE * w * TOKEN
+		b.position = Vector2.ONE * w * (1 - TOKEN) / 2
+		b.get_node("Glyph").size = b.size
 	var nm: Label = col.get_node("Name")
 	nm.text = Data.t("ELEMENT_NAMES").get(sym, sym)
 	nm.position = Vector2(-8, w + 3)
 	nm.size = Vector2(w + 16, 10)
-	if big:
+	if big and not token:
 		col.size.y = w
 		num.add_theme_font_size_override("font_size", 16)  # 22 was too much (the user)
 		num.position = Vector2(9, 4)
@@ -634,6 +642,14 @@ static func element_chip(sym: String, w: float, big := false) -> Control:
 		nm.position = Vector2(0, w - 26)
 		nm.size = Vector2(w, 18)
 	return col
+
+
+const TOKEN := 0.62  # a suit token's icon, of the square's width
+
+
+## A suit standing for its own elements (Draft & Craft).
+static func is_token(sym: String) -> bool:
+	return Data.t("ELEMENT_SUIT_LABEL").has(sym)
 
 
 ## The 30px round header buttons: the fold toggle (chevron) and the

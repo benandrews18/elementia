@@ -48,10 +48,6 @@ static func on_tap(c: Control, su: String, counts := false) -> void:
 	c.gui_input.connect(func(ev): if Tap.tap(ev): show_suit(su, c, counts))
 
 
-## Draft & Craft's prices: {need, either} (Draft.price) in place of item's
-## suit cost; on_pay(picks) in place of the craft.
-var price := {}
-var on_pay: Callable
 var _picks := {}
 var _above := true
 var _tail_x := 0.0
@@ -74,11 +70,11 @@ func _ready() -> void:
 
 
 func _need() -> Dictionary:
-	return price.need if not price.is_empty() else Game.suit_cost_need(item)
+	return Game.suit_cost_need(item)
 
 
 func _reserved() -> Dictionary:
-	return {} if not price.is_empty() else Catalog.needs_of(Catalog.entry(item).reqs).els
+	return Catalog.needs_of(Catalog.entry(item).reqs).els
 
 
 func _picked_for(suit: String) -> int:
@@ -188,7 +184,7 @@ func _choose_title(need: Dictionary, w: float) -> void:
 		var left: int = int(need.get(su, 0)) - _picked_for(su)
 		if left <= 0:
 			continue
-		var n := Tok.label(("" if first else " or " if price.get("either") else ", ") + str(left), 15, Tok.INK, 900)
+		var n := Tok.label(("" if first else ", ") + str(left), 15, Tok.INK, 900)
 		n.set_meta("cmp", "suitspend:need:" + su)
 		parts.append(n)
 		var g := Tok.icon("suitdisc:" + su, 18)
@@ -214,10 +210,6 @@ func _choose_title(need: Dictionary, w: float) -> void:
 ## crafts when every suit is covered.
 func _tap(sym: String, suit: String, avail: int) -> void:
 	var need := _need()
-	if price.get("either"):  # one colour pays: a tap in the other starts over
-		for k in _picks.keys():
-			if Data.t("ELEMENT_SUIT").get(k) != suit:
-				_picks.erase(k)
 	var have: int = _picks.get(sym, 0)
 	var others := _picked_for(suit) - have
 	var most := mini(avail, need[suit] - others)
@@ -228,12 +220,8 @@ func _tap(sym: String, suit: String, avail: int) -> void:
 		_picks.erase(sym)
 	else:
 		_picks[sym] = next
-	var paid := func(su): return _picked_for(su) == need[su]
-	if need.keys().any(paid) if price.get("either") else need.keys().all(paid):
-		if on_pay.is_valid():
-			on_pay.call(_picks)
-		else:
-			Game.craft(item, _picks)
+	if need.keys().all(func(su): return _picked_for(su) == need[su]):
+		Game.craft(item, _picks)
 		queue_free()
 	else:
 		_build()

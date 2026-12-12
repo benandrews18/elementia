@@ -91,7 +91,7 @@ func _capstone(y: float) -> void:
 	var nm := Draft.button_cap(Game.state)
 	var active := Mat.caps_on(Game.state).has(nm)
 	var suits: Array = [] if active else Data.t("ITEM_SUIT_COST_TABLE").get(nm, [])
-	var short := Draft.lacks(Game.state, Draft.build_price(nm).need)
+	var short := Draft.lacks(Game.state, Draft.build_price(nm))
 	var d := StationScreen.SUIT_D
 	var mid := Vector2(mat.size.x / 2, y - CAP_UP + CAP_D / 2)
 	var circle := MatChips._icon_circle(Data.t("ITEM_EMOJI")[nm], Tok.PARCHMENT)

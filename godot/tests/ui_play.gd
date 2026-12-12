@@ -270,7 +270,7 @@ func _run(app: App) -> void:
 
 ## One of the pack's 3 cards the deck doesn't have.
 func _new_card(but := "") -> String:
-	var new: Array = Game.state.draft.opts.filter(func(n): return n != but and not Game.state.items.has(n) and Draft.price(Game.state, n).need.is_empty())
+	var new: Array = Game.state.draft.opts.filter(func(n): return n != but and not Game.state.items.has(n))
 	if new.is_empty():  # all to upgrade or to pay for: a free new one in its place
 		Game.state.draft.opts[0] = Draft.pool(Game.state, ["MATERIAL"]).filter(func(n): return n != but)[0]
 		new = [Game.state.draft.opts[0]]
@@ -392,13 +392,13 @@ func _draft(app: App) -> void:
 			await get_tree().process_frame
 		if n == 0:  # the Capstone Activation button (the user, 2026-12-11)
 			var held: Dictionary = Game.state.elements.duplicate()
-			Game.state.elements = {"Fe": 1.0}
+			Game.state.elements = {"metal": 1.0}
 			app.panel_node._redraw()
 			check(_find_meta(app.panel_node, "mat:suits").z_index == 0, "draft: the suit strip never shows through a window or the title screen")
 			check(_find_meta(app.panel_node, "mat:capstone:suit2").modulate.a == 1.0 and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a < 1.0, "draft: the capstone button's suits, those short faded")
 			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
 			check(Mat.caps_on(Game.state).is_empty() and is_instance_valid(app.panel_node._toast), "draft: short of elements, it says so")
-			Game.state.elements = {"Fe": 1.0, "C": 1.0, "Si": 1.0}
+			Game.state.elements = {"metal": 1.0, "organic": 1.0, "earth": 1.0}
 			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
 			check(Mat.caps_on(Game.state) == [cap] and Game.state.elements.is_empty(), "draft: the capstone activated, its elements paid")
 			check(app.get_children().any(func(c): return c is CardPop), "draft: its card shows")

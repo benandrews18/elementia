@@ -542,8 +542,8 @@ func _caps(page: Control) -> void:
 var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick's redraw
 
 
-## Build on a drafted capstone: its usual suit cost in elements, in the
-## suit-spend balloon; built, its card and confetti.
+## Build on a drafted capstone: its usual suit cost in elements, paid at
+## once; built, its card and confetti.
 ## act: an owned one's Activate, for this challenge (Draft.activate).
 func _build_button(card: Control, nm: String, cell: Vector2, act := false) -> void:
 	var b := Button.new()
@@ -557,29 +557,22 @@ func _build_button(card: Control, nm: String, cell: Vector2, act := false) -> vo
 	b.pressed.connect(func():
 		if App.current == null:
 			return
-		var sp := SuitSpend.make()
-		sp.price = Draft.build_price(nm)
-		sp.anchor = App.current.local_rect(b.get_global_rect())
-		sp.size = App.current.size
-		sp.on_pay = func(picks):
-			if act:
-				activate(nm, picks)
-				return
-			if Game.draft_do(Draft.build, [nm, picks]):
-				App.current.draft_flow.draft_got(nm)
-				if Game.state.draft.has("removes"):  # Ecosystem's: cards to take out
-					CardPick.show_on(App.current, "", "", "remove")
-				elif Draft.phase(Game.state) == "badges":  # Fruit Cake's badges: on the mat
-					view = "mat"
-					_redraw()
-		App.current.add_child(sp))
+		if act:
+			activate(nm)
+		elif Game.draft_do(Draft.build, [nm]):
+			App.current.draft_flow.draft_got(nm)
+			if Game.state.draft.has("removes"):  # Ecosystem's: cards to take out
+				CardPick.show_on(App.current, "", "", "remove")
+			elif Draft.phase(Game.state) == "badges":  # Fruit Cake's badges: on the mat
+				view = "mat"
+				_redraw())
 	card.add_child(b)
 
 
-## Activates a capstone for this challenge (picks: Draft.activate): its full
+## Activates a capstone for this challenge (Draft.activate): its full
 ## card shows, then shrinks onto its icon on the page's top edge (the user, 2026-12-11).
-func activate(nm: String, picks := {}) -> bool:
-	if not Game.draft_do(Draft.activate, [nm, picks]):
+func activate(nm: String) -> bool:
+	if not Game.draft_do(Draft.activate, [nm]):
 		return false
 	_redraw()
 	CardPop.open(App.current, nm).land_on(_chip_nodes.get("cap:" + nm))

@@ -61,7 +61,8 @@ func _redraw() -> void:
 	tray.position = Vector2(0, size.y - HubBar.H - h)
 	tray.size = Vector2(w, h + HubBar.H)
 	_put_bench(tray.position.y, w)
-	content.add_child(_unknown_badge(Vector2(w - 58, 0)))
+	if not Draft.on(Game.state):  # there's no station to turn a "?" into an element of; it pays by itself there
+		content.add_child(_unknown_badge(Vector2(w - 58, 0)))
 	# The quick grid: a tap on an element with 3+ sets FROM.
 	var y := grid_y
 	for i in held.size():
@@ -70,6 +71,7 @@ func _redraw() -> void:
 		var b := box(sym, cell, "%d" % int(Game.state.elements[sym]), 1.0 if ok else 0.45)
 		if big_k > 1:
 			b.get_child(-1).add_theme_font_size_override("font_size", 22)
+		if big_k > 1 and not StationScreen.is_token(sym):
 			b.get_node("Badge").position = Vector2(cell - 26, -4)  # off the corner, clear of the symbol
 			b.get_node("Badge/Glyph").size = Vector2(30, 30)
 			b.get_node("Sym").position.y = 6
@@ -141,6 +143,12 @@ func _big_box(sym: String, sz: float) -> Control:
 		return b
 	var color := Color(Data.t("ELEMENT_COLOR").get(sym, "#8a94a6"))
 	b.add_theme_stylebox_override("panel", Tok.box(Color.WHITE, 14, 8, color, 6, 3, Color(0, 0, 0, 0.35)))
+	if StationScreen.is_token(sym):  # Draft & Craft: the suit itself
+		var g := Tok.icon("suitdisc:" + sym, sz * StationScreen.TOKEN)
+		g.position = Vector2.ONE * sz * (1 - StationScreen.TOKEN) / 2
+		g.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(g)
+		return b
 	var s := Tok.label(sym, 28, Tok.ELEMENT_INK, 900)
 	Tok.centre_name(s, sz, sz * 0.22, 34)
 	b.add_child(s)

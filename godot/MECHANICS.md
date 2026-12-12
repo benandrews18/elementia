@@ -271,6 +271,79 @@ Badges (6 per station; art prompts in `assets/badges/prompts.md`):
 - **assumed** (from the plan's review) Corner Lot: Metropolis's extra column with only its top slot open. Shooting Star's card is picked when the hand is dealt. Savings Bank counts the elements held when the hand is dealt. Maglev Train's skipped challenge pays as its second breakpoint. Fruit Cake's bonus: 1 of 3 badges from any station. Meteorite keeps its stations, loses its suit icons. Ecosystem's count resets on a challenge without it, as in Classic. Galactic effects never touch capstones.
 - **assumed** (built 2026-12-05) Homestead's 4 elements: one of each colour, not picked (a picker for it later if wanted). Space Station's 4 stations: Easy, Medium, Medium, Hard. A one-time bonus that changes the next step (Fruit Cake's badges, Maglev's skip) comes when the run is between challenges; built earlier, it waits for then. Maglev's skipped challenge's elements aren't shown rolling.
 
+### F3. Draft & Craft: suit elements (plan, 2026-12-12; waits for the user's go)
+The four suits are the only elements in this mode: Organic, Reactive, Earth, Metal.
+A token is the usual white square with its suit's border and the suit's icon in the
+middle: no symbol, number or name of an element. Classic, Hard, Zen and Missions
+don't change.
+
+| Decision | Choice | By |
+|---|---|---|
+| What's shown | Suit tokens for gathering, stock and spending | The user |
+| Cards | No element ingredients anywhere. A tier 1 card made only of elements shows no cost at all (13 of 28); item ingredients stay (combos use them) | The user |
+| "?" when playing cards | Pays by itself for each suit icon you're short of; your own elements always go first | The user |
+| Highlight | With cards picked, the suits that will pay light up on the strip, "?" too; only when the play can be made | The user |
+| "?" on the strip | A fifth ring, shown while you hold one (the strip doesn't show "?" today) | **assumed** |
+| "?" for capstones | Pays for an activation too, and the same highlight isn't needed there (one tap, no picking) | **assumed** |
+| "?" otherwise | Still takes any card from the deck, still swaps a challenge | **assumed** |
+| Odds | As now: a random element, seen as its suit (4 elements each, so 1 in 4) | **assumed** |
+| Convert | Still 3 for 1, but any 3 of a colour now count (today: 3 of the same element), so it's easier. Its "?" goes: it does nothing in this mode today | **assumed** |
+
+What's there already: prices, cards drawn with an element, gathering and badges all work
+by suit. Only the stock and the pictures are by element, so this is mostly a smaller
+mode, not new rules.
+
+**Step 1. Suit tokens** (rules, save and pictures in one commit: each needs the others)
+- Stock: `s.elements` keeps its shape, keyed by suit (`{"metal": 3}`). `Data.derive` adds
+  the 4 suits to `ELEMENT_SUIT`, `ELEMENT_COLOR` and `ELEMENT_NAMES` as their own element,
+  so the code that looks an element's suit up (`Hand.suit_draw`, `draws_left`, the strip,
+  Savings Bank, Solar Flare) works unchanged. Never in `CORE_ELEMENT_SYMS`, which Classic rolls from.
+- `core/draft.gd`: one `_give(s, suit)` for the 5 places that add an element (`welcome`,
+  `skip`, `finish`, Ore Cart, Homestead).
+- Nothing left to choose when paying, so the picker goes: `Draft.price`, `_pay`, `_covers`,
+  the `picks` of `choose_card`, `activate` and `build`, `SuitSpend`'s `price` / `either` /
+  `on_pay`. The Capstones tab's Activate pays at once, as the mat's button does.
+- Save: `SAVE_VERSION` 4, `Progress._draft_v4` adds a Draft & Craft run's elements up by suit.
+- Pictures: `StationScreen.element_chip` (the mat's Elements page, Convert's grid, Skip and
+  Gather), `RollPopup._chip`, `ConvertTray._big_box`; `ElementPicker` offers the 4 suits.
+- Words: `CardPick`'s message ("Spend 1 Metal to take a Metal card...").
+- Dev Panel: 4 counters in this mode. Run codes: `tools/run_code.py` reads `metal3` (its
+  pattern only takes symbols); old codes still read.
+
+**Step 2. "?" pays, and the highlight**
+- `Draft.payment(s, need)` -> `{use: {suit: n}, unknown: n, short: [suits]}`: the only place
+  that decides who pays. `lacks`, `cant_play`, `_spend`, `can_activate` and the strip all
+  read it, so what lights up is what's spent.
+- The strip (`StationScreen.suit_pill`): the "?" ring. `MatHand._show_preview` lights the
+  rings of `payment()`: it runs on every pick; the strip itself is only rebuilt with the mat.
+  Off again when the cards are put back, played, or can't be played.
+- Cards a "?" can cover are no longer faded in the hand, nor "Not enough".
+- Unknown Element tip: this mode's own text (today's sends you to a station's Convert).
+- Check at 360 px: five rings beside the capstone button.
+
+**Step 3. Ingredients off the cards**
+- One filter, `Catalog.shown_parts(e)`: all of `reqs`, or only its items in Draft & Craft.
+  Used by the full card (`CardPop._parts`), the list rows (`MatInventory.row_parts`) and the
+  Items screen's breakdowns (`RefTree`), which can be opened during a run.
+- A full card with no parts left: no "Components" title or line, and it closes up.
+  Planet (16 elements) becomes a small card with its 4 suits.
+- A tapped suit icon's balloon (`SuitSpend.show_suit`): the suit's name and how many you
+  hold, not its four elements.
+
+**Step 4. Balance, then finish**
+- Baseline (100 runs, seed 1, 2026-12-12), runs reaching the Exhibition: 31% mid, 36% good.
+  Run `draft_sim` again: the bot spends "?" on plays now. It never converts, so Convert's
+  easier rate needs the user's play-tests. `DRAFT_TIERS` only if it moves past ~5 points.
+- Screens `draft*`, CHANGELOG, PLAN log, `check.py full`, phone and website.
+
+Tests: rules (an old save's elements by suit; a "?" covers one short suit; two short suits
+with one "?" refused and nothing spent; own elements first; `payment()` equals what's spent;
+Planet's 4 suits), `ui_play --only draft` (rings lit on a pick, dark when put back; no symbol
+on any card or token), and the rules lock untouched: Classic didn't move.
+
+Main risk: a "?" also takes any deck card, so paying with it by itself can use up one the
+player was saving. The lit "?" ring is the only warning before Play.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its

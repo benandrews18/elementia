@@ -124,6 +124,8 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
       DRAFT_TIERS retuned: the first breakpoint generous, 2 and up hard at 1-3.
    15. **Finish.** Screens for the new states, a godot-code-review, CHANGELOG,
       this log; `check.py full`; phone and website.
+J. **Draft & Craft: suit elements** (planned 2026-12-12; waits for the user's go). 4 steps in
+   MECHANICS.md, "F3": suit tokens, "?" pays and the strip lights up, ingredients off the cards, balance.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.

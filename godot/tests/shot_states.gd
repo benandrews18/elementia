@@ -356,8 +356,7 @@ Challenge Success!" % Game.state.draft.rival.station
 				var cost: Array = Data.t("ITEM_SUIT_COST_TABLE")[nm]
 				Game.state.elements = {}
 				for su in cost if state != "draft_capstone" else cost.slice(1):
-					var sym: String = Data.t("SUIT_CORE_ELEMENTS")[su][0]
-					Game.state.elements[sym] = Catalog.count(Game.state, sym) + 1.0
+					Game.state.elements[su] = Catalog.count(Game.state, su) + 1.0
 				app.panel_node._redraw()
 				if state != "draft_capstone":
 					app.panel_node.activate(nm)

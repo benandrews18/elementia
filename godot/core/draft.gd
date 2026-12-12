@@ -219,6 +219,19 @@ static func _start_packs(s: Dictionary, station: String) -> Array:
 	return out
 
 
+## One more element of this suit: the mode's elements are the suits
+## themselves ({"metal": 3}), never Fe or Cu (the user, 2026-12-12). As
+## RollPopup shows it.
+static func _give(s: Dictionary, suit: String) -> Dictionary:
+	s.elements[suit] = Catalog.count(s, suit) + 1
+	return {"face": 1 + int(floor(Rng.next() * 6)), "sym": suit}
+
+
+## A random element's suit: as likely as Classic's 16 elements make it.
+static func _any_suit() -> String:
+	return Data.t("ELEMENT_SUIT")[Rng.pick(Data.t("CORE_ELEMENT_SYMS"))]
+
+
 static func _round(s: Dictionary) -> void:
 	s.visits = round_of(int(s.draft.n))
 	s.demoStage = mini(3, (int(s.draft.n) - 1) / 6)  # the mat grows three times, every 6 challenges
@@ -401,18 +414,14 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 	return got
 
 
-## The opening's gift, once: an element of each kind found at the starting
+## The opening's gift, once: the suits of the 6 elements found at the starting
 ## station. [{face, sym}] for RollPopup; none if it's been given.
 static func welcome(s: Dictionary) -> Array:
 	var st = s.draft.get("welcome")
 	if st == null:
 		return []
 	s.draft.erase("welcome")
-	var got := []
-	for sym in Catalog.sorted_dice(Catalog.station(st)):
-		s.elements[sym] = Catalog.count(s, sym) + 1
-		got.append({"face": got.size() % 6 + 1, "sym": sym})
-	return got
+	return Catalog.sorted_dice(Catalog.station(st)).map(func(sym): return _give(s, Data.t("ELEMENT_SUIT")[sym]))
 
 
 ## A card not in the deck, or one there still to upgrade (the user,
@@ -447,15 +456,11 @@ static func caps(s: Dictionary) -> Array:
 	return Util.get_or(s.draft, "caps", []) if on(s) else []
 
 
-## Takes a card on offer, paid with these elements, {sym: n}: exactly its
-## price (a tier 1 card or a capstone: nothing).
-static func choose_card(s: Dictionary, name: String, picks := {}) -> bool:
-	if phase(s) != "cards" or not s.draft.opts.has(name) or not can_take(s, name) or not _pay(s, price(s, name), picks):
+## Takes a card on offer: free (the user, 2026-12-10), it's paid when played (play_price()).
+static func choose_card(s: Dictionary, name: String) -> bool:
+	if phase(s) != "cards" or not s.draft.opts.has(name) or not can_take(s, name):
 		return false
-	var more := {"lv": next_level(s, name)} if next_level(s, name) > 0 else {}
-	if not picks.is_empty():
-		more.paid = picks.duplicate()
-	note(s, "card", name, s.draft.opts, more)
+	note(s, "card", name, s.draft.opts, {"lv": next_level(s, name)} if next_level(s, name) > 0 else {})
 	_add(s, name)
 	s.draft.opts.erase(name)
 	if int(s.draft.get("coral", 0)) > 0 and s.draft.opts.any(func(c): return can_take(s, c)):  # Coral Reef's: a second card
@@ -472,8 +477,7 @@ static func gather_count(s: Dictionary) -> int:
 
 
 ## What Skip and Gather gives, one suit per element (the user, 2026-12-10):
-## the pack's colour, or the station's colours in turn. Each is a random
-## element of its suit, rolled when it's taken.
+## the pack's colour, or the station's colours in turn.
 static func gather_suits(s: Dictionary) -> Array:
 	var from: Dictionary = Util.get_or(s.draft, "from", {})
 	var suits: Array = [from.name] if from.get("kind") == "suit" else Data.t("DRAFT_PACK_SUITS").get(from.get("name", ""), Data.t("ELEMENT_SUIT_LABEL").keys())
@@ -483,8 +487,7 @@ static func gather_suits(s: Dictionary) -> Array:
 	return out
 
 
-## Nothing taken: Skip and Gather, a random element of each of
-## gather_suits(). Returns them, [{face, sym}] for RollPopup.
+## Nothing taken: Skip and Gather, gather_suits(). Returns them, [{face, sym}] for RollPopup.
 static func skip(s: Dictionary) -> Array:
 	if phase(s) == "galactic":  # free, so nothing for skipping it
 		note(s, "skip", "", s.draft.opts)
@@ -493,12 +496,7 @@ static func skip(s: Dictionary) -> Array:
 		return []
 	if phase(s) != "cards":
 		return []
-	var got := []
-	var of_suit: Dictionary = Data.t("ELEMENT_SUIT")
-	for su in gather_suits(s):
-		var sym: String = Rng.pick(of_suit.keys().filter(func(e): return of_suit[e] == su))
-		s.elements[sym] = Catalog.count(s, sym) + 1
-		got.append({"face": 1 + int(floor(Rng.next() * 6)), "sym": sym})
+	var got := gather_suits(s).map(func(su): return _give(s, su))
 	note(s, "skip", ",".join(got.map(func(g): return g.sym)), s.draft.opts)
 	_after_cards(s)
 	return got
@@ -516,9 +514,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	var got := _badges_after(s)
 	var foe = rival(s, round_of(n))
 	for i in dice(tier, foe != null):  # Classic's dice: 3, and 1 per breakpoint up to 3 (the user, 2026-12-10)
-		var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS"))
-		s.elements[sym] = Catalog.count(s, sym) + 1
-		got.append({"face": 1 + int(floor(Rng.next() * 6)), "sym": sym})
+		got.append(_give(s, _any_suit()))
 	if foe != null and n > 1:  # the opening one is the board's start
 		s.draft.stop = int(s.draft.get("stop", 0)) + 1
 	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04)
@@ -601,9 +597,7 @@ static func _badges_after(s: Dictionary) -> Array:
 			s.marks.erase(n)
 	if not Badges.has(s, "ore_cart"):
 		return []
-	var sym: String = Rng.pick(Data.t("CORE_ELEMENT_SYMS").filter(func(e): return Data.t("ELEMENT_SUIT").get(e) == "metal"))
-	s.elements[sym] = Catalog.count(s, sym) + 1
-	return [{"face": 1 + int(floor(Rng.next() * 6)), "sym": sym}]
+	return [_give(s, "metal")]
 
 
 # ---- Tier IV and galactic packs (MECHANICS.md "F2")
@@ -841,12 +835,6 @@ static func choose_station(s: Dictionary, station: String) -> bool:
 
 # ---- paying (the user, 2026-12-04): elements, one per suit icon on the card
 
-## What a card on offer costs: nothing (the user, 2026-12-10: cards are
-## free to take, paid when played: play_price()). {need, either} for SuitSpend.
-static func price(_s: Dictionary, _name: String) -> Dictionary:
-	return {"need": {}, "either": false}
-
-
 ## Playing these cards onto the mat (the user, 2026-12-10): an element of
 ## each colour icon printed on each tier 2 and 3 card (tier 1: free; icons
 ## gained or marked don't add to it). {suit: n}.
@@ -868,8 +856,7 @@ static func short_suits(s: Dictionary, name) -> Array:
 
 ## The suits of a price ({suit: n}) that aren't all held.
 static func lacks(s: Dictionary, need: Dictionary) -> Array:
-	var have := _held(s)
-	return need.keys().filter(func(su): return have.get(su, 0) < need[su])
+	return need.keys().filter(func(su): return Catalog.count(s, su) < need[su])
 
 
 ## Why these can't be paid for ("" if they can).
@@ -888,57 +875,20 @@ static func pay_play(s: Dictionary, names: Array) -> void:
 	_spend(s, play_price(names))
 
 
-## Spends a price that's covered: the most-held element of each colour first.
+## Spends a price that's covered.
 static func _spend(s: Dictionary, need: Dictionary) -> void:
 	for su in need:
-		for i in need[su]:
-			var syms: Array = s.elements.keys().filter(func(sym): return Data.t("ELEMENT_SUIT").get(sym, "") == su and int(s.elements[sym]) > 0)
-			syms.sort_custom(func(a, b): return int(s.elements[a]) > int(s.elements[b]))
-			s.elements[syms[0]] = int(s.elements[syms[0]]) - 1
-			if s.elements[syms[0]] <= 0:
-				s.elements.erase(syms[0])
+		s.elements[su] = Catalog.count(s, su) - need[su]
+		if s.elements[su] <= 0:
+			s.elements.erase(su)
 
 
-## Building a capstone: its usual suit cost (the user, 2026-12-04).
+## What a capstone costs to build or activate, {suit: n}: its usual suit cost (the user, 2026-12-04).
 static func build_price(name: String) -> Dictionary:
 	var need := {}
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
 		need[su] = need.get(su, 0) + 1
-	return {"need": need, "either": false}
-
-
-static func _held(s: Dictionary) -> Dictionary:
-	var have := {}
-	for sym in s.elements:
-		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
-		have[su] = have.get(su, 0) + int(s.elements[sym])
-	return have
-
-
-static func _covers(p: Dictionary, have: Dictionary) -> bool:
-	var ok := func(su): return have.get(su, 0) >= p.need[su]
-	return p.need.keys().any(ok) if p.either else p.need.keys().all(ok)
-
-
-static func can_pay(s: Dictionary, p: Dictionary) -> bool:
-	return _covers(p, _held(s))
-
-
-## Pays exactly this price with these elements ({sym: n}); false, nothing spent, if they don't.
-static func _pay(s: Dictionary, p: Dictionary, picks: Dictionary) -> bool:
-	var paid := {}
-	for sym in picks:
-		if int(picks[sym]) <= 0 or int(picks[sym]) > Catalog.count(s, sym):
-			return false
-		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
-		paid[su] = paid.get(su, 0) + int(picks[sym])
-	if not _covers(p, paid) or paid.keys().any(func(su): return paid[su] != p.need.get(su, 0)) or (p.either and paid.size() != 1):
-		return false
-	for sym in picks:
-		s.elements[sym] = Catalog.count(s, sym) - int(picks[sym])
-		if s.elements[sym] <= 0:
-			s.elements.erase(sym)
-	return true
+	return need
 
 
 ## A station's name without its "The" (the user, 2026-12-10): "Ocean".
@@ -952,15 +902,13 @@ static func short(station: String) -> String:
 static func can_activate(s: Dictionary, name: String) -> bool:
 	var on: Array = Util.get_or(s, "capsOn", [])
 	return phase(s) == "check" and Mat.caps_owned(s).has(name) and not on.has(name) \
-		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and can_pay(s, build_price(name))
+		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and lacks(s, build_price(name)).is_empty()
 
 
-## picks: the elements it's paid with ({sym: n}); none, the most-held ones.
-static func activate(s: Dictionary, name: String, picks := {}) -> bool:
-	if not can_activate(s, name) or not picks.is_empty() and not _pay(s, build_price(name), picks):
+static func activate(s: Dictionary, name: String) -> bool:
+	if not can_activate(s, name):
 		return false
-	if picks.is_empty():
-		_spend(s, build_price(name).need)
+	_spend(s, build_price(name))
 	note(s, "activate", name)
 	s.capsOn = Util.get_or(s, "capsOn", []) + [name]
 	return true
@@ -978,13 +926,14 @@ static func button_cap(s: Dictionary) -> String:
 
 ## A drafted capstone can be built now: outside a challenge's plays, and paid for.
 static func can_build(s: Dictionary, name: String) -> bool:
-	return caps(s).has(name) and (phase(s) != "check" or s.mat.is_empty()) and can_pay(s, build_price(name))
+	return caps(s).has(name) and (phase(s) != "check" or s.mat.is_empty()) and lacks(s, build_price(name)).is_empty()
 
 
 ## Builds it (the user, 2026-12-04): from then on its power, points and icons count.
-static func build(s: Dictionary, name: String, picks: Dictionary) -> bool:
-	if not can_build(s, name) or not _pay(s, build_price(name), picks):
+static func build(s: Dictionary, name: String) -> bool:
+	if not can_build(s, name):
 		return false
+	_spend(s, build_price(name))
 	note(s, "build", name)
 	s.draft.caps.erase(name)
 	s.items.append(name)
@@ -1008,8 +957,7 @@ static func _built(s: Dictionary, name: String) -> void:
 				s.ups[n] = Mat.level(s, n) + 1
 		"Homestead":  # 4 elements: one of each colour
 			for su in Data.t("ELEMENT_SUIT_LABEL"):
-				var sym: String = Rng.pick(Data.t("SUIT_CORE_ELEMENTS")[su])
-				s.elements[sym] = Catalog.count(s, sym) + 1
+				_give(s, su)
 		"Maglev Train":  # Freight (the user, 2026-12-05): the deck's tier 1 cards +3 points for the run
 			s.cardBonus = Util.get_or(s, "cardBonus", {})
 			for n in s.items.filter(func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))):

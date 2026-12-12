@@ -5,7 +5,8 @@
 CODE_OR_FILE: the code itself, or a text file holding one or more codes
 (each on its own line, or pasted anywhere in the text). Plain History JSON
 (the old export) is read as it is. Every run found goes into one list,
-printed or written to -o. Elements come back as {"C": 1, ...}.
+printed or written to -o. Elements come back as {"C": 1, ...}
+(Draft & Craft's: {"metal": 1, ...}).
 """
 import base64
 import gzip
@@ -18,7 +19,7 @@ CODE = re.compile(r"ELM1:([A-Za-z0-9+/=]+)")
 
 
 def elements(s):
-    return {m[0]: int(m[1]) for m in re.findall(r"([A-Z][a-z]?)(\d+)", s)}
+    return {m[0]: int(m[1]) for m in re.findall(r"([A-Za-z]+)(\d+)", s)}
 
 
 def expand(v):

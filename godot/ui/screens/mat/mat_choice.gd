@@ -299,7 +299,7 @@ func _action(r: Rect2) -> void:
 	if phase != "cards":
 		return
 	# Skip and Gather: its elements, a choice like the cards (the user,
-	# 2026-12-10): one blank square per element, its suit's border and icon.
+	# 2026-12-10): one square per element.
 	var suits := Draft.gather_suits(Game.state)
 	const CW := 46.0
 	var group := Control.new()
@@ -311,15 +311,9 @@ func _action(r: Rect2) -> void:
 		mat._redraw()
 		if App.current:
 			App.current.sync_hub())
-	var core: Dictionary = Data.t("SUIT_CORE_ELEMENTS")
 	for i in suits.size():
-		var chip := StationScreen.element_chip(core[suits[i]][0], CW)
-		for n in ["Sym", "Num", "Name"]:
-			chip.get_node(n).visible = false
-		var bd: Control = chip.get_node("Badge")  # the suit's icon, twice the usual (the user, 2026-12-10)
-		bd.size = Vector2(30, 30)
-		bd.position = Vector2(CW - 22, -8)
-		bd.get_node("Glyph").size = bd.size
+		var chip := StationScreen.element_chip(suits[i], CW)
+		chip.get_node("Name").visible = false
 		chip.position = Vector2(i * (CW + 8), 0)
 		Juice._ignore_mouse(chip)
 		group.add_child(chip)
@@ -387,7 +381,7 @@ func _lit_row(n: String) -> void:
 
 ## The picked card taken: it swooshes down to its place in the deck's list,
 ## and is a row there.
-func _take(picks := {}) -> void:
+func _take() -> void:
 	if mat.playing:  # a second tap on Add
 		return
 	var n := mat.choice
@@ -395,7 +389,7 @@ func _take(picks := {}) -> void:
 	var card := DisplayMatScreen._find_cmp(mat._page, "choice:" + n)
 	mat.playing = true  # stays as it is till the next challenge's curtain
 	Sfx.play("coin")
-	if card == null or not Game.draft_do(Draft.choose_card, [n, picks]):
+	if card == null or not Game.draft_do(Draft.choose_card, [n]):
 		mat.playing = false
 		return
 	var fly := ItemCard.make(n, {"size": true})

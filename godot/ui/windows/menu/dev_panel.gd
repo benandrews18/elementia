@@ -186,14 +186,14 @@ func _inv(body: Control) -> void:
 	var s := Game.state
 	var cells := []
 	var colors: Dictionary = Data.t("ELEMENT_COLOR")
-	for sym in Data.t("CORE_ELEMENT_SYMS"):
+	for sym in Dev.element_kinds():
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
 		var edge := ColorRect.new()  # the suit's colour (.dev-el's left border)
 		edge.color = Color(colors.get(sym, "#888888"))
 		edge.custom_minimum_size = Vector2(4, 0)
 		var sy := Label.new()
-		sy.text = sym
+		sy.text = sym if sym.length() < 3 else Data.t("ELEMENT_NAMES")[sym]
 		sy.custom_minimum_size.x = 22
 		sy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var n := Label.new()

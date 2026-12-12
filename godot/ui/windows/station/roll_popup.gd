@@ -165,6 +165,13 @@ func _chip(r: Dictionary) -> Control:
 	sq.add_theme_stylebox_override("panel", Tok.box(Color.WHITE, 12, 6, color))
 	sq.size = Vector2(CHIP, CHIP)
 	c.add_child(sq)
+	c.add_child(face)
+	if StationScreen.is_token(sym):  # Draft & Craft: the suit itself
+		var g := Tok.icon("suitdisc:" + sym, CHIP * StationScreen.TOKEN)
+		g.position = Vector2.ONE * CHIP * (1 - StationScreen.TOKEN) / 2
+		face.add_child(g)
+		_die(c, face, r)
+		return c
 	var s := Tok.label(sym, 32, Tok.ELEMENT_INK, 800)
 	Tok.centre_name(s, CHIP, 18, 36)
 	face.add_child(s)
@@ -182,8 +189,13 @@ func _chip(r: Dictionary) -> Control:
 		b.size = Vector2(20, 20)
 		b.add_child(Tok.icon("suitdisc:" + suit, 20))
 		face.add_child(b)
-	c.add_child(face)
-	var die := Control.new()  # .rc-die: the face's pips on a dark square
+	_die(c, face, r)
+	return c
+
+
+## .rc-die: the face's pips on a dark square, over the chip till it's revealed.
+func _die(c: Control, face: Control, r: Dictionary) -> void:
+	var die := Control.new()
 	die.size = Vector2(CHIP, CHIP)
 	die.pivot_offset = die.size / 2
 	var pips: Array = PIPS[int(r.face)]
@@ -195,7 +207,6 @@ func _chip(r: Dictionary) -> Control:
 	c.add_child(die)
 	c.set_meta("die", die)
 	c.set_meta("face", face)
-	return c
 
 
 ## The bonus dice's frame (the user, 2026-11-22): gold round all of them,

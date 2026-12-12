@@ -37,7 +37,7 @@ func _ready() -> void:
 	elif sym != "":
 		var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		$Window/Content/Message.text = "Spend 1 %s to take a %s card, or any tier 1 card, from your deck into your hand." % [
-			Data.t("ELEMENT_NAMES").get(sym, sym), String(Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)).capitalize()]
+			Data.t("ELEMENT_NAMES").get(sym, sym) + (" element" if StationScreen.is_token(sym) else ""), String(Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)).capitalize()]
 	var names := _names(h)
 	var t1 := func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))
 	for n in names.filter(func(n): return not t1.call(n)):

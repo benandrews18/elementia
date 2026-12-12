@@ -74,6 +74,10 @@ static func derive(t: Dictionary) -> Dictionary:
 	var suits: Array = t.ELEMENT_SUIT_LABEL.keys()
 	d.ORDER_SUITS = suits
 	d.MAT_PIPS_EXTRA = {"Planet": suits.duplicate()}
+	for suit in suits:  # Draft & Craft's elements are the suits themselves (MECHANICS.md "F3")
+		t.ELEMENT_SUIT[suit] = suit
+		t.ELEMENT_COLOR[suit] = t.SUIT_COLOR[suit]
+		t.ELEMENT_NAMES[suit] = t.ELEMENT_SUIT_LABEL[suit].capitalize()
 	d.SUIT_CORE_ELEMENTS = {}
 	for suit in suits:
 		d.SUIT_CORE_ELEMENTS[suit] = t.CORE_ELEMENT_SYMS.filter(func(sym): return t.ELEMENT_SUIT.get(sym) == suit)

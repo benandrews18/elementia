@@ -132,12 +132,17 @@ static func element(sym: String, d: int) -> void:
 	Game._changed()
 
 
+## The elements there are: Draft & Craft's are the 4 suits.
+static func element_kinds() -> Array:
+	return Data.t("ELEMENT_SUIT_LABEL").keys() if Draft.on(Game.state) else Data.t("CORE_ELEMENT_SYMS")
+
+
 ## Every core element to n (0 clears them).
 static func all_elements(n: int) -> void:
 	touch()
 	Game.state.elements = {}
 	if n:
-		for sym in Data.t("CORE_ELEMENT_SYMS"):
+		for sym in element_kinds():
 			Game.state.elements[sym] = n
 	Game._changed()
 

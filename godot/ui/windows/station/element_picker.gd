@@ -35,7 +35,7 @@ func _ready() -> void:
 		$Window/None.text = to_none
 	var order: Array = Data.t("ELEMENT_SUIT").keys()
 	var syms: Array = (Game.state.elements.keys().filter(func(s): return Game.state.elements[s] > 0) if is_from
-		else Data.t("CLASSIC_ELEMENTS").duplicate()).filter(func(s): return s != other)
+		else Data.t("ELEMENT_SUIT_LABEL").keys() if Draft.on(Game.state) else Data.t("CLASSIC_ELEMENTS").duplicate()).filter(func(s): return s != other)
 	syms = Util.stable_sort(syms, func(a, b): return order.find(a) - order.find(b))
 	var grid: Control = $Window/Grid
 	var w := minf(360, size.x - 60)

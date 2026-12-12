@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 3  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 4  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -164,6 +164,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v2(s)
 	if v < 3 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v3(s)
+	if v < 4 and s.get("mode") == "draft":
+		_draft_v4(s)
 	s.erase("saveVersion")
 	return s
 
@@ -201,6 +203,17 @@ static func _draft_v3(s: Dictionary) -> void:
 	d.stop = mini(2 * ((n - 1) / 3), Draft.STATIONS - 1)
 	if n > 1:
 		Draft._next_leg(s)
+
+
+## Draft & Craft's elements are suits (2026-12-12): the ones held, added up by suit.
+static func _draft_v4(s: Dictionary) -> void:
+	var by := {}
+	var had: Dictionary = Util.get_or(s, "elements", {})
+	for sym in had:
+		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
+		if su != "":
+			by[su] = by.get(su, 0) + had[sym]
+	s.elements = by
 
 
 func has_save() -> bool:
