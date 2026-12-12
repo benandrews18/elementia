@@ -543,6 +543,12 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-11 (4): points bottom left, the tier badge bottom right (the user),
+  replacing (2)'s corners; the fan's stacking flipped with it (right over left), or
+  the points would hide. Capstone button over the mat's bottom edge, its suits on an
+  arc (MatButtons.CAP_*). Draft & Craft on a tablet: the buttons placed as on a phone
+  (deck + strip + Collections in the corners, MatHand.block_h); Classic's tablet
+  block is unchanged.
 - 2026-12-11 (3): the mat's cards and the Capstones tab's match the hand's
   corners (ItemCard opts.corners; the user said yes); the picked tick there
   moved bottom left. The Inventory's and full cards keep theirs.

@@ -192,7 +192,7 @@ func _draw_mat() -> void:
 		# to edge, its cards a little squarer if need be (the user, 2026-12-04). The deck's
 		# list gets the lower half.
 		if Tok.wide():
-			mat_h = minf(mat_h, size.y * 0.5 - UNDER - 14 - y if browsing else size.y - _hub_h - 18 - WIDE_HAND - PICKS - WIDE_BLOCK - 12 - 14 - y)
+			mat_h = minf(mat_h, size.y * 0.5 - UNDER - 14 - y if browsing else size.y - _hub_h - 18 - WIDE_HAND - PICKS - hand.block_h() - 12 - 14 - y)
 		row_h = (mat_h - rows_b) / rows_k
 		pw = minf(size.x, row_h / (WIDE_RATIO if Tok.wide() else card_ratio) * open + 14 + (open - 1) * cols_gap)
 	if _folded() and not choosing:  # minimised: the mat's icons in a row, how full it is
@@ -529,7 +529,7 @@ func _caps(page: Control) -> void:
 		if on.has(nm):
 			card.add_child(_selected_ring(-Vector2(2, 2), cell + Vector2(4, 4)))
 			var t := Tok.tick(Color.WHITE, 24, Tok.OK, Tok.CARD)
-			t.position = Vector2(-2, cell.y - 22)  # bottom left: the points have the right
+			t.position = Vector2((cell.x - 24) / 2, cell.y - 16)  # bottom middle: the corners have its icons
 			card.add_child(t)
 	list.custom_minimum_size = Vector2(scroll.size.x, 5 + ceilf(owned.size() / 2.0) * (cell.y + gap))
 	scroll.set_deferred("scroll_vertical", _caps_at)

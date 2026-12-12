@@ -25,11 +25,12 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	var bottom := mat.size.y - mat._hub_h - 18  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + 6  # right under the page
 	var wide := Tok.wide()
-	if Draft.on(Game.state) and not wide:  # the cards' feet clear of the suit strip and its counts (the user, 2026-12-11)
-		bottom -= STRIP_CLEAR
+	var block := wide and not Draft.on(Game.state)  # Draft & Craft's buttons are placed as on a phone, the deck and its strip under the hand (the user, 2026-12-11)
+	if Draft.on(Game.state):  # the cards' feet clear of the suit strip and its counts (the user, 2026-12-11)
+		bottom -= STRIP_CLEAR * Tok.up(1.6)
 	var block_y := row_y
-	mat.buttons._check_row(row_y, wide)
-	if wide:
+	mat.buttons._check_row(row_y, block)
+	if block:
 		_add_viewer(row_y + (DisplayMatScreen.WIDE_BLOCK - StationScreen.WIDE_ROW_H) / 2, WIDE_SIDE)
 		row_y += DisplayMatScreen.WIDE_BLOCK + 6
 	else:
@@ -48,7 +49,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat._hand_view.foot_side = 12.0 if wide else 0.0 if Draft.on(Game.state) else DisplayMatScreen.CORNER  # the front row between the corner buttons (Draft & Craft's is above them)
 	mat._hand_view.position = Vector2(0, top_y)
 	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
-	if wide:
+	if block:
 		mat.buttons._show_collections(block_y - 4)
 		mat.buttons._show_deck(h.deck.size(), block_y + DisplayMatScreen.ROW + 2)  # under Capstones, Pass and ?
 	else:
@@ -58,6 +59,13 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
+
+
+## A tablet's room between the mat and the hand, and under the hand: its buttons and the last card's row.
+func block_h() -> float:
+	if not Draft.on(Game.state):
+		return DisplayMatScreen.WIDE_BLOCK
+	return DisplayMatScreen.ROW + mat.buttons.cap_room() + StationScreen.WIDE_ROW_H + STRIP_CLEAR * Tok.up(1.6)
 
 
 ## The last card tapped, its compact row, at y; empty, the same room (the

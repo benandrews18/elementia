@@ -1,9 +1,9 @@
 ## The hand at a check (card playing, PLAN.md work queue 5): its cards
 ## fanned like a card game's hand, in two rows of up to 5 (the user,
 ## 2026-11-23: portrait has the height, and fewer cards a row show more of
-## each), each tilted along an arc. Each card overlaps the next one's left
-## side, so every card's right side shows: its suit pips, its points
-## (the user, 2026-11-22, 2026-12-11). A tap picks a card, another tap puts it back
+## each), each tilted along an arc. Each card overlaps the right side
+## of the one before, so every card's left side shows: its stations, its points
+## (the user, 2026-12-11). A tap picks a card, another tap puts it back
 ## (lift(name): the screen keeps the picks, DisplayMatScreen). Picks sit
 ## raised and ticked in the fan; the last one tapped is over the others, just
 ## big enough for its name (the user, 2026-12-03; its components are in the
@@ -117,7 +117,7 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 	var step := minf(cw + 6, (size.x - 16 - 2 * maxf(ends, lean) - cw) / (n - 1)) if n > 1 else 0.0
 	var x0 := (size.x - (cw + step * (n - 1))) / 2
 	var mid := (n - 1) / 2.0
-	for i in range(n - 1, -1, -1):  # right to left: each card drawn over the one to its right
+	for i in n:  # each card drawn over the one to its left
 		var nm: String = names[i]
 		var no_name := cw < 96  # too small for a name clear of the badges: as on the mat
 		var o := {"size": true, "star": starred.get(nm, ""), "no_name": no_name, "dim_suits": Draft.short_suits(Game.state, nm)}
