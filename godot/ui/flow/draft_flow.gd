@@ -31,7 +31,7 @@ func _draft_home() -> void:
 					app.panel_node._redraw(), "THE FINALE" if final else "")
 			if foe != null:
 				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
-		"check", "pick", "badges", "galactic", "cards", "stations":  # back to it (the app was closed in between)
+		"check", "pick", "badges", "galactic", "cards", "stations", "sell":  # back to it (the app was closed in between)
 			app.open_panel("drawer")
 			CardPrize.run(app)
 
@@ -96,7 +96,7 @@ func _turn_banner(station: String, done: Callable) -> void:
 
 ## Draft & Craft is on the mat all along, but for its start and first packs.
 func _draft_mat() -> bool:
-	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "stations"]
+	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "stations", "sell"]
 
 
 ## A saved run: straight back to the mat.
@@ -112,7 +112,7 @@ func _draft_next() -> void:
 		if app.panel_node is DisplayMatScreen:
 			app.panel_node.playing = true  # as it is until the curtain covers it
 		_draft_home()
-	elif _draft_mat() and Draft.phase(Game.state) != "check" and app.panel_node is DisplayMatScreen:  # the card's in the deck and there's more to choose: a station, Coral Reef's second card, Fruit Cake's badges
+	elif _draft_mat() and Draft.phase(Game.state) != "check" and app.panel_node is DisplayMatScreen:  # the card's in the deck and there's more to choose: a station, Coral Reef's second card, Fruit Cake's badges, cards to sell
 		app.panel_node.playing = false
 		app.panel_node._redraw()
 		app.sync_hub()

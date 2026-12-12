@@ -360,7 +360,7 @@ player was saving. The lit "?" ring is the only warning before Play.
 | Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`Draft.top_cards`) | **assumed** |
 | Nothing kept | A card skipped, or no card of a pack kept: Skip and Gather's 2 or 3 elements | **assumed** |
 | Selling | After a station challenge, once every reward and choice is taken, sell any number of cards to the station just beaten; replaces "no selling" (F2, 2026-12-04) | The user |
-| Sale price | Tier 1: 1 random element. Tier 2 and 3: 1 element matching the card (one of its suit icons). Silver pays 2, gold 3 | The user, 2026-12-12 (several suits on a card: picked at random; silver and gold tier 1: 2 and 3 random ones: **assumed**) |
+| Sale price | 1 element of the card's suit, tier 1 too. Silver pays 2, gold 3. Double for a card that belongs to the station buying | The user, 2026-12-12 (several suits on a card: each element one of them at random: **assumed**) |
 | Not for sale | Capstones; a deck keeps 6 cards, as when there were shops | The user, 2026-12-12 |
 
 **Step 1. One reward window.** `LockInReward` shows the elements itself after Nice, with
@@ -379,11 +379,14 @@ each popping as the Quarks pass. With any passed the board waits for a tap (Coll
 fly to the Inventory, then the card window (`CardPrize`): cards tapped on and off, or the elements in
 their place, picked as on the mat; one button. Collected nodes fade. On resume it opens over the mat first.
 
-**Step 4. Selling.** A last phase, "sell", after a beaten station's choices (`_after_cards`):
-the deck's list on the mat, cards tapped on and off, what they pay shown, one button (Sell,
-or Done with none picked). Saved, so it resumes; `Draft.note` logs it.
+**Step 4. Selling (done 2026-12-12).** The last phase, "sell", after a beaten station's choices
+(`Draft._now_ready`, so after Fruit Cake's badges too; `s.draft.buyer`): the station and what the
+picked cards pay on the mat, the deck's list under it, its rows tapped on and off, one button (Sell,
+or Done with none picked). Their icons sit over the payout. A die: one of a card's several suits, at random. "x2" marks the station's own cards.
+Skipped when the deck has only 6 cards. Saved, so it resumes; `Draft.note` logs it. A sold card
+loses its upgrade and bonuses, and can be found again.
 
-**Step 5. Finish.** Rules tests, `ui_play --only draft`, the `draft*` screens, CHANGELOG, PLAN
+**Step 5. Finish (done 2026-12-12).** Rules tests, `ui_play --only draft`, the `draft*` screens, CHANGELOG, PLAN
 log, `check.py full`, phone and website.
 
 Risk: up to 16 more rewards make runs easier (35% reached the Exhibition in the last sim).

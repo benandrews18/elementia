@@ -2,10 +2,10 @@
 ## until 2026-12-11), the last the Grand Exhibition. The first is against the
 ## starting capstone's station; after it a station comes only when the run's
 ## total Quarks reach the next stop (station_due(); the board: DraftBoard). The run's own part is s.draft:
-##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival, nodes, queue, prize}
+##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival, nodes, queue, prize, buyer}
 ## phase: "start" (choose 1 of 3 capstones), "packs" (2 to open), "ready" (the next challenge waits), "check"
 ## (it's being played), "badges" (a station beaten: 1 of 3 of its badges), "pick" (choose 1 of 3 packs), "cards" (1 of 3 cards,
-## paid, or skip), "stations" (choose 1 of 3). n: the challenge faced, 1 to
+## paid, or skip), "stations" (choose 1 of 3), "sell" (cards to the station just beaten, buyer). n: the challenge faced, 1 to
 ## FINAL. stop: the stations beaten on the board (the opening one is its start).
 ## Second version (MECHANICS.md "F2", the user 2026-12-04): no shops; caps
 ## holds the capstones not built yet; from: what the cards on offer came
@@ -613,7 +613,8 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		got.append(_give(s, _any_suit()))
 	if foe != null and n > 1:  # the opening one is the board's start
 		s.draft.stop = int(s.draft.get("stop", 0)) + 1
-	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04)
+	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04), then it buys cards
+		s.draft.buyer = foe.station
 		s.draft.n = n + 1
 		_round(s)
 		_next_leg(s)
@@ -784,8 +785,7 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 	note(s, id, name)
 	match id:
 		"black_hole":
-			s.items.erase(name)
-			Util.get_or(s, "ups", {}).erase(name)
+			_drop(s, name)
 		"nebula":
 			s.ups = Util.get_or(s, "ups", {})
 			s.ups[name] = Mat.level(s, name) + 1
@@ -852,7 +852,8 @@ static func _after_cards(s: Dictionary) -> void:
 
 
 ## On to the next challenge, unless a capstone's bonus comes first: Fruit
-## Cake's badges to choose from (MECHANICS.md "F2").
+## Cake's badges to choose from (MECHANICS.md "F2"); and last, cards to sell
+## to the station just beaten, if any can be.
 static func _now_ready(s: Dictionary) -> void:
 	s.draft.phase = "ready"
 	var gift: Array = s.draft.get("gift", [])
@@ -862,6 +863,75 @@ static func _now_ready(s: Dictionary) -> void:
 		s.draft.from = {"kind": "gift"}
 		s.draft.phase = "badges"
 		return
+	if s.draft.has("buyer"):
+		if most_sold(s) > 0:
+			s.draft.phase = "sell"
+		else:
+			s.draft.erase("buyer")
+
+
+# ---- selling to a beaten station (the user, 2026-12-12)
+
+const LEAST := 6  # cards a deck keeps
+
+
+## A card out of the deck for good, and all that was done to it.
+static func _drop(s: Dictionary, name: String) -> void:
+	s.items.erase(name)
+	for k in ["ups", "cardBonus", "gains", "marks"]:
+		Util.get_or(s, k, {}).erase(name)
+
+
+## How many cards can be sold: never a capstone, LEAST stay.
+static func most_sold(s: Dictionary) -> int:
+	return maxi(0, s.items.filter(func(n): return PLAIN.has(Data.t("ITEM_TIER")[n])).size() - LEAST)
+
+
+## What these cards sell for: {suit: n}; "any": of a card with several suits,
+## each a random one of them.
+static func sale(s: Dictionary, names: Array) -> Dictionary:
+	var out := {}
+	for n in names:
+		var of := _sale_suits(n)
+		var k: String = of[0] if of.size() == 1 else "any"
+		out[k] = out.get(k, 0) + _pay_count(s, n)
+	return out
+
+
+## A card pays 1 element, silver 2, gold 3; double to its own station (the user, 2026-12-12).
+static func _pay_count(s: Dictionary, name: String) -> int:
+	return (1 + Mat.level(s, name)) * (2 if sells_double(s, name) else 1)
+
+
+static func sells_double(s: Dictionary, name: String) -> bool:
+	return Catalog.draft_card(name).stations.has(s.draft.get("buyer", ""))
+
+
+## The suits a card sells for: the ones printed on it, tier 1 too.
+static func _sale_suits(name: String) -> Array:
+	var out := []
+	for su in Catalog.draft_card(name).pips:
+		if not out.has(su):
+			out.append(su)
+	return out
+
+
+## Sells these, none too: then on to the next challenge. Returns the elements, as skip() does.
+static func sell(s: Dictionary, names: Array) -> Array:
+	if phase(s) != "sell" or names.size() > most_sold(s) \
+			or names.any(func(n): return not s.items.has(n) or not PLAIN.has(Data.t("ITEM_TIER")[n]) or names.count(n) > 1):
+		return []
+	var got := []
+	for n in names:
+		var of := _sale_suits(n)
+		for i in _pay_count(s, n):
+			got.append(_give(s, Rng.pick(of)))
+		_drop(s, n)
+	if not names.is_empty():
+		note(s, "sell", ",".join(names), [], {"pay": ",".join(got.map(func(g): return g.sym))})
+	s.draft.erase("buyer")
+	_now_ready(s)
+	return got
 
 
 # ---- rival stations (the user, 2026-12-03: a first test of station leaders)
@@ -1099,8 +1169,7 @@ static func remove_card(s: Dictionary, name: String) -> bool:
 	if int(s.draft.get("removes", 0)) <= 0 or not s.items.has(name) or Mat.is_capstone(Catalog.mat_card(name)) or phase(s) == "check":
 		return false
 	note(s, "remove", name)
-	s.items.erase(name)
-	Util.get_or(s, "ups", {}).erase(name)
+	_drop(s, name)
 	s.draft.removes = int(s.draft.removes) - 1
 	if s.draft.removes <= 0:
 		s.draft.erase("removes")

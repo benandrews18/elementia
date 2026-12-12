@@ -1,17 +1,20 @@
 ## Draft & Craft's choices on the Display Mat: 1 of 3 packs, cards or
-## stations, and the deck's list under them.
+## stations, and the deck's list under them; last, cards of it to sell to a
+## beaten station (the user, 2026-12-12).
 class_name MatChoice
 extends Node
 
 @onready var mat: DisplayMatScreen = get_parent()
 var _jumped: Array = []  # the 3 that have jumped out, and when: a redraw never starts them over
 var _jumped_at := 0
+var sale: Array = []  # the deck's cards picked to sell
+var _tally: Control  # what they pay, on the mat
 
 
 ## Draft & Craft: 1 of 3 packs, cards or stations to choose, on the mat once
 ## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "stations"] and Draft.prize(Game.state).is_empty() and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
+	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "stations", "sell"] and Draft.prize(Game.state).is_empty() and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
 
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
@@ -20,7 +23,11 @@ func choosing() -> bool:
 
 
 func chosen() -> bool:
-	return mat.choice != "" and not mat.playing
+	return (mat.choice != "" or selling()) and not mat.playing
+
+
+func selling() -> bool:
+	return Draft.phase(Game.state) == "sell" and _draft_cards()
 
 
 ## Skip and Gather, picked like a card (the user, 2026-12-10).
@@ -30,6 +37,9 @@ const GATHER_ROW := 30.0  # its squares hang below the display (the user, 2026-1
 
 func take_choice() -> void:
 	if not chosen():
+		return
+	if selling():
+		_sell()
 		return
 	if mat.choice == GATHER:
 		mat.choice = ""
@@ -43,6 +53,9 @@ func take_choice() -> void:
 
 
 func _choice(page: Control) -> void:
+	if selling():
+		_sell_page(page)
+		return
 	var opts: Array = Game.state.draft.opts
 	var cw := minf((page.size.y - 2 * DisplayMatScreen.CHOICE_GAP) / mat.card_ratio,  # 4 with Seed Tray: narrower
 		(page.size.x - (opts.size() + 1) * DisplayMatScreen.CHOICE_GAP) / maxf(1, opts.size()))
@@ -245,10 +258,116 @@ func _chosen() -> void:
 		return
 	if Draft.phase(Game.state) == "badges":  # then the display's cards, on the same mat
 		Game.draft_do(Draft.choose_badge, [n])
+		if Draft.phase(Game.state) == "ready":  # Fruit Cake's: nothing else to choose
+			App.current.draft_flow._draft_next()
 		return
 	mat.playing = true  # as it is until the curtain covers it
 	Game.draft_do(Draft.choose_station, [n])
 	App.current.draft_flow._draft_next()
+
+
+# ---- selling
+
+## The station buying, and beside it what the picked cards pay.
+func _sell_page(page: Control) -> void:
+	sale = sale.filter(func(n): return Game.state.items.has(n))
+	var h := page.size.y - 2 * DisplayMatScreen.CHOICE_GAP
+	var tile := choice_tile(Game.state.draft.buyer, Vector2(h / mat.card_ratio, h))
+	tile.size = Vector2(h / mat.card_ratio, h)
+	tile.position = Vector2.ONE * DisplayMatScreen.CHOICE_GAP
+	Juice._ignore_mouse(tile)
+	page.add_child(tile)
+	_tally = Control.new()
+	_tally.position = Vector2(tile.position.x + tile.size.x, 0)
+	_tally.size = Vector2(page.size.x - _tally.position.x, page.size.y)
+	_tally.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tally.set_meta("cmp", "sell:tally")
+	page.add_child(_tally)
+	_pays(Draft.sale(Game.state, sale))
+
+
+## The picked cards' icons (the user, 2026-12-12), and under them the
+## elements they pay ({suit: n}, "any": one of a card's several suits) in a row.
+func _pays(of: Dictionary) -> void:
+	for c in _tally.get_children():
+		_tally.remove_child(c)
+		c.queue_free()
+	if of.is_empty():
+		var l := Tok.label("Tap cards to sell", 16, Tok.CARD_INK, 800)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size = _tally.size
+		_tally.add_child(l)
+		return
+	const GAP := 14.0
+	var w := _tally.size.x - 2 * GAP
+	var half := _tally.size.y * 0.46  # the icons' part; the round button takes the foot
+	var side := 40.0 * Tok.up(1.35)  # as big as they all fit
+	while side > 10 and ceili(sale.size() / floorf(w / side)) * side > half - 10:
+		side -= 1
+	var cols := int(w / side)
+	for i in sale.size():
+		var ic := Tok.icon(Data.t("ITEM_EMOJI")[sale[i]], side - 4)
+		var in_row := mini(cols, sale.size() - i / cols * cols)
+		ic.position = Vector2((_tally.size.x - in_row * side) / 2 + i % cols * side + 2, half - (ceili(sale.size() / float(cols)) - i / cols) * side)
+		ic.set_meta("cmp", "sell:card:" + sale[i])
+		_tally.add_child(ic)
+	var keys: Array = (Data.t("ELEMENT_SUIT_LABEL").keys() + ["any"]).filter(func(k): return of.has(k))
+	var px := minf(Tok.up(1.35) * 46, (w + GAP) / keys.size() - GAP)
+	for i in keys.size():
+		var d := DraftBoard.node_disc({"k": "elements", "suit": keys[i], "n": of[keys[i]]}, px)
+		d.position = Vector2((_tally.size.x - keys.size() * (px + GAP) + GAP) / 2 + i * (px + GAP), half + 10)
+		d.set_meta("cmp", "sell:" + keys[i])
+		_tally.add_child(d)
+
+
+## A row of the deck's list tapped: on or off.
+func pick_sale(n: String) -> void:
+	if mat.playing:
+		return
+	if n in sale:
+		sale.erase(n)
+		Sfx.play("unpick")
+	elif sale.size() >= Draft.most_sold(Game.state):
+		mat._show_toast("Your deck keeps at least %d cards." % Draft.LEAST)
+		return
+	else:
+		sale.append(n)
+		Sfx.play("pick")
+	mat._redraw()
+	if App.current:
+		App.current.sync_hub()
+
+
+## Sold: the rows go, the dice turn into their elements, which fly to the
+## Inventory; then on. None picked: just on.
+func _sell() -> void:
+	var names := sale.duplicate()
+	sale.clear()
+	mat.playing = true  # stays as it is till the next challenge's curtain
+	var got: Array = Game.draft_do(Draft.sell, [names])
+	if got.is_empty():
+		App.current.draft_flow._draft_next()
+		return
+	Juice.buzz()
+	Sfx.play("coin")
+	DisplayMatScreen._find_cmp(mat._body, "choice:take").visible = false
+	_deck_list(mat._scroll.position.y)
+	var of := {}
+	for g in got:
+		of[g.sym] = of.get(g.sym, 0) + 1
+	_pays(of)
+	var fly := _tally.get_children()
+	for d: Control in fly:
+		d.reparent(App.current)  # over the hub
+		d.set_meta("flying", true)  # not a window (App.window_open)
+		Juice.pop_in(d)
+	var tw := create_tween()
+	tw.tween_interval(0.9 if Juice.on() else 0.0)  # seen first
+	tw.tween_callback(Juice.to_inventory.bind(fly, func():
+		for d in fly:
+			d.queue_free()
+		App.current.draft_flow._draft_next()))
 
 
 ## While they choose (the user, 2026-12-03): all but the mat
@@ -260,20 +379,22 @@ func _spotlight(page: Control) -> void:
 	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.set_meta("cmp", "choice:spot")
 	var r := page.get_rect()
+	var phase := Draft.phase(Game.state)
 	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Tok.GLOW, 12, 0, Color(Tok.GOLD_BRIGHT, 0.6))
 	glow.draw_center = false  # round the mat, not over it
 	spot.draw.connect(func():
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, r.position.y), dark)
-		spot.draw_rect(Rect2(0, r.end.y, mat.size.x, spot.size.y - r.end.y), dark)
+		if phase != "sell":  # its cards are in the list below
+			spot.draw_rect(Rect2(0, r.end.y, mat.size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "", "badges": "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!"}[Draft.phase(Game.state)], 26, Tok.GLOW, 900)
+	var t := Tok.label({"pick": "", "badges": "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!", "sell": "Sell Cards?"}[phase], 26, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.position = Vector2(0, r.position.y - 46)
 	t.size = Vector2(mat.size.x, 36)
-	if Draft.phase(Game.state) == "pick":
+	if phase == "pick":
 		TierNumeral.in_title(t, "Choose a Tier", int(Game.state.draft.get("tier", 1)), "Pack!")
 	spot.add_child(t)
 	mat._body.add_child(spot)
@@ -293,11 +414,12 @@ func _action(r: Rect2) -> void:
 	var skip := not picked and phase == "galactic"
 	var gather: bool = mat.choice == GATHER
 	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
-	var word: String = "Skip" if skip else "Gather" if gather \
+	var sells := phase == "sell"
+	var word: String = ("Done" if sale.is_empty() else "Sell") if sells else "Skip" if skip else "Gather" if gather \
 		else {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take", "stations": "Go"}[phase]
-	var b := RoundButton.make(word, Color("#3fb46c") if skip or gather else Color("#8a5ce0"))
+	var b := RoundButton.make(word, Color("#3fb46c") if skip or gather or sells and sale.is_empty() else Color("#8a5ce0"))
 	b.add_theme_font_size_override("font_size", 13 if up else 16)
-	b.disabled = not picked and not skip
+	b.disabled = not picked and not skip and not sells
 	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2)
 	b.set_meta("cmp", "choice:skip" if skip else "choice:take")
 	b.pressed.connect(func():
@@ -364,6 +486,10 @@ func _lit_rows() -> void:
 
 
 func _lit_row(n: String) -> void:
+	_double_tag(mat._inv_cards[n], selling() and Draft.sells_double(Game.state, n))
+	if selling():
+		_ring_row(mat._inv_cards[n], n in sale)
+		return
 	var pack = null
 	if Draft.phase(Game.state) == "pick":
 		for o in Game.state.draft.opts:
@@ -372,6 +498,27 @@ func _lit_row(n: String) -> void:
 	var row: Control = mat._inv_cards[n]
 	var on: bool = pack != null and Draft.matches(n, pack)
 	row.modulate = Color.WHITE if pack == null or on else Color(1, 1, 1, 0.4)
+	_ring_row(row, on)
+
+
+## x2 on a row: the station buying pays double for its own cards (the user, 2026-12-12).
+func _double_tag(row: Control, on: bool) -> void:
+	var tag := row.get_node_or_null("Double")
+	if on and tag == null:
+		var l := Tok.label("x2", 18, Color.WHITE, 900)
+		l.name = "Double"
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_stylebox_override("normal", Tok.box(Color("#1f7a45"), 10, 2, Tok.GOLD))
+		l.size = Vector2(40, 30)
+		l.position = Vector2(row.size.x - 50, (row.size.y - 30) / 2)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(l)
+	elif not on and tag != null:
+		tag.queue_free()
+
+
+func _ring_row(row: Control, on: bool) -> void:
 	var ring := row.get_node_or_null("Lit")
 	if on and ring == null:
 		ring = Panel.new()

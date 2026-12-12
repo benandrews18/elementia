@@ -379,6 +379,9 @@ func _on_card_input(ev: InputEvent, name: String) -> void:
 		hand._show_viewer()
 		enlarge(name)
 		return
+	if draft.selling():
+		draft.pick_sale(name)
+		return
 	if draft._draft_cards() or _plain_list():
 		App.current.show_card(name)
 		return

@@ -126,8 +126,8 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
       this log; `check.py full`; phone and website.
 J. Done 2026-12-12: **Draft & Craft: suit elements** (MECHANICS.md "F3"). Not yet: the user's
    play-test of Convert's easier rate (any 3 of a suit; draft_sim never converts).
-K. **Draft & Craft: reward nodes on the board, one reward window, selling after a station** (MECHANICS.md "F4", 5 steps).
-   Go given 2026-12-12; one step at a time. Done: 1 (the window), 2 (the rules), 3 (the board and the card window). Then: 4, selling to the beaten station (**next**).
+K. Done 2026-12-12: **Draft & Craft: reward nodes on the board, one reward window, selling after a station** (MECHANICS.md "F4").
+   To watch: runs may be easier now (nodes, selling); `DRAFT_TIERS` unchanged until the user has played it.
 L. Done 2026-12-12: **Draft & Craft: tier 1 cards cost 1 element of their suit** (MECHANICS.md "F5"). To watch: too few elements to play with, worst in the opening challenge.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
@@ -690,3 +690,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-12: Draft & Craft reward nodes, the rules: s.draft.nodes (16, `got` once passed), Draft._pay_nodes in finish(); card nodes wait in s.draft.queue, the first open as Draft.prize(), closed by take_prize(names) ([] = Skip and Gather's). Step 3 must show prize() before the usual choices and on resume, and close one with no cards left (everything gold) itself. SAVE_VERSION 5.
 - 2026-12-12: Draft & Craft step 3: the reward nodes on the board (DraftBoard), Collect, CardPrize for a node's cards (also on resume); `Juice.to_inventory` shared with RollPopup. Steps 2 and 3 released together.
 - 2026-12-12: Draft & Craft tier 1 suits: DRAFT_TIER1_SUITS -> Catalog.draft_card() (Mat.card() uses it in this mode; mat_card() stays Classic's). Saves v6. Hand.mat_full waits while Convert could pay.
+- 2026-12-12: Draft & Craft selling (F4 step 4): phase "sell" from Draft._now_ready while s.draft.buyer is set; Draft.sale/sell/most_sold, MatChoice._sell_page. Draft._drop takes a card out with its ups, cardBonus, gains and marks (Black Hole and Ecosystem too). Fruit Cake's gift badge now goes straight on to the next challenge. Found, not fixed: Ecosystem's picker never opens for a drafted one (CardPick "remove" only after Draft.build).

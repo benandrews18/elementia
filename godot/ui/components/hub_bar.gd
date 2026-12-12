@@ -31,7 +31,7 @@ const BOARD := {"market": ["icon_map.webp", "Map", "draft:map"]}
 	"roll": ["🎲", "Roll", "#3fb46c"], "shop": ["🛒", "Shop", "#122e3c"], "start": ["🛒", "Start", "#1f7a45"], "travel": ["🥾", "Travel", "#3aa9a0"],
 	"lockin": ["🔒", "Lock In", "#8a5ce0"], "final": ["🏁", "End", "#e2b25a"], "map": ["🗺️", "Map", "#4d7cf2"],
 	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1fb85a"], "hand": ["ui:play", "Hand", "#1f7a45"], "gather": ["🧺", "Gather", "#3fb46c"],
-	"open": ["🎁", "Open", "#8a5ce0"], "choose": ["🃏", "Choose", "#8a5ce0"], "add": ["🃏", "Take", "#8a5ce0"], "visit": ["🗺️", "Go", "#8a5ce0"], "next": ["ui:play", "Next", "#1f7a45"],  # Draft & Craft
+	"open": ["🎁", "Open", "#8a5ce0"], "choose": ["🃏", "Choose", "#8a5ce0"], "add": ["🃏", "Take", "#8a5ce0"], "visit": ["🗺️", "Go", "#8a5ce0"], "next": ["ui:play", "Next", "#1f7a45"], "sell": ["🃏", "Sell", "#8a5ce0"], "done": ["✅", "Done", "#1f7a45"],  # Draft & Craft
 }
 @export var frame: Texture2D
 @export var active_frame: Texture2D  # a lit side button (its panel is open)
@@ -211,7 +211,7 @@ func _home_button(at: Vector2) -> void:
 	$Home/Glyph.text = glyph
 	$Home/Icon.modulate.a = 0.45 if muted and f[2] != "" else 1.0
 	$Home/Label.modulate.a = 0.55 if muted and f[2] != "" else 1.0
-	var light_label := face in ["open", "choose", "add", "visit", "next", "shop", "map", "travel", "play", "hand", "start"]  # white on a black shadow (Travel too, and Play on its dark green: the user, 2026-11-26)
+	var light_label := face in ["open", "choose", "add", "visit", "next", "sell", "done", "shop", "map", "travel", "play", "hand", "start"]  # white on a black shadow (Travel too, and Play on its dark green: the user, 2026-11-26)
 	var l: Label = $Home/Label
 	l.text = f[1]
 	l.add_theme_color_override("font_color", Color.WHITE if light_label else Color.BLACK)

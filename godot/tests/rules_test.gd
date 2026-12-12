@@ -878,7 +878,38 @@ func _ready() -> void:
 	Draft.choose_badge(ds, ds.draft.opts[0])
 	check(not ds.ended and Draft.phase(ds) == "cards" and ds.draft.from.name == "The City" and Draft.station_tier(ds) == 3, "draft: the last station beaten: a tier III pack of its own")
 	Draft.skip(ds)
+	Draft.sell(ds, [])
 	check(Draft.phase(ds) == "ready", "draft: then on")
+	# Selling to a beaten station (MECHANICS.md "F4", step 4).
+	var d_sell := {"mode": "draft", "visits": Draft.round_of(4), "elements": {}, "items": ["Robot", "Water", "Sand", "Wire", "Steel", "Glass", "Clay", "Brass"],
+		"ups": {"Water": 1}, "cardBonus": {"Water": 2, "Sand": 2}, "draft": {"phase": "cards", "n": 4, "opts": [], "stop": 1, "leg": {"from": 0.0, "to": 1000.0}, "buyer": "The Ocean",
+		"gift": ["prize_crop"]}}
+	var d_one: String = Draft.pool(d_sell, ["COMPONENT"]).filter(func(n): return Catalog.mat_card(n).pips.size() == 1)[0]
+	d_sell.items.append(d_one)
+	d_sell.ups[d_one] = 2
+	var d_suit: String = Catalog.mat_card(d_one).pips[0]
+	Draft._after_cards(d_sell)
+	check(Draft.phase(d_sell) == "badges" and Draft.choose_badge(d_sell, "prize_crop") and Draft.phase(d_sell) == "sell", "sell: the very last, after Fruit Cake's badges")
+	d_sell = JSON.parse_string(JSON.stringify(d_sell))
+	var d_pays := {"organic": 2}
+	for k in [["earth", 1], [d_suit, 3]]:
+		d_pays[k[0]] = d_pays.get(k[0], 0) + k[1]
+	d_sell.draft.buyer = ""
+	check(Draft.most_sold(d_sell) == 2 and Draft.sale(d_sell, ["Water", "Sand", d_one]) == d_pays, "sell: every card its own suit, tier 1 too; silver 2, gold 3")
+	d_sell.draft.buyer = Catalog.mat_card("Water").stations[0]
+	check(Draft.sale(d_sell, ["Water"]) == {"organic": 4} and Draft.pool(d_sell, Draft.PLAIN, "", true).all(func(n): return not Draft._sale_suits(n).is_empty()), "sell: double to its own station; every card has a suit")
+	d_sell.draft.buyer = "Nowhere"
+	var d_kept: Array = d_sell.items.duplicate()
+	for bad in [["Robot"], ["Sand", "Sand"], ["Nope"], ["Water", "Sand", "Wire"]]:
+		Draft.sell(d_sell, bad)
+	check(d_sell.items == d_kept and d_sell.elements.is_empty() and Draft.phase(d_sell) == "sell", "sell: no capstones, nothing twice, 6 cards stay")
+	var d_got := Draft.sell(d_sell, ["Water", d_one])
+	check(d_got.size() == 5 and d_got.slice(0, 2).all(func(g): return g.sym == "organic") and d_got.slice(2).all(func(g): return g.sym == d_suit) and d_sell.elements.values().reduce(func(a, b): return a + b, 0.0) == 5
+		and d_sell.items.size() == 7 and d_sell.ups.is_empty() and d_sell.cardBonus == {"Sand": 2.0} and Draft.phase(d_sell) == "ready" and not d_sell.draft.has("buyer")
+		and d_sell.draft.log[-1].k == "sell", "sell: paid, the cards and what was on them gone, logged, then on")
+	d_sell.draft.buyer = "The Ocean"
+	Draft._after_cards(d_sell)
+	check(Draft.phase(d_sell) == "ready" and not d_sell.draft.has("buyer"), "sell: nothing over 6 cards, no selling")
 	Game.start_draft_check()
 	var d_few: Dictionary = ds.duplicate(true)
 	var d_earth := {"kind": "suit", "name": "earth"}

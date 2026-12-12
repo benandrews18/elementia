@@ -284,7 +284,7 @@ func _new_card(but := "") -> String:
 ## starting capstone brings: the run goes on (the user, 2026-12-12: it hung on
 ## Coral Reef's second card, a capstone taken, and Fruit Cake's badges).
 func _draft_takes(app: App) -> void:
-	for t in [["Coral Reef", "", "cards"], ["Homestead", "", "check"], ["Homestead", "Robot", "check"], ["Homestead", "Fruit Cake", "badges"]]:
+	for t in [["Coral Reef", "", "cards"], ["Homestead", "", "sell"], ["Homestead", "Robot", "check"], ["Homestead", "Fruit Cake", "badges"]]:
 		app.end_run()
 		for c in app.get_children().filter(func(c): return c is EndGame or c is CardPop or c is OrderInfo or c is ParchDialog):
 			c.free()
@@ -317,12 +317,45 @@ func _draft_takes(app: App) -> void:
 				c.queue_free()
 		check(await _until(func(): return Draft.phase(s) == t[2] and (t[2] == "check" or app.panel_node is DisplayMatScreen and not app.panel_node.playing)),
 			"draft: %s, %s taken: on to %s" % [t[0], "a card" if t[1] == "" else t[1], t[2]])
+		if t[2] == "badges":  # Fruit Cake's badge, and nothing more to choose
+			app.panel_node.choice = s.draft.opts[0]
+			app._on_hub("home")
+			check(await _until(func(): return Draft.phase(s) == "check"), "draft: Fruit Cake's badge taken: the next challenge")
+		if t[2] == "sell":
+			await _draft_sells(app)
+	await _until(func(): return not app.get_children().any(func(c): return c is Shutter) and app.hand_mat() != null and not _busy(app))
 	for i in 60:  # its curtain, its windows
 		await get_tree().process_frame
 	app.end_run()
 	for c in app.get_children().filter(func(c): return c is EndGame or c is CardPop or c is OrderInfo or c is ParchDialog or c is Shutter or c is UnlockReveal):
 		c.queue_free()
 	await get_tree().process_frame
+
+
+## A beaten station buys cards of the deck (the user, 2026-12-12): 7 here, so one can go.
+func _draft_sells(app: App) -> void:
+	var s := Game.state
+	var dm: DisplayMatScreen = app.panel_node
+	check(app.hub.face == "done" and not app.hub.muted and _find_meta(dm, "choice:take").text == "Done", "sell: none picked, Done")
+	var of: Array = s.items.filter(func(n): return not Data.t("CAPSTONES").has(n) and Mat.is_tier1(Catalog.mat_card(n)))
+	var tap := func(n: String): _find_meta(dm, "inv:" + n).gui_input.emit(_release())
+	var pays := Draft.sale(s, [of[0]])
+	tap.call(of[0])
+	await get_tree().process_frame
+	check(dm.draft.sale == [of[0]] and _find_meta(dm, "inv:" + of[0]).has_node("Double") == Draft.sells_double(s, of[0]) and _find_meta(dm, "inv:" + of[0]).has_node("Lit") and _find_meta(dm, "sell:" + pays.keys()[0]) != null and _find_meta(dm, "sell:card:" + of[0]) != null, "sell: a row tapped is picked, its icon and what it pays on the mat")
+	check(app.hub.face == "sell" and _find_meta(dm, "choice:take").text == "Sell", "sell: then Sell")
+	tap.call(of[1])
+	check(dm.draft.sale == [of[0]] and is_instance_valid(dm._toast), "sell: 6 cards stay")
+	tap.call(of[0])
+	check(dm.draft.sale.is_empty(), "sell: tapped again, not picked")
+	tap.call(of[0])
+	await get_tree().process_frame
+	var had: float = s.elements.values().reduce(func(a, b): return a + b, 0.0)
+	_find_meta(dm, "choice:take").pressed.emit()
+	check(not s.items.has(of[0]) and s.elements.values().reduce(func(a, b): return a + b, 0.0) == had + pays.values()[0], "sell: sold, its elements in")
+	app._on_hub("home")  # a second tap does nothing
+	check(await _until(func(): return Draft.phase(s) == "check"), "sell: then the next challenge")
+	check(not app.get_children().any(func(c): return String(c.get_meta("cmp", "")).begins_with("sell:")), "sell: nothing left over the screen")
 
 
 func _draft(app: App) -> void:
@@ -516,6 +549,8 @@ func _draft(app: App) -> void:
 				t.custom_step(10)
 			app._on_hub("home")
 			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 2), "draft 1: Skip and Gather, 2 elements")
+			check(await _until(func(): return app.panel_node.draft.selling() and not app.panel_node.playing), "draft 1: last, cards to sell to the station")
+			app._on_hub("home")  # none
 			continue
 		check(await _until(func(): return app.panel_node.draft._draft_cards() and _find_meta(app, "draft:board") == null), "draft %d: the board closed, the choices" % (n + 1))
 		await get_tree().process_frame

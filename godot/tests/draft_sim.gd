@@ -116,4 +116,5 @@ func _settle() -> void:
 					Draft.skip(s)
 				else:
 					Draft.choose_card(s, Rng.pick(best) if skill == "weak" else best[0])
+			"sell": Draft.sell(s, [])
 			"stations": Draft.choose_station(s, s.draft.opts[0 if skill == "good" else 1])

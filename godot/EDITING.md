@@ -77,7 +77,6 @@ Screens and windows are added to it while you play.
 | | Collections, and one found | `collections_window.tscn`, `collection_found.tscn` |
 | | Saved layouts | `layouts_window.tscn` |
 | | Picking a card from the deck | `card_pick.tscn` |
-| `draft` | Draft & Craft: selling cards | `card_sell.tscn` |
 | `todo` | The To-Do List, its pins and tip | `todo_tray.tscn`, `pins_tray.tscn`, `pin_tip.tscn` |
 | `shared` | "Are you sure?" | `confirm.tscn` |
 | | An item's big card | `card_pop.tscn` |

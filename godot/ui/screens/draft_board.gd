@@ -215,7 +215,7 @@ func _place_nodes() -> void:
 		_nodes.append(n)
 
 
-## A reward's picture on a small brass-rimmed disc: the suit and how many, a "?", a card, a pack.
+## A reward's picture on a small brass-rimmed disc: the suit ("any": a die) and how many, a "?", a card, a pack.
 static func node_disc(d: Dictionary, px: float) -> Control:
 	var n := Panel.new()
 	n.size = Vector2(px, px)
@@ -224,7 +224,7 @@ static func node_disc(d: Dictionary, px: float) -> Control:
 	match d.k:
 		"elements", "unknown":
 			var w := px * (0.66 if d.k == "elements" else 0.56)
-			var ic: Control = Tok.icon("suitdisc:" + d.suit, w) if d.k == "elements" else LockInReward.unknown_square(w)
+			var ic: Control = Tok.icon("🎲" if d.suit == "any" else "suitdisc:" + d.suit, w) if d.k == "elements" else LockInReward.unknown_square(w)
 			ic.position = Vector2.ONE * (px - w) / 2
 			n.add_child(ic)
 			if int(d.n) > 1:
