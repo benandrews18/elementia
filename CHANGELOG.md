@@ -8,6 +8,10 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-12
+- All sound effects remade: warm, woody little pops and taps, with several versions of the common ones so they don't repeat.
+- Buttons sound different when pressed and when let go.
+- Things collected one after another climb a scale: gathered elements, cards picked in your hand, cards from a pack, a craft's elements.
+- New sounds: crafting, a capstone made, rolling dice, traveling, converting, tracking an item, New Items Unlocked, and a part breaking in Hard Mode.
 - Fixed: Draft & Craft froze after Take when there was more to choose: Coral Reef's second card, Fruit Cake's badges, or a capstone taken as a card.
 - Draft & Craft: after taking a capstone, the next challenge waits until you put its card away.
 - Display Mat: the circles on tier 1 cards (points, suits, stations) are 25% larger. Their pictures are back to their usual size.

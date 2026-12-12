@@ -53,8 +53,32 @@ func _board(s: Dictionary) -> void:
 	check(legs[0] > legs[1] and legs[1] > legs[2] and legs[2] * 4 > legs[1], "board: scoring well, the next stop is further but still sooner reached")
 
 
+## Every sound the game plays is in data/sounds.json, its files there (a wrong name is only silence).
+func _sounds() -> void:
+	var rx := RegEx.create_from_string("Sfx\\.play(?:\\.bind)?\\(([^)]*)")
+	var name_rx := RegEx.create_from_string("\"(\\w+)\"")
+	var dirs := ["res://ui"]
+	var played := {}
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		dirs.append_array(Array(DirAccess.get_directories_at(d)).map(func(x): return d + "/" + x))
+		for f in DirAccess.get_files_at(d):
+			if f.ends_with(".gd"):
+				for m in rx.search_all(FileAccess.get_file_as_string(d + "/" + f)):
+					for q in name_rx.search_all(m.get_string(1)):
+						played[q.get_string(1)] = true
+	check(played.size() > 10, "sounds: the game's calls found")
+	for n in played:
+		check(Sfx._table.has(n), "sounds: %s is in sounds.json" % n)
+	for n in Sfx._table:
+		check(played.has(n), "sounds: %s is played somewhere" % n)
+		for f in Sfx._table[n].files:
+			check(Sfx._stream(f) != null, "sounds: %s's file %s" % [n, f])
+
+
 func _ready() -> void:
 	Progress.autosave = false
+	_sounds()
 	# Util
 	check(Util.js_round(2.5) == 3 and Util.js_round(-2.5) == -2, "js_round halves up like Math.round")
 	check(Util.stable_sort([[1, "a"], [0, "b"], [1, "c"]], func(x, y): return x[0] - y[0]).map(func(x): return x[1]) == ["b", "a", "c"], "stable_sort keeps ties in order")

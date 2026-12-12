@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://fdidmp6vm1x8"
-path="res://.godot/imported/plink.wav-e8605060e985ae77f45e86144604e1a3.sample"
+uid="uid://c0gyp10lyeul8"
+path="res://.godot/imported/discard1.wav-94d0a79e8e3560ff37cf709e75ae1acb.sample"
 
 [deps]
 
-source_file="res://assets/sounds/plink.wav"
-dest_files=["res://.godot/imported/plink.wav-e8605060e985ae77f45e86144604e1a3.sample"]
+source_file="res://assets/sounds/discard1.wav"
+dest_files=["res://.godot/imported/discard1.wav-94d0a79e8e3560ff37cf709e75ae1acb.sample"]
 
 [params]
 

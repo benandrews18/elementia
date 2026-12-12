@@ -243,7 +243,6 @@ func reveal(got: Array, done: Callable) -> void:
 
 ## The revealed cards fly down into their rows, as a card taken on the mat does.
 func _land(layer: Control, cards: Array, got: Array, done: Callable) -> void:
-	Sfx.play("coin")
 	var first: Control = _rows.get(got[0])
 	if first and is_instance_valid(first):  # the latest list's (an old one may still wait to be freed)
 		(first.get_parent().get_parent() as ScrollContainer).ensure_control_visible(first)
@@ -262,6 +261,7 @@ func _land(layer: Control, cards: Array, got: Array, done: Callable) -> void:
 		tw.tween_property(c, "scale", Vector2.ONE * k, t).set_delay(i * 0.08)
 		tw.tween_property(c, "rotation", 0.0, t).set_delay(i * 0.08)
 		tw.tween_property(c, "modulate:a", 0.0, t * 0.4).set_delay(i * 0.08 + t * 0.6)
+		tw.tween_callback(Sfx.play.bind("plink", i)).set_delay(i * 0.08 + t * 0.9)
 	tw.chain().tween_callback(func():
 		layer.queue_free()
 		_arriving.clear()

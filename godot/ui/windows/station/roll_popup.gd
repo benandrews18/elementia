@@ -93,6 +93,7 @@ func _ready() -> void:
 		var t0 := i * STAGGER
 		var tw := create_tween()
 		tw.tween_interval(t0)
+		tw.tween_callback(Sfx.play.bind("die"))
 		for k in [[-18.0, 1.12], [14.0, 0.94], [-8.0, 1.06], [0.0, 1.0]]:
 			tw.tween_property(die, "rotation_degrees", k[0], TUMBLE / 4).set_trans(Tween.TRANS_SINE)
 			tw.parallel().tween_property(die, "scale", Vector2(k[1], k[1]), TUMBLE / 4).set_trans(Tween.TRANS_SINE)

@@ -22,6 +22,7 @@ func _build(cap: String, names: Array, heading := "") -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	_ready_at = Time.get_ticks_msec()
+	Sfx.play("chime")
 	var dim := ColorRect.new()
 	dim.color = Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.9)
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)

@@ -322,6 +322,7 @@ static func craft_spend(app: Control, spent: Array, at: Vector2) -> void:
 		tw.parallel().tween_property(sq, "scale", Vector2.ONE, cfg.spend_rise * 0.12)
 		tw.parallel().tween_property(sq, "position", at + Vector2.ONE * off * cfg.spend_fan - sq.pivot_offset, cfg.spend_rise).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(sq, "rotation_degrees", off * cfg.spend_fan * 0.7, cfg.spend_rise)
+		tw.parallel().tween_callback(Sfx.play.bind("plink", i)).set_delay(cfg.spend_rise * 0.5)  # nearly there (it eases out)
 		tw.tween_interval(pop_at - i * cfg.spend_stagger - cfg.spend_rise + 0.001)
 		tw.tween_property(sq, "scale", Vector2.ONE * 1.25, cfg.spend_pop * 0.3)
 		tw.tween_property(sq, "scale", Vector2.ONE * 0.2, cfg.spend_pop * 0.7).set_ease(Tween.EASE_IN)
@@ -417,6 +418,7 @@ static func shatter(app: Control, name: String, hub: Control, delay: float) -> f
 	tw.tween_property(whole, "rotation_degrees", 0.0, 0.05)
 	tw.tween_interval(0.12)
 	tw.tween_callback(func():
+		Sfx.play("snap")
 		# The pieces: a 3x3 grid, each a clip of a copy of the card.
 		var n := 3
 		var piece := sz / n
@@ -489,12 +491,11 @@ func _on_gui(ev: InputEvent, c: Control) -> void:
 		return
 	_frame = Engine.get_process_frames()
 	Sfx.play("tap")
-	if calm():
-		return
 	_release()
 	_held = c
 	_held_at = ev.global_position
-	_spring(c, squish, down_time, Tween.TRANS_SINE)
+	if not calm():
+		_spring(c, squish, down_time, Tween.TRANS_SINE)
 
 
 func _pressable(c: Control) -> bool:
@@ -510,13 +511,15 @@ func _pressable(c: Control) -> bool:
 func _input(ev: InputEvent) -> void:
 	if _held == null:
 		return
-	if ev is InputEventMouseButton and not ev.pressed \
-			or ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT and ev.global_position.distance_to(_held_at) > slop:
+	var up: bool = ev is InputEventMouseButton and not ev.pressed
+	if up:
+		Sfx.play("release")  # let go on it, not a scroll
+	if up or ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT and ev.global_position.distance_to(_held_at) > slop:
 		_release()
 
 
 func _release() -> void:
-	if is_instance_valid(_held):
+	if is_instance_valid(_held) and not calm():
 		_spring(_held, 1.0, up_time, Tween.TRANS_BACK)
 	_held = null
 

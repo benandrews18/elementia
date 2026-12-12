@@ -236,6 +236,7 @@ func do_convert() -> void:
 	tw.tween_property(fly, "scale", Vector2(0.15, 0.15), 0.15)
 	tw.parallel().tween_property(fly, "modulate:a", 0.0, 0.15)
 	tw.tween_callback(fly.queue_free)
+	tw.tween_callback(Sfx.play.bind("plink"))
 	tw.tween_callback(App.current.hub.punch.bind("inv"))
 	var f := from
 	var t := to

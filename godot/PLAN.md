@@ -127,7 +127,7 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
-2. Done 2026-12-10 (first pass): **sound effects** (no music: the user brings their own later). Built: tools/make_sounds.py synthesises 21 WAVs into assets/sounds/ (Kenney's site refuses scripted and in-pane downloads, so none of theirs); data/sounds.json; the Sfx autoload (ui/audio/sfx.gd: 8 players on an SFX bus, HardLimiter on Master, cooldowns, ±pitch, Sfx.STEPS pentatonic for the count); Sound switch in Game Rules (prefs.sound). Hooked: taps (Juice._on_gui), windows (ParchDialog), the hand (deal/pick/play/discard), the count (note per points beat up the scale, mult bell, total), Gather plinks (RollPopup), packs (tear, deal, coin on land/take), capstone activate (stamp), rewards (chime; a station beaten: fanfare). Not yet: Classic crafting, dice rolls, travel, a by-ear pass on the phone.
+2. Done 2026-12-10 (first pass): **sound effects** (no music: the user brings their own later). Built: tools/make_sounds.py synthesises 21 WAVs into assets/sounds/ (Kenney's site refuses scripted and in-pane downloads, so none of theirs); data/sounds.json; the Sfx autoload (ui/audio/sfx.gd: 8 players on an SFX bus, HardLimiter on Master, cooldowns, ±pitch, Sfx.STEPS pentatonic for the count); Sound switch in Game Rules (prefs.sound). Hooked: taps (Juice._on_gui), windows (ParchDialog), the hand (deal/pick/play/discard), the count (note per points beat up the scale, mult bell, total), Gather plinks (RollPopup), packs (tear, deal, coin on land/take), capstone activate (stamp), rewards (chime; a station beaten: fanfare). Remade 2026-12-12, with crafting, dice and travel (log). Not yet: a by-ear pass on the phone.
    Was: Kenney CC0
    packs (download approved, 2026-11-27): Interface, Casino (cards, chips),
    Impact. One `Sfx` autoload with a voice pool, `data/sounds.json`, SFX/UI
@@ -552,6 +552,12 @@ One line per batch (details: CHANGELOG.md and git).
   (kept hidden when closed), the Inventory 88 to 41; first openings 256 to 46-58
   (`main.gd` loads pictures behind the title). `tests/perf.gd` budgets openings.
   Not measured on a phone. The gameplay suggestions: the user said leave them.
+- 2026-12-12 (2): sounds remade to the user's brief (Stardew Valley; its words are
+  make_sounds.py's voices: wood, bubble, brush). Files are equally loud, so
+  sounds.json's db is the balance. New: release (Juice._input), unpick, die,
+  travel, craft, snap; steps climb for picks, pack cards, spent elements. Sfx has
+  its own random numbers, never the same take twice running; rules_test._sounds
+  checks every name. Measured, not heard: the user's ear decides next.
 - 2026-12-12: the website was silent: `AudioServer.add_bus()` puts a bus before
   Master in the browser (Godot 4.7.2 web samples), so Master lost the speakers.
   A new bus (music) is `bus_count += 1` too. Every sound +8 dB (the SFX bus).

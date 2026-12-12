@@ -147,11 +147,11 @@ func _lift(n: String) -> void:
 		mat.picks = []
 	elif mat.picks.has(n):
 		mat.picks.erase(n)
+		Sfx.play("unpick")
 	else:
 		mat.picks.append(n)
+		Sfx.play("pick", mat.picks.size() - 1)  # each one picked a note higher
 	mat.last_tap = n
-	if n != "":
-		Sfx.play("pick")
 	_show_viewer()
 	if mat.view == "elements" and not mat.picks.is_empty():  # picking to play: the mat again
 		mat.view = "mat"

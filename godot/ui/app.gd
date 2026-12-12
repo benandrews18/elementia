@@ -602,6 +602,7 @@ func fly_to_tracker(name: String, from: Rect2) -> void:
 	tw.parallel().tween_property(c, "modulate:a", 0.0, 0.07)
 	tw.tween_callback(func():
 		c.queue_free()
+		Sfx.play("plink")
 		if is_instance_valid(pill):
 			icon.modulate.a = 1
 			pill.pivot_offset = pill.size / 2
@@ -706,6 +707,7 @@ func _travel(dest: String) -> void:
 			else:
 				check_flow._check_intro())
 	else:
+		Sfx.play("travel")
 		Game.quiet_check()
 		Game.go_station(dest)
 

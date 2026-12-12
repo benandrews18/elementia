@@ -58,6 +58,8 @@ func _craft_peek(name: String, wait := 0.5) -> void:
 	var tw := card.create_tween()
 	tw.tween_property(card, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(card, "modulate:a", 1.0, 0.12)
+	var pop := maxf(0.0, wait - Juice.cfg.spend_pop) if wait > 0.5 else 0.0  # as the spent elements pop, or at once
+	card.create_tween().tween_callback(Sfx.play.bind("craft")).set_delay(pop)
 	tw.tween_interval(wait)  # the spent elements pop on it first
 	tw.tween_callback(func(): card.mouse_filter = Control.MOUSE_FILTER_IGNORE)
 	tw.tween_property(card, "position", to, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -65,6 +67,7 @@ func _craft_peek(name: String, wait := 0.5) -> void:
 	tw.parallel().tween_property(card, "modulate:a", 0.4, 0.45)
 	tw.tween_callback(func():
 		card.queue_free()
+		Sfx.play("plink")
 		app.hub.punch("inv"))
 	card.gui_input.connect(func(ev): if Tap.tap(ev) and card.mouse_filter == Control.MOUSE_FILTER_STOP:
 		tw.kill()
@@ -79,6 +82,7 @@ func _celebrate(name: String) -> CardPop:
 	var caps: Array = tiers.keys().filter(func(n): return tiers[n] == "CAPSTONE")
 	var p := CardPop.open(app, name)
 	p.show_celebration(caps.filter(func(n): return Catalog.owns(Game.state, n)).size(), caps.size())
+	Sfx.play("fanfare")
 	_confetti()
 	p.tree_exited.connect(func(): if is_inside_tree(): _unlock_reveal(name))
 	return p

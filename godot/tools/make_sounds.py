@@ -1,9 +1,18 @@
-"""Makes the game's sound effects (the user, 2026-12-10: minimal and warm,
-in the spirit of Stardew Valley's soft plucks, Balatro's counting notes and
-The Bazaar's weighty rewards). All synthesised here, so they're ours and the
-count's notes sit on one scale (C major pentatonic from C5; the game pitches
-them per step). Writes 16-bit mono WAVs to godot/assets/sounds/ and nothing
-else; data/sounds.json says how each plays.
+"""Makes the game's sound effects (the user, 2026-12-12: Stardew Valley's
+little pops and clicks: warm, woody, bubbly, close, short). All synthesised
+here, so they're ours, and all from the same few voices, so they belong
+together:
+
+  wood    a struck wooden bar or box: taps, cards, the count's notes
+  bubble  a soft round pop, sliding up or down: windows, pickups
+  brush   a breath of soft noise: paper and cards, never bright
+
+Tonal sounds sit on C major pentatonic (the game pitches some up that scale:
+Sfx.STEPS). Everyday ones last 40-250 ms; only rewards are longer.
+
+Every file is saved equally loud to the ear (LOUD), so the "db" in
+data/sounds.json is the real balance between them. Writes 16-bit mono WAVs to
+godot/assets/sounds/ and nothing else.
 
     python godot/tools/make_sounds.py
 """
@@ -13,19 +22,20 @@ from pathlib import Path
 import numpy as np
 
 SR = 44100
+LOUD = -22.0  # dB, A-weighted, the loudest 50 ms
 OUT = Path(__file__).resolve().parent.parent / "assets" / "sounds"
 rng = np.random.default_rng(7)  # the same files every run
+
+G4, C5, D5, E5, G5, A5, C6, E6 = 392.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1318.51
 
 
 def t(sec):
     return np.arange(int(SR * sec)) / SR
 
 
-def env(n, attack=0.003, decay=8.0):
-    """A soft attack, then an exponential fall (decay: per second)."""
-    x = np.arange(n) / SR
-    a = np.clip(x / attack, 0, 1) if attack > 0 else 1
-    return a * np.exp(-decay * x)
+def rise(x, sec):
+    """A rounded attack: half a cosine, not a click."""
+    return 0.5 - 0.5 * np.cos(np.pi * np.clip(x / sec, 0, 1))
 
 
 def lowpass(x, cut):
@@ -39,57 +49,70 @@ def lowpass(x, cut):
     return y
 
 
-def highpass(x, cut):
-    return x - lowpass(x, cut)
+def brush(sec, lo, hi, attack, decay):
+    """Soft noise between lo and hi, gone at `decay` per second."""
+    n = rng.uniform(-1, 1, int(SR * sec))
+    n = lowpass(lowpass(n, hi), hi)
+    n = n - lowpass(n, lo)
+    x = t(sec)[:n.size]
+    return n / (np.abs(n).max() or 1) * rise(x, attack) * np.exp(-decay * x)
 
 
-def band(x, lo, hi):
-    return lowpass(highpass(x, lo), hi)
-
-
-def noise(sec):
-    return rng.uniform(-1, 1, int(SR * sec))
-
-
-def marimba(f, sec=0.5, decay=9.0):
-    """A wooden bar: the note, its 4x partial (quick), a little 10x knock."""
+def wood(f, sec, decay, knock=0.2, hollow=0.0):
+    """A wooden bar: the note (a touch sharp as it's struck), two quick
+    overtones, a soft knock; hollow: a box's second, unrelated ring."""
     x = t(sec)
-    s = np.sin(2 * np.pi * f * x) * np.exp(-decay * x)
-    s += 0.35 * np.sin(2 * np.pi * f * 3.93 * x) * np.exp(-decay * 3 * x)
-    s += 0.12 * np.sin(2 * np.pi * f * 9.8 * x) * np.exp(-decay * 8 * x)
-    return s * np.clip(x / 0.002, 0, 1)
+    turn = 2 * np.pi * np.cumsum(f * (1 + 0.05 * np.exp(-x / 0.005))) / SR
+    s = np.sin(turn) * np.exp(-decay * x)
+    s += 0.16 * np.sin(2 * turn) * np.exp(-decay * 1.8 * x)
+    s += 0.26 * np.sin(3.93 * turn) * np.exp(-decay * 3.5 * x)
+    s += hollow * np.sin(1.58 * turn) * np.exp(-decay * 1.5 * x)
+    s += knock * brush(sec, 500, 2400, 0.001, 260)
+    return s * rise(x, 0.002)
 
 
-def bell(f, sec=0.9, decay=4.5):
-    """Glassy: inharmonic partials, the high ones gone first."""
+def bubble(f0, f1, sec=0.08, decay=45.0):
+    """A soft pop: a round note sliding f0 -> f1, most of it at once."""
     x = t(sec)
-    s = np.zeros_like(x)
-    for ratio, amp, d in [(1, 1, 1), (2.76, 0.45, 1.6), (5.4, 0.25, 2.6), (8.93, 0.12, 4)]:
-        s += amp * np.sin(2 * np.pi * f * ratio * x) * np.exp(-decay * d * x)
-    return s * np.clip(x / 0.002, 0, 1)
+    f = f1 + (f0 - f1) * np.exp(-x / (sec * 0.28))
+    turn = 2 * np.pi * np.cumsum(f) / SR
+    s = np.sin(turn) + 0.2 * np.sin(2 * turn) + 0.06 * np.sin(3 * turn)
+    return s * rise(x, 0.003) * np.exp(-decay * x)
 
 
-def pop(f0, f1, sec=0.09):
-    """A bubble: a sine sliding f0 -> f1."""
+def twinkle(f, sec=0.12, decay=34.0):
+    """A pickup's tiny second tick: a small, round, high note."""
     x = t(sec)
-    f = np.geomspace(f0, f1, x.size)
-    s = np.sin(2 * np.pi * np.cumsum(f) / SR)
-    return s * env(x.size, 0.002, 38)
+    return np.sin(2 * np.pi * f * x) * rise(x, 0.003) * np.exp(-decay * x)
 
 
 def mix(*parts):
-    n = max(p.size for _, p in parts)
+    """(at, how much, sound)..."""
+    n = max(int(at * SR) + p.size for at, _, p in parts)
     out = np.zeros(n)
-    for at, p in parts:
+    for at, k, p in parts:
         i = int(at * SR)
-        out[i:i + p.size] += p[:max(0, n - i)]
+        out[i:i + p.size] += p * k
     return out
 
 
-def save(name, x, peak=0.9):
-    x = np.concatenate([x, np.zeros(int(SR * 0.01))])
-    x[-int(SR * 0.004):] *= np.linspace(1, 0, int(SR * 0.004))  # no click at the end
-    x = x / (np.abs(x).max() or 1) * peak
+def loudness(x):
+    """Roughly how loud it is to the ear: A-weighted, its loudest 50 ms."""
+    n = int(SR * 0.05)
+    x = np.pad(x, (0, n))
+    f2 = np.fft.rfftfreq(x.size, 1 / SR) ** 2
+    a = 1.2589 * 12194 ** 2 * f2 ** 2 / ((f2 + 20.6 ** 2) * np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2))
+    y = np.fft.irfft(np.fft.rfft(x) * a, x.size) ** 2
+    return 10 * np.log10(np.convolve(y, np.ones(n) / n, "valid").max() + 1e-12)
+
+
+def save(name, x):
+    x = lowpass(x, 7000)  # nothing harsh, whatever the voice
+    fade = int(SR * 0.008)
+    x[-fade:] *= np.linspace(1, 0, fade)  # no click at the end
+    x *= 10 ** ((LOUD - loudness(x)) / 20)
+    peak = np.abs(x).max()
+    assert peak < 0.98, f"{name} clips ({peak:.2f}): lower LOUD or soften its attack"
     OUT.mkdir(parents=True, exist_ok=True)
     with wave.open(str(OUT / f"{name}.wav"), "wb") as w:
         w.setnchannels(1)
@@ -98,61 +121,68 @@ def save(name, x, peak=0.9):
         w.writeframes((x * 32767).astype("<i2").tobytes())
 
 
-def tap(seed_f):
-    """A soft wooden tick: a short knock and a breath of filtered noise."""
-    k = marimba(seed_f, 0.07, 60)
-    n = band(noise(0.03), 900, 3500) * env(int(SR * 0.03), 0.001, 160) * 0.5
-    return mix((0, k), (0, n))
-
-
-def paper(sec, lo, hi, attack, decay, sweep=None):
-    n = noise(sec)
-    if sweep:  # a slide: the band moving
-        half = n.size // 2
-        n = np.concatenate([band(n[:half], *sweep[0]), band(n[half:], *sweep[1])])
-    else:
-        n = band(n, lo, hi)
-    return n * env(n.size, attack, decay)
-
-
 def main():
-    # Taps: three takes, slightly different woods.
-    for i, f in enumerate([1180, 1250, 1320]):
-        save(f"tap{i + 1}", tap(f), 0.7)
-    # Windows: a soft pop in, a lower one out.
-    save("pop_in", pop(420, 900), 0.6)
-    save("pop_out", pop(700, 320), 0.5)
-    # Cards (paper): dealt (a flick), picked (a slide up), played (set down
-    # on felt), discarded (a swish).
-    for i in range(3):
-        save(f"deal{i + 1}", paper(0.07, 1800 + 300 * i, 7000, 0.001, 70), 0.55)
-    save("pick", paper(0.09, 0, 0, 0.01, 30, sweep=((900, 3000), (1800, 6000))), 0.45)
-    thud = lowpass(noise(0.12), 380) * env(int(SR * 0.12), 0.002, 45)
+    # A button: pressed, a fingertip on a small hollow box; let go, a lighter,
+    # higher tick.
+    for i, f in enumerate([554, 587, 622, 659]):
+        save(f"tap{i + 1}", wood(f, 0.075, 48, 0.3, hollow=0.3))
+    for i, f in enumerate([831, 880, 932]):
+        save(f"release{i + 1}", wood(f, 0.045, 85, 0.25, hollow=0.2))
+    # Windows: a bubble up, a bubble down.
+    for i, k in enumerate([1.0, 1.06]):
+        save(f"pop_in{i + 1}", mix((0, 1, bubble(330 * k, 700 * k, 0.1, 36)), (0, 0.25, wood(350 * k, 0.06, 60))))
+        save(f"pop_out{i + 1}", mix((0, 1, bubble(680 * k, 400 * k, 0.09, 42)), (0, 0.2, wood(400 * k, 0.05, 70))))
+    # Cards. Dealt: a soft flick with a little wood in it. Picked: a pluck
+    # (climbs with each card picked); put back: a lower one. Played: set
+    # down on a wooden table. Discarded: brushed away.
+    for i, f in enumerate([466, 494, 523, 554]):
+        save(f"deal{i + 1}", mix((0, 0.8, brush(0.05, 700, 3000 + 250 * i, 0.003, 75)), (0.006, 0.5, wood(f, 0.05, 80, 0))))
+    for i, h in enumerate([0.1, 0.25]):
+        save(f"pick{i + 1}", mix((0, 0.5, bubble(C5 * 0.7, C5, 0.05, 60)), (0.012, 1, wood(C5, 0.11, 32, 0.15, hollow=h))))
+    save("unpick", mix((0, 1, wood(G4, 0.09, 42, 0.15, hollow=0.15)), (0, 0.4, bubble(520, 380, 0.06, 60))))
+    for i, f in enumerate([247, 262, 277]):
+        save(f"play{i + 1}", mix((0, 0.35, brush(0.04, 600, 2600, 0.002, 110)),
+                                 (0.004, 1, wood(f, 0.14, 30, 0.35, hollow=0.3)), (0.004, 0.9, wood(f * 2, 0.1, 42, 0))))
     for i in range(2):
-        save(f"play{i + 1}", mix((0, thud * 1.6), (0.004, paper(0.06, 1500 + 400 * i, 6000, 0.001, 90))), 0.75)
-    save("discard", paper(0.18, 0, 0, 0.02, 18, sweep=((2500, 7000), (700, 2500))), 0.45)
-    # The count: one marimba note (C5), pitched up the scale by the game; the
-    # multiplier a brighter bell (G5); the total a soft whoosh into a thunk.
-    save("note", marimba(523.25, 0.45, 8), 0.8)
-    save("mult", bell(783.99, 0.7, 5), 0.6)
-    whoosh = paper(0.22, 0, 0, 0.15, 6, sweep=((300, 1200), (900, 4000)))
-    save("total", mix((0, whoosh * 0.6), (0.2, thud * 2.2), (0.2, marimba(261.63, 0.5, 7))), 0.85)
-    # Gather: a high plink per element (pitched up as they land).
-    save("plink", mix((0, bell(1567.98, 0.3, 9) * 0.6), (0, marimba(1567.98, 0.2, 18))), 0.55)
-    # Rewards: Take (a coin chime), a pack torn open, a capstone's stamp, a
-    # reward window's two-note chime, and the fanfare (a station beaten).
-    save("coin", mix((0, bell(1975.53, 0.45, 7)), (0.06, bell(2637.02, 0.5, 7))), 0.5)
-    tear = noise(0.32)
-    crackle = (rng.random(tear.size) < 0.02) * rng.uniform(-1, 1, tear.size)
-    save("tear", band(tear * 0.4 + crackle * 3, 1200, 7500) * env(tear.size, 0.02, 9), 0.55)
-    save("stamp", mix((0, lowpass(noise(0.25), 220) * env(int(SR * 0.25), 0.002, 22) * 2.5),
-                      (0, marimba(130.81, 0.5, 6)), (0.01, tap(900) * 0.6)), 0.9)
-    save("chime", mix((0, marimba(659.25, 0.6, 6)), (0.09, marimba(987.77, 0.8, 5)),
-                      (0.09, bell(987.77, 0.8, 5) * 0.3)), 0.7)
-    notes = [523.25, 659.25, 783.99, 1046.5]
-    fan = mix(*[(0.11 * i, marimba(f, 0.7, 5) * (0.8 + 0.1 * i)) for i, f in enumerate(notes)],
-              (0.33, bell(1046.5, 1.2, 2.5) * 0.5), (0.33, bell(1318.51, 1.2, 2.5) * 0.3))
-    save("fanfare", fan, 0.8)
+        save(f"discard{i + 1}", mix((0, 1, brush(0.15, 450, 2300 + 300 * i, 0.03, 20)), (0.02, 0.4, bubble(620, 330, 0.09, 36))))
+    # Dice on wood: three quick knocks, each softer.
+    for i, f in enumerate([440, 494, 466]):
+        save(f"die{i + 1}", mix((0, 1, wood(f, 0.05, 80, 0.4, hollow=0.4)), (0.055, 0.6, wood(f * 1.19, 0.045, 90, 0.4, hollow=0.4)),
+                                (0.1, 0.4, wood(f * 1.06, 0.05, 85, 0.4, hollow=0.4))))
+    # Setting off for a station: two footsteps on a boardwalk, going up.
+    save("travel", mix((0, 0.8, wood(330, 0.09, 42, 0.4, hollow=0.3)), (0.11, 1, wood(440, 0.11, 36, 0.4, hollow=0.3))))
+    # A pickup (an element landing): a pop, its note, a tiny tick above. The
+    # game climbs the scale with each one, so a handful plays a little tune.
+    for i, hi in enumerate([4, 3]):
+        save(f"plink{i + 1}", mix((0, 0.7, bubble(C5 * 0.55, C5, 0.06, 55)), (0.014, 1, wood(C5, 0.2, 21, 0.1)),
+                                  (0.05, 0.16, twinkle(C5 * hi))))
+    # The count: one warm marimba note, pitched up the scale by the game; the
+    # multiplier, the same bar with its octave skipping in after it.
+    save("note", wood(C5, 0.28, 14, 0.2))
+    save("mult", mix((0, 0.8, wood(G5, 0.2, 20, 0.15)), (0.055, 0.8, wood(G5 * 2, 0.2, 22, 0.1))))
+    # A card taken: a pop and two notes up.
+    for i, hi in enumerate([C6, A5]):
+        save(f"coin{i + 1}", mix((0, 0.6, bubble(330, 640, 0.06, 55)), (0.015, 0.9, wood(E5, 0.14, 26, 0.15)),
+                                 (0.075, 1, wood(hi, 0.2, 19, 0.1)), (0.12, 0.12, twinkle(hi * 2))))
+    # A pack opened: its paper, then a pop.
+    save("tear", mix((0, 0.45, brush(0.13, 600, 3200, 0.03, 12)), (0.1, 1, bubble(300, 660, 0.1, 34)), (0.105, 0.5, wood(C5, 0.14, 26))))
+    # Hard Mode: a worn-out part snaps.
+    save("snap", mix((0, 1, wood(370, 0.07, 60, 0.6, hollow=0.5)), (0.035, 0.8, wood(415, 0.12, 34, 0.5, hollow=0.5)),
+                     (0.04, 0.3, brush(0.1, 600, 2600, 0.002, 40))))
+    # Rewards, small to large: the pickup's pop and notes, more of them, over
+    # more wood. A craft; a capstone activated (a stamp set down); the count's
+    # total; a reward window; a station beaten or a capstone made.
+    thump = wood(196, 0.2, 22, 0.4, hollow=0.3)
+    save("craft", mix((0, 0.6, bubble(330, 700, 0.08, 45)), (0.01, 0.8, wood(C5, 0.2, 20)), (0.075, 0.85, wood(E5, 0.2, 19)),
+                      (0.15, 1, wood(G5, 0.3, 14)), (0.2, 0.1, twinkle(G5 * 3))))
+    save("stamp", mix((0, 1, thump), (0, 0.6, wood(392, 0.12, 36, 0.3)), (0.09, 0.6, wood(G5, 0.2, 18)), (0.16, 0.7, wood(C6, 0.28, 15))))
+    save("total", mix((0, 0.2, brush(0.1, 400, 1800, 0.07, 10)), (0.08, 0.9, thump), (0.08, 0.7, wood(C5, 0.35, 11)),
+                      (0.085, 0.5, wood(E5, 0.35, 12)), (0.09, 0.6, wood(G5, 0.35, 12))))
+    save("chime", mix((0, 0.5, bubble(330, 640, 0.07, 50)), (0.01, 0.9, wood(G5, 0.25, 15)), (0.1, 1, wood(C6, 0.4, 10)),
+                      (0.1, 0.5, wood(C5, 0.4, 10)), (0.16, 0.1, twinkle(C6 * 3))))
+    save("fanfare", mix((0, 0.5, thump), (0, 0.9, wood(C5, 0.3, 13)), (0.1, 0.9, wood(G5, 0.3, 13)),
+                        (0.22, 0.6, thump), (0.22, 0.8, wood(C5, 0.6, 7)), (0.22, 0.8, wood(C6, 0.6, 7)), (0.22, 0.55, wood(E6, 0.55, 8)),
+                        (0.3, 0.12, twinkle(C6 * 2, 0.2, 18)), (0.37, 0.1, twinkle(E6 * 2, 0.2, 18))))
     print("sounds:", ", ".join(sorted(p.stem for p in OUT.glob("*.wav"))))
 
 
