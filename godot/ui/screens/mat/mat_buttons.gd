@@ -77,14 +77,15 @@ func _check_row(y: float, block := false) -> void:
 
 
 const CAP_D := 50.0  # the capstone button
-const CAP_GAP := 3.0  # to its suits
+const CAP_LAP := 9.0  # its suits over its rim
+const RIM := preload("res://assets/ui/clock_rim.webp")  # the hub's middle button's
 const CAP_UP := 26.0  # its top over the row's
 const CAP_STEP := deg_to_rad(46)  # between its suits, round it
 
 
 ## Draft & Craft's Capstone Activation button (the user, 2026-12-11), in the
-## challenge's place in the middle, over the mat's bottom edge: the capstone's icon, the
-## suits it costs curved round its foot, those not all held faded. Active: a tick, no
+## challenge's place in the middle, over the mat's bottom edge: the capstone's icon in
+## the hub's brass rim, the suits it costs curved round its foot, a little over the rim, those not all held faded. Active: a tick, no
 ## suits, a tap shows its card.
 func _capstone(y: float) -> void:
 	var nm := Draft.button_cap(Game.state)
@@ -93,21 +94,28 @@ func _capstone(y: float) -> void:
 	var short := Draft.lacks(Game.state, Draft.build_price(nm).need)
 	var d := StationScreen.SUIT_D
 	var mid := Vector2(mat.size.x / 2, y - CAP_UP + CAP_D / 2)
-	var circle := MatChips._icon_circle(Data.t("ITEM_EMOJI")[nm], Tok.PARCHMENT, Tok.GOLD, 2)
+	var circle := MatChips._icon_circle(Data.t("ITEM_EMOJI")[nm], Tok.PARCHMENT)
 	circle.scale = Vector2.ONE * CAP_D / circle.size.x
 	circle.position = mid - Vector2.ONE * CAP_D / 2
 	circle.mouse_filter = Control.MOUSE_FILTER_STOP
 	circle.set_meta("cmp", "mat:capstone")
 	circle.gui_input.connect(func(ev): if Tap.tap(ev): _capstone_tap(nm))
 	mat._body.add_child(circle)
+	var rim := TextureRect.new()
+	rim.texture = RIM
+	rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rim.size = Vector2.ONE * (CAP_D + 8)
+	rim.position = mid - rim.size / 2
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mat._body.add_child(rim)
 	if active:
 		var t := Tok.tick(Color.WHITE, 20, Tok.OK, Tok.CARD)
 		t.position = circle.position + Vector2(CAP_D - 16, CAP_D - 18)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mat._body.add_child(t)
 	for i in suits.size():
-		var ring := StationScreen.suit_ring(suits[i], d)
-		ring.position = mid + Vector2.DOWN.rotated(((suits.size() - 1) / 2.0 - i) * CAP_STEP) * ((CAP_D + d) / 2 + CAP_GAP) - Vector2.ONE * d / 2
+		var ring := Tok.icon("suitdisc:" + suits[i], d)
+		ring.position = mid + Vector2.DOWN.rotated(((suits.size() - 1) / 2.0 - i) * CAP_STEP) * ((CAP_D + 8 + d) / 2 - CAP_LAP) - Vector2.ONE * d / 2
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.modulate.a = 0.35 if short.has(suits[i]) else 1.0
 		ring.set_meta("cmp", "mat:capstone:suit%d" % i)
@@ -116,7 +124,7 @@ func _capstone(y: float) -> void:
 
 ## The room its suits take under the row.
 func cap_room() -> float:
-	return CAP_D - CAP_UP + CAP_GAP + StationScreen.SUIT_D + 5 - ROW - 6 if Draft.on(Game.state) and Game.check_hand() != null and Draft.button_cap(Game.state) != "" else 0.0
+	return CAP_D - CAP_UP + 4 - CAP_LAP + StationScreen.SUIT_D + 5 - ROW - 6 if Draft.on(Game.state) and Game.check_hand() != null and Draft.button_cap(Game.state) != "" else 0.0
 
 
 func _capstone_tap(nm: String) -> void:
