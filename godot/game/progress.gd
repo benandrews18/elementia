@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 4  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 5  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -166,6 +166,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v3(s)
 	if v < 4 and s.get("mode") == "draft":
 		_draft_v4(s)
+	if v < 5 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v5(s)
 	s.erase("saveVersion")
 	return s
 
@@ -214,6 +216,15 @@ static func _draft_v4(s: Dictionary) -> void:
 		if su != "":
 			by[su] = by.get(su, 0) + had[sym]
 	s.elements = by
+
+
+## Draft & Craft's reward nodes (2026-12-12): those behind the run already count as passed, unpaid.
+static func _draft_v5(s: Dictionary) -> void:
+	s.draft.nodes = Draft._nodes()
+	var at := Draft.board_at(s)
+	for i in s.draft.nodes.size():
+		if Draft.node_at(i) <= at:
+			s.draft.nodes[i].got = true
 
 
 func has_save() -> bool:

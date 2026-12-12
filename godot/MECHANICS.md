@@ -368,7 +368,7 @@ player was saving. The lit "?" ring is the only warning before Play.
 (`_to_pour` around `finish_draft_check`) at Nice, then Gather, then `DraftBoard` with that
 pour, then the choices. Classic's Bonus Dice window doesn't change.
 
-**Step 2. The rules.** `Draft` makes `s.draft.nodes` at the start of a run and pays the nodes a
+**Step 2. The rules (done 2026-12-12).** `Draft` makes `s.draft.nodes` at the start of a run and pays the nodes a
 score passes in `finish`: elements and "?" at once, cards into a saved queue, so closing the
 app never loses one. A queued reward comes before any other step on resume. `SAVE_VERSION` 5:
 a run under way gets its nodes, those already passed marked collected, not paid.

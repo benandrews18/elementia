@@ -784,6 +784,44 @@ func _ready() -> void:
 		"draft: skipping a station's cards, an element of its colours")
 	ds = JSON.parse_string(JSON.stringify(ds))  # a save and load
 	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 7 and ds.items.has("Robot"), "draft: the same after a save and load")
+	# The board's reward nodes (the user, 2026-12-12): 2 a leg, paid once as the Quarks pass them.
+	var d_kinds := {}
+	var d_nodes := Draft._nodes()
+	for d in d_nodes:
+		d_kinds[d.k + str(d.get("tier", ""))] = d_kinds.get(d.k + str(d.get("tier", "")), 0) + 1
+	check(d_nodes.size() == 2 * Draft.STATIONS and d_kinds == {"elements": 6, "unknown": 3, "pack1": 4, "pack2": 1, "card": 2}
+		and d_nodes.slice(8).any(func(d): return d.get("tier") == 2), "nodes: 16 in their mix, the tier II pack in the second half")
+	var dn: Dictionary = ds.duplicate(true)
+	dn.erase("ended")
+	dn.draft = {"phase": "check", "n": 4, "opts": [], "stop": 0, "leg": {"from": 0.0, "to": 1000.0},
+		"nodes": [{"k": "elements", "suit": "metal", "n": 2}, {"k": "unknown", "n": 1}, {"k": "pack", "tier": 1}, {"k": "card"}]}
+	dn.checkLog = [{"v": Draft.round_of(4), "q": 374.0}]
+	dn.elements = {}
+	dn.emptyElements = 0
+	Draft._pay_nodes(dn)
+	check(dn.elements.is_empty(), "nodes: not a Quark early")
+	dn.checkLog[0].q = 900.0
+	Draft._pay_nodes(dn)
+	Draft._pay_nodes(dn)
+	check(dn.elements == {"metal": 2.0} and dn.emptyElements == 1 and Draft.prize(dn).is_empty() and dn.draft.log.size() == 2, "nodes: a score passing two pays both, once, and logs them")
+	dn.draft.stop = 1
+	Draft._pay_nodes(dn)
+	dn = JSON.parse_string(JSON.stringify(dn))  # the app closed before they're taken
+	var d_prize := Draft.prize(dn)
+	check(d_prize.node == 2 and d_prize.cards.size() == 3 and dn.draft.queue.size() == 1, "nodes: a pack's 3 cards wait through a save, the next node's after it")
+	check(Draft.take_prize(dn, ["Nope"]) == [] and Draft.prize(dn) == d_prize, "nodes: only what's in it")
+	var d_keep: Array = d_prize.cards.filter(func(n): return Draft.can_take(dn, n))
+	var d_lv: Array = d_keep.map(func(n): return Draft.next_level(dn, n, d_prize))
+	Draft.take_prize(dn, d_keep)
+	check(d_keep.all(func(n): return dn.items.has(n)) and d_keep.map(func(n): return Mat.level(dn, n)) == d_lv, "nodes: all of its cards kept, silver ones silver")
+	var d_single := Draft.prize(dn)
+	check(int(d_single.node) == 3 and d_single.cards.size() == 1 and (Draft.next_level(dn, d_single.cards[0], d_single) == Draft.GOLD or Draft.top_cards().has(d_single.cards[0])), "nodes: then the single card, gold or Tier IV")
+	var d_left := Draft.take_prize(dn, [])
+	check(d_left.size() == Draft.gather_count(dn) and dn.items.has(d_single.cards[0]) == (d_keep.has(d_single.cards[0]) or ds.items.has(d_single.cards[0])) and Draft.prize(dn).is_empty(), "nodes: skipped, Skip and Gather's elements")
+	var d_v4 := {"mode": "draft", "saveVersion": 4, "visits": Draft.round_of(4), "items": [], "elements": {"metal": 1.0}, "checkLog": [{"v": Draft.round_of(3), "q": 500.0}],
+		"draft": {"phase": "ready", "n": 4, "opts": [], "stop": 1, "leg": {"from": 0.0, "to": 1000.0}}}
+	d_v4 = Progress.upgrade(d_v4)
+	check(d_v4.draft.nodes.map(func(d): return d.has("got")).count(true) == 3 and d_v4.draft.nodes[2].get("got") and d_v4.elements == {"metal": 1.0}, "save: a run under way gets its nodes, the passed ones unpaid")
 	# Saves of the first version (SAVE_VERSION 2): no shops.
 	var d_old := {"mode": "draft", "saveVersion": 1, "items": ["Water"], "draft": {"phase": "shop", "n": 4, "opts": [], "shop": {"station": "The Ocean", "cards": ["Coral Reef"]}}}
 	var d_up_old := Progress.upgrade(d_old.duplicate(true))

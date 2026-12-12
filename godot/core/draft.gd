@@ -2,7 +2,7 @@
 ## until 2026-12-11), the last the Grand Exhibition. The first is against the
 ## starting capstone's station; after it a station comes only when the run's
 ## total Quarks reach the next stop (station_due(); the board: DraftBoard). The run's own part is s.draft:
-##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival}
+##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival, nodes, queue, prize}
 ## phase: "start" (choose 1 of 3 capstones), "packs" (2 to open), "ready" (the next challenge waits), "check"
 ## (it's being played), "badges" (a station beaten: 1 of 3 of its badges), "pick" (choose 1 of 3 packs), "cards" (1 of 3 cards,
 ## paid, or skip), "stations" (choose 1 of 3). n: the challenge faced, 1 to
@@ -172,6 +172,7 @@ static func tiers(round: int) -> Dictionary:
 
 static func start(s: Dictionary) -> void:
 	s.draft = {"phase": "start", "n": 1, "opts": _take(Data.t("CAPSTONES"), 3), "caps": [], "stop": 0}
+	s.draft.nodes = _nodes()
 	s.capsOn = []  # none beside the mat till activated in a challenge (activate())
 	_round(s)
 
@@ -235,6 +236,101 @@ static func _any_suit() -> String:
 static func _round(s: Dictionary) -> void:
 	s.visits = round_of(int(s.draft.n))
 	s.demoStage = mini(3, (int(s.draft.n) - 1) / 6)  # the mat grows three times, every 6 challenges
+
+
+# ---- the board's reward nodes (MECHANICS.md "F4", the user 2026-12-12)
+
+const NODE_AT := [0.375, 0.75]  # of a leg: its 3rd and 6th peg holes (DraftBoard.HOLES)
+const GOLD_CARD := 0.5  # a single card: a gold tier 1 or 2 one this often, else a Tier IV one
+
+
+## Two between every two stops, in order along the board. Each is {k, ...}:
+## "elements" (suit, n), "unknown" (n), "card", "pack" (tier); got: passed, and paid.
+static func _nodes() -> Array:
+	var others := Hand._shuffled(["unknown", "unknown", "unknown", "pack", "pack", "pack", "pack"])
+	var out := []
+	for half in 2:
+		var kinds: Array = ["elements", "elements", "elements", "card"] + (others.slice(0, 4) if half == 0 else others.slice(4) + ["pack2"])
+		for k in Hand._shuffled(kinds):
+			match k:
+				"elements": out.append({"k": k, "suit": _any_suit(), "n": 2 + half})
+				"unknown": out.append({"k": k, "n": 1})
+				"card": out.append({"k": k})
+				_: out.append({"k": "pack", "tier": 2 if k == "pack2" else 1})
+	return out
+
+
+## Where a node is along the board, as board_at().
+static func node_at(i: int) -> float:
+	return i / 2 + NODE_AT[i % 2]
+
+
+## The nodes the run has passed and not had: elements and "?" are paid now,
+## cards wait in s.draft.queue, the first of them open (prize()).
+static func _pay_nodes(s: Dictionary) -> void:
+	var nodes: Array = s.draft.get("nodes", [])
+	var at := board_at(s)
+	for i in nodes.size():
+		var d: Dictionary = nodes[i]
+		if d.get("got") or node_at(i) > at:
+			continue
+		d.got = true
+		match d.k:
+			"elements":
+				for j in int(d.n):
+					_give(s, d.suit)
+				note(s, "node", "%d %s" % [d.n, d.suit], [], {"at": i})
+			"unknown":
+				s.emptyElements = int(Util.get_or(s, "emptyElements", 0)) + int(d.n)
+				note(s, "node", "%d ?" % d.n, [], {"at": i})
+			_: s.draft.queue = s.draft.get("queue", []) + [i]
+	_open_prize(s)
+
+
+## The first waiting node's cards, drawn only now: what an earlier one gave counts.
+static func _open_prize(s: Dictionary) -> void:
+	if s.draft.has("prize") or s.draft.get("queue", []).is_empty():
+		return
+	var i := int(s.draft.queue.pop_front())
+	var d: Dictionary = s.draft.nodes[i]
+	var p := {"node": i, "cards": [], "from": {}, "shine": {}}
+	if d.k == "pack":
+		var of := packs(s, int(d.tier))
+		if not of.is_empty():
+			p.from = of[0]
+			p.cards = _draw(s, of[0], int(d.tier), PACK)
+			p.shine = _shine(s, p.cards)
+	else:
+		var gold := pool(s, ["MATERIAL", "COMPONENT"], "", true).filter(func(n): return can_take(s, n))
+		var top := top_cards().filter(func(n): return can_take(s, n))
+		var is_gold := top.is_empty() or Rng.next() < GOLD_CARD and not gold.is_empty()
+		var of := gold if is_gold else top
+		if not of.is_empty():
+			p.cards = [Rng.pick(of)]
+			p.from = {"kind": "station", "name": Catalog.mat_card(p.cards[0]).stations[0]}  # its colours if it's skipped
+			if is_gold:
+				p.shine = {p.cards[0]: GOLD}
+	s.draft.prize = p
+
+
+## The node's cards to take now, {node, cards, from, shine}, or {}. Comes before any other choice.
+static func prize(s: Dictionary) -> Dictionary:
+	return s.draft.get("prize", {}) if on(s) else {}
+
+
+## Keeps these of the prize's cards, any number; none: Skip and Gather's
+## elements, returned as skip() does. The next one waiting opens.
+static func take_prize(s: Dictionary, names: Array) -> Array:
+	var p := prize(s)
+	if p.is_empty() or names.any(func(n): return not p.cards.has(n) or not can_take(s, n) or names.count(n) > 1):
+		return []
+	for n in names:
+		_add(s, n, p)
+	var got := gather_suits(s, p.from).map(func(su): return _give(s, su)) if names.is_empty() else []
+	note(s, "node", ",".join(names if got.is_empty() else got.map(func(g): return g.sym)), p.cards, {"at": int(p.node)})
+	s.draft.erase("prize")
+	_open_prize(s)
+	return got
 
 
 # ---- cards
@@ -433,17 +529,18 @@ static func can_take(s: Dictionary, name: String) -> bool:
 
 
 ## The level it has once taken: one up if the deck has it, plus the offer's own shine.
-static func next_level(s: Dictionary, name: String) -> int:
-	var shine := int(Util.get_or(s.draft, "shine", {}).get(name, 0)) if on(s) else 0
+## offer: what it's from, if not the choice on the mat (a prize()).
+static func next_level(s: Dictionary, name: String, offer := {}) -> int:
+	var shine := int(Util.get_or(s.draft if offer.is_empty() else offer, "shine", {}).get(name, 0)) if on(s) else 0
 	return mini(GOLD, (Mat.level(s, name) + 1 if s.items.has(name) else 0) + shine)
 
 
-static func _add(s: Dictionary, name: String) -> void:
+static func _add(s: Dictionary, name: String, offer := {}) -> void:
 	if Data.t("ITEM_TIER")[name] == "CAPSTONE":  # owned at once, beside the mat (the user, 2026-12-10)
 		s.items.append(name)
 		_built(s, name)
 		return
-	var lv := next_level(s, name)
+	var lv := next_level(s, name, offer)
 	if not s.items.has(name):
 		s.items.append(name)
 	if lv > 0:
@@ -478,8 +575,7 @@ static func gather_count(s: Dictionary) -> int:
 
 ## What Skip and Gather gives, one suit per element (the user, 2026-12-10):
 ## the pack's colour, or the station's colours in turn.
-static func gather_suits(s: Dictionary) -> Array:
-	var from: Dictionary = Util.get_or(s.draft, "from", {})
+static func gather_suits(s: Dictionary, from: Dictionary = Util.get_or(s.draft, "from", {})) -> Array:
 	var suits: Array = [from.name] if from.get("kind") == "suit" else Data.t("DRAFT_PACK_SUITS").get(from.get("name", ""), Data.t("ELEMENT_SUIT_LABEL").keys())
 	var out := []
 	for i in gather_count(s):
@@ -521,6 +617,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.draft.n = n + 1
 		_round(s)
 		_next_leg(s)
+		_pay_nodes(s)
 		s.draft.opts = Badges.offer(s, foe.station)
 		s.draft.phase = "badges"
 		if s.draft.opts.is_empty():
@@ -533,6 +630,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	if not s.draft.has("leg"):  # a run from before the board, saved in its first challenge: no opening station to set it
 		_next_leg(s)
 	s.draft.tier = tier
+	_pay_nodes(s)
 	_offer_packs(s)
 	return got
 
