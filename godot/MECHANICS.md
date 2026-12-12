@@ -400,7 +400,7 @@ don't change (the rules lock proves it). Replaces "tier 1: free" (F2, 2026-12-10
 | Shown | The suit's icon, upper right, only in this mode | The user |
 | Which suit | The table below: the suit most of its own elements have; a tie goes to the element the item is known for | **assumed** |
 | Counts as an icon | Yes, like the other cards' icons: suit combos, suit packs, requests and rules | **assumed** |
-| Discarding to draw by suit | A tier 1 card matches its own suit only (today: any suit) | **assumed** |
+| Spending an element to draw a card | No change: any suit still draws any tier 1 card (the user, 2026-11-28) | **assumed** |
 
 | Suit | Tier 1 cards |
 |---|---|
@@ -415,8 +415,7 @@ has 2 Organic elements to 1 Reactive, but it's calcium rock, and Reactive has fe
 **How.** The table goes in `data/game_data.json`. `Mat.card(s, name)` adds the icon when
 `Draft.on(s)`; `Catalog.mat_card` stays Classic's, so every place that reads its `pips` in
 this mode must get the icon too: `Draft.play_price` (drop the tier 1 exception), `shows` and
-`matches` (tier 1 cards are matched by their station's suits now), `Hand`'s draw by suit
-(lines 176, 249), `ItemCard`, `CardPop`, the mat's filters. Icons gained or marked still
+`matches` (tier 1 cards are matched by their station's suits now), `ItemCard`, `CardPop`, the mat's filters. Icons gained or marked still
 don't add to the price. Nothing new is saved: a run under way simply starts paying.
 
 **Check:** rules tests (price, "?", combos, packs, Classic unchanged), `ui_play --only draft`,
