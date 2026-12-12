@@ -583,7 +583,7 @@ func _ready() -> void:
 	ds.draft.n = 13
 	for k in 400:
 		d_shone += Draft._shine(ds, ["a"]).get("a", 0)
-	check(d_shone > 40 and d_shone < 160, "draft: silver and gold now and then (%d)" % d_shone)
+	check(d_shone > 20 and d_shone < 100, "draft: silver and gold now and then (%d)" % d_shone)  # 56 on average, sd 8
 	ds.draft.n = 2
 	ds.draft.merge({"phase": "cards", "opts": ["Robot"], "shine": {}}, true)
 	var d_ups: Dictionary = Util.get_or(ds, "ups", {}).duplicate()
