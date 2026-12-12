@@ -43,7 +43,7 @@ B. **Display Mat layout**
    - Capstone icons slightly larger (8 touch across the mat's top edge), behind
      the mat with their lower quarter hidden.
    - The deck view at a challenge: a tapped card shows in the same compact row.
-C. **Two capstones** on the mat at most (no combining yet; simulations later).
+C. **Two capstones** on the mat at most (no combining yet).
 D. **Hard Mode and the Item Reference.**
 E. **Zen Mode.**
 F. **Draft & Craft: first version built** (2026-12-03; A to E done too). The design is in MECHANICS.md, "F. Draft & Craft". Next: the user plays it; then G.
@@ -124,9 +124,8 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
       DRAFT_TIERS retuned: the first breakpoint generous, 2 and up hard at 1-3.
    15. **Finish.** Screens for the new states, a godot-code-review, CHANGELOG,
       this log; `check.py full`; phone and website.
-J. **Draft & Craft: suit elements** (go given 2026-12-12; steps 1 to 3 built and committed. Left: step 4:
-   draft_sim against the baseline, CHANGELOG, log, `check.py full`, phone and website). 4 steps in
-   MECHANICS.md, "F3": suit tokens, "?" pays and the strip lights up, ingredients off the cards, balance.
+J. Done 2026-12-12: **Draft & Craft: suit elements** (MECHANICS.md "F3"). Not yet: the user's
+   play-test of Convert's easier rate (any 3 of a suit; draft_sim never converts).
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
@@ -249,6 +248,10 @@ J. **Draft & Craft: suit elements** (go given 2026-12-12; steps 1 to 3 built and
     `--screens station,bench` (states whose names start with those; bare
     `--screens`: all). The screenshot window opens off-screen.
   - at the end of each step: `check.py full` (the whole play test).
+  - no balance simulations (`draft_sim`, `sim.py`, `missions_sim`) unless the
+    user asks for one (the user, 2026-12-12): most changes don't need them, and
+    the bots aren't typical players. Not a step in a plan either. Think a
+    change will move the balance a lot? Say so in the report instead.
   - before a release (a publish of a big batch, a milestone): `check.py
     release` (full and every screen).
   - an intended visual change: look at `build/after/diff_<state>.png`, then
@@ -546,6 +549,10 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-12 (4): Draft & Craft's elements are the 4 suits (saves v4: `_draft_v4`);
+  `Draft.payment` decides who pays ("?" after your own) and lights the strip;
+  `RefTree.components` drops single elements in this mode. draft_sim: 35% reach the
+  Exhibition (31% mid, 36% good before), targets unchanged.
 - 2026-12-12 (3): pick/unpick much subtler and low (the user): 220-277 Hz, -8 dB,
   no climbing; meta "quiet" keeps Juice's tap/release off the hand's cards.
 - 2026-12-12 (2): Draft & Craft's freeze after Take (`DraftFlow._draft_next` only

@@ -114,8 +114,8 @@ title screen and in History.
 - The rules go in `core/` (a `Catalysts` table in game_data.json, with code
   only where an effect needs it). Recorded runs hold no catalysts, so the
   rules lock stays as it is until catalysts are switched on.
-- The simulator (`tests/sim.gd`) needs a simple picking policy, so the
-  breakpoints can be tuned again with catalysts in play.
+- The breakpoints may need tuning with catalysts in play: from play tests
+  (simulations only if the user asks).
 - Old saves load with no catalysts and the White Stake.
 
 ## Game modes: decisions (godot-grill, 2026-11-28)
@@ -127,7 +127,7 @@ title screen and in History.
 | Hard Mode uses | Every item breaks after 3 uses as a craft part | 200 simulated runs: 3 uses ~13 re-crafts a run (Water ~3, Furnace/Tree/Tools ~2, Glass/Wire/Sugar 1; mid-tier items like Clay and Steel sit right on the line); 2 uses ~26, close to single-use tedium | play tests say it's too soft or too harsh |
 | Broken item | Gone everywhere (Inventory, challenge deck, Display Mat) until crafted again; a re-craft starts at 3/3 | Simple and easy to feel | |
 | Capstones and end-game cards | No exception: none is a part in 3 or more recipes, so they never break | The user | a recipe uses one 3+ times |
-| Challenge targets | Same as Classic | Tune after simulating Hard runs | the sim shows Hard runs failing checks much more often |
+| Challenge targets | Same as Classic | Tune from play tests | play tests show Hard runs failing checks much more often |
 | Showing uses (x/3) | Craft pop-up cards; the Inventory list; the full card view; the Crafting Bench (below each part's icon, the most important). Never in the hand or on the Display Mat | The user | |
 | Last use | The card rises to the middle of the screen and breaks into pieces | The user | |
 | Progress | Hard runs count for trophies, Collections and History; History shows a Hard badge | The user | |
@@ -142,7 +142,7 @@ Decided: at most 2 capstones count on the mat, picked any time before a
 challenge's first play, in a picker on the mat's Capstones tab (scroll your
 capstone cards). Only the picked ones peek out from behind the mat. The right
 pair makes a Mega Project, a new card seen only on the mat; players discover the
-pairs. Each capstone is in exactly 2. New simulations later.
+pairs. Each capstone is in exactly 2.
 
 Proposed pairs: stations on far sides of the map (2+ moves apart; the only set
 of 8 that gives every capstone two). **Names and powers: not confirmed yet.**
@@ -271,7 +271,7 @@ Badges (6 per station; art prompts in `assets/badges/prompts.md`):
 - **assumed** (from the plan's review) Corner Lot: Metropolis's extra column with only its top slot open. Shooting Star's card is picked when the hand is dealt. Savings Bank counts the elements held when the hand is dealt. Maglev Train's skipped challenge pays as its second breakpoint. Fruit Cake's bonus: 1 of 3 badges from any station. Meteorite keeps its stations, loses its suit icons. Ecosystem's count resets on a challenge without it, as in Classic. Galactic effects never touch capstones.
 - **assumed** (built 2026-12-05) Homestead's 4 elements: one of each colour, not picked (a picker for it later if wanted). Space Station's 4 stations: Easy, Medium, Medium, Hard. A one-time bonus that changes the next step (Fruit Cake's badges, Maglev's skip) comes when the run is between challenges; built earlier, it waits for then. Maglev's skipped challenge's elements aren't shown rolling.
 
-### F3. Draft & Craft: suit elements (plan, 2026-12-12; waits for the user's go)
+### F3. Draft & Craft: suit elements (built 2026-12-12)
 The four suits are the only elements in this mode: Organic, Reactive, Earth, Metal.
 A token is the usual white square with its suit's border and the suit's icon in the
 middle: no symbol, number or name of an element. Classic, Hard, Zen and Missions
@@ -322,7 +322,7 @@ mode, not new rules.
 - Check at 360 px: five rings beside the capstone button.
 
 **Step 3. Ingredients off the cards**
-- One filter, `Catalog.shown_parts(e)`: all of `reqs`, or only its items in Draft & Craft.
+- One filter, `RefTree.components(e)`: all of `reqs`, or only its items in Draft & Craft.
   Used by the full card (`CardPop._parts`), the list rows (`MatInventory.row_parts`) and the
   Items screen's breakdowns (`RefTree`), which can be opened during a run.
 - A full card with no parts left: no "Components" title or line, and it closes up.
@@ -334,6 +334,7 @@ mode, not new rules.
 - Baseline (100 runs, seed 1, 2026-12-12), runs reaching the Exhibition: 31% mid, 36% good.
   Run `draft_sim` again: the bot spends "?" on plays now. It never converts, so Convert's
   easier rate needs the user's play-tests. `DRAFT_TIERS` only if it moves past ~5 points.
+- After: 35% mid (34% on seed 2), 35% good. `DRAFT_TIERS` unchanged.
 - Screens `draft*`, CHANGELOG, PLAN log, `check.py full`, phone and website.
 
 Tests: rules (an old save's elements by suit; a "?" covers one short suit; two short suits

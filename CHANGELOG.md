@@ -8,6 +8,11 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-12
+- Draft & Craft: elements are now just the four suits: Organic, Reactive, Earth and Metal. Every element you gather, hold or spend shows its suit's icon. A run you already started keeps its elements, as suits.
+- Draft & Craft: cards no longer list single elements. Many tier 1 cards show no cost at all.
+- Draft & Craft: Unknown Elements (?) now pay for any suit you're short of when you play cards or activate your capstone. Your own elements are always spent first.
+- Draft & Craft: when you pick cards that cost elements, the suits that will pay light up on the suit strip. The strip also shows your Unknown Elements.
+- Draft & Craft: Convert takes any 3 elements of one suit.
 - Picking cards in your hand, and putting them back, now makes a much softer, lower sound.
 - All sound effects remade: warm, woody little pops and taps, with several versions of the common ones so they don't repeat.
 - Buttons sound different when pressed and when let go.
