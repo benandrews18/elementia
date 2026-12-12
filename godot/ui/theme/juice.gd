@@ -490,7 +490,8 @@ func _on_gui(ev: InputEvent, c: Control) -> void:
 	if _frame == Engine.get_process_frames() or not _pressable(c):
 		return
 	_frame = Engine.get_process_frames()
-	Sfx.play("tap")
+	if not c.has_meta("quiet"):  # quiet: it makes its own sound (a hand card)
+		Sfx.play("tap")
 	_release()
 	_held = c
 	_held_at = ev.global_position
@@ -512,7 +513,7 @@ func _input(ev: InputEvent) -> void:
 	if _held == null:
 		return
 	var up: bool = ev is InputEventMouseButton and not ev.pressed
-	if up:
+	if up and is_instance_valid(_held) and not _held.has_meta("quiet"):
 		Sfx.play("release")  # let go on it, not a scroll
 	if up or ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT and ev.global_position.distance_to(_held_at) > slop:
 		_release()

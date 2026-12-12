@@ -543,6 +543,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-12 (3): pick/unpick much subtler and low (the user): 220-277 Hz, -8 dB,
+  no climbing; meta "quiet" keeps Juice's tap/release off the hand's cards.
 - 2026-12-12 (2): Draft & Craft's freeze after Take (`DraftFlow._draft_next` only
   woke the mat for stations, not a second card or badges; a capstone has no row in
   the deck's list, so `MatChoice._take` stopped there). `MAT_TIER1` is the circles'

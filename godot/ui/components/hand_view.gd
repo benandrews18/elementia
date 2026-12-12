@@ -74,6 +74,7 @@ func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") ->
 	top = last_tap if picked.has(last_tap) else ""
 	picks = picked
 	starred = stars
+	set_meta("quiet", true)  # a blank tap: no button's sound
 	set_meta("cmp", "hand")  # the tutorial points at the fan
 	if not gui_input.is_connected(_blank):
 		gui_input.connect(_blank)
@@ -130,6 +131,7 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 		var card := _kept_node("fan|%s|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top, o.dim_suits], func():
 			var made := ItemCard.make(nm, o)
 			made.size = sz
+			made.set_meta("quiet", true)  # its own pick sound, not a button's too
 			made.gui_input.connect(func(ev): if Tap.tap(ev): lift.emit(nm))
 			return made)
 		card.size = sz

@@ -132,14 +132,14 @@ def main():
     for i, k in enumerate([1.0, 1.06]):
         save(f"pop_in{i + 1}", mix((0, 1, bubble(330 * k, 700 * k, 0.1, 36)), (0, 0.25, wood(350 * k, 0.06, 60))))
         save(f"pop_out{i + 1}", mix((0, 1, bubble(680 * k, 400 * k, 0.09, 42)), (0, 0.2, wood(400 * k, 0.05, 70))))
-    # Cards. Dealt: a soft flick with a little wood in it. Picked: a pluck
-    # (climbs with each card picked); put back: a lower one. Played: set
+    # Cards. Dealt: a soft flick with a little wood in it. Picked: a low,
+    # muffled touch, barely there; put back: a lower one. Played: set
     # down on a wooden table. Discarded: brushed away.
     for i, f in enumerate([466, 494, 523, 554]):
         save(f"deal{i + 1}", mix((0, 0.8, brush(0.05, 700, 3000 + 250 * i, 0.003, 75)), (0.006, 0.5, wood(f, 0.05, 80, 0))))
-    for i, h in enumerate([0.1, 0.25]):
-        save(f"pick{i + 1}", mix((0, 0.5, bubble(C5 * 0.7, C5, 0.05, 60)), (0.012, 1, wood(C5, 0.11, 32, 0.15, hollow=h))))
-    save("unpick", mix((0, 1, wood(G4, 0.09, 42, 0.15, hollow=0.15)), (0, 0.4, bubble(520, 380, 0.06, 60))))
+    for i, f in enumerate([262, 277]):
+        save(f"pick{i + 1}", lowpass(wood(f, 0.08, 45, 0.1), 900))
+    save("unpick", lowpass(wood(220, 0.08, 48, 0.1), 900))
     for i, f in enumerate([247, 262, 277]):
         save(f"play{i + 1}", mix((0, 0.35, brush(0.04, 600, 2600, 0.002, 110)),
                                  (0.004, 1, wood(f, 0.14, 30, 0.35, hollow=0.3)), (0.004, 0.9, wood(f * 2, 0.1, 42, 0))))
