@@ -77,6 +77,7 @@ static func derive(t: Dictionary) -> Dictionary:
 	for suit in suits:  # Draft & Craft's elements are the suits themselves (MECHANICS.md "F3")
 		t.ELEMENT_SUIT[suit] = suit
 		t.ELEMENT_COLOR[suit] = t.SUIT_COLOR[suit]
+		t.ATOMIC_NUMBER[suit] = suits.find(suit) + 1  # only their order
 		t.ELEMENT_NAMES[suit] = t.ELEMENT_SUIT_LABEL[suit].capitalize()
 	d.SUIT_CORE_ELEMENTS = {}
 	for suit in suits:

@@ -174,6 +174,7 @@ func _show_preview() -> void:
 	_preview = null
 	var after = Hand.score_after(Game.state, Game.ctx, mat.picks) if not mat.picks.is_empty() else null
 	_fits = after != null
+	mat.buttons.light_suits(Draft.payment(Game.state, Draft.play_price(mat.picks)) if _fits and Draft.on(Game.state) else {})
 	if is_instance_valid(mat._qm) and Game.check_hand() != null:
 		mat._qm.show_potential(after.total if after != null else 0.0)
 	if mat.picks.is_empty() or not is_instance_valid(mat._page) or mat.view != "mat":

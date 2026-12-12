@@ -730,6 +730,11 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	for sym in Util.get_or(Game.state, "elements", {}):
 		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		held[su] = held.get(su, 0) + int(Catalog.count(Game.state, sym))
+	if Draft.on(Game.state) and int(Util.get_or(Game.state, "emptyElements", 0)) > 0:  # it pays for any suit there
+		suits = suits + ["?"]
+		held["?"] = int(Game.state.emptyElements)
+		D *= 0.82  # five in the room of four, clear of the hub's middle button
+		GAP = 3.0 * k
 	var strip := Control.new()
 	var row_w := suits.size() * D + (suits.size() - 1) * GAP
 	strip.size = Vector2(4 + row_w + 4 + 29, 58)  # the pill's right end hides under the button's middle
@@ -743,11 +748,13 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	strip.add_child(pill)
 	for i in suits.size():
 		var su: String = suits[i]
-		var ring := suit_ring(su, D)
+		var ring := unknown_ring(D) if su == "?" else suit_ring(su, D)
 		ring.position = Vector2(4 + i * (D + GAP), (58 - D) / 2)
 		ring.set_meta("cmp", "suits:ring:" + su)
 		if on_tap.is_valid():
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the strip's tap
+		elif su == "?":
+			ring.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_tip("unknown"))
 		else:
 			SuitSpend.on_tap(ring, su, true)  # its balloon with how many of each you hold (the user, 2026-11-26); the pill: Convert
 		var n := count_bubble(held.get(su, 0), Vector2(D - 11 * k, -9 * k), k)
@@ -773,6 +780,18 @@ static func suit_ring(su: String, px: float) -> Panel:
 	var ic := Tok.icon("suitdisc:" + su, px)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring.add_child(ic)
+	return ring
+
+
+## The "?" in the same ring.
+static func unknown_ring(px: float) -> Panel:
+	var ring := Panel.new()
+	ring.add_theme_stylebox_override("panel", Tok.box(Color.WHITE, px / 2 + 1, 1.5, Tok.GOLD))
+	ring.size = Vector2(px, px)
+	var sq := LockInReward.unknown_square(px * 0.68)
+	sq.position = Vector2.ONE * px * 0.16
+	ring.add_child(sq)
+	Juice._ignore_mouse(sq)
 	return ring
 
 

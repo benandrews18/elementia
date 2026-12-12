@@ -854,9 +854,26 @@ static func short_suits(s: Dictionary, name) -> Array:
 	return lacks(s, play_price(name if name is Array else [name])) if on(s) else []  # a card, or the picks together
 
 
-## The suits of a price ({suit: n}) that aren't all held.
+## Who pays a price ({suit: n}): your own elements first, then a "?" for each
+## one missing (the user, 2026-12-12). {use: {suit: n}, unknown: n, short: the
+## suits missing some if there aren't enough "?"}. The strip lights it, _spend() spends it.
+static func payment(s: Dictionary, need: Dictionary) -> Dictionary:
+	var use := {}
+	var gap := {}
+	for su in need:
+		var n := mini(int(Catalog.count(s, su)), int(need[su]))
+		if n > 0:
+			use[su] = n
+		if n < int(need[su]):
+			gap[su] = int(need[su]) - n
+	var unknown: int = gap.values().reduce(func(a, x): return a + x, 0)
+	var enough := unknown <= int(Util.get_or(s, "emptyElements", 0))
+	return {"use": use, "unknown": unknown, "short": [] if enough else gap.keys()}
+
+
+## The suits of a price that can't be paid, "?" counted.
 static func lacks(s: Dictionary, need: Dictionary) -> Array:
-	return need.keys().filter(func(su): return Catalog.count(s, su) < need[su])
+	return payment(s, need).short
 
 
 ## Why these can't be paid for ("" if they can).
@@ -877,10 +894,13 @@ static func pay_play(s: Dictionary, names: Array) -> void:
 
 ## Spends a price that's covered.
 static func _spend(s: Dictionary, need: Dictionary) -> void:
-	for su in need:
-		s.elements[su] = Catalog.count(s, su) - need[su]
+	var p := payment(s, need)
+	for su in p.use:
+		s.elements[su] = Catalog.count(s, su) - p.use[su]
 		if s.elements[su] <= 0:
 			s.elements.erase(su)
+	if p.unknown > 0:
+		s.emptyElements = int(s.emptyElements) - p.unknown
 
 
 ## What a capstone costs to build or activate, {suit: n}: its usual suit cost (the user, 2026-12-04).

@@ -380,6 +380,8 @@ Challenge Success!" % Game.state.draft.rival.station
 				var big: Array = Game.check_hand().hand.duplicate()
 				big.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
 				app.panel_node.picks = big.slice(0, 3)
+				Game.state.emptyElements = 1  # a "?" pays too
+				Game.state.elements = {"earth": 2.0, "reactive": 1.0}
 				app.panel_node._redraw()
 			elif state in ["draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_badges", "draft_chart", "draft_galactic"]:
 				if state == "draft_boosters":  # a galactic pack and Tier IV's among them

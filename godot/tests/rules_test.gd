@@ -620,6 +620,16 @@ func _ready() -> void:
 	ds.elements[d_t2su] = 1.0
 	check(Hand.play(d_hd, ds, [d_t2]) == "" and ds.mat == [d_t2] and ds.elements == {d_other: 1.0}, "draft: played, an element of its colour is spent")
 	check(Hand.play(d_hd, ds, [d_t1]) == "" and ds.elements == {d_other: 1.0}, "draft: a tier 1 card plays free")
+	# A "?" pays for a suit you're short of, your own first (the user, 2026-12-12).
+	var d_pay := {"mode": "draft", "draft": {}, "elements": {"metal": 1.0}, "emptyElements": 1}
+	check(Draft.payment(d_pay, {"metal": 1}) == {"use": {"metal": 1}, "unknown": 0, "short": []}, "draft: a ? isn't spent on a suit you have")
+	check(Draft.payment(d_pay, {"metal": 2}) == {"use": {"metal": 1}, "unknown": 1, "short": []} and Draft.lacks(d_pay, {"metal": 1, "earth": 1}).is_empty(), "draft: a ? covers one missing")
+	check(Draft.lacks(d_pay, {"metal": 1, "earth": 1, "organic": 1}) == ["earth", "organic"], "draft: one ? doesn't cover two")
+	Draft._spend(d_pay, {"metal": 2})
+	check(d_pay.elements.is_empty() and d_pay.emptyElements == 0, "draft: what pays is what's spent")
+	var d_q := {"mode": "draft", "visits": ds.visits, "items": [d_t2], "mat": [], "draft": ds.draft, "elements": {}, "emptyElements": 1}
+	check(Draft.short_suits(d_q, d_t2).is_empty() and Hand.play({"deck": [], "hand": [d_t2]}, d_q, [d_t2]) == "" and d_q.emptyElements == 0, "draft: a card played with a ? alone")
+	check(Draft.payment(d_pay, Draft.play_price(["Planet"])).short.size() == 4, "draft: Planet costs each suit")
 	ds.mat = []
 	ds.matPlays = []
 	ds.draft.merge({"phase": "cards", "opts": [d_t1], "from": {"kind": "suit", "name": "earth"}}, true)

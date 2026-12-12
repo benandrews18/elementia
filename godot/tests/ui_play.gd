@@ -408,6 +408,25 @@ func _draft(app: App) -> void:
 			check(app.panel_node._chip_nodes["cap:" + cap].modulate.a == 1.0, "draft: onto its icon on the mat")
 			await get_tree().process_frame
 			check(_find_meta(app.panel_node, "mat:capstone:suit0") == null, "draft: active, no suits to pay")
+			# The strip lights what the picked cards will spend (the user, 2026-12-12).
+			Game.state.elements = {"metal": 1.0, "organic": 1.0, "reactive": 1.0, "earth": 1.0}
+			Game.state.emptyElements = 1
+			var pay_card := "Diamond"  # 2 Earth
+			Game.state.hand.hand.append(pay_card)
+			Game.state.items.append(pay_card)
+			app.panel_node._redraw()
+			var lit := func() -> Array: return ["metal", "organic", "reactive", "earth", "?"].filter(func(x): return _find_meta(app.panel_node, "suits:ring:" + x).has_node("Lit"))
+			check(lit.call().is_empty(), "draft: nothing picked, no suit lit")
+			app.panel_node.hand._lift(pay_card)
+			check(lit.call() == ["earth", "?"], "draft: the suit that pays lit, and the ? for the one missing")
+			app.panel_node.hand._lift(pay_card)
+			check(lit.call().is_empty(), "draft: put back, dark again")
+			Game.state.emptyElements = 0
+			app.panel_node.hand._lift(pay_card)
+			check(lit.call().is_empty(), "draft: not enough to play it, nothing lit")
+			app.panel_node.hand._lift(pay_card)
+			Game.state.hand.hand.erase(pay_card)
+			Game.state.items.erase(pay_card)
 			Game.state.elements = held
 			app.panel_node._redraw()
 		var h: Dictionary = Game.check_hand()

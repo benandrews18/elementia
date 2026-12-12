@@ -209,5 +209,37 @@ func _show_deck(left: int, y := -1.0) -> void:
 		_deck.get_parent().move_child(_deck, -1)  # over its strip, both over the hand (by order, never z_index: that shows through the windows and the title screen)
 
 
+const LIT := preload("res://ui/theme/styles/suit_lit.tres")
+const LIT_UP := 1.18  # a lit ring's size
+
+
+## The strip's suits that pay for the picked cards (Draft.payment(); {}: none)
+## lit (the user, 2026-12-12).
+func light_suits(pay: Dictionary) -> void:
+	if not is_instance_valid(_suits):
+		return
+	var on: Array = pay.get("use", {}).keys() + (["?"] if pay.get("unknown", 0) > 0 else [])
+	for ring: Control in _suits.get_children():
+		var tag: String = ring.get_meta("cmp", "")
+		if not tag.begins_with("suits:ring:"):
+			continue
+		var lit := on.has(tag.trim_prefix("suits:ring:"))
+		if ring.has_node("Lit") == lit:
+			continue
+		ring.pivot_offset = ring.size / 2
+		ring.scale = Vector2.ONE * (LIT_UP if lit else 1.0)
+		if not lit:
+			ring.get_node("Lit").free()
+			continue
+		var glow := Panel.new()
+		glow.name = "Lit"
+		glow.add_theme_stylebox_override("panel", LIT)
+		glow.position = -Vector2.ONE * 3
+		glow.size = ring.size + Vector2.ONE * 6
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.add_child(glow)
+		ring.move_child(glow, 0)
+
+
 func corner_y() -> float:
 	return mat.size.y - mat._hub_h - 6 - DisplayMatScreen.CORNER
