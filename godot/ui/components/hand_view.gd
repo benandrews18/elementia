@@ -2,8 +2,8 @@
 ## fanned like a card game's hand, in two rows of up to 5 (the user,
 ## 2026-11-23: portrait has the height, and fewer cards a row show more of
 ## each), each tilted along an arc. Each card overlaps the next one's left
-## side, so every card's right side shows: its suit pips, its size badge
-## (the user, 2026-11-22). A tap picks a card, another tap puts it back
+## side, so every card's right side shows: its suit pips, its points
+## (the user, 2026-11-22, 2026-12-11). A tap picks a card, another tap puts it back
 ## (lift(name): the screen keeps the picks, DisplayMatScreen). Picks sit
 ## raised and ticked in the fan; the last one tapped is over the others, just
 ## big enough for its name (the user, 2026-12-03; its components are in the
@@ -113,7 +113,8 @@ func _fans(names: Array) -> void:
 func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void:
 	var n := names.size()
 	var ch := cw * 1.4
-	var step := minf(cw + 6, (size.x - 16 - 2 * ends - cw) / (n - 1)) if n > 1 else 0.0
+	var lean := sin(deg_to_rad((n - 1) / 2.0 * tilt_deg)) * ch  # the outer cards' tops tip out this far: their corner icons stay on screen
+	var step := minf(cw + 6, (size.x - 16 - 2 * maxf(ends, lean) - cw) / (n - 1)) if n > 1 else 0.0
 	var x0 := (size.x - (cw + step * (n - 1))) / 2
 	var mid := (n - 1) / 2.0
 	for i in range(n - 1, -1, -1):  # right to left: each card drawn over the one to its right

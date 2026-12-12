@@ -45,7 +45,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat._hand_view.one_row = wide
 	mat._hand_view.arc = 0.9 if wide else 1.5
 	mat._hand_view.tilt_deg = 1.8 if wide else 3.0
-	mat._hand_view.foot_side = 12.0 if wide else DisplayMatScreen.CORNER  # the front row between the corner buttons
+	mat._hand_view.foot_side = 12.0 if wide else 0.0 if Draft.on(Game.state) else DisplayMatScreen.CORNER  # the front row between the corner buttons (Draft & Craft's is above them)
 	mat._hand_view.position = Vector2(0, top_y)
 	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
 	if wide:

@@ -1266,6 +1266,12 @@ func _collections(app: App) -> void:
 	var mat_was: Array = Game.state.mat
 	Game.state.mat = col.items.slice(1)
 	check(MatChips.starred(fake).has(col.items[0]) and MatChips.starred(fake).size() == col.items.size(), "⭐ on each card of a known collection the hand can finish")
+	var hc := ItemCard.make("Water", {"size": true})  # a hand card: stations from the top left, points bottom right (the user, 2026-12-11)
+	hc.size = Vector2(112, 157)
+	add_child(hc)
+	check(hc._stations.position.y < 10 and hc._stations.position.x < 10 and hc.get_node("Badge").get_rect().end.distance_to(hc.size) < 6, "a hand card: its stations top left, its points bottom right")
+	check(hc._stations.position.x + hc._stations.size.x * hc._stations.scale.x <= hc.size.x - hc._pip_px(), "a hand card: its stations clear of its suits")
+	hc.queue_free()
 	var sc := ItemCard.make(col.items[0], {"star": col.id})
 	sc.size = Vector2(100, 140)
 	app.add_child(sc)

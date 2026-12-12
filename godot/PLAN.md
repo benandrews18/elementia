@@ -543,6 +543,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch (details: CHANGELOG.md and git).
 
+- 2026-12-11 (2): hand cards (ItemCard opts.size) have their stations top left, points bottom right; the mat's, Inventory's and full cards keep theirs. The fan's stacking (left over right) stays: the other way hides points and suits (tried, 10 cards). Draft & Craft's hand sits above the suit strip (MatHand.STRIP_CLEAR), its front row full width.
 - 2026-12-11: Capstone Activation button in Draft & Craft (the user): MatButtons._capstone in hand:rule's place (Draft.button_cap: the first owned not active), paid by itself with the most-held elements (Draft.activate without picks); the card's flight is CardPop.land_on, the Capstones tab's Activate too. The suit strip showed through the title screen: z_index gone, tree order does it.
 - 2026-12-10 (3): sounds (item 2, first pass); Gather picked like a card (MatChoice.GATHER, Draft.gather_suits: one suit per element, a random element of it); packs stay full when OWNED_ODDS skips too many (Draft._draw tops up); iPad mat buttons; capstone choice 7:5 (CardPop.keep_ratio); play toasts over the hand.
 

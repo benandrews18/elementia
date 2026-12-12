@@ -9,8 +9,9 @@
 ## combo: their badges get a solid gold ring), combo (the card is in a live
 ## combo: a solid gold border, the rest black; no glow: the user,
 ## 2026-11-26), star (a ⭐ in the top right: a known collection it's part of
-## can be finished from the hand), size (the size badge, bottom right:
-## cards in the hand, whose right side shows in the fan), level (its upgrade,
+## can be finished from the hand), size (a hand card, and one offered for the
+## deck: the size badge bottom left, the points bottom right, the stations
+## from the top-left corner across; the user, 2026-12-11), level (its upgrade,
 ## Mat.level: a silver or gold face, more points; default the run's), up (an
 ## "Upgrade" tag on its top edge), k (its badges and name this many times as
 ## big: a tablet's).
@@ -314,7 +315,8 @@ func _place() -> void:
 	var border := 3 if mini else 4
 	# CSS offsets are from inside the border: top/right -3px, bottom -3px (mini -6px).
 	# A tall stack (Cruise Ship, Planet: 4 suits) shrinks just enough to stay on the card.
-	var room := size.y - 2 * (border - 3)
+	var hand: bool = opts.get("size", false)
+	var room: float = size.y - 2 * (border - 3) - ($Badge.size.y if hand else 0.0)
 	var k := minf(1.0, (room + 2) / maxf(1.0, _pips.size() * (psz + 2)))
 	for i in _pips.size():
 		_pips[i].scale = Vector2(k, k)
@@ -328,10 +330,12 @@ func _place() -> void:
 		_stations.position.x = border - 3
 		_stations.position.y += 4
 	var sb := get_node_or_null("Size") as Control
-	if sb:  # bottom-left, straddling the border like the points badge; the stations centre right of it
+	if sb:
 		sb.position = Vector2(border - 3, size.y - border + 3 - psz)
-		var left := sb.position.x + psz + 2
-		_stations.position.x = maxf(left, left + (size.x - left - _stations.size.x) / 2 - psz / 2)
+	if hand:
+		$Badge.position = size - Vector2.ONE * (border - 3) - $Badge.size
+		_stations.position = Vector2.ONE * (border - 3)
+		_stations.scale = Vector2.ONE * minf(1.0, (size.x - 2 * (border - 3) - psz - 2) / maxf(1.0, _stations.size.x))  # clear of the suits
 
 
 func _pip_px() -> float:
