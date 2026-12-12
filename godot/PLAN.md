@@ -126,6 +126,8 @@ I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; deci
       this log; `check.py full`; phone and website.
 J. Done 2026-12-12: **Draft & Craft: suit elements** (MECHANICS.md "F3"). Not yet: the user's
    play-test of Convert's easier rate (any 3 of a suit; draft_sim never converts).
+K. **Draft & Craft: reward nodes on the board, one reward window** (MECHANICS.md "F4", 4 steps).
+   Decided 2026-12-12; waits for the user's go.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.

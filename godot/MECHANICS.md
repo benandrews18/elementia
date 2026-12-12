@@ -345,6 +345,41 @@ on any card or token), and the rules lock untouched: Classic didn't move.
 Main risk: a "?" also takes any deck card, so paying with it by itself can use up one the
 player was saving. The lit "?" ring is the only warning before Play.
 
+### F4. Draft & Craft: reward nodes on the board, one reward window (decided 2026-12-12, waits for the user's go)
+
+| Decision | Choice | By |
+|---|---|---|
+| Reward window | Nice turns the dice into the elements in the same window, the meter still on top; Gather as usual; then the board. A beaten station's window ("Challenge Success!") too | The user (the station's: **assumed**) |
+| Nodes | 2 smaller nodes between stations, 16 in all, on the 3rd and 6th peg holes of each stretch | The user (the holes: **assumed**) |
+| Rewards | Elements, "?", a single card (rare, gold or top tier), a pack (mostly tier 1, now and then tier 2) | The user |
+| Pack node | Its 3 cards are shown; keep any of them, up to all 3 | The user |
+| Single card | Take it or skip it | The user |
+| Seen ahead | Every node shows its kind of reward from the start of the run; the cards themselves are a surprise | The user |
+| Collected | On the board, once the score is in: a tap sends elements and "?" to the deck; cards open over the board. Then the usual choices on the mat | The user (the tap: **assumed**) |
+| The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 4 tier 1 packs, 1 tier 2 pack (second half), 2 single cards (one in each half) | **assumed** |
+| Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`Draft.top_cards`) | **assumed** |
+| Nothing kept | A card skipped, or no card of a pack kept: Skip and Gather's 2 or 3 elements | **assumed** |
+
+**Step 1. One reward window.** `LockInReward` shows the elements itself after Nice, with
+`RollPopup`'s chips (shared, not copied). `DraftFlow._draft_lock_in`: the challenge ends
+(`_to_pour` around `finish_draft_check`) at Nice, then Gather, then `DraftBoard` with that
+pour, then the choices. Classic's Bonus Dice window doesn't change.
+
+**Step 2. The rules.** `Draft` makes `s.draft.nodes` at the start of a run and pays the nodes a
+score passes in `finish`: elements and "?" at once, cards into a saved queue, so closing the
+app never loses one. A queued reward comes before any other step on resume. `SAVE_VERSION` 5:
+a run under way gets its nodes, those already passed marked collected, not paid.
+`Draft.note` logs them for shared codes; `draft_sim` takes its rewards too, so it still plays.
+
+**Step 3. The board.** The nodes and their icons on the track, each popping as the Quarks pass;
+collecting; the card window (cards tapped on and off, one button).
+
+**Step 4. Finish.** Rules tests, `ui_play --only draft`, the `draft*` screens, CHANGELOG, PLAN
+log, `check.py full`, phone and website.
+
+Risk: up to 16 more rewards make runs easier (35% reached the Exhibition in the last sim).
+`DRAFT_TIERS` stays as it is until the user has played it.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its
