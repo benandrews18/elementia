@@ -887,7 +887,7 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 	var card_opts := func(c: Dictionary, mini: bool) -> Dictionary:
 		return {"mini": mini, "in_grid": false, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
 			"combo": in_combo.has(c.name), "star": stars.get(c.name, ""), "no_name": true,
-			"level": Mat.level(Game.state, c.name) if rival.is_empty() else 0}  # no names on the mat (the user, 2026-11-27)
+			"level": Mat.level(Game.state, c.name) if rival.is_empty() else 0, "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
 	for i in pack.slot.size():
 		var sl: Dictionary = pack.slot[i]
 		if sl.kind == "locked":

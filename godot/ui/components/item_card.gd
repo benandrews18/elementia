@@ -27,7 +27,7 @@ const BIG_ART := {"Metropolis": 2.0}
 const ROUND := preload("res://assets/ui/btn_round.webp")  # the star's rim (🔍's)
 
 const LEVELS := [Color("#f2e6cc"), Color("#c3cedb"), Color("#ffc93c")]  # the face: plain, silver, gold (Draft & Craft's upgrades)
-const MAT_TIER1 := 1.25  # a tier 1 picture on the mat, over its size till then (the user, 2026-12-11)
+const MAT_TIER1 := 1.25  # opts.k of a tier 1 card on the mat: its circles (points, suits, stations) over a mini card's (the user, 2026-12-12)
 const SHOP_ICON := 42.0  # a station shop card's item image, every tier (opts.shop)
 const SHOP_NAME := 13  # its name
 const SHOP_CIRCLE := 26.0  # its points circle and suit pips
@@ -99,8 +99,6 @@ func _ready() -> void:
 		icon_px = SHOP_ICON * (0.75 if opts.get("wrap") else 1.0)
 	if not shop and not opts.get("wide") and size.x > 0:  # the Inventory's and the mat's cards: the picture fills the card, short of its badges (the user, 2026-11-27)
 		icon_px = maxf(icon_px, 0.9 * minf(size.x * 0.74, size.y * (0.69 if opts.get("no_name", false) else 0.56 if not mini else 0.56)))  # 0.9: dialled back a touch (the user, 2026-11-27)
-	if mini and not grid_mini and opts.get("no_name", false):  # a tier 1 card on the mat
-		icon_px *= MAT_TIER1
 	if opts.get("wrap") and not mini and not shop and not opts.get("no_name", false):  # two lines of name, clear of the badges
 		icon_px *= 0.8
 	icon_px = opts.get("icon_px", icon_px)  # a caller's own size (the craft's poke-up cards)
