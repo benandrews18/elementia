@@ -72,7 +72,8 @@ func _ready() -> void:
 	var pick: StationPick
 	var dice_h := row_h
 	if not offer.is_empty():
-		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK if reward != null else Color.WHITE)
+		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK if reward != null else Color.WHITE,
+			offer.map(func(st): return Draft.action(Game.state, st)))
 		row_h = maxf(row_h, pick.size.y)
 	var bh := top + row_h + (20.0 if reward == null else 36.0)  # no Collect button: the hub's Gather (the user, 2026-11-26)
 	_box.size = Vector2(bw, bh)
@@ -86,7 +87,7 @@ func _ready() -> void:
 	if pick != null:
 		pick.position = Vector2((bw - pick.size.x) / 2, top + (row_h - pick.size.y) / 2)
 		$Box/Chips.add_child(pick)
-		_title("Choose a Station" if offer.size() > 1 else "Tap to Gather")
+		_title("Let's Gather")
 		pick.picked.connect(func(st: String):
 			_title("Gathering")
 			roll = on_pick.call(st) + roll

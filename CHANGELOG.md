@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-13
+- Draft & Craft: gathering is now something to do. "Let's Gather" offers activities like Collect Shells, Bake Cookies or Explore a Cave, two for each station, with the elements each one gives. Only the map asks you to choose a station.
 - Draft & Craft: your card packs now come right after you gather your elements, before the map. The map is always last: your score moves you along, you collect what you passed, choose a station if you've reached one, and the next challenge starts.
 - Draft & Craft: packs, cards and badges to choose from fly in from the right.
 - Draft & Craft: the station you just beat is much bigger when you gather from it.

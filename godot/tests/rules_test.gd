@@ -616,6 +616,8 @@ func _ready() -> void:
 	var d_suit_n := {}
 	for st in Data.t("STATION_BY_NAME"):
 		check(Draft.station_suits(st).size() == 3 and Data.t("DRAFT_PACK_SUITS")[st].any(func(su): return Draft.station_suits(st).has(su)), "gather: %s shows 3 suits" % st)
+		var d_acts := [0, 1, 2].map(func(k): return Draft.action({"draft": {"n": k}}, st))
+		check(d_acts[0] != d_acts[1] and d_acts[0] == d_acts[2] and d_acts.all(func(a): return Data.icon(a[1]) != null), "gather: %s's two actions in turn, with art" % st)
 		for su in Draft.station_suits(st):
 			d_suit_n[su] = d_suit_n.get(su, 0) + 1
 	check(d_suit_n.size() == 4 and d_suit_n.values().min() >= 5, "gather: no suit is rare over all the stations")

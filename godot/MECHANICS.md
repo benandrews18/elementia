@@ -472,7 +472,7 @@ and F6 ("the next station: before the packs").
 **How.** `Draft.finish` sets `s.draft.unmapped` after every challenge; `Draft.advance()` pays the nodes
 and offers the stations. Saves v9: a run choosing its station gets its packs first.
 
-### F8. Draft & Craft: gathering is something to do (the user, 2026-12-13; not built, waiting for the go)
+### F8. Draft & Craft: gathering is something to do (the user, 2026-12-13; built the same day)
 
 Gathering and the map both ask "Choose a Station", with the same icons. Gathering now offers
 things to do (Collect Shells, Bake Cookies); only the map asks for a station. Rules unchanged:
@@ -482,7 +482,7 @@ each action is its station's, with the same 3 suits as odds.
 |---|---|---|
 | Actions | 2 per station, 1 to 3 words, none named after a card | The user |
 | Title | "Let's Gather" | The user |
-| Look | The action's own picture, the 3 suits round its top as now; a rounded square, so it doesn't pass for a station | The user (the square: proposed) |
+| Look | The action's own picture, the 3 suits round its top as now; a rounded square, so it doesn't pass for a station | The user |
 | A station beaten | One of that station's own actions | The user |
 | Motion | Today's pop, nothing new | The user |
 | Which of the 2 | They take turns by the challenge's number, so reopening the app shows the same one and saves don't change | **assumed** |
@@ -515,8 +515,9 @@ each action is its station's, with the same 3 suits as odds.
 > Row 4: a crossed screwdriver and wrench with a small gear; a green circuit board with one glowing red
 > light; a clay pot of soil with a trowel and a few seeds; a bunch of pink and purple tulips tied with a ribbon.
 
-**How.** The actions (name, icon) go in `game_data.json` by station; `StationPick` draws them for `RollPopup`
-only, `DraftBoard` keeps the stations. `sheet_icons.py` cuts the sheet. `Draft.gather()` doesn't change.
+**How.** `DRAFT_ACTIONS` in `game_data.json`: each station's [name, icon key], `Draft.action()` the one to show;
+`StationPick.tile()` draws them for `RollPopup` only, `DraftBoard` keeps the stations. `tools/action_icons.py` cuts
+`art_reference/action_sheet.png` into `assets/icons/actions/`. `Draft.gather()` and the saves didn't change.
 
 **Check:** a test that every station has 2 actions with art and that they take turns; `ui_play --only draft`,
 the gathering screens; CHANGELOG, phone and website.

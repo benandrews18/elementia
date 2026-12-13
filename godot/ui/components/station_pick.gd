@@ -1,8 +1,9 @@
 ## Draft & Craft: stations to choose from as big round icons, each with its 3
 ## element suits round its top, a little over the rim (the user, 2026-12-12). One tap pops it: it
 ## squashes, swells and bursts, `picked` on the burst; the others go. It
-## frees itself. Where a challenge's elements are gathered (RollPopup),
-## and the next station on the board (DraftBoard).
+## frees itself. The next station on the board (DraftBoard); where a challenge's
+## elements are gathered (RollPopup), something to do there instead, on a
+## rounded square: Draft.action() (the user, 2026-12-13).
 class_name StationPick
 extends Control
 
@@ -18,15 +19,17 @@ var burst_at := Vector2.ZERO  # where it popped, in its parent
 var _popped := false
 
 
-## w: the room it has across; ink: the names' colour.
-static func make(stations: Array, w: float, ink: Color) -> StationPick:
+## w: the room it has across; ink: the names' colour; actions: each station's [name, icon], shown in its place.
+static func make(stations: Array, w: float, ink: Color, actions: Array = []) -> StationPick:
 	var p := StationPick.new()
 	var d := minf(MOST * Tok.up(1.35), (w - 2 * GAP) / 3) * (LONE if stations.size() == 1 else 1.0)
 	var suit := d * SUIT
 	var top := d * (ARC + SUIT / 2 - 0.5)  # how far the middle suit stands over the rim
 	var lines := 1
-	for st in stations:  # Old Growth Forest takes two
-		if Tok.font(900).get_string_size(Draft.short(st), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > d + GAP:
+	var names := actions.map(func(a): return a[0]) if actions else stations.map(Draft.short)
+	var px := 13 if actions else 14  # longer names, kept apart
+	for n in names:  # Old Growth Forest takes two
+		if Tok.font(900).get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > d + GAP:
 			lines = 2
 	p.size = Vector2(w, top + d + 4 + 18 * lines)
 	p.mouse_filter = MOUSE_FILTER_IGNORE
@@ -35,7 +38,7 @@ static func make(stations: Array, w: float, ink: Color) -> StationPick:
 		var c := Control.new()
 		c.size = Vector2(d, p.size.y)
 		c.position.x = (w - stations.size() * (d + GAP) + GAP) / 2 + i * (d + GAP)
-		var b := disc(st, d)
+		var b := tile(st, actions[i][1], d) if actions else disc(st, d)
 		b.name = "Disc"
 		b.position = Vector2(0, top)
 		c.add_child(b)
@@ -46,7 +49,7 @@ static func make(stations: Array, w: float, ink: Color) -> StationPick:
 			ic.set_meta("suit", true)
 			ic.position = b.size / 2 + Vector2.UP.rotated((j - (suits.size() - 1) / 2.0) * step) * d * ARC - ic.size / 2
 			b.add_child(ic)
-		var l := Tok.label(Draft.short(st), 14, ink, 900)
+		var l := Tok.label(names[i], px, ink, 900)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_constant_override("line_spacing", -3)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -79,6 +82,23 @@ static func disc(station: String, d: float) -> Control:
 	rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rim.size = s.size
 	s.add_child(rim)
+	return s
+
+
+## An action's picture on a rounded square in its station's colour.
+static func tile(station: String, icon: String, d: float) -> Control:
+	var s := Control.new()
+	s.size = Vector2(d, d)
+	s.pivot_offset = s.size / 2
+	var back := Panel.new()
+	back.position = Vector2.ONE * d * 0.04
+	back.size = Vector2.ONE * d * 0.92
+	var color := Tok.station_color(station)
+	back.add_theme_stylebox_override("panel", Tok.box(color.lightened(0.55), d * 0.2, d * 0.045, color.darkened(0.25), 6, 3, Color(0, 0, 0, 0.5)))
+	s.add_child(back)
+	var ic := Tok.icon(icon, d * 0.7)
+	ic.position = (s.size - ic.size) / 2 + Vector2(0, d * 0.05)  # clear of the suits
+	s.add_child(ic)
 	return s
 
 

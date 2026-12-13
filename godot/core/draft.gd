@@ -621,6 +621,13 @@ static func station_suits(station: String) -> Array:
 	return Data.t("DRAFT_STATION_SUITS").get(station, [])
 
 
+## What gathering there is called and its picture, [name, icon] (the user, 2026-12-13):
+## one of the station's two, in turn by the challenge, so the same when the app reopens.
+static func action(s: Dictionary, station: String) -> Array:
+	var all: Array = Data.t("DRAFT_ACTIONS")[station]
+	return all[(int(s.draft.n) + Data.t("DRAFT_ACTIONS").keys().find(station)) % all.size()]
+
+
 ## The elements a challenge earned, waiting for the station to gather them
 ## from: {n, opts: 3 stations, or the one just beaten}, or {}. Comes before any other choice.
 static func gathering(s: Dictionary) -> Dictionary:

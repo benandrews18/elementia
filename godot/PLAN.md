@@ -138,8 +138,7 @@ O. Done 2026-12-13: **Map and Settings buttons** (the user's pick, A). Settings'
    the top right corner (`StationScreen.gear_button`), the Quark Meter ending left of it. Draft & Craft's bottom row is
    always Map, Discard, center, Draw, Items; between challenges Inventory is in Discard's place and Draw greyed.
    In the other modes' challenges the To-Do List is greyed where Settings was.
-P. Next (the user, 2026-12-13): **Draft & Craft: gathering actions** (MECHANICS.md "F8"), 2 per station in place of the
-   station icons, "Let's Gather". Waiting for the user's go on the 16 names, and for the art (prompt in F8).
+P. Done 2026-12-13: **Draft & Craft: gathering actions** (MECHANICS.md "F8"): "Let's Gather", 2 per station, the user's art.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
@@ -710,3 +709,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-13: Draft & Craft's packs before the map (F7): s.draft.unmapped after every challenge, not only a station's (Draft.stop_unmapped() tells them apart), nodes and stations in Draft.advance(). Saves v9. MatChoice._jump: from the right, a redraw goes on mid-flight (meta "slot": where a card lands). StationPick emits `picked` on its burst and frees itself; RollPopup throws the dice out of burst_at.
 - 2026-12-13 (2): hub buttons' own sounds (HubBar.SOUNDS by cmp, the button "quiet" to Juice; make_sounds.py hub_*), every sound's treble cut at 2600 Hz (TOP): low and oaky is the rule for all sounds (the user); the hand's return one soft brush ("hand"); board nodes plain circles paid at once; only the paths from here on the map; the strip's balloons switch in one tap; a card's ⭐ inert (Collections' focus gone).
 - 2026-12-13 (3): Settings in the top right corner everywhere, Draft & Craft's Map at the bottom left any time (item O).
+- 2026-12-13 (4): Draft & Craft's gathering actions (item P): DRAFT_ACTIONS, Draft.action(), StationPick.tile(), tools/action_icons.py.

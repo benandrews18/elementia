@@ -2249,6 +2249,16 @@
   "The Power Plant": ["reactive", "reactive", "metal"],
   "Greenhouse": ["organic", "earth", "reactive"]
  },
+ "DRAFT_ACTIONS": {
+  "The Ocean": [["Collect Shells", "act:shells"], ["Build a Sandcastle", "act:sandcastle"]],
+  "The Bakery": [["Bake Cookies", "act:cookies"], ["Bake Bread", "act:bread"]],
+  "Old Growth Forest": [["Go Hiking", "act:hiking"], ["Forage", "act:forage"]],
+  "Deep Mine": [["Dig for Gems", "act:gems"], ["Explore a Cave", "act:cave"]],
+  "The City": [["Hunt for Scrap", "act:scrap"], ["Demolition", "act:demolition"]],
+  "The Observatory": [["Stargaze", "act:stargaze"], ["Research", "act:research"]],
+  "The Power Plant": [["Tinker", "act:tinker"], ["Build a Circuit", "act:circuit"]],
+  "Greenhouse": [["Plant Seeds", "act:seeds"], ["Pick Flowers", "act:flowers"]]
+ },
  "MAT_CHECK_EVERY": 3,
  "MAT_PRE_CHECK_DICE": 4,
  "PIPS": {
