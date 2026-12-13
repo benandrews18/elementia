@@ -282,9 +282,9 @@ func _new_card(but := "") -> String:
 ## challenges by its buttons, the station's cards skipped, then a miss.
 ## After the first station a card is taken, whatever it is and whatever the
 ## starting capstone brings: the run goes on (the user, 2026-12-12: it hung on
-## Coral Reef's second card, a capstone taken, and Fruit Cake's badges).
+## cards to sell, a capstone taken).
 func _draft_takes(app: App) -> void:
-	for t in [["Coral Reef", "", "cards"], ["Homestead", "", "sell"], ["Homestead", "Robot", "check"], ["Homestead", "Fruit Cake", "badges"]]:
+	for t in [["Coral Reef", "", "sell"], ["Homestead", "Robot", "check"]]:
 		app.end_run()
 		for c in app.get_children().filter(func(c): return c is EndGame or c is CardPop or c is OrderInfo or c is ParchDialog):
 			c.free()
@@ -317,10 +317,6 @@ func _draft_takes(app: App) -> void:
 				c.queue_free()
 		check(await _until(func(): return Draft.phase(s) == t[2] and (t[2] == "check" or app.panel_node is DisplayMatScreen and not app.panel_node.playing)),
 			"draft: %s, %s taken: on to %s" % [t[0], "a card" if t[1] == "" else t[1], t[2]])
-		if t[2] == "badges":  # Fruit Cake's badge, and nothing more to choose
-			app.panel_node.choice = s.draft.opts[0]
-			app._on_hub("home")
-			check(await _until(func(): return Draft.phase(s) == "check"), "draft: Fruit Cake's badge taken: the next challenge")
 		if t[2] == "sell":
 			await _draft_sells(app)
 	await _until(func(): return not app.get_children().any(func(c): return c is Shutter) and app.hand_mat() != null and not _busy(app))
@@ -369,7 +365,7 @@ func _draft(app: App) -> void:
 	Game.start_draft()
 	await get_tree().process_frame
 	check(app._screen is DraftScreen and app.home_face() == "visit" and app.hub.muted and Game.state.draft.opts.size() == 3, "draft: its own screen, 3 capstones to choose from")
-	Game.state.draft.opts[0] = "Homestead"  # a bonus that asks nothing (Coral Reef's 2 cards, Fruit Cake's badges would)
+	Game.state.draft.opts[0] = "Homestead"
 	Game.state.draft.opts[1] = "Robot" if Game.state.draft.opts[2] != "Robot" else "Maglev Train"
 	app._screen._redraw()
 	var cap: String = Game.state.draft.opts[0]

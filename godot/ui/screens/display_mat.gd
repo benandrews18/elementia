@@ -563,12 +563,7 @@ func _build_button(card: Control, nm: String, cell: Vector2, act := false) -> vo
 		if act:
 			activate(nm)
 		elif Game.draft_do(Draft.build, [nm]):
-			App.current.draft_flow.draft_got(nm)
-			if Game.state.draft.has("removes"):  # Ecosystem's: cards to take out
-				CardPick.show_on(App.current, "", "", "remove")
-			elif Draft.phase(Game.state) == "badges":  # Fruit Cake's badges: on the mat
-				view = "mat"
-				_redraw())
+			App.current.draft_flow.draft_got(nm))
 	card.add_child(b)
 
 

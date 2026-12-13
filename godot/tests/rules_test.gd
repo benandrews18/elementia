@@ -566,8 +566,7 @@ func _ready() -> void:
 				check(false, "draft: %s's starting packs: %s" % [st, sp])
 	ds.draft.opts = ["Coral Reef", "Robot", "Homestead"]
 	check(not Draft.begin(ds, "Fruit Cake") and Draft.begin(ds, "Coral Reef") and ds.items == ["Coral Reef"] and Draft.caps(ds).is_empty()
-		and Mat.caps_owned(ds) == ["Coral Reef"] and Mat.caps_on(ds).is_empty() and ds.draft.get("coral") == 1, "draft: the capstone chosen is owned (off the board till activated), its bonus now; its station's packs to open")
-	ds.draft.erase("coral")  # the run below goes on as before
+		and Mat.caps_owned(ds) == ["Coral Reef"] and Mat.caps_on(ds).is_empty(), "draft: the capstone chosen is owned (off the board till activated); its station's packs to open")
 	check(ds.draft.opts.all(func(p): return p.kind != "station" or p.name == "The Ocean"), "draft: the packs are its station's")
 	var first: Array = Game.draft_do(Draft.open_start_pack) + Game.draft_do(Draft.open_start_pack)
 	check(first.all(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" or Catalog.mat_card(n).points <= 12), "draft: the first packs are tier I")
@@ -699,7 +698,6 @@ func _ready() -> void:
 	check(Draft.activate(ds, "Robot") and ds.elements == {"metal": 1.0} and Draft.button_cap(ds) == "Coral Reef", "draft: the button pays by itself; both active, it shows the first")
 	ds.capsOn = []
 	ds.draft.phase = "ready"
-	ds.draft.erase("coral")
 	ds.draft.caps = ["Homestead"]
 	ds.elements = {"metal": 3.0, "reactive": 1.0, "organic": 3.0, "earth": 3.0}
 	ds.draft.phase = "check"
@@ -882,14 +880,16 @@ func _ready() -> void:
 	check(Draft.phase(ds) == "ready", "draft: then on")
 	# Selling to a beaten station (MECHANICS.md "F4", step 4).
 	var d_sell := {"mode": "draft", "visits": Draft.round_of(4), "elements": {}, "items": ["Robot", "Water", "Sand", "Wire", "Steel", "Glass", "Clay", "Brass"],
-		"ups": {"Water": 1}, "cardBonus": {"Water": 2, "Sand": 2}, "draft": {"phase": "cards", "n": 4, "opts": [], "stop": 1, "leg": {"from": 0.0, "to": 1000.0}, "buyer": "The Ocean",
-		"gift": ["prize_crop"]}}
+		"ups": {"Water": 1}, "cardBonus": {"Water": 2, "Sand": 2}, "draft": {"phase": "cards", "n": 4, "opts": [], "stop": 1, "leg": {"from": 0.0, "to": 1000.0}, "buyer": "The Ocean"}}
 	var d_one: String = Draft.pool(d_sell, ["COMPONENT"]).filter(func(n): return Catalog.mat_card(n).pips.size() == 1)[0]
 	d_sell.items.append(d_one)
 	d_sell.ups[d_one] = 2
 	var d_suit: String = Catalog.mat_card(d_one).pips[0]
 	Draft._after_cards(d_sell)
-	check(Draft.phase(d_sell) == "badges" and Draft.choose_badge(d_sell, "prize_crop") and Draft.phase(d_sell) == "sell", "sell: the very last, after Fruit Cake's badges")
+	check(Draft.phase(d_sell) == "sell", "sell: the very last, after the card")
+	var d_v6 := Progress.upgrade({"mode": "draft", "saveVersion": 6, "visits": Draft.round_of(4), "items": ["Fruit Cake"], "elements": {},
+		"draft": {"phase": "badges", "n": 4, "opts": ["prize_crop"], "from": {"kind": "gift"}, "scout": true}})
+	check(Draft.phase(d_v6) == "ready" and d_v6.draft.opts.is_empty() and not d_v6.draft.has("scout"), "save: a capstone's one-time bonus still to take: on without it")
 	d_sell = JSON.parse_string(JSON.stringify(d_sell))
 	var d_pays := {"organic": 2}
 	for k in [["earth", 1], [d_suit, 3]]:
@@ -1175,41 +1175,6 @@ func _badge_tests() -> void:
 	var rpack: Dictionary = rs.draft.opts.filter(func(p): return p.kind != "galactic")[0]
 	var seen: Array = rpack.cards
 	check(Draft.choose_pack(rs, rpack.name) and rs.draft.opts == seen, "badges: Star Chart, the pack holds the cards seen")
-	# The capstones' one-time bonuses when built (MECHANICS.md "F2").
-	var bs0: Dictionary = hs.call([])
-	bs0.draft.merge({"phase": "ready", "caps": Data.t("CAPSTONES").duplicate(), "opts": [], "n": 4}, true)
-	bs0.elements = {"organic": 30.0, "metal": 30.0, "reactive": 30.0, "earth": 30.0}
-	var built := func(cap: String) -> Dictionary:
-		var b: Dictionary = bs0.duplicate(true)
-		check(Draft.build(b, cap), "draft: %s built" % cap)
-		return b
-	var robot: Dictionary = built.call("Robot")
-	check(Util.get_or(robot, "ups", {}).size() == 2, "draft: Robot built, the 2 best cards upgraded")
-	var home: Dictionary = built.call("Homestead")
-	check(home.elements.values().reduce(func(a, n): return a + n, 0.0) == bs0.elements.values().reduce(func(a, n): return a + n, 0.0) - 3 + 4, "draft: Homestead built, 4 elements")
-	bs0.items.append(Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" and Catalog.mat_card(n) != null)[0])  # a tier 1 card for Freight
-	var mag: Dictionary = built.call("Maglev Train")
-	var t1: Array = mag.items.filter(func(n): return Mat.is_tier1(Catalog.mat_card(n)))
-	check(not t1.is_empty() and t1.all(func(n): return int(mag.cardBonus.get(n, 0)) == int(Util.get_or(bs0, "cardBonus", {}).get(n, 0)) + Draft.FREIGHT) and int(mag.draft.n) == 4,
-		"draft: Maglev Train built, Freight: the deck's tier 1 cards +3")
-	var eco: Dictionary = built.call("Ecosystem")
-	var gone: String = eco.items[0]
-	check(Draft.remove_card(eco, gone) and not eco.items.has(gone) and Draft.remove_card(eco, eco.items[0]) and not Draft.remove_card(eco, eco.items[0]), "draft: Ecosystem built, up to 2 cards removed")
-	var cake: Dictionary = built.call("Fruit Cake")
-	check(Draft.phase(cake) == "badges" and cake.draft.opts.size() == 3 and Draft.choose_badge(cake, cake.draft.opts[0]) and Draft.phase(cake) == "ready", "draft: Fruit Cake built, 1 of 3 badges, then on")
-	var metro: Dictionary = built.call("Metropolis")
-	metro.draft.rival = {"station": "The City", "cards": deck.slice(0, 6), "round": 0}
-	Draft._display_cards(metro)
-	check(metro.draft.opts.size() == 6, "draft: Metropolis built, the next display's every card")
-	var space: Dictionary = built.call("Space Station")
-	space.draft.leg = {"from": 0.0, "to": 0.0}
-	space.draft.tier = 4
-	Draft._after_cards(space)
-	check(space.draft.opts.size() == 4, "draft: Space Station built, 4 stations to choose from")
-	var coral: Dictionary = built.call("Coral Reef")
-	coral.draft.merge({"phase": "cards", "opts": t1s.slice(0, 3), "shine": {}}, true)  # tier 1: free
-	check(Draft.choose_card(coral, t1s[0]) and Draft.phase(coral) == "cards" and coral.draft.opts.size() == 2
-		and Draft.choose_card(coral, t1s[1]) and Draft.phase(coral) != "cards" and coral.items.has(t1s[1]), "draft: Coral Reef built, 2 cards from the next choice")
 	# Tier IV and galactic packs (MECHANICS.md "F2").
 	var tops := Draft.top_cards()
 	check(not tops.is_empty() and tops.all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION") and Draft.pack_pool(hs.call([]), Draft.TOP, 4) == tops.filter(func(n): return not deck.has(n)),

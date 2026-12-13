@@ -12,7 +12,7 @@ const SCENE := "res://ui/windows/mat/card_pick.tscn"
 
 var sym := ""  # the element spent; "": an Unknown Element
 var badge := ""  # or a badge used (Hand.use_badge); Telescope's only shows
-var deck := ""  # or the deck's cards to change: "remove" (Ecosystem's, Draft.remove_card), "cosmic" (a galactic pack's, Draft.cosmic_card)
+var deck := ""  # or the deck's cards to change: "cosmic" (a galactic pack's, Draft.cosmic_card)
 
 
 static func show_on(on: Control, element := "", badge_id := "", deck_mode := "") -> CardPick:
@@ -82,17 +82,12 @@ func _ready() -> void:
 ## What picking does, and how many are left.
 func _say() -> void:
 	var msg: Label = $Window/Content/Message
-	if deck == "remove":
-		msg.text = "Tap a card to take it out of your deck for good (%d left)." % int(Game.state.draft.get("removes", 0))
-	else:
-		var c: Dictionary = Game.state.draft.get("cosmic", {})
-		var g: Dictionary = Data.t("GALACTIC_BY_ID").get(c.get("id", ""), {})
-		msg.text = "%s: %s (%d left)" % [g.get("name", ""), g.get("text", ""), int(c.get("left", 0))]
+	var c: Dictionary = Game.state.draft.get("cosmic", {})
+	var g: Dictionary = Data.t("GALACTIC_BY_ID").get(c.get("id", ""), {})
+	msg.text = "%s: %s (%d left)" % [g.get("name", ""), g.get("text", ""), int(c.get("left", 0))]
 
 
 func _names(h: Variant) -> Array:
-	if deck == "remove":
-		return Game.state.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)))
 	if deck == "cosmic":
 		return Draft.cosmic_cards(Game.state)
 	if h != null and badge != "":
@@ -141,11 +136,11 @@ func _process(_d: float) -> void:
 
 func _take(name: String) -> void:
 	if deck != "":  # one changed: its place goes; done when there are no more to pick
-		if not Game.draft_do(Draft.remove_card if deck == "remove" else Draft.cosmic_card, [name]):
+		if not Game.draft_do(Draft.cosmic_card, [name]):
 			return
 		for slot in find_children("*", "Control", true, false).filter(func(c): return c.get_meta("card", "") == name):
 			slot.queue_free()
-		if (deck == "remove" and not Game.state.draft.has("removes")) or (deck == "cosmic" and not Game.state.draft.has("cosmic")):
+		if not Game.state.draft.has("cosmic"):
 			close()
 		else:
 			_say()

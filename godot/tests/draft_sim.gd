@@ -34,7 +34,7 @@ func _ready() -> void:
 		var since := 0
 		var raw := []
 		while not s.ended:
-			_settle()  # Fruit Cake's badges come first
+			_settle()
 			var i := int(s.draft.n) - 1
 			Game.start_draft_check()
 			_play_hand(false)

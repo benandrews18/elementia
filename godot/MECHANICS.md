@@ -232,7 +232,7 @@ Replaces the first version's start, shops, selling and station rewards.
 |---|---|---|---|
 | Start | Choose 1 of 3 capstones, unbuilt, in the mat's Capstones tab; its station gives the starting packs | A plan and an identity from turn one | |
 | Building a capstone | Pay its usual suit cost (3 elements) from the Capstones tab, any time outside a challenge's plays; then its power, points and icons count | The user: elements need a job without shops | builds come too early (sims: one capstone takes 13% to 90%+) |
-| One-time bonus on building | Coral Reef: take 2 cards from the next choice. Robot: upgrade the 2 best cards. Homestead: 4 elements of your choice. Maglev Train: Freight, every tier 1 card in the deck +3 points for the run (the user, 2026-12-05; it was a skipped challenge). Ecosystem: remove up to 2 cards. Fruit Cake: a badge from any station. Metropolis: any card from the next station's display. Space Station: choose from 4 stations next time | The user liked them | |
+| One-time bonus on building | None (the user, 2026-12-12: removed; they were never shown, and moving them to the stations was turned down) | A capstone is one card with one power | |
 | More capstones | On rival displays in later rounds (their own station's), and now and then in the card choice after a challenge, where one takes 2 of the 3 places; taken free, unbuilt, into the Capstones tab and built there for its 3 elements (the user, 2026-12-04); 2 on the mat at most (the toggle picks) | 7 Wonders Duel's wonders | |
 | Paying for cards | Every card from a pack or display costs an element per suit icon on it, tier 1 too (F5, 2026-12-12); silver and gold cost the same | Elements' job | |
 | Nothing taken | Skipping is always allowed and pays 1 element of the pack's colour (a display: of the station's colours) | The user | |
@@ -268,8 +268,7 @@ Badges (6 per station; art prompts in `assets/badges/prompts.md`):
 - **assumed** A capstone in the card choice: from challenge 13, 15% after a regular challenge (one not owned); on displays too.
 - **assumed** Station requests: Ocean and Forest Common Thread; Power Plant Reactive Set; Greenhouse Rainbow; Deep Mine and Bakery Full Recipe; City and Observatory Metal Set.
 - **assumed** Mission Control replaces Orbit in Classic too: the rules lock is re-recorded.
-- **assumed** (from the plan's review) Corner Lot: Metropolis's extra column with only its top slot open. Shooting Star's card is picked when the hand is dealt. Savings Bank counts the elements held when the hand is dealt. Maglev Train's skipped challenge pays as its second breakpoint. Fruit Cake's bonus: 1 of 3 badges from any station. Meteorite keeps its stations, loses its suit icons. Ecosystem's count resets on a challenge without it, as in Classic. Galactic effects never touch capstones.
-- **assumed** (built 2026-12-05) Homestead's 4 elements: one of each colour, not picked (a picker for it later if wanted). Space Station's 4 stations: Easy, Medium, Medium, Hard. A one-time bonus that changes the next step (Fruit Cake's badges, Maglev's skip) comes when the run is between challenges; built earlier, it waits for then. Maglev's skipped challenge's elements aren't shown rolling.
+- **assumed** (from the plan's review) Corner Lot: Metropolis's extra column with only its top slot open. Shooting Star's card is picked when the hand is dealt. Savings Bank counts the elements held when the hand is dealt. Meteorite keeps its stations, loses its suit icons. Galactic effects never touch capstones.
 
 ### F3. Draft & Craft: suit elements (built 2026-12-12)
 The four suits are the only elements in this mode: Organic, Reactive, Earth, Metal.
@@ -380,7 +379,7 @@ fly to the Inventory, then the card window (`CardPrize`): cards tapped on and of
 their place, picked as on the mat; one button. Collected nodes fade. On resume it opens over the mat first.
 
 **Step 4. Selling (done 2026-12-12).** The last phase, "sell", after a beaten station's choices
-(`Draft._now_ready`, so after Fruit Cake's badges too; `s.draft.buyer`): the station and what the
+(`Draft._now_ready`, `s.draft.buyer`): the station and what the
 picked cards pay on the mat, the deck's list under it, its rows tapped on and off, one button (Sell,
 or Done with none picked). Their icons sit over the payout. A die: one of a card's several suits, at random. "x2" marks the station's own cards.
 Skipped when the deck has only 6 cards. Saved, so it resumes; `Draft.note` logs it. A sold card

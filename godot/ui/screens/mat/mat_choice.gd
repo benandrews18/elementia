@@ -258,8 +258,6 @@ func _chosen() -> void:
 		return
 	if Draft.phase(Game.state) == "badges":  # then the display's cards, on the same mat
 		Game.draft_do(Draft.choose_badge, [n])
-		if Draft.phase(Game.state) == "ready":  # Fruit Cake's: nothing else to choose
-			App.current.draft_flow._draft_next()
 		return
 	mat.playing = true  # as it is until the curtain covers it
 	Game.draft_do(Draft.choose_station, [n])

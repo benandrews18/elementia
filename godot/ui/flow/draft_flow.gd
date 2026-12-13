@@ -112,12 +112,10 @@ func _draft_next() -> void:
 		if app.panel_node is DisplayMatScreen:
 			app.panel_node.playing = true  # as it is until the curtain covers it
 		_draft_home()
-	elif _draft_mat() and Draft.phase(Game.state) != "check" and app.panel_node is DisplayMatScreen:  # the card's in the deck and there's more to choose: a station, Coral Reef's second card, Fruit Cake's badges, cards to sell
+	elif _draft_mat() and Draft.phase(Game.state) != "check" and app.panel_node is DisplayMatScreen:  # the card's in the deck and there's more to choose: a station, cards to sell
 		app.panel_node.playing = false
 		app.panel_node._redraw()
 		app.sync_hub()
-	elif _draft_mat() and app.panel == "":  # the starting capstone's badges (Fruit Cake): on the mat
-		app.open_panel("drawer")
 
 
 ## A starting pack opened: its cards.
