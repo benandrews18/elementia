@@ -94,6 +94,8 @@ func _worth(n: String) -> float:
 
 ## Every choice made until the next challenge waits.
 func _settle() -> void:
+	if not Draft.gathering(s).is_empty():
+		Draft.gather(s, Draft.gathering(s).opts[0])
 	while not Draft.prize(s).is_empty():  # the board's nodes: every card
 		Draft.take_prize(s, Draft.prize(s).cards.filter(func(n): return Draft.can_take(s, n)))
 	while not s.ended and Draft.phase(s) != "ready":

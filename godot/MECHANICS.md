@@ -359,7 +359,7 @@ player was saving. The lit "?" ring is the only warning before Play.
 | Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`Draft.top_cards`) | **assumed** |
 | Nothing kept | A card skipped, or no card of a pack kept: Skip and Gather's 2 or 3 elements | **assumed** |
 | Selling | After a station challenge, once every reward and choice is taken, sell any number of cards to the station just beaten; replaces "no selling" (F2, 2026-12-04) | The user |
-| Sale price | 1 element of the card's suit, tier 1 too. Silver pays 2, gold 3. Double for a card that belongs to the station buying | The user, 2026-12-12 (several suits on a card: each element one of them at random: **assumed**) |
+| Sale price | (Tier 1: changed by F6.) 1 element of the card's suit, tier 1 too. Silver pays 2, gold 3. Double for a card that belongs to the station buying | The user, 2026-12-12 (several suits on a card: each element one of them at random: **assumed**) |
 | Not for sale | Capstones; a deck keeps 6 cards, as when there were shops | The user, 2026-12-12 |
 
 **Step 1. One reward window.** `LockInReward` shows the elements itself after Nice, with
@@ -381,7 +381,7 @@ their place, picked as on the mat; one button. Collected nodes fade. On resume i
 **Step 4. Selling (done 2026-12-12).** The last phase, "sell", after a beaten station's choices
 (`Draft._now_ready`, `s.draft.buyer`): the station and what the
 picked cards pay on the mat, the deck's list under it, its rows tapped on and off, one button (Sell,
-or Done with none picked). Their icons sit over the payout. A die: one of a card's several suits, at random. "x2" marks the station's own cards.
+or Done with none picked). Their icons sit over the payout. A die: one of a card's several suits, at random. (F6: each picked icon has its station on its corner, lit if it's the buyer's.)
 Skipped when the deck has only 6 cards. Saved, so it resumes; `Draft.note` logs it. A sold card
 loses its upgrade and bonuses, and can be found again.
 
@@ -391,7 +391,10 @@ log, `check.py full`, phone and website.
 Risk: up to 16 more rewards make runs easier (35% reached the Exhibition in the last sim).
 `DRAFT_TIERS` stays as it is until the user has played it.
 
-### F5. Draft & Craft: tier 1 cards cost 1 element (the user, 2026-12-12)
+### F5. Draft & Craft: tier 1 cards cost 1 element (the user, 2026-12-12; taken back the same day: F6)
+**Gone:** it made cards far too hard to play (the user's play-test). Kept from it: a challenge
+doesn't end while Convert could still pay for a card.
+
 Playing a tier 1 card costs 1 element of its own suit, shown as an icon in its upper
 right corner, as on every other card. Draft & Craft only: Classic, Hard, Zen and Missions
 don't change (the rules lock proves it). Replaces "tier 1: free" (F2, 2026-12-10).
@@ -432,6 +435,28 @@ Risk: free tier 1 cards were what you could always play. Elements only come afte
 so a hand can now be unplayable, worst in the opening one (6 elements, 6 mostly tier 1 cards).
 To watch when the user plays it; if it's too tight, a bigger welcome or more elements per
 challenge. No simulation.
+
+### F6. Draft & Craft: choose where you gather (the user, 2026-12-12; built the same day)
+
+| Decision | Choice | By |
+|---|---|---|
+| Gathering | After every normal challenge: 1 of 3 random stations as big round icons, in the reward window; a tap pops it and the dice give that station's suits | The user |
+| A station's suits | 3 icons over it, which are the odds: each element is one of the 3 at random. 2 of one suit where it's the main one, 3 different where the Classic dice are spread over 3 | The user |
+| Which | `DRAFT_STATION_SUITS` in `game_data.json`, to tune as the mode is tested (in all: Organic 7, Earth 6, Metal 6, Reactive 5) | The user (the table: **assumed**) |
+| A station beaten | Only its own icon to tap; always 6 elements (was 4) | The user |
+| The opening's gift | Its station's 3 icons twice (was its 6 Classic dice) | **assumed** |
+| The next station | Chosen on the board as soon as it's reached, after the rewards passed are collected, with the same icons; before the packs | The user |
+| Tier 1 cards | Free to play, no suit, as before F5 | The user |
+| Selling tier 1 | To its own station: 1 random element of that station's 3 (silver 2, gold 3). Anywhere else: nothing | The user |
+| Selling the rest | As F4: double to its own station | The user |
+| Sell list | No "x2" on the rows; a picked card's icon has its station on its corner, lit if it's the one buying | The user |
+| Packs and Skip and Gather | Still by `DRAFT_PACK_SUITS` (2 suits a station) | **assumed** |
+
+**How.** `Draft.finish` leaves the elements in `s.draft.gather` {n, opts}; `Draft.gather()` pays them.
+Saved, so a closed app asks again: `DraftFlow._catch_up` runs what waits (`Draft.waiting()`): gathering,
+a node's cards, the next station. `StationPick` is the icons, in `RollPopup` and `DraftBoard`. Saves v8.
+
+To watch: free tier 1 cards and chosen elements both make runs easier; `DRAFT_TIERS` unchanged until the user has played it.
 
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.

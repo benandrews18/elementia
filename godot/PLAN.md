@@ -128,7 +128,10 @@ J. Done 2026-12-12: **Draft & Craft: suit elements** (MECHANICS.md "F3"). Not ye
    play-test of Convert's easier rate (any 3 of a suit; draft_sim never converts).
 K. Done 2026-12-12: **Draft & Craft: reward nodes on the board, one reward window, selling after a station** (MECHANICS.md "F4").
    To watch: runs may be easier now (nodes, selling); `DRAFT_TIERS` unchanged until the user has played it.
-L. Done 2026-12-12: **Draft & Craft: tier 1 cards cost 1 element of their suit** (MECHANICS.md "F5"). To watch: too few elements to play with, worst in the opening challenge.
+L. Done 2026-12-12: **Draft & Craft: tier 1 cards cost 1 element of their suit** (MECHANICS.md "F5"). Taken back the same day (M): cards were far too hard to play.
+M. Done 2026-12-12: **Draft & Craft: choose the station to gather from, the next station on the board, tier 1 free again**
+   (MECHANICS.md "F6"). Next: the user plays it; then tune `DRAFT_STATION_SUITS` (which suits run short) and, if runs
+   are too easy, `DRAFT_TIERS`.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.

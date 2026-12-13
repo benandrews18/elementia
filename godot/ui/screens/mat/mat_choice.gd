@@ -1,5 +1,5 @@
-## Draft & Craft's choices on the Display Mat: 1 of 3 packs, cards or
-## stations, and the deck's list under them; last, cards of it to sell to a
+## Draft & Craft's choices on the Display Mat: 1 of 3 packs or cards
+## (stations: on the board), and the deck's list under them; last, cards of it to sell to a
 ## beaten station (the user, 2026-12-12).
 class_name MatChoice
 extends Node
@@ -11,10 +11,10 @@ var sale: Array = []  # the deck's cards picked to sell
 var _tally: Control  # what they pay, on the mat
 
 
-## Draft & Craft: 1 of 3 packs, cards or stations to choose, on the mat once
+## Draft & Craft: 1 of 3 packs or cards to choose, on the mat once
 ## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "stations", "sell"] and Draft.prize(Game.state).is_empty() and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
+	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "sell"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
 
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
@@ -244,7 +244,7 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 	return p
 
 
-## The picked pack opens, its cards in its place; the picked station is faced.
+## The picked pack opens, its cards in its place; a badge or an effect is taken.
 func _chosen() -> void:
 	var n := mat.choice
 	mat.choice = ""
@@ -256,12 +256,7 @@ func _chosen() -> void:
 		if Game.state.draft.has("cosmic") and App.current:
 			CardPick.show_on(App.current, "", "", "cosmic")
 		return
-	if Draft.phase(Game.state) == "badges":  # then the display's cards, on the same mat
-		Game.draft_do(Draft.choose_badge, [n])
-		return
-	mat.playing = true  # as it is until the curtain covers it
-	Game.draft_do(Draft.choose_station, [n])
-	App.current.draft_flow._draft_next()
+	Game.draft_do(Draft.choose_badge, [n])  # then the display's cards, on the same mat
 
 
 # ---- selling
@@ -284,13 +279,13 @@ func _sell_page(page: Control) -> void:
 	_pays(Draft.sale(Game.state, sale))
 
 
-## The picked cards' icons (the user, 2026-12-12), and under them the
-## elements they pay ({suit: n}, "any": one of a card's several suits) in a row.
+## The picked cards' icons (the user, 2026-12-12), each with its station on
+## its corner, lit if that's the one buying; under them the elements they pay ({suit: n}, "any": one of a card's several suits) in a row.
 func _pays(of: Dictionary) -> void:
 	for c in _tally.get_children():
 		_tally.remove_child(c)
 		c.queue_free()
-	if of.is_empty():
+	if of.is_empty() and sale.is_empty():
 		var l := Tok.label("Tap cards to sell", 16, Tok.CARD_INK, 800)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -310,7 +305,25 @@ func _pays(of: Dictionary) -> void:
 		ic.position = Vector2((_tally.size.x - in_row * side) / 2 + i % cols * side + 2, half - (ceili(sale.size() / float(cols)) - i / cols) * side)
 		ic.set_meta("cmp", "sell:card:" + sale[i])
 		_tally.add_child(ic)
+		var home := Draft.sells_home(Game.state, sale[i])
+		var st: String = Game.state.draft.buyer if home else Catalog.mat_card(sale[i]).stations[0]
+		var b := Panel.new()  # its station
+		var px_st := maxf(18, side * 0.5)
+		b.name = "Station"
+		b.size = Vector2(px_st, px_st)
+		b.position = Vector2(side - 4 - px_st * 0.7, -px_st * 0.3)
+		b.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(st).darkened(0.25), px_st / 2, 2, Tok.GLOW if home else Color(0, 0, 0, 0.5), 5 if home else 0, 0, Tok.GOLD_BRIGHT))
+		var si := Tok.icon(Catalog.station(st).emoji, px_st * 0.68)
+		si.position = Vector2.ONE * px_st * 0.16
+		b.add_child(si)
+		if not home:
+			b.modulate = Color(0.85, 0.85, 0.85, 0.75)
+		Juice._ignore_mouse(b)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.add_child(b)
 	var keys: Array = (Data.t("ELEMENT_SUIT_LABEL").keys() + ["any"]).filter(func(k): return of.has(k))
+	if keys.is_empty():  # tier 1 cards, not its own: for nothing
+		return
 	var px := minf(Tok.up(1.35) * 46, (w + GAP) / keys.size() - GAP)
 	for i in keys.size():
 		var d := DraftBoard.node_disc({"k": "elements", "suit": keys[i], "n": of[keys[i]]}, px)
@@ -386,7 +399,7 @@ func _spotlight(page: Control) -> void:
 		if phase != "sell":  # its cards are in the list below
 			spot.draw_rect(Rect2(0, r.end.y, mat.size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "", "badges": "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "stations": "Choose a Station!", "sell": "Sell Cards?"}[phase], 26, Tok.GLOW, 900)
+	var t := Tok.label({"pick": "", "badges": "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "Sell Cards?"}[phase], 26, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -414,7 +427,7 @@ func _action(r: Rect2) -> void:
 	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
 	var sells := phase == "sell"
 	var word: String = ("Done" if sale.is_empty() else "Sell") if sells else "Skip" if skip else "Gather" if gather \
-		else {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take", "stations": "Go"}[phase]
+		else {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
 	var b := RoundButton.make(word, Color("#3fb46c") if skip or gather or sells and sale.is_empty() else Color("#8a5ce0"))
 	b.add_theme_font_size_override("font_size", 13 if up else 16)
 	b.disabled = not picked and not skip and not sells
@@ -484,7 +497,6 @@ func _lit_rows() -> void:
 
 
 func _lit_row(n: String) -> void:
-	_double_tag(mat._inv_cards[n], selling() and Draft.sells_double(Game.state, n))
 	if selling():
 		_ring_row(mat._inv_cards[n], n in sale)
 		return
@@ -497,23 +509,6 @@ func _lit_row(n: String) -> void:
 	var on: bool = pack != null and Draft.matches(n, pack)
 	row.modulate = Color.WHITE if pack == null or on else Color(1, 1, 1, 0.4)
 	_ring_row(row, on)
-
-
-## x2 on a row: the station buying pays double for its own cards (the user, 2026-12-12).
-func _double_tag(row: Control, on: bool) -> void:
-	var tag := row.get_node_or_null("Double")
-	if on and tag == null:
-		var l := Tok.label("x2", 18, Color.WHITE, 900)
-		l.name = "Double"
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.add_theme_stylebox_override("normal", Tok.box(Color("#1f7a45"), 10, 2, Tok.GOLD))
-		l.size = Vector2(40, 30)
-		l.position = Vector2(row.size.x - 50, (row.size.y - 30) / 2)
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(l)
-	elif not on and tag != null:
-		tag.queue_free()
 
 
 func _ring_row(row: Control, on: bool) -> void:

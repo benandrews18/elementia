@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 7  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 8  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -168,10 +168,10 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v4(s)
 	if v < 5 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v5(s)
-	if v < 6 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
-		_draft_v6(s)
 	if v < 7 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v7(s)
+	if v < 8 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v8(s)
 	s.erase("saveVersion")
 	return s
 
@@ -231,16 +231,6 @@ static func _draft_v5(s: Dictionary) -> void:
 			s.draft.nodes[i].got = true
 
 
-## Draft & Craft's tier 1 suits (2026-12-12): the score to beat of a station
-## on offer, or faced and not beaten yet, with its tier 1 cards' icons counted.
-static func _draft_v6(s: Dictionary) -> void:
-	var due: Array = Util.get_or(s.draft, "rivals", {}).values()
-	if s.draft.get("phase") in ["ready", "check"] and Draft.rival(s, int(Util.get_or(s, "visits", 0))) != null:
-		due.append(s.draft.rival)
-	for r in due:
-		r.score = floorf(Draft.rival_score(s, r.cards.map(func(n): return Catalog.draft_card(n)), r.get("order")).total)
-
-
 ## Draft & Craft's capstones lost their one-time bonuses (2026-12-12): none
 ## waits any more; a run choosing Fruit Cake's badge goes on.
 static func _draft_v7(s: Dictionary) -> void:
@@ -250,6 +240,18 @@ static func _draft_v7(s: Dictionary) -> void:
 		s.draft.erase("from")
 		s.draft.opts = []
 		Draft._now_ready(s)
+
+
+## Draft & Craft's tier 1 cards have no suit again (2026-12-12): the score to
+## beat of a station on offer, or faced and not beaten yet, counted without it.
+## A run choosing its next station picks its packs after it now.
+static func _draft_v8(s: Dictionary) -> void:
+	s.draft.tier = int(s.draft.get("tier", 1))
+	var due: Array = Util.get_or(s.draft, "rivals", {}).values()
+	if s.draft.get("phase") in ["ready", "check"] and Draft.rival(s, int(Util.get_or(s, "visits", 0))) != null:
+		due.append(s.draft.rival)
+	for r in due:
+		r.score = floorf(Draft.rival_score(s, r.cards.map(func(n): return Catalog.mat_card(n)), r.get("order")).total)
 
 
 func has_save() -> bool:

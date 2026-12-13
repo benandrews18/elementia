@@ -2,10 +2,10 @@
 ## until 2026-12-11), the last the Grand Exhibition. The first is against the
 ## starting capstone's station; after it a station comes only when the run's
 ## total Quarks reach the next stop (station_due(); the board: DraftBoard). The run's own part is s.draft:
-##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival, nodes, queue, prize, buyer}
+##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival, nodes, queue, prize, buyer, gather}
 ## phase: "start" (choose 1 of 3 capstones), "packs" (2 to open), "ready" (the next challenge waits), "check"
 ## (it's being played), "badges" (a station beaten: 1 of 3 of its badges), "pick" (choose 1 of 3 packs), "cards" (1 of 3 cards,
-## paid, or skip), "stations" (choose 1 of 3), "sell" (cards to the station just beaten, buyer). n: the challenge faced, 1 to
+## or skip), "stations" (choose 1 of 3, on the board; before "pick"), "sell" (cards to the station just beaten, buyer). n: the challenge faced, 1 to
 ## FINAL. stop: the stations beaten on the board (the opening one is its start).
 ## Second version (MECHANICS.md "F2", the user 2026-12-04): no shops; caps
 ## holds the capstones not built yet; from: what the cards on offer came
@@ -354,8 +354,8 @@ const CAP_CHOICE := 0.15  # from LATE a capstone comes in a pack's card choice t
 
 # The choice after a challenge (the user, 2026-12-03): 1 of 3 packs, then 1 of
 # the 3 cards in it. A pack is {kind, name}: every card in it shows its icon,
-# a station's or an element suit's; tier 1 cards have a suit in this mode
-# too (the user, 2026-12-12).
+# a station's or an element suit's; a suit's also has the tier 1 cards (they
+# show no suit) of the stations with that colour (the user, 2026-12-04).
 
 ## Chances of a tier 1, 2 and 3 card, by the breakpoint reached.
 const ODDS := [[0.6, 0.4, 0.0], [0.5, 0.4, 0.1], [0.35, 0.4, 0.25], [0.15, 0.45, 0.4]]
@@ -363,20 +363,20 @@ const FIRST_MOST := 10  # points: the most a tier I pack's tier 2 cards have
 
 
 static func shows(name: String, pack: Dictionary) -> bool:
-	var card: Dictionary = Catalog.draft_card(name)
+	var card: Dictionary = Catalog.mat_card(name)
 	match pack.kind:
 		"station":
 			return card.stations.has(pack.name)
 		"suit":
-			return card.pips.has(pack.name)
+			return card.pips.has(pack.name) or Data.t("ITEM_TIER")[name] == "MATERIAL" and card.stations.any(func(st): return Data.t("DRAFT_PACK_SUITS")[st].has(pack.name))
 	return name == pack.name or Mat.direct_items(card).has(pack.name)  # an item's: a starting pack
 
 
 ## A deck card that shares the pack's own icon (the user, 2026-12-10): its
 ## station, its suit pip, or the item itself or one of its parts. Lights its
-## row while the pack is picked.
+## row while the pack is picked; no indirect kin (a material by its stations).
 static func matches(name: String, pack: Dictionary) -> bool:
-	var card: Dictionary = Catalog.draft_card(name)
+	var card: Dictionary = Catalog.mat_card(name)
 	match pack.kind:
 		"station":
 			return card.stations.has(pack.name)
@@ -508,14 +508,13 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 	return got
 
 
-## The opening's gift, once: the suits of the 6 elements found at the starting
-## station. [{face, sym}] for RollPopup; none if it's been given.
+## The opening's gift, once: 6 elements, the starting station's 3 suit icons twice. [{face, sym}] for RollPopup; none if it's been given.
 static func welcome(s: Dictionary) -> Array:
 	var st = s.draft.get("welcome")
 	if st == null:
 		return []
 	s.draft.erase("welcome")
-	return Catalog.sorted_dice(Catalog.station(st)).map(func(sym): return _give(s, Data.t("ELEMENT_SUIT")[sym]))
+	return (station_suits(st) + station_suits(st)).map(func(su): return _give(s, su))
 
 
 ## A card not in the deck, or one there still to upgrade (the user,
@@ -591,8 +590,37 @@ static func skip(s: Dictionary) -> Array:
 	return got
 
 
-## The challenge scored `tier` (0-4): the run ends, or its elements come and
-## the next phase starts. Returns the elements, [{face, sym}] for RollPopup.
+## A station's 3 suit icons, its odds: an element gathered there is one of
+## them at random, so a suit shown twice comes twice as often (the user, 2026-12-12).
+static func station_suits(station: String) -> Array:
+	return Data.t("DRAFT_STATION_SUITS").get(station, [])
+
+
+## The elements a challenge earned, waiting for the station to gather them
+## from: {n, opts: 3 stations, or the one just beaten}, or {}. Comes before any other choice.
+static func gathering(s: Dictionary) -> Dictionary:
+	return s.draft.get("gather", {}) if on(s) else {}
+
+
+## Gathers them from this station. Returns them, [{face, sym}] for RollPopup.
+static func gather(s: Dictionary, station: String) -> Array:
+	var g := gathering(s)
+	if not g.get("opts", []).has(station):
+		return []
+	s.draft.erase("gather")
+	var got := range(int(g.n)).map(func(_i): return _give(s, Rng.pick(station_suits(station))))
+	note(s, "gather", station, g.opts, {"pay": ",".join(got.map(func(x): return x.sym))})
+	return got
+
+
+## Something to take before the choices on the mat: elements to gather, a
+## node's cards, the next station on the board.
+static func waiting(s: Dictionary) -> bool:
+	return on(s) and (s.draft.has("gather") or s.draft.has("prize") or phase(s) == "stations")
+
+
+## The challenge scored `tier` (0-4): the run ends, or its elements wait in
+## gathering() and the next phase starts. Returns what a badge gave, [{face, sym}] for RollPopup.
 static func finish(s: Dictionary, tier: int) -> Array:
 	var n := int(s.draft.n)
 	s.draft.opts = []
@@ -602,8 +630,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		return []
 	var got := _badges_after(s)
 	var foe = rival(s, round_of(n))
-	for i in dice(tier, foe != null):  # Classic's dice: 3, and 1 per breakpoint up to 3 (the user, 2026-12-10)
-		got.append(_give(s, _any_suit()))
+	s.draft.gather = {"n": dice(tier, foe != null), "opts": [foe.station] if foe != null else _take(Data.t("STATION_BY_NAME").keys(), 3)}
 	if foe != null and n > 1:  # the opening one is the board's start
 		s.draft.stop = int(s.draft.get("stop", 0)) + 1
 	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04), then it buys cards
@@ -625,15 +652,18 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		_next_leg(s)
 	s.draft.tier = tier
 	_pay_nodes(s)
-	_offer_packs(s)
+	if station_due(s):  # chosen on the board, before the packs (the user, 2026-12-12)
+		_offer_stations(s)
+	else:
+		_offer_packs(s)
 	return got
 
 
 ## A challenge's elements, as Classic's dice (the user, 2026-12-10): TAKE,
 ## and 1 per breakpoint up to 3: 4 at the first, 5 at the second. A station
-## beaten (one breakpoint): 4.
+## beaten: all 6 (the user, 2026-12-12).
 static func dice(tier: int, station_won := false) -> int:
-	return int(Data.t("TAKE")) + (1 if station_won else Game.reward_of(tier).dice)
+	return 6 if station_won else int(Data.t("TAKE")) + Game.reward_of(tier).dice
 
 
 ## The badge taken (MECHANICS.md "F2"): held for the rest of the run.
@@ -818,14 +848,16 @@ static func _offer_packs(s: Dictionary) -> void:
 		_after_cards(s)
 
 
-## The card chosen: on, or before a station challenge the station to face.
+## The card chosen: on.
 static func _after_cards(s: Dictionary) -> void:
 	s.draft.opts = []
 	s.draft.erase("from")
 	s.draft.erase("shine")
-	if not station_due(s):
-		_now_ready(s)
-		return
+	_now_ready(s)
+
+
+## The next stop reached: 1 of 3 stations to face.
+static func _offer_stations(s: Dictionary) -> void:
 	s.draft.phase = "stations"
 	s.draft.opts = _take(Data.t("STATION_BY_NAME").keys(), HARD.size())
 	s.draft.rivals = {}
@@ -862,30 +894,39 @@ static func most_sold(s: Dictionary) -> int:
 	return maxi(0, s.items.filter(func(n): return PLAIN.has(Data.t("ITEM_TIER")[n])).size() - LEAST)
 
 
-## What these cards sell for: {suit: n}; "any": of a card with several suits,
-## each a random one of them.
+## What these cards sell for: {suit: n}; "any": of a card with several suits
+## (or the station's, for tier 1), each a random one of them.
 static func sale(s: Dictionary, names: Array) -> Dictionary:
 	var out := {}
 	for n in names:
-		var of := _sale_suits(n)
+		if _pay_count(s, n) == 0:
+			continue
+		var of := _sale_suits(s, n)
 		var k: String = of[0] if of.size() == 1 else "any"
 		out[k] = out.get(k, 0) + _pay_count(s, n)
 	return out
 
 
-## A card pays 1 element, silver 2, gold 3; double to its own station (the user, 2026-12-12).
+## A card pays 1 element, silver 2, gold 3; double to its own station. Tier 1:
+## not doubled there, and nothing anywhere else (the user, 2026-12-12).
 static func _pay_count(s: Dictionary, name: String) -> int:
-	return (1 + Mat.level(s, name)) * (2 if sells_double(s, name) else 1)
+	var own := sells_home(s, name)
+	if Mat.is_tier1(Catalog.mat_card(name)):
+		return 1 + Mat.level(s, name) if own else 0
+	return (1 + Mat.level(s, name)) * (2 if own else 1)
 
 
-static func sells_double(s: Dictionary, name: String) -> bool:
-	return Catalog.draft_card(name).stations.has(s.draft.get("buyer", ""))
+## The station buying is one of the card's own.
+static func sells_home(s: Dictionary, name: String) -> bool:
+	return Catalog.mat_card(name).stations.has(s.draft.get("buyer", ""))
 
 
-## The suits a card sells for: the ones printed on it, tier 1 too.
-static func _sale_suits(name: String) -> Array:
+## The suits a card sells for: the ones printed on it; tier 1's, the station's.
+static func _sale_suits(s: Dictionary, name: String) -> Array:
+	if Mat.is_tier1(Catalog.mat_card(name)):
+		return station_suits(s.draft.get("buyer", ""))
 	var out := []
-	for su in Catalog.draft_card(name).pips:
+	for su in Catalog.mat_card(name).pips:
 		if not out.has(su):
 			out.append(su)
 	return out
@@ -898,7 +939,7 @@ static func sell(s: Dictionary, names: Array) -> Array:
 		return []
 	var got := []
 	for n in names:
-		var of := _sale_suits(n)
+		var of := _sale_suits(s, n)
 		for i in _pay_count(s, n):
 			got.append(_give(s, Rng.pick(of)))
 		_drop(s, n)
@@ -932,12 +973,12 @@ static func _display(s: Dictionary, station: String, hard := 1.0, most := INF) -
 		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
 		all = all.slice(all.size() / 3)
 	var cap: String = Catalog.station(station).capstone[1]
-	var with_cap: Array = [Catalog.draft_card(cap)] if int(s.draft.n) >= LATE else []  # played to make the most of it (the user, 2026-12-10)
+	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= LATE else []  # played to make the most of it (the user, 2026-12-10)
 	var best := {}
 	for i in TRIES:
 		var cards := with_cap.duplicate()
 		for n in Hand._shuffled(all):
-			var c: Dictionary = Catalog.draft_card(n)
+			var c: Dictionary = Catalog.mat_card(n)
 			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s), mods) \
 					and (most == INF or rival_score(s, cards + [c], order).total <= most):
 				cards.append(c)
@@ -963,27 +1004,26 @@ const TRIES := 4  # full boards tried, the best kept
 const OPENING := 30.0  # the opening station's display: at most this, for a deck of 6 cards
 
 
-## The station to face next, and to visit once it's beaten.
+## The station to face next; then the challenge's packs.
 static func choose_station(s: Dictionary, station: String) -> bool:
 	if phase(s) != "stations" or not s.draft.opts.has(station):
 		return false
 	note(s, "station", station, s.draft.opts.map(func(st): return "%s %d" % [st, s.draft.rivals[st].score]))
 	s.draft.rival = s.draft.rivals[station].merged({"station": station, "round": int(s.visits)})
 	s.draft.rivals = {}
-	s.draft.opts = []
-	_now_ready(s)
+	_offer_packs(s)
 	return true
 
 
 # ---- paying (the user, 2026-12-04): elements, one per suit icon on the card
 
 ## Playing these cards onto the mat (the user, 2026-12-10): an element of
-## each colour icon printed on each card, tier 1 too (the user, 2026-12-12);
-## icons gained or marked don't add to it. {suit: n}.
+## each colour icon printed on each card (tier 1 has none: free; the user,
+## 2026-12-12, after trying a cost); icons gained or marked don't add to it. {suit: n}.
 static func play_price(names: Array) -> Dictionary:
 	var need := {}
 	for n in names:
-		var c = Catalog.draft_card(n)
+		var c = Catalog.mat_card(n)
 		if c != null and not Mat.is_capstone(c):
 			for su in c.pips:
 				need[su] = need.get(su, 0) + 1

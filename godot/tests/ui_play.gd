@@ -299,11 +299,15 @@ func _draft_takes(app: App) -> void:
 		Game.start_draft_check()
 		s.checkLog = [{"v": s.visits, "q": 300.0}]
 		Draft.finish(s, 4)
+		Draft.gather(s, Draft.gathering(s).opts[0])
 		s.erase("hand")
 		Draft.choose_badge(s, s.draft.opts[0])
 		if t[1] != "":
 			s.draft.opts[0] = t[1]
 		else:
+			if not s.items.has("Wire"):  # a tier 1 card to sell, to its own station
+				s.items[-1] = "Wire"
+			s.draft.buyer = Catalog.mat_card("Wire").stations[0]
 			s.draft.opts[0] = Draft.pool(s, ["MATERIAL"])[0]
 		app.open_panel("drawer")
 		await get_tree().process_frame
@@ -333,12 +337,14 @@ func _draft_sells(app: App) -> void:
 	var s := Game.state
 	var dm: DisplayMatScreen = app.panel_node
 	check(app.hub.face == "done" and not app.hub.muted and _find_meta(dm, "choice:take").text == "Done", "sell: none picked, Done")
-	var of: Array = s.items.filter(func(n): return not Data.t("CAPSTONES").has(n) and Mat.is_tier1(Catalog.mat_card(n)))
+	var of: Array = s.items.filter(func(n): return not Data.t("CAPSTONES").has(n))
+	of.erase("Wire")
+	of.push_front("Wire")  # tier 1: its own station gives 1 of its elements
 	var tap := func(n: String): _find_meta(dm, "inv:" + n).gui_input.emit(_release())
 	var pays := Draft.sale(s, [of[0]])
 	tap.call(of[0])
 	await get_tree().process_frame
-	check(dm.draft.sale == [of[0]] and _find_meta(dm, "inv:" + of[0]).has_node("Double") == Draft.sells_double(s, of[0]) and _find_meta(dm, "inv:" + of[0]).has_node("Lit") and _find_meta(dm, "sell:" + pays.keys()[0]) != null and _find_meta(dm, "sell:card:" + of[0]) != null, "sell: a row tapped is picked, its icon and what it pays on the mat")
+	check(dm.draft.sale == [of[0]] and pays == {"any": 1} and _find_meta(dm, "sell:card:Wire").has_node("Station") and _find_meta(dm, "inv:" + of[0]).has_node("Lit") and _find_meta(dm, "sell:" + pays.keys()[0]) != null and _find_meta(dm, "sell:card:" + of[0]) != null, "sell: a row tapped is picked, its icon and what it pays on the mat")
 	check(app.hub.face == "sell" and _find_meta(dm, "choice:take").text == "Sell", "sell: then Sell")
 	tap.call(of[1])
 	check(dm.draft.sale == [of[0]] and is_instance_valid(dm._toast), "sell: 6 cards stay")
@@ -486,11 +492,18 @@ func _draft(app: App) -> void:
 		for c in app.get_children().filter(func(c): return c is LockInReward):
 			var qm: Control = c.get_node("MeterBar")
 			var at := qm.global_position
+			var dice: int = c.dice
+			var extra: bool = c.unknown
 			c._done()
 			check(app.hub.face == "gather" and qm.is_inside_tree() and qm.global_position.is_equal_approx(at), "draft %d: Nice, its elements to gather in the same window, the meter where it was" % (n + 1))
 			var pop: RollPopup = app.get_children().filter(func(p): return p is RollPopup)[0]
+			var offer := pop.offer
+			check(offer == [Game.state.draft.rival.station] if n == 0 else offer.size() == 3, "draft %d: the stations to gather from" % (n + 1))
+			_find_meta(pop, "station:" + offer[-1]).gui_input.emit(_release())
+			check(await _until(func(): return Draft.gathering(Game.state).is_empty()), "draft %d: one tapped, its elements come" % (n + 1))
 			var held: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
-			check(pop.roll.filter(func(r): return r.sym != "?").size() == c.dice and held >= c.dice and pop.roll.any(func(r): return r.sym == "?") == c.unknown, "draft %d: as many elements as its dice, and its ?" % (n + 1))
+			check(pop.roll.all(func(r): return r.sym == "?" or Draft.station_suits(offer[-1]).has(r.sym)), "draft %d: only its suits" % (n + 1))
+			check(pop.roll.filter(func(r): return r.sym != "?").size() == dice and held >= dice and pop.roll.any(func(r): return r.sym == "?") == extra, "draft %d: as many elements as its dice, and its ?" % (n + 1))
 		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(10)
@@ -548,6 +561,13 @@ func _draft(app: App) -> void:
 			check(await _until(func(): return app.panel_node.draft.selling() and not app.panel_node.playing), "draft 1: last, cards to sell to the station")
 			app._on_hub("home")  # none
 			continue
+		if n == 2:  # the station's reached: the next one chosen on the board, before the packs (the user, 2026-12-12)
+			check(await _until(func(): return _find_meta(app, "board:stations") != null) and not app.panel_node.draft._draft_cards(), "draft 3: 3 stations on the map")
+			board._tap()
+			check(is_instance_valid(board) and not board.has_meta("fx"), "draft 3: a tap beside them does nothing")
+			var pick: String = Game.state.draft.opts[0]
+			_find_meta(board, "station:" + pick).gui_input.emit(_release())
+			check(await _until(func(): return Draft.phase(Game.state) == "pick") and Game.state.draft.rival.station == pick, "draft 3: tapped, it's the next challenge's rival")
 		check(await _until(func(): return app.panel_node.draft._draft_cards() and _find_meta(app, "draft:board") == null), "draft %d: the board closed, the choices" % (n + 1))
 		await get_tree().process_frame
 		var pack: String = Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name
@@ -560,8 +580,16 @@ func _draft(app: App) -> void:
 		app.close_panel(false)
 		if n == 1:  # closed with a node's card waiting: it comes first
 			Game.state.draft.prize = {"node": 1, "cards": ["Glass"], "from": {"kind": "suit", "name": "earth"}, "shine": {}}
+			Game.state.draft.gather = {"n": 4, "opts": ["The City"]}  # and its elements still to gather, before that
 		app.draft_flow._draft_resume()
 		if n == 1:
+			check(_find_meta(app, "draft:prize") == null, "draft 2: the elements to gather come first")
+			_find_meta(app, "station:The City").gui_input.emit(_release())
+			check(await _until(func(): return not Draft.gathering(Game.state).size() > 0), "draft 2: gathered from the station")
+			for t in get_tree().get_processed_tweens():
+				t.custom_step(10)
+			app._on_hub("home")
+			check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 2: then the node's card")
 			check(not app.panel_node.draft._draft_cards(), "draft 2: no choice before the node's card")
 			_find_meta(app, "prize:gather").gui_input.emit(_release())
 			_find_meta(app, "prize:take").pressed.emit()
@@ -583,15 +611,6 @@ func _draft(app: App) -> void:
 		sorted.sort()
 		check(rows.size() == 6 + n + kept and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
 		await get_tree().create_timer(2.1).timeout  # it flies into the deck, then the next one starts
-		if n == 2:
-			check(await _until(func(): return not app.panel_node.playing), "draft 3: the card in the deck")
-			var pick: String = Game.state.draft.opts[0]
-			check(_find_meta(app.panel_node, "choice:" + pick) != null, "draft 3: then 3 stations on the mat")
-			_find_meta(app.panel_node, "choice:" + pick).gui_input.emit(_release())
-			await get_tree().process_frame
-			check(app.hub.face == "visit" and not app.hub.muted, "draft 3: the hub's middle button faces it")
-			app._on_hub("home")
-			check(Game.state.draft.rival.station == pick, "draft 3: the station is the next challenge's rival")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	check(await _until(func(): return app.hand_mat() != null and not _busy(app) and not app.panel_node.rival.is_empty()), "draft 4: the station's display")
 	check(await _until(their_turn), "draft 4: the hand")

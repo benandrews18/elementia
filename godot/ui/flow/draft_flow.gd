@@ -33,7 +33,7 @@ func _draft_home() -> void:
 				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
 		"check", "pick", "badges", "galactic", "cards", "stations", "sell":  # back to it (the app was closed in between)
 			app.open_panel("drawer")
-			CardPrize.run(app)
+			_catch_up()
 
 
 ## A station's challenge (the user, 2026-12-10): its window first; then a
@@ -96,14 +96,32 @@ func _turn_banner(station: String, done: Callable) -> void:
 
 ## Draft & Craft is on the mat all along, but for its start and first packs.
 func _draft_mat() -> bool:
-	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "stations", "sell"]
+	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and (Draft.waiting(Game.state) or Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "sell"])
 
 
 ## A saved run: straight back to the mat.
 func _draft_resume() -> void:
 	if _draft_mat() and app.panel == "":
 		app.open_panel("drawer")
-		CardPrize.run(app)  # a node's cards still to take: first
+		_catch_up()
+
+
+## What a saved run still has to take before the mat's choices, in the order
+## it comes: the elements to gather, a node's cards, the next station.
+func _catch_up() -> void:
+	if not is_inside_tree() or not Draft.waiting(Game.state):
+		return
+	var then := func():
+		if Draft.waiting(Game.state):
+			_catch_up()
+		else:
+			_draft_next()
+	if not Draft.gathering(Game.state).is_empty():
+		_gather([], then)
+	elif not Draft.prize(Game.state).is_empty():
+		CardPrize.run(app, then)
+	else:
+		DraftBoard.show_on(app, {}, then)
 
 
 ## Straight on to the next challenge when nothing else is to choose (the user, 2026-12-03).
@@ -202,8 +220,8 @@ Are you sure?", _draft_lock_in.bind(true))
 		app.add_child(dlg))
 
 
-## Nice: the elements roll in the same window, to gather; then the score
-## pours into the board; then the choices (the user, 2026-12-12).
+## Nice: a station to gather from, then its elements roll, all in the same
+## window; then the score pours into the board; then the choices (the user, 2026-12-12).
 func _draft_gather(dlg: LockInReward) -> void:
 	Game.ctx.gathering = true  # the mat's choices wait for it
 	if app.panel_node is DisplayMatScreen:
@@ -239,12 +257,18 @@ func _to_pour(step: Callable, to := -1) -> Dictionary:
 
 
 ## The gathering window, with a station's name on it if given, or in the
-## reward's own window; then `then`.
+## reward's own window; first the stations to choose from if a challenge's
+## elements wait (roll: what comes with them); then `then`.
 func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = null) -> void:
 	var pop := RollPopup.make()
 	pop.roll = roll
 	pop.station = station
 	pop.reward = reward
+	var g := Draft.gathering(Game.state)
+	if not g.is_empty():
+		pop.offer = g.opts
+		pop.more = int(g.n)
+		pop.on_pick = func(st: String) -> Array: return Game.draft_do(Draft.gather, [st])
 	pop.fly_to = app.hub.button_center("inv")
 	pop.size = app.size
 	pop.done.connect(then)

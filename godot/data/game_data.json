@@ -2239,11 +2239,15 @@
   "The Power Plant": ["metal", "reactive"],
   "The Observatory": ["metal", "reactive"]
  },
- "DRAFT_TIER1_SUITS": {
-  "organic": ["Water", "Seaweed", "Sugar", "Yeast", "DNA", "Natural Gas", "Rubber", "Plastic", "Plant Fiber", "Fabric"],
-  "earth": ["Sand", "Glass", "Clay", "Concrete", "Soil", "Furnace", "Tools", "Aluminum Alloy"],
-  "reactive": ["Fireworks", "Fertilizer", "Bone", "Battery", "Limestone"],
-  "metal": ["Wire", "Magnet", "Steel", "Stainless Steel", "Brass"]
+ "DRAFT_STATION_SUITS": {
+  "The Ocean": ["organic", "organic", "earth"],
+  "The Bakery": ["organic", "organic", "reactive"],
+  "Old Growth Forest": ["earth", "earth", "organic"],
+  "Deep Mine": ["earth", "metal", "organic"],
+  "The City": ["metal", "metal", "earth"],
+  "The Observatory": ["metal", "metal", "reactive"],
+  "The Power Plant": ["earth", "metal", "reactive"],
+  "Greenhouse": ["reactive", "reactive", "organic"]
  },
  "MAT_CHECK_EVERY": 3,
  "MAT_PRE_CHECK_DICE": 4,

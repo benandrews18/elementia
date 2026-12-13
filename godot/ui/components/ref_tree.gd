@@ -80,17 +80,11 @@ static func ready(name: String) -> bool:
 	return e != null and not Catalog.owns(Game.state, name) and Catalog.can_craft(Game.state, e) and Game.suit_cost_payable(name)
 
 
-## An item's suits: its suit cost, or in Draft & Craft its card's icons (tier 1 too).
-static func suits(name: String) -> Array:
-	var c = Catalog.draft_card(name) if Draft.on(Game.state) else null
-	return c.pips if c else Data.t("ITEM_SUIT_COST_TABLE").get(name, [])
-
-
 ## An item's suit cost (its "element tax"), as a row of suit icons centred
 ## on `at` (x: the middle; y: the top). Empty if it has none. ringed: each in
 ## the suit strip's gold ring, px wide (station.gd suit_pill).
 static func suit_row(name: String, at: Vector2, px: float, ringed := false) -> Control:
-	var row := suits(name)
+	var row: Array = Data.t("ITEM_SUIT_COST_TABLE").get(name, [])
 	var r := Control.new()
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.set_meta("cmp", "suitcost:" + name)
@@ -293,8 +287,8 @@ func _flat(parent: Control, name: String, kind: String, path: String, seen: Dict
 		var seen2 := seen.duplicate()
 		seen2[name] = true
 		var top := y
-		if not suits(name).is_empty():  # its suit cost first (the user, 2026-11-26)
-			var sw: float = suits(name).size() * 25 - 3
+		if not Data.t("ITEM_SUIT_COST_TABLE").get(name, []).is_empty():  # its suit cost first (the user, 2026-11-26)
+			var sw: float = Data.t("ITEM_SUIT_COST_TABLE")[name].size() * 25 - 3
 			parent.add_child(suit_row(name, Vector2(at.x + 16 + sw / 2, y + 4), 22, true))  # from the parts' left edge
 			y += 30
 		y = nodes(parent, components(e), path, seen2, Vector2(at.x + 16, y), w - 16)

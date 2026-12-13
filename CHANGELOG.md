@@ -8,6 +8,11 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-12
+- Draft & Craft: choose where your elements come from! After a challenge, pick 1 of 3 stations. The three suits over each one show what you can get there: a suit shown twice comes up twice as often.
+- Draft & Craft: beating a station now always gives 6 elements, all from that station. Tap its icon to get them.
+- Draft & Craft: when you reach a new station on the map, choose which one to face right there, before your card packs. You can see each one's suits first.
+- Draft & Craft: tier 1 cards are free to play again and have no suit. Sell them to their own station for 1 of its elements (silver 2, gold 3); other stations pay nothing for them.
+- Draft & Craft: when selling, each card you pick shows its station. It lights up if it's the station you're selling to. The x2 in the list is gone; other cards still pay double at their own station.
 - Draft & Craft: capstones no longer give a hidden one-time bonus when you get them. Their own power, the one on the card, is unchanged.
 - Draft & Craft: Ecosystem now gives +1 multiplier for every time you've activated it this run. Skipping a challenge no longer sets it back.
 - Draft & Craft: sell cards you don't want! Once you've beaten a station and taken its rewards, tap any cards in your deck and sell them to it. A card pays 1 element of its suit, silver cards 2 and gold ones 3. Cards that belong to that station pay double: look for the x2. Your deck always keeps at least 6 cards.

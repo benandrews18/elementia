@@ -21,7 +21,7 @@ const NODE := 38.0  # a reward between two stations
 const HOLES := 8  # peg holes from a stop to the next
 const DROPS := 16  # Quarks flying from the meter
 const HOLD := 0.7  # once it's all in, before it closes
-const HOLD_DUE := 1.7  # a station reached: its firework seen
+const HOLD_DUE := 1.1  # a station reached: its firework seen, then the stations to choose from
 const FLIP := 0.44
 
 ## The track: the brass, the groove in it, the Quarks filling it.
@@ -45,6 +45,7 @@ var _new: Array = []  # the nodes passed now, not collected yet
 var _popped := {}
 var _collecting := false
 var _ended := false
+var _choosing := false  # the next station
 var _face_down := -1  # the stop just beaten, empty till it flips over
 var _k := 1.0  # a tablet's bigger
 
@@ -79,6 +80,8 @@ func _ready() -> void:
 	_layout()
 	if not score.is_empty():
 		_pour()
+	elif Draft.phase(Game.state) == "stations":  # a saved run: still to choose
+		_offer()
 
 
 # ---- the track
@@ -410,10 +413,13 @@ func _tap() -> void:
 	if not score.is_empty() and not _ended:
 		_finish()
 		return
-	if _collecting:
+	if _collecting or _choosing:
 		return
 	if not _new.is_empty():
 		_collect()
+		return
+	if Draft.phase(Game.state) == "stations":
+		_offer()
 		return
 	if done.is_valid():
 		set_meta("fx", true)  # not a window any more (App.window_open)
@@ -425,6 +431,35 @@ func _tap() -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(queue_free)
+
+
+## A station reached: 1 of 3 to face next, over the map; then on (the user, 2026-12-12).
+func _offer() -> void:
+	_choosing = true
+	get_node("Close").visible = false
+	var over := ColorRect.new()
+	over.color = Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.72)
+	over.size = size
+	over.set_meta("cmp", "board:stations")
+	add_child(over)
+	var pick := StationPick.make(Game.state.draft.opts, minf(size.x - 20, 420 * _k), Color.WHITE)
+	pick.position = ((size - pick.size) / 2).round()
+	over.add_child(pick)
+	var t := Tok.label("Choose a Station!", 28, Tok.GLOW, 900)
+	t.add_theme_color_override("font_shadow_color", Color.BLACK)
+	t.add_theme_constant_override("shadow_offset_y", 3)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.position = Vector2(0, pick.position.y - 62)
+	t.size = Vector2(size.x, 38)
+	t.mouse_filter = MOUSE_FILTER_IGNORE
+	over.add_child(t)
+	if Juice.on():
+		over.modulate.a = 0
+		over.create_tween().tween_property(over, "modulate:a", 1.0, 0.2)
+	pick.picked.connect(func(st: String):
+		Game.draft_do(Draft.choose_station, [st])
+		_choosing = false
+		_tap())
 
 
 ## The nodes passed: their elements and "?" (paid already) fly to the

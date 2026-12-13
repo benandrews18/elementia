@@ -27,6 +27,9 @@ var pool := ""  # the station whose elements show over the dice (Draft & Craft; 
 var station := ""  # its icon and name on a pill in the title's place: the opening's gift (Draft & Craft, the user 2026-12-11)
 var bonus := 0  # the last this many dice are the bonus earned at the last check: a row of their own in one frame
 var reward: LockInReward  # its window, meter and all, holds the dice in place of this one's card (Draft & Craft, the user 2026-12-12)
+var offer: Array = []  # stations to choose from first (Draft & Craft, the user 2026-12-12): on_pick(station) returns the dice, `more` of them
+var more := 0
+var on_pick: Callable
 var fly_to := Vector2.ZERO  # the Inventory button's centre
 var _chips: Array[Control] = []
 var collecting := false  # Collect tapped: the chips are flying (Home is back to its own face)
@@ -44,7 +47,7 @@ func _ready() -> void:
 	# own, inside one gold frame with a "+" circle at its top-right.
 	var cw := CHIP * K
 	var ch := (CHIP + 17) * K
-	var plain := roll.size() - bonus
+	var plain := roll.size() + more - bonus
 	var slots := []  # [row, column, dice in that row] per die
 	var row := 0
 	for group in [plain, bonus]:
@@ -64,6 +67,12 @@ func _ready() -> void:
 	if reward != null:
 		bw = reward.get_node("Window").size.x
 		top = 76  # under its banner
+	elif not offer.is_empty():
+		bw = minf(420, size.x - 40)
+	var pick: StationPick
+	if not offer.is_empty():
+		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK if reward != null else Color.WHITE)
+		row_h = maxf(row_h, pick.size.y)
 	var bh := top + row_h + (20.0 if reward == null else 36.0)  # no Collect button: the hub's Gather (the user, 2026-11-26)
 	_box.size = Vector2(bw, bh)
 	_box.position = (size - _box.size) / 2
@@ -73,6 +82,38 @@ func _ready() -> void:
 	title.visible = station == "" and reward == null
 	if reward != null:
 		_box.position = reward.hold(_box, bh)
+	if pick != null:
+		pick.position = Vector2((bw - pick.size.x) / 2, top + (row_h - pick.size.y) / 2)
+		$Box/Chips.add_child(pick)
+		_title("Choose a Station" if offer.size() > 1 else "Tap to Gather")
+		pick.picked.connect(func(st: String):
+			pick.queue_free()
+			_title("Gathering")
+			roll = on_pick.call(st) + roll
+			more = 0
+			_tumble(slots, bw, top, frame_gap))
+	else:
+		_tumble(slots, bw, top, frame_gap)
+	if reward == null:
+		modulate.a = 0
+		create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
+
+
+func _title(text: String) -> void:
+	if reward != null:
+		_box.get_node("Window").title = text
+		return
+	$Box/Title/Text.text = text.to_upper()
+	var title: Control = $Box/Title
+	title.size = title.get_combined_minimum_size()
+	title.position.x = (_box.size.x - title.size.x) / 2
+
+
+## The dice in their places, each tumbling, then its element; Gather once they've landed.
+func _tumble(slots: Array, bw: float, top: float, frame_gap: float) -> void:
+	var cw := CHIP * K
+	var ch := (CHIP + 17) * K
+	var plain := roll.size() - bonus
 	var bonus_rect := Rect2()
 	for i in roll.size():
 		var c := _chip(roll[i])
@@ -91,9 +132,6 @@ func _ready() -> void:
 	if bonus > 0:
 		_bonus_frame(bonus_rect.grow(6))
 	_spotlight()
-	if reward == null:
-		modulate.a = 0
-		create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
 	# Each die tumbles, holds on its face, then fades off the element.
 	for i in _chips.size():
 		var die: Control = _chips[i].get_meta("die")

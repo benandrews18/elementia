@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_sell", "draft_sell_none", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_reward", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_nodes", "draft_prize", "draft_prize_one", "draft_over", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_sell", "draft_sell_none", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_reward", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_nodes", "draft_prize", "draft_prize_one", "draft_over", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -283,7 +283,7 @@ func _ready() -> void:
 			busy = true
 			await get_tree().create_timer(2.5).timeout
 			busy = false
-		"draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_sell", "draft_sell_none", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_reward", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_nodes", "draft_prize", "draft_prize_one", "draft_over", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown":
+		"draft_start", "draft_packs", "draft_open", "draft_hand", "draft_capstone", "draft_capstone_card", "draft_capstone_on", "draft_picks", "draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_sell", "draft_sell_none", "draft_badges", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_reward", "draft_gift", "draft_board", "draft_pour", "draft_reached", "draft_nodes", "draft_prize", "draft_prize_one", "draft_over", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()
 			if state == "draft_start":
@@ -317,6 +317,7 @@ func _ready() -> void:
 				if Game.state.draft.has("leg"):  # a station reached at once
 					Game.state.draft.leg.to = 0.0
 				Draft.finish(Game.state, 4)
+				Game.state.draft.erase("gather")
 				while Draft.phase(Game.state) != "ready" and not (i == to - 1 and Draft.phase(Game.state) == want):
 					match Draft.phase(Game.state):
 						"badges": Game.draft_do(Draft.choose_badge, [Game.state.draft.opts[0]])
@@ -353,6 +354,20 @@ Challenge Success!" % Game.state.draft.rival.station
 				won.sc = Game.mat_score()
 				won.size = app.size
 				app.add_child(won)
+			elif state in ["draft_gather", "draft_gather_station"]:  # Nice tapped: the stations to gather from; the one beaten
+				Game.start_draft_check()
+				app.open_panel("drawer")
+				Game.state.draft.gather = {"n": 6, "opts": ["The Ocean", "The Power Plant", "The Observatory"] if state == "draft_gather" else ["Greenhouse"]}
+				var win := LockInReward.make()
+				win.dice = 6
+				win.quarks = 900
+				win.tiers = Orders.tiers(int(Game.state.visits))
+				win.sc = Game.mat_score()
+				win.size = app.size
+				win.on_done = func(): app.draft_flow._gather([], func(): pass, "", win)
+				app.add_child(win)
+				Game.state.erase("hand")
+				win._done()
 			elif state == "draft_reward":  # Nice tapped: its elements and "?" in the same window
 				Game.start_draft_check()
 				app.open_panel("drawer")
@@ -417,7 +432,7 @@ Challenge Success!" % Game.state.draft.rival.station
 				Game.state.emptyElements = 1  # a "?" pays too
 				Game.state.elements = {"earth": 2.0, "reactive": 1.0}
 				app.panel_node._redraw()
-			elif state in ["draft_boosters", "draft_cards", "draft_skip", "draft_stations", "draft_sell", "draft_sell_none", "draft_badges", "draft_chart", "draft_galactic"]:
+			elif state in ["draft_boosters", "draft_cards", "draft_skip", "draft_sell", "draft_sell_none", "draft_badges", "draft_chart", "draft_galactic"]:
 				if state == "draft_boosters":  # a galactic pack and Tier IV's among them
 					Game.state.draft.opts[0] = Draft.GALACTIC.duplicate()
 					Game.state.draft.opts[2] = Draft.TOP.duplicate()
@@ -437,6 +452,9 @@ Challenge Success!" % Game.state.draft.rival.station
 				app.panel_node.choice = MatChoice.GATHER if state == "draft_skip" else Game.state.draft.opts[1] if not state in ["draft_boosters", "draft_chart"] else Game.state.draft.opts[1].name  # draft_skip: nothing picked, Skip and Gather
 				app.sync_hub()
 				app.panel_node._redraw()
+			elif state == "draft_stations":  # the next stop reached: chosen on the board
+				app.open_panel("drawer")
+				app.draft_flow._catch_up()
 			elif state in ["draft_board", "draft_pour", "draft_reached", "draft_nodes"]:  # the board as it is; a score on its way in; a station reached
 				var ds: Dictionary = Game.state
 				ds.draft.log = [{"n": 1, "k": "capstone", "got": "Robot"}] + ["Deep Mine", "The Bakery", "The Ocean"].map(func(st): return {"n": 2, "k": "station", "got": st})
@@ -446,7 +464,7 @@ Challenge Success!" % Game.state.draft.rival.station
 				app.open_panel("drawer")
 				var pour := {"from": 3.4, "to": 4.0 if state == "draft_reached" else 3.8, "was": 4760.0, "q": 840.0, "tiers": Orders.tiers(Draft.round_of(11)), "due": state == "draft_reached"}
 				if state == "draft_reached":
-					ds.checkLog.append({"v": 336, "q": 840.0})
+					ds.checkLog.append({"v": 336, "q": 840.0}); ds.draft.merge({"phase": "stations", "opts": ["The City", "Greenhouse", "The Bakery"]}, true)  # then the stations to choose from
 				ds.draft.nodes = []  # every kind, the same each time
 				for k in 4:
 					ds.draft.nodes += [{"k": "elements", "suit": ["metal", "organic", "earth", "reactive"][k], "n": 2 + k / 2}, {"k": "pack", "tier": 1 + k / 3}, {"k": "unknown", "n": 1}, {"k": "card"}]
