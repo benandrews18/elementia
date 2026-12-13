@@ -26,6 +26,10 @@ const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market"
 ## Draft & Craft between challenges: the Market is its board (the user, 2026-12-11).
 const BOARD := {"market": ["icon_map.webp", "Map", "draft:map"]}
 
+## A side button's own sound, a little like what it opens (the user,
+## 2026-12-13), by its cmp; the rest (Settings, Discard, a greyed one): a plain button's.
+const SOUNDS := {"hub:jobs": "hub_list", "hub:inv": "hub_bag", "hub:market": "hub_market", "hub:codex": "hub_book", "draft:map": "hub_map", "hand:draw": "hub_draw"}
+
 ## Home's faces: id -> [emoji, label, colour ("" = flat, inert)].
 @export var faces := {
 	"roll": ["🎲", "Roll", "#3fb46c"], "shop": ["🛒", "Shop", "#122e3c"], "start": ["🛒", "Start", "#1f7a45"], "travel": ["🥾", "Travel", "#3aa9a0"],
@@ -161,6 +165,10 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 	ic.texture = load("res://assets/ui/" + faces_now[id][0]) if swap else _own[id][0]
 	b.get_node("Label").text = faces_now[id][1] if swap else _own[id][1]
 	b.set_meta("cmp", faces_now[id][2] if swap else _own[id][2])
+	if SOUNDS.has(b.get_meta("cmp")) and not off.get(id):
+		b.set_meta("quiet", true)  # not a plain button's too (Juice)
+	else:
+		b.remove_meta("quiet")
 	var plus := ic.get_node_or_null("Plus")
 	if plus:
 		plus.free()
@@ -241,4 +249,8 @@ static func _badge(text: String, at: Vector2) -> Control:
 
 func _tap(ev: InputEvent, id: String) -> void:
 	if Tap.tap(ev):
+		var b := button(id)
+		if b.has_meta("quiet"):
+			var sound: String = SOUNDS[b.get_meta("cmp")]
+			Sfx.play(sound)
 		pressed.emit(id)

@@ -7,6 +7,9 @@ together:
   bubble  a soft round pop, sliding up or down: windows, pickups
   brush   a breath of soft noise: paper and cards, never bright
 
+Always on the low end: oaky and woody, little treble, never tinny (the user,
+2026-12-13, for every sound in the game): save() takes the top off them all.
+
 Tonal sounds sit on C major pentatonic (the game pitches some up that scale:
 Sfx.STEPS). Everyday ones last 40-250 ms; only rewards are longer.
 
@@ -22,6 +25,7 @@ from pathlib import Path
 import numpy as np
 
 SR = 44100
+TOP = 2600  # Hz: where every sound's treble starts to go
 LOUD = -22.0  # dB, A-weighted, the loudest 50 ms
 OUT = Path(__file__).resolve().parent.parent / "assets" / "sounds"
 rng = np.random.default_rng(7)  # the same files every run
@@ -107,7 +111,7 @@ def loudness(x):
 
 
 def save(name, x):
-    x = lowpass(x, 7000)  # nothing harsh, whatever the voice
+    x = lowpass(x, TOP)  # nothing harsh or tinny, whatever the voice
     fade = int(SR * 0.008)
     x[-fade:] *= np.linspace(1, 0, fade)  # no click at the end
     x *= 10 ** ((LOUD - loudness(x)) / 20)
@@ -183,6 +187,21 @@ def main():
     save("fanfare", mix((0, 0.5, thump), (0, 0.9, wood(C5, 0.3, 13)), (0.1, 0.9, wood(G5, 0.3, 13)),
                         (0.22, 0.6, thump), (0.22, 0.8, wood(C5, 0.6, 7)), (0.22, 0.8, wood(C6, 0.6, 7)), (0.22, 0.55, wood(E6, 0.55, 8)),
                         (0.3, 0.12, twinkle(C6 * 2, 0.2, 18)), (0.37, 0.1, twinkle(E6 * 2, 0.2, 18))))
+    # The hub's side buttons (the user, 2026-12-13), each a little like what it
+    # opens. Market: a block of wood let down, a small bounce. Inventory: a
+    # canvas bag's rustle. To-Do List: a swoosh in from the side. Items: a
+    # thick book's cover, hollow, and its pages. Draft & Craft's Map: paper
+    # crinkling. Draw: a card slid over.
+    for i, k in enumerate([1.0, 1.07]):
+        save(f"hub_market{i + 1}", mix((0, 1, wood(220 * k, 0.16, 28, 0.35, hollow=0.45)), (0.085, 0.35, wood(247 * k, 0.1, 42, 0.3, hollow=0.4))))
+        save(f"hub_bag{i + 1}", lowpass(mix((0, 0.8, brush(0.12, 220, 800 * k, 0.03, 26)), (0.07, 1, brush(0.16, 260, 1000 * k, 0.04, 22)),
+                                            (0.15, 0.5, brush(0.1, 220, 700 * k, 0.02, 34))), 1400))
+        save(f"hub_list{i + 1}", lowpass(mix((0, 0.7, brush(0.2, 180, 600 * k, 0.09, 16)), (0.05, 1, brush(0.2, 300, 1100 * k, 0.08, 20))), 1500))
+        save(f"hub_book{i + 1}", mix((0, 1, lowpass(wood(262 * k, 0.11, 46, 0.2, hollow=0.65), 800)), (0.05, 0.3, brush(0.12, 260, 1000, 0.03, 30))))
+        crinkle = [(0.0, 0.7), (0.028, 0.4), (0.047, 1.0), (0.083, 0.5), (0.104, 0.8), (0.15, 0.35), (0.171, 0.5)]
+        save(f"hub_map{i + 1}", lowpass(mix(*[(at * k, much, brush(0.035, 400, 1500 + 120 * j, 0.002, 110)) for j, (at, much) in enumerate(crinkle)],
+                                            (0, 0.25, brush(0.22, 250, 800, 0.05, 14))), 1800))
+        save(f"hub_draw{i + 1}", lowpass(mix((0, 1, brush(0.09, 300, 1200 * k, 0.02, 45)), (0.03, 0.6, wood(294 * k, 0.07, 55, 0))), 1600))
     print("sounds:", ", ".join(sorted(p.stem for p in OUT.glob("*.wav"))))
 
 

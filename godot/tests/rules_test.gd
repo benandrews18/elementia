@@ -67,6 +67,8 @@ func _sounds() -> void:
 				for m in rx.search_all(FileAccess.get_file_as_string(d + "/" + f)):
 					for q in name_rx.search_all(m.get_string(1)):
 						played[q.get_string(1)] = true
+	for n in HubBar.SOUNDS.values():
+		played[n] = true
 	check(played.size() > 10, "sounds: the game's calls found")
 	for n in played:
 		check(Sfx._table.has(n), "sounds: %s is in sounds.json" % n)

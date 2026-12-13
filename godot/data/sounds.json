@@ -5,6 +5,7 @@
  "pop_in": {"files": ["pop_in1", "pop_in2"], "db": -10, "pitch": 0.04, "cooldown": 0.1},
  "pop_out": {"files": ["pop_out1", "pop_out2"], "db": -12, "pitch": 0.04, "cooldown": 0.1},
  "deal": {"files": ["deal1", "deal2", "deal3", "deal4"], "db": -12, "pitch": 0.05, "cooldown": 0.035},
+ "hand": {"files": ["deal1", "deal2", "deal3", "deal4"], "db": -24, "pitch": 0.05, "cooldown": 0.2},
  "pick": {"files": ["pick1", "pick2"], "db": -17, "pitch": 0.03, "cooldown": 0.05},
  "unpick": {"files": ["unpick"], "db": -19, "pitch": 0.03, "cooldown": 0.05},
  "play": {"files": ["play1", "play2", "play3"], "db": -6, "pitch": 0.03, "cooldown": 0.05},
@@ -21,5 +22,11 @@
  "stamp": {"files": ["stamp"], "db": -5, "pitch": 0.0, "cooldown": 0.2},
  "total": {"files": ["total"], "db": -4, "pitch": 0.0, "cooldown": 0.2},
  "chime": {"files": ["chime"], "db": -4, "pitch": 0.0, "cooldown": 0.3},
- "fanfare": {"files": ["fanfare"], "db": -2, "pitch": 0.0, "cooldown": 1.0}
+ "fanfare": {"files": ["fanfare"], "db": -2, "pitch": 0.0, "cooldown": 1.0},
+ "hub_market": {"files": ["hub_market1", "hub_market2"], "db": -9, "pitch": 0.03, "cooldown": 0.05},
+ "hub_bag": {"files": ["hub_bag1", "hub_bag2"], "db": -11, "pitch": 0.04, "cooldown": 0.05},
+ "hub_list": {"files": ["hub_list1", "hub_list2"], "db": -11, "pitch": 0.04, "cooldown": 0.05},
+ "hub_book": {"files": ["hub_book1", "hub_book2"], "db": -9, "pitch": 0.03, "cooldown": 0.05},
+ "hub_map": {"files": ["hub_map1", "hub_map2"], "db": -11, "pitch": 0.04, "cooldown": 0.05},
+ "hub_draw": {"files": ["hub_draw1", "hub_draw2"], "db": -11, "pitch": 0.04, "cooldown": 0.05}
 }
