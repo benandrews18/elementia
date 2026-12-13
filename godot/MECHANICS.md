@@ -472,6 +472,55 @@ and F6 ("the next station: before the packs").
 **How.** `Draft.finish` sets `s.draft.unmapped` after every challenge; `Draft.advance()` pays the nodes
 and offers the stations. Saves v9: a run choosing its station gets its packs first.
 
+### F8. Draft & Craft: gathering is something to do (the user, 2026-12-13; not built, waiting for the go)
+
+Gathering and the map both ask "Choose a Station", with the same icons. Gathering now offers
+things to do (Collect Shells, Bake Cookies); only the map asks for a station. Rules unchanged:
+each action is its station's, with the same 3 suits as odds.
+
+| Decision | Choice | By |
+|---|---|---|
+| Actions | 2 per station, 1 to 3 words, none named after a card | The user |
+| Title | "Let's Gather" | The user |
+| Look | The action's own picture, the 3 suits round its top as now; a rounded square, so it doesn't pass for a station | The user (the square: proposed) |
+| A station beaten | One of that station's own actions | The user |
+| Motion | Today's pop, nothing new | The user |
+| Which of the 2 | They take turns by the challenge's number, so reopening the app shows the same one and saves don't change | **assumed** |
+| The opening's gift | As now: the station's name over the dice, nothing to choose | **assumed** |
+
+| Station | Action (picture) | Action (picture) | In reserve |
+|---|---|---|---|
+| The Ocean | Collect Shells (a spiral shell and a scallop) | Build a Sandcastle (a sandcastle, a red bucket) | Explore a Tide Pool |
+| The Bakery | Bake Cookies (a tray of cookies) | Bake Bread (a baguette and a round loaf on a wooden peel) | |
+| Old Growth Forest | Go Hiking (a hiking boot) | Forage (a basket of berries) | Climb a Tree (Tree is a card) |
+| Deep Mine | Dig for Gems (a pickaxe in a rock, coloured gems) | Explore a Cave (a lantern at a cave's mouth) | Go Mining |
+| The City | Hunt for Scrap (a heap of gears, pipes and a can) | Demolition (a wrecking ball breaking a brick wall) | Fix the Road, Lay Bricks |
+| The Observatory | Stargaze (a night sky, a shooting star over a hill) | Research (a microscope) | Blast Off |
+| The Power Plant | Tinker (a screwdriver and a wrench, crossed, a small gear) | Build a Circuit (a green circuit board, a red light lit) | Recharge |
+| Greenhouse | Plant Seeds (a clay pot, a trowel, seeds) | Pick Flowers (a bunch of pink and purple tulips) | Harvest Crops |
+
+**Art prompt** (one 4x4 sheet, in the table's order; attach `art_reference/icon_sheet_v2.png` for the style):
+
+> A sprite sheet of 16 game icons in an even 4x4 grid, square image, on a plain flat light grey
+> background. Match the attached sheet's style: glossy cartoon icons for a children's game, bright
+> colours, soft shading, a thick unbroken black outline round each whole icon. Each icon is one simple,
+> chunky picture that reads at thumbnail size, centred in its cell, all the same size, with wide empty
+> space between them. No text, letters, numbers, frames, people, hands, glow or shadows outside the outline.
+> Row 1: a spiral seashell with a scallop shell; a sandcastle with a small red bucket; a baking tray of
+> chocolate chip cookies; a baguette and a round loaf on a wooden baker's peel.
+> Row 2: a brown hiking boot; a wicker basket full of berries; a pickaxe stuck in a grey rock with red,
+> green and purple gems; a lit lantern in front of a dark cave mouth.
+> Row 3: a heap of scrap metal with gears, a bent pipe and a tin can; a wrecking ball smashing a red brick
+> wall; a round-cornered scene of a night sky with stars and one shooting star over a dark hill; a microscope.
+> Row 4: a crossed screwdriver and wrench with a small gear; a green circuit board with one glowing red
+> light; a clay pot of soil with a trowel and a few seeds; a bunch of pink and purple tulips tied with a ribbon.
+
+**How.** The actions (name, icon) go in `game_data.json` by station; `StationPick` draws them for `RollPopup`
+only, `DraftBoard` keeps the stations. `sheet_icons.py` cuts the sheet. `Draft.gather()` doesn't change.
+
+**Check:** a test that every station has 2 actions with art and that they take turns; `ui_play --only draft`,
+the gathering screens; CHANGELOG, phone and website.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its

@@ -138,6 +138,8 @@ O. Done 2026-12-13: **Map and Settings buttons** (the user's pick, A). Settings'
    the top right corner (`StationScreen.gear_button`), the Quark Meter ending left of it. Draft & Craft's bottom row is
    always Map, Discard, center, Draw, Items; between challenges Inventory is in Discard's place and Draw greyed.
    In the other modes' challenges the To-Do List is greyed where Settings was.
+P. Next (the user, 2026-12-13): **Draft & Craft: gathering actions** (MECHANICS.md "F8"), 2 per station in place of the
+   station icons, "Let's Gather". Waiting for the user's go on the 16 names, and for the art (prompt in F8).
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
