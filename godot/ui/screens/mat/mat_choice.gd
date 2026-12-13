@@ -5,7 +5,7 @@ class_name MatChoice
 extends Node
 
 @onready var mat: DisplayMatScreen = get_parent()
-var _jumped: Array = []  # the 3 that have jumped out, and when: a redraw never starts them over
+var _jumped: Array = []  # the 3 that have flown in, and when: a redraw never starts them over
 var _jumped_at := 0
 var sale: Array = []  # the deck's cards picked to sell
 var _tally: Control  # what they pay, on the mat
@@ -104,7 +104,8 @@ func _choice(page: Control) -> void:
 		var h := big.size.y * big.scale.y
 		var k := big.scale.x
 		big.pivot_offset = Vector2(big.size.x / 2, big.size.y)  # grows from its foot
-		big.position = Vector2(clampf(at.position.x + at.size.x / 2 - w / 2, 4, page.size.x - w - 4), at.position.y + at.size.y - h + 6) - big.pivot_offset * (1 - k)
+		var slot: Vector2 = at.get_meta("slot")  # it may still be flying in
+		big.position = Vector2(clampf(slot.x + at.size.x / 2 - w / 2, 4, page.size.x - w - 4), slot.y + at.size.y - h + 6) - big.pivot_offset * (1 - k)
 		big.set_meta("cmp", "choice:big")
 		Juice._ignore_mouse(big)
 		page.add_child(big)
@@ -136,13 +137,26 @@ static func maxed(card: Control) -> void:
 	card.add_child(t)
 
 
+## In from the right, one after another (the user, 2026-12-13); a redraw on
+## the way goes on from where it was.
+const FLY := 0.45
+const FLY_STEP := 0.1
+
 func _jump(card: Control, i: int) -> void:
-	var wait := 0.3 + i * 0.14 - (Time.get_ticks_msec() - _jumped_at) / 1000.0
-	if Juice.on() and wait > 0:  # as in New Items Unlocked (UnlockReveal)
-		card.pivot_offset = card.size / 2
-		card.scale = Vector2.ZERO
-		card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_delay(wait) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var to := card.position
+	card.set_meta("slot", to)
+	var gone := (Time.get_ticks_msec() - _jumped_at) / 1000.0
+	var wait := 0.1 + i * FLY_STEP
+	if not Juice.on() or gone >= wait + FLY:
+		return
+	card.pivot_offset = card.size / 2
+	card.position.x += mat.size.x
+	card.rotation_degrees = 10
+	var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)  # no overshoot: from so far it would cross the next card
+	tw.tween_property(card, "position", to, FLY).set_delay(wait)
+	tw.tween_property(card, "rotation_degrees", 0.0, FLY).set_trans(Tween.TRANS_BACK).set_delay(wait)
+	if gone > 0:
+		tw.custom_step(gone)
 
 
 ## A card pack's wrapper, sealed at its ends.

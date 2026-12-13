@@ -7,6 +7,12 @@ project in `godot/` (the HTML entries before 2026-11-21 are history). See
 Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
+## 2026-12-13
+- Draft & Craft: your card packs now come right after you gather your elements, before the map. The map is always last: your score moves you along, you collect what you passed, choose a station if you've reached one, and the next challenge starts.
+- Draft & Craft: packs, cards and badges to choose from fly in from the right.
+- Draft & Craft: the station you just beat is much bigger when you gather from it.
+- Draft & Craft: a better pop when you tap a station! It squashes, swells and bursts, and your dice come flying out of it.
+
 ## 2026-12-12
 - A new, brighter map! Each station has its own little corner of it, with a wider picture on tablets, and the travel lines are easier to see.
 - Draft & Craft: when your score is counted, each badge that adds to it bounces and shows how much.

@@ -459,6 +459,19 @@ a node's cards, the next station. `StationPick` is the icons, in `RollPopup` and
 
 To watch: free tier 1 cards and chosen elements both make runs easier; `DRAFT_TIERS` unchanged until the user has played it.
 
+### F7. Draft & Craft: every reward before the map (the user, 2026-12-13; built the same day)
+
+Replaces the order in F4 ("after any other challenge the map still comes right after gathering")
+and F6 ("the next station: before the packs").
+
+| After | Order |
+|---|---|
+| A normal challenge | Gather, 1 of 3 packs, 1 of its cards, the map (the score, the nodes passed, the next station if its stop's reached), the next challenge |
+| A station beaten | Gather, badge, 1 of its cards, selling, the map, the next challenge (as before) |
+
+**How.** `Draft.finish` sets `s.draft.unmapped` after every challenge; `Draft.advance()` pays the nodes
+and offers the stations. Saves v9: a run choosing its station gets its packs first.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its

@@ -132,6 +132,8 @@ L. Done 2026-12-12: **Draft & Craft: tier 1 cards cost 1 element of their suit**
 M. Done 2026-12-12: **Draft & Craft: choose the station to gather from, the next station on the board, tier 1 free again**
    (MECHANICS.md "F6"). Next: the user plays it; then tune `DRAFT_STATION_SUITS` (which suits run short) and, if runs
    are too easy, `DRAFT_TIERS`.
+N. Done 2026-12-13: **Draft & Craft: every reward before the map** (MECHANICS.md "F7"); the choices fly in from the
+   right, a lone station icon 1.5x (`StationPick.LONE`), its pop redone. The user to judge the pop.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
@@ -699,3 +701,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-12: Draft & Craft: the capstones' one-time bonuses removed (Draft._built, remove_card, 4 stations, gift badges; the user). Saves v7.
 - 2026-12-12: Draft & Craft: a beaten station's map comes last (the user): s.draft.unmapped from finish() until phase "map" -> Draft.advance(), which pays the nodes; DraftFlow._draft_next shows the board. Older saves need nothing: without the flag they go on as before.
 - 2026-12-12: Draft & Craft: badges bounce in the count (the user): MatCount.all_beats() scores the mat without the badges, then adds them back one at a time; the difference is each one's beat. A hand card tapped always shows the mat page (MatHand._lift).
+- 2026-12-13: Draft & Craft's packs before the map (F7): s.draft.unmapped after every challenge, not only a station's (Draft.stop_unmapped() tells them apart), nodes and stations in Draft.advance(). Saves v9. MatChoice._jump: from the right, a redraw goes on mid-flight (meta "slot": where a card lands). StationPick emits `picked` on its burst and frees itself; RollPopup throws the dice out of burst_at.

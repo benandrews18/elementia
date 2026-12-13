@@ -108,7 +108,7 @@ func _draft_resume() -> void:
 
 
 ## What a saved run still has to take before the mat's choices, in the order
-## it comes: the elements to gather, a node's cards, the next station, a beaten station's score on the board.
+## it comes: the elements to gather, a node's cards, the next station, the score on the board.
 func _catch_up() -> void:
 	if not is_inside_tree() or not Draft.waiting(Game.state):
 		return
@@ -129,7 +129,7 @@ func _catch_up() -> void:
 
 ## Straight on to the next challenge when nothing else is to choose (the user, 2026-12-03).
 func _draft_next() -> void:
-	if is_inside_tree() and Draft.phase(Game.state) == "map":  # a station's rewards all taken: its score on the board first (the user, 2026-12-12)
+	if is_inside_tree() and Draft.phase(Game.state) == "map":  # the rewards all taken: the score on the board first (the user, 2026-12-13)
 		if app.panel_node is DisplayMatScreen:
 			app.panel_node.playing = true
 		DraftBoard.show_on(app, _to_pour(func(): Game.draft_do(Draft.advance)), _draft_next)
@@ -184,8 +184,8 @@ func draft_skip() -> void:
 	app.sync_hub()
 
 
-## Its Lock In: the count, the reward, its elements to gather, the board; the
-## choices follow on the mat. A miss (or
+## Its Lock In: the count, the reward, its elements to gather; the choices
+## follow on the mat, then the board. A miss (or
 ## the last challenge) ends the run; stopping early on a miss asks first.
 func _draft_lock_in(sure := false) -> void:
 	var s := Game.state
@@ -228,15 +228,13 @@ Are you sure?", _draft_lock_in.bind(true))
 
 
 ## Nice: a station to gather from, then its elements roll, all in the same
-## window; then the score pours into the board; then the choices. A beaten
-## station's choices come before the board (_draft_next; the user, 2026-12-12).
+## window; then the choices; only then the score pours into the board
+## (_draft_next; the user, 2026-12-13).
 func _draft_gather(dlg: LockInReward) -> void:
-	var s := Game.state
 	Game.ctx.gathering = true  # the mat's choices wait for it
 	if app.panel_node is DisplayMatScreen:
 		app.panel_node.playing = false  # counted: the mat stays open here, so it redraws again
-	var got := []
-	var pour := _to_pour(func(): got.append_array(Game.finish_draft_check()))
+	var got: Array = Game.finish_draft_check()
 	if dlg.unknown:
 		got.append({"face": 1, "sym": "?"})
 	var then := func():
@@ -245,17 +243,17 @@ func _draft_gather(dlg: LockInReward) -> void:
 			_draft_next()
 		else:
 			Game.state_changed.emit()
-	_gather(got, then if Draft.unmapped(s) else func(): DraftBoard.show_on(app, pour, then), "", dlg)
+	_gather(got, then, "", dlg)
 
 
 ## What the board pours in (DraftBoard.score): the run before and after `step`,
-## which ends the challenge (or Draft.advance), and the nodes it passed. to: where it ends (the finish, closed by a tap), else where the run is then.
+## (Draft.advance; the finale: none), and the nodes it passed. to: where it ends (the finish, closed by a tap), else where the run is then.
 func _to_pour(step: Callable, to := -1) -> Dictionary:
 	var s := Game.state
-	var late := Draft.unmapped(s)  # a beaten station's: its score and stop are counted already
+	var late := Draft.unmapped(s)  # its score is counted already, a station's stop too
 	var q: float = s.checkLog[-1].q if late else Game.mat_score().total
 	var p := {"from": Draft.board_at(s), "was": Draft.quarks(s) - (q if late else 0.0), "q": q, "tiers": Orders.tiers(int(s.checkLog[-1].v if late else s.visits))}
-	var beaten := Draft.beaten_stations(s).size() - int(late)
+	var beaten := Draft.beaten_stations(s).size() - int(Draft.stop_unmapped(s))
 	var nodes: Array = s.draft.get("nodes", [])
 	var left := range(nodes.size()).filter(func(i): return not nodes[i].get("got"))
 	step.call()

@@ -70,6 +70,7 @@ func _ready() -> void:
 	elif not offer.is_empty():
 		bw = minf(420, size.x - 40)
 	var pick: StationPick
+	var dice_h := row_h
 	if not offer.is_empty():
 		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK if reward != null else Color.WHITE)
 		row_h = maxf(row_h, pick.size.y)
@@ -87,11 +88,10 @@ func _ready() -> void:
 		$Box/Chips.add_child(pick)
 		_title("Choose a Station" if offer.size() > 1 else "Tap to Gather")
 		pick.picked.connect(func(st: String):
-			pick.queue_free()
 			_title("Gathering")
 			roll = on_pick.call(st) + roll
 			more = 0
-			_tumble(slots, bw, top, frame_gap))
+			_tumble(slots, bw, top + (row_h - dice_h) / 2, frame_gap, pick.burst_at))
 	else:
 		_tumble(slots, bw, top, frame_gap)
 	if reward == null:
@@ -100,7 +100,7 @@ func _ready() -> void:
 
 
 func _title(text: String) -> void:
-	if reward != null:
+	if _box.has_node("Window"):  # the reward's (itself gone by the time a station's tapped)
 		_box.get_node("Window").title = text
 		return
 	$Box/Title/Text.text = text.to_upper()
@@ -109,8 +109,9 @@ func _title(text: String) -> void:
 	title.position.x = (_box.size.x - title.size.x) / 2
 
 
-## The dice in their places, each tumbling, then its element; Gather once they've landed.
-func _tumble(slots: Array, bw: float, top: float, frame_gap: float) -> void:
+## The dice in their places (thrown there out of `from`, the station that popped), each
+## tumbling, then its element; Gather once they've landed.
+func _tumble(slots: Array, bw: float, top: float, frame_gap: float, from := Vector2.INF) -> void:
 	var cw := CHIP * K
 	var ch := (CHIP + 17) * K
 	var plain := roll.size() - bonus
@@ -129,6 +130,13 @@ func _tumble(slots: Array, bw: float, top: float, frame_gap: float) -> void:
 			bonus_rect = sq if bonus_rect.size == Vector2.ZERO else bonus_rect.merge(sq)
 		$Box/Chips.add_child(c)
 		_chips.append(c)
+		if from != Vector2.INF and Juice.on():
+			var to := c.position
+			c.position = from - c.size / 2
+			c.scale = Vector2.ONE * K * 0.2
+			var out := c.create_tween().set_parallel(true).set_ease(Tween.EASE_OUT)
+			out.tween_property(c, "position", to, 0.34).set_trans(Tween.TRANS_CUBIC).set_delay(i * 0.03)
+			out.tween_property(c, "scale", Vector2.ONE * K, 0.34).set_trans(Tween.TRANS_BACK).set_delay(i * 0.03)
 	if bonus > 0:
 		_bonus_frame(bonus_rect.grow(6))
 	_spotlight()

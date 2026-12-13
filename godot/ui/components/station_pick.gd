@@ -1,6 +1,7 @@
 ## Draft & Craft: stations to choose from as big round icons, each with its 3
-## element suits round its top, a little over the rim (the user, 2026-12-12). One tap pops it, the others
-## go, then `picked`. Where a challenge's elements are gathered (RollPopup),
+## element suits round its top, a little over the rim (the user, 2026-12-12). One tap pops it: it
+## squashes, swells and bursts, `picked` on the burst; the others go. It
+## frees itself. Where a challenge's elements are gathered (RollPopup),
 ## and the next station on the board (DraftBoard).
 class_name StationPick
 extends Control
@@ -9,16 +10,18 @@ signal picked(station: String)
 
 const GAP := 10.0
 const MOST := 118.0  # an icon's width, on a phone
+const LONE := 1.5  # a lone one is this much bigger (the user, 2026-12-13)
 const SUIT := 0.34  # a suit's size, of the icon's
 const ARC := 0.59  # how far from the icon's middle the suits stand (its rim: 0.5)
 
+var burst_at := Vector2.ZERO  # where it popped, in its parent
 var _popped := false
 
 
 ## w: the room it has across; ink: the names' colour.
 static func make(stations: Array, w: float, ink: Color) -> StationPick:
 	var p := StationPick.new()
-	var d := minf(MOST * Tok.up(1.35), (w - 2 * GAP) / 3)  # a lone one the same size
+	var d := minf(MOST * Tok.up(1.35), (w - 2 * GAP) / 3) * (LONE if stations.size() == 1 else 1.0)
 	var suit := d * SUIT
 	var top := d * (ARC + SUIT / 2 - 0.5)  # how far the middle suit stands over the rim
 	var lines := 1
@@ -40,6 +43,7 @@ static func make(stations: Array, w: float, ink: Color) -> StationPick:
 		var step := 2 * asin((SUIT + 0.02) / 2 / ARC)  # side by side along the arc
 		for j in suits.size():
 			var ic := Tok.icon("suitdisc:" + suits[j], suit)
+			ic.set_meta("suit", true)
 			ic.position = b.size / 2 + Vector2.UP.rotated((j - (suits.size() - 1) / 2.0) * step) * d * ARC - ic.size / 2
 			b.add_child(ic)
 		var l := Tok.label(Draft.short(st), 14, ink, 900)
@@ -83,17 +87,53 @@ func _pop(c: Control, station: String) -> void:
 		return
 	_popped = true
 	Juice.buzz()
+	var b: Control = c.get_node("Disc")
+	burst_at = position + c.position + b.position + b.size / 2
 	if not Juice.on():
 		picked.emit(station)
+		queue_free()
 		return
-	Sfx.play("pop_out")
 	for o: Control in get_children():
+		o.mouse_filter = MOUSE_FILTER_IGNORE
 		if o != c:
 			o.create_tween().tween_property(o, "modulate:a", 0.0, 0.12)
-	var b: Control = c.get_node("Disc")
 	var tw := create_tween()
-	tw.tween_property(b, "scale", Vector2.ONE * 1.25, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(Juice.firework.bind(get_parent(), position + c.position + b.position + b.size / 2))
-	tw.tween_property(b, "scale", Vector2.ONE * 1.6, 0.1)
-	tw.parallel().tween_property(c, "modulate:a", 0.0, 0.1)
+	tw.tween_property(b, "scale", Vector2(1.16, 0.82), 0.07).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "scale", Vector2.ONE * 1.28, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(_burst.bind(b))
 	tw.tween_callback(func(): picked.emit(station))
+	tw.tween_property(b, "scale", Vector2.ONE * 1.55, 0.12)
+	tw.parallel().tween_property(c, "modulate:a", 0.0, 0.12)
+	tw.tween_callback(queue_free)
+
+
+## A white flash, a gold ring running outwards, sparks, and its suits thrown
+## off: under whatever comes next (the dice), so behind it.
+func _burst(b: Control) -> void:
+	Sfx.play("pop_out")
+	var on := get_parent()
+	var d := b.size.x
+	for k in [[Tok.box(Color(1, 1, 1, 0.9), d / 2), 1.1, 1.45, 0.16], [Tok.box(Color.TRANSPARENT, d / 2, d * 0.06, Tok.GOLD_BRIGHT), 0.9, 1.75, 0.36]]:
+		var p := Panel.new()
+		p.add_theme_stylebox_override("panel", k[0])
+		p.size = b.size
+		p.pivot_offset = p.size / 2
+		p.position = burst_at - p.size / 2
+		p.scale = Vector2.ONE * k[1]
+		_thrown(on, p, k[3]).tween_property(p, "scale", Vector2.ONE * k[2], k[3])
+	for ic: Control in b.get_children().filter(func(x): return x.has_meta("suit")):
+		var from := burst_at + (ic.position + ic.size / 2 - b.size / 2) * b.scale - ic.size / 2
+		b.remove_child(ic)
+		ic.position = from
+		_thrown(on, ic, 0.36).tween_property(ic, "position", from + (from + ic.size / 2 - burst_at).normalized() * d * 0.4, 0.36)
+	Juice.firework(on, burst_at)
+
+
+## Added to `on`, fading out over t, then gone; its tween, for how it moves meanwhile.
+static func _thrown(on: Node, p: Control, t: float) -> Tween:
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	on.add_child(p)
+	var tw := p.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(p, "modulate:a", 0.0, t).set_ease(Tween.EASE_IN)
+	tw.finished.connect(p.queue_free)
+	return tw

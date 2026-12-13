@@ -739,8 +739,7 @@ func _ready() -> void:
 	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 3rd is a request")
 	Draft.finish(ds, 4)
 	check(Draft.HARD.all(func(k): return k == 1.4), "draft: every station at the hard setting")
-	check(Draft.phase(ds) == "stations" and Draft.waiting(ds) and ds.draft.opts.size() == 3, "draft: the total at the next stop: 3 stations to choose from, before the packs")
-	check(Draft.choose_station(ds, ds.draft.opts[1]) and Draft.rival(ds, int(ds.visits)) != null and Draft.phase(ds) == "pick", "draft: chosen, then the packs")
+	check(Draft.phase(ds) == "pick" and Draft.board_at(ds) == 0 and not Draft.station_due(ds) and not Draft.stop_unmapped(ds), "draft: the packs first, the score not on the board yet")
 	check(not Draft.choose_pack(ds, "Nothing") and Draft.choose_pack(ds, ds.draft.opts.filter(func(p): return p.kind != "galactic")[0].name) and ds.emptyElements >= 1, "draft: a tier IV pack, an Unknown Element")
 	ds.draft.shine = {}
 	var d_free_one = ds.draft.opts.filter(func(n): return Draft.can_take(ds, n))
@@ -748,7 +747,10 @@ func _ready() -> void:
 		Draft.skip(ds)
 	else:
 		check(Draft.choose_card(ds, d_free_one[0]), "draft: the chosen card joins the deck")
-	check(Draft.phase(ds) == "ready", "draft: then the station's challenge")
+	check(Draft.phase(ds) == "map", "draft: then the map")
+	Draft.advance(ds)
+	check(Draft.phase(ds) == "stations" and Draft.waiting(ds) and ds.draft.opts.size() == 3 and Draft.board_at(ds) == 1, "draft: the total at the next stop: 3 stations to choose from")
+	check(Draft.choose_station(ds, ds.draft.opts[1]) and Draft.rival(ds, int(ds.visits)) != null and Draft.phase(ds) == "ready", "draft: chosen, then its challenge")
 	var r_ok := true
 	for n in 4:
 		ds.draft.n = n * 6 + 3
@@ -765,7 +767,7 @@ func _ready() -> void:
 	Draft._round(ds)
 	ds.draft.merge({"phase": "stations", "opts": ["The Ocean"]}, true)
 	ds.draft.rivals = {"The Ocean": Draft._display(ds, "The Ocean")}
-	check(Draft.choose_station(ds, "The Ocean") and Draft.phase(ds) == "pick" and Orders.tiers(int(ds.visits)).one == ds.draft.rival.score
+	check(Draft.choose_station(ds, "The Ocean") and Draft.phase(ds) == "ready" and Orders.tiers(int(ds.visits)).one == ds.draft.rival.score
 		and Orders.reward_for(ds.draft.rival.score, int(ds.visits)) == 4 and Orders.reward_for(ds.draft.rival.score - 1, int(ds.visits)) == 0, "draft: the station's score is the one breakpoint, the top one")
 	Game.start_draft_check()
 	check(Orders.current(ds) != null and Orders.current(ds).id == "commonThread" and Orders.current(ds).hash() == ds.draft.rival.order.hash()
@@ -866,8 +868,11 @@ func _ready() -> void:
 		"rival": {"station": "Deep Mine", "round": Draft.round_of(4), "cards": d_three, "score": 1.0, "order": null}}}
 	d_v5 = Progress.upgrade(d_v5)
 	check(d_v5.draft.rival.score == floorf(Draft.rival_score(d_v5, d_three.map(func(n): return Catalog.mat_card(n)), null).total) and d_v5.draft.rival.score > 1, "save: the station faced scores without tier 1 suits")
-	var d_stops := Progress.upgrade({"mode": "draft", "saveVersion": 7, "visits": Draft.round_of(4), "items": ["Water"], "elements": {}, "draft": {"phase": "stations", "n": 4, "opts": ["Deep Mine"], "nodes": [], "rivals": {"Deep Mine": {"cards": d_three, "score": 1.0, "order": null}}}})
-	check(Draft.choose_station(d_stops, "Deep Mine") and Draft.phase(d_stops) == "pick", "save: a run choosing its station goes on")
+	var d_stops := Progress.upgrade({"mode": "draft", "saveVersion": 7, "visits": Draft.round_of(4), "items": ["Water"], "elements": {}, "checkLog": [{"v": Draft.round_of(3), "q": 500.0}], "draft": {"phase": "stations", "n": 4, "opts": ["Deep Mine"], "nodes": [], "stop": 0, "tier": 4, "leg": {"from": 0.0, "to": 400.0}, "rivals": {"Deep Mine": {"cards": d_three, "score": 1.0, "order": null}}}})
+	check(Draft.phase(d_stops) == "pick" and d_stops.draft.opts.size() == 3, "save: a run choosing its station gets its packs first")
+	d_stops.draft.phase = "map"
+	Draft.advance(d_stops)
+	check(Draft.phase(d_stops) == "stations", "save: then its station again")
 	# Saves of the first version (SAVE_VERSION 2): no shops.
 	var d_old := {"mode": "draft", "saveVersion": 1, "items": ["Water"], "draft": {"phase": "shop", "n": 4, "opts": [], "shop": {"station": "The Ocean", "cards": ["Coral Reef"]}}}
 	var d_up_old := Progress.upgrade(d_old.duplicate(true))

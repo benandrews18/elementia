@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 8  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 9  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -172,6 +172,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v7(s)
 	if v < 8 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v8(s)
+	if v < 9 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v9(s)
 	s.erase("saveVersion")
 	return s
 
@@ -244,7 +246,6 @@ static func _draft_v7(s: Dictionary) -> void:
 
 ## Draft & Craft's tier 1 cards have no suit again (2026-12-12): the score to
 ## beat of a station on offer, or faced and not beaten yet, counted without it.
-## A run choosing its next station picks its packs after it now.
 static func _draft_v8(s: Dictionary) -> void:
 	s.draft.tier = int(s.draft.get("tier", 1))
 	var due: Array = Util.get_or(s.draft, "rivals", {}).values()
@@ -252,6 +253,14 @@ static func _draft_v8(s: Dictionary) -> void:
 		due.append(s.draft.rival)
 	for r in due:
 		r.score = floorf(Draft.rival_score(s, r.cards.map(func(n): return Catalog.mat_card(n)), r.get("order")).total)
+
+
+## Draft & Craft's packs come before the map (2026-12-13): a run choosing its
+## next station, its packs still to come, gets them now; the map again after.
+static func _draft_v9(s: Dictionary) -> void:
+	if s.draft.get("phase") == "stations":
+		s.draft.unmapped = true
+		Draft._offer_packs(s)
 
 
 func has_save() -> bool:

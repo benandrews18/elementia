@@ -5,8 +5,8 @@
 ##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival, nodes, queue, prize, buyer, gather, unmapped}
 ## phase: "start" (choose 1 of 3 capstones), "packs" (2 to open), "ready" (the next challenge waits), "check"
 ## (it's being played), "badges" (a station beaten: 1 of 3 of its badges), "pick" (choose 1 of 3 packs), "cards" (1 of 3 cards,
-## or skip), "stations" (choose 1 of 3, on the board; before "pick"), "sell" (cards to the station just beaten, buyer),
-## "map" (then its score goes into the board: advance()). n: the challenge faced, 1 to
+## or skip), "sell" (cards to the station just beaten, buyer), "map" (then the score goes into the board: advance()),
+## "stations" (the next stop reached: choose 1 of 3, on the board). n: the challenge faced, 1 to
 ## FINAL. stop: the stations beaten on the board (the opening one is its start).
 ## Second version (MECHANICS.md "F2", the user 2026-12-04): no shops; caps
 ## holds the capstones not built yet; from: what the cards on offer came
@@ -102,7 +102,7 @@ static func station_due(s: Dictionary) -> bool:
 	var n := int(s.draft.n)
 	if n >= FINAL or int(s.draft.get("stop", 0)) >= STATIONS - 1 or not s.draft.has("leg") or quarks(s) < float(s.draft.leg.to):
 		return false
-	if rival(s, round_of(n - 1)) != null:
+	if unmapped(s) or rival(s, round_of(n - 1)) != null:  # the board hasn't its score yet
 		return false
 	return rival(s, round_of(n - 2)) == null or int(s.draft.get("tier", 0)) >= 4
 
@@ -126,27 +126,36 @@ static func board_at(s: Dictionary) -> float:
 	if s.draft.get("won"):
 		return STATIONS
 	var stop := int(s.draft.get("stop", 0))
-	if not s.draft.has("leg") or unmapped(s):
+	if not s.draft.has("leg"):
 		return stop
 	var leg: Dictionary = s.draft.leg
-	var part: float = (quarks(s) - leg.from) / maxf(1, leg.to - leg.from)
+	var late: float = s.checkLog[-1].q if unmapped(s) else 0.0
+	var part: float = (quarks(s) - late - leg.from) / maxf(1, leg.to - leg.from)
 	return stop + (1.0 if part >= 1 and (station_due(s) or rival(s, int(s.visits)) != null)
 		else part if part < 0.8 else 0.87 - 0.07 * exp(-3 * (part - 0.8)))  # slower and slower: a score always moves it
 
 
-## A station's beaten and its score isn't on the board yet: that comes after
-## its cards and the selling, just before the next challenge (the user, 2026-12-12).
+## A challenge's passed and its score isn't on the board yet: that comes after
+## all its rewards (and the selling), just before the next challenge (the user, 2026-12-13).
 static func unmapped(s: Dictionary) -> bool:
 	return s.draft.get("unmapped", false) == true
 
 
-## That score goes into the board: the nodes it passes are paid, then the next challenge.
+## Then it was a station's: its stop, too, isn't on the board yet.
+static func stop_unmapped(s: Dictionary) -> bool:
+	return unmapped(s) and rival(s, round_of(int(s.draft.n) - 1)) != null
+
+
+## That score goes into the board: the nodes it passes are paid, then the
+## station to face if its stop's reached, else the next challenge.
 static func advance(s: Dictionary) -> void:
 	if phase(s) != "map":
 		return
 	s.draft.erase("unmapped")
 	s.draft.phase = "ready"
 	_pay_nodes(s)
+	if station_due(s):
+		_offer_stations(s)
 
 
 ## A station's challenge (the user, 2026-12-04): a request that suits its
@@ -664,14 +673,11 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.emptyElements = int(Util.get_or(s, "emptyElements", 0)) + 1
 	s.draft.n = n + 1
 	_round(s)
+	s.draft.unmapped = true  # advance(), after the packs (the user, 2026-12-13)
 	if not s.draft.has("leg"):  # a run from before the board, saved in its first challenge: no opening station to set it
 		_next_leg(s)
 	s.draft.tier = tier
-	_pay_nodes(s)
-	if station_due(s):  # chosen on the board, before the packs (the user, 2026-12-12)
-		_offer_stations(s)
-	else:
-		_offer_packs(s)
+	_offer_packs(s)
 	return got
 
 
@@ -883,7 +889,7 @@ static func _offer_stations(s: Dictionary) -> void:
 
 
 ## On to the next challenge; before it, cards to sell to a station just
-## beaten, if any can be, and then its score on the board.
+## beaten, if any can be, and then the score on the board.
 static func _now_ready(s: Dictionary) -> void:
 	s.draft.phase = "map" if unmapped(s) else "ready"
 	if s.draft.has("buyer"):
@@ -1020,14 +1026,14 @@ const TRIES := 4  # full boards tried, the best kept
 const OPENING := 30.0  # the opening station's display: at most this, for a deck of 6 cards
 
 
-## The station to face next; then the challenge's packs.
+## The station to face next; then its challenge.
 static func choose_station(s: Dictionary, station: String) -> bool:
 	if phase(s) != "stations" or not s.draft.opts.has(station):
 		return false
 	note(s, "station", station, s.draft.opts.map(func(st): return "%s %d" % [st, s.draft.rivals[st].score]))
 	s.draft.rival = s.draft.rivals[station].merged({"station": station, "round": int(s.visits)})
 	s.draft.rivals = {}
-	_offer_packs(s)
+	s.draft.phase = "ready"
 	return true
 
 

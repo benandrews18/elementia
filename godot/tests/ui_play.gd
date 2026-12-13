@@ -539,7 +539,51 @@ func _draft(app: App) -> void:
 			app._on_hub("home")
 			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 2), "draft 1: Skip and Gather, 2 elements")
 			# 6 cards: none to sell (_draft_sells does), so the map next (the user, 2026-12-12)
-		check(await _until(func(): return _find_meta(app, "draft:board") != null), "draft %d: gathered, then the board" % (n + 1))
+		if n > 0:
+			check(await _until(func(): return app.panel_node.draft._draft_cards()) and _find_meta(app, "draft:board") == null and Draft.unmapped(Game.state), "draft %d: gathered, then the choices, no map yet" % (n + 1))
+			await get_tree().process_frame
+			var pack: String = Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name
+			check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + pack) != null, "draft %d: 3 packs on the mat" % (n + 1))
+			_find_meta(app.panel_node, "choice:" + pack).gui_input.emit(_release())
+			app._on_hub("codex")
+			app._on_hub("codex")
+			app._on_hub("inv")
+			check(app.panel == "drawer", "draft %d: closing a panel is back on the mat" % (n + 1))
+			app.close_panel(false)
+			if n == 1:  # closed with a node's card waiting: it comes first
+				Game.state.draft.prize = {"node": 1, "cards": ["Glass"], "from": {"kind": "suit", "name": "earth"}, "shine": {}}
+				Game.state.draft.gather = {"n": 4, "opts": ["The City"]}  # and its elements still to gather, before that
+			app.draft_flow._draft_resume()
+			if n == 1:
+				check(_find_meta(app, "draft:prize") == null, "draft 2: the elements to gather come first")
+				_find_meta(app, "station:The City").gui_input.emit(_release())
+				check(await _until(func(): return not Draft.gathering(Game.state).size() > 0), "draft 2: gathered from the station")
+				for t in get_tree().get_processed_tweens():
+					t.custom_step(10)
+				app._on_hub("home")
+				check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 2: then the node's card")
+				check(not app.panel_node.draft._draft_cards(), "draft 2: no choice before the node's card")
+				_find_meta(app, "prize:gather").gui_input.emit(_release())
+				_find_meta(app, "prize:take").pressed.emit()
+				check(Draft.prize(Game.state).is_empty() and await _until(func(): return _find_meta(app, "draft:prize") == null), "draft 2: skipped, its elements gathered")
+			check(app.panel == "drawer" and app.panel_node.draft.choosing(), "draft %d: a saved run opens on the mat" % (n + 1))
+			app.panel_node.choice = pack
+			app.sync_hub()
+			check(app.home_face() == "open" and not app.hub.muted, "draft %d: the hub's middle button opens the pack" % (n + 1))
+			app._on_hub("home")
+			await get_tree().process_frame
+			check(app.home_face() == "add" and app.hub.muted, "draft %d: then Add, muted with no card picked" % (n + 1))
+			check(_find_meta(app.panel_node, "choice:" + str(Game.state.draft.opts[0])) != null, "draft %d: its 3 cards on the mat" % (n + 1))
+			_find_meta(app.panel_node, "choice:" + _new_card()).gui_input.emit(_release())
+			await get_tree().process_frame
+			_find_meta(app.panel_node, "choice:take").pressed.emit()
+			check(Game.state.items.size() == 7 + n + kept, "draft %d: one taken" % (n + 1))
+			var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)
+			var sorted := rows.duplicate()
+			sorted.sort()
+			check(rows.size() == 6 + n + kept and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
+			await get_tree().create_timer(1.9).timeout  # it flies into the deck, then the board
+		check(await _until(func(): return _find_meta(app, "draft:board") != null), "draft %d: the rewards taken, then the board" % (n + 1))
 		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before the board" % (n + 1))
 		var board: DraftBoard = _find_meta(app, "draft:board")
 		check(board.score.to > board.score.from and board.total < Draft.quarks(Game.state) and not board.get_node("Close").visible, "draft %d: the score pours in" % (n + 1))
@@ -568,59 +612,14 @@ func _draft(app: App) -> void:
 			_find_meta(prize, "prize:take").pressed.emit()
 			check(of.slice(0, 2).all(func(c): return Game.state.items.has(c)) and Draft.prize(Game.state).is_empty(), "draft 1: both in the deck")
 			kept = Game.state.items.size() - deck
-		# no tap: it closes by itself, the choices under it (the user, 2026-12-12)
-		if n == 0:  # then the next challenge
-			continue
-		if n == 2:  # the station's reached: the next one chosen on the board, before the packs (the user, 2026-12-12)
+		# no tap: it closes by itself, then the next challenge
+		if n == 2:  # the station's reached: the next one chosen on the board (the user, 2026-12-12)
 			check(await _until(func(): return _find_meta(app, "board:stations") != null) and not app.panel_node.draft._draft_cards(), "draft 3: 3 stations on the map")
 			board._tap()
 			check(is_instance_valid(board) and not board.has_meta("fx"), "draft 3: a tap beside them does nothing")
 			var pick: String = Game.state.draft.opts[0]
 			_find_meta(board, "station:" + pick).gui_input.emit(_release())
-			check(await _until(func(): return Draft.phase(Game.state) == "pick") and Game.state.draft.rival.station == pick, "draft 3: tapped, it's the next challenge's rival")
-		check(await _until(func(): return app.panel_node.draft._draft_cards() and _find_meta(app, "draft:board") == null), "draft %d: the board closed, the choices" % (n + 1))
-		await get_tree().process_frame
-		var pack: String = Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name
-		check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + pack) != null, "draft %d: 3 packs on the mat" % (n + 1))
-		_find_meta(app.panel_node, "choice:" + pack).gui_input.emit(_release())
-		app._on_hub("codex")
-		app._on_hub("codex")
-		app._on_hub("inv")
-		check(app.panel == "drawer", "draft %d: closing a panel is back on the mat" % (n + 1))
-		app.close_panel(false)
-		if n == 1:  # closed with a node's card waiting: it comes first
-			Game.state.draft.prize = {"node": 1, "cards": ["Glass"], "from": {"kind": "suit", "name": "earth"}, "shine": {}}
-			Game.state.draft.gather = {"n": 4, "opts": ["The City"]}  # and its elements still to gather, before that
-		app.draft_flow._draft_resume()
-		if n == 1:
-			check(_find_meta(app, "draft:prize") == null, "draft 2: the elements to gather come first")
-			_find_meta(app, "station:The City").gui_input.emit(_release())
-			check(await _until(func(): return not Draft.gathering(Game.state).size() > 0), "draft 2: gathered from the station")
-			for t in get_tree().get_processed_tweens():
-				t.custom_step(10)
-			app._on_hub("home")
-			check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 2: then the node's card")
-			check(not app.panel_node.draft._draft_cards(), "draft 2: no choice before the node's card")
-			_find_meta(app, "prize:gather").gui_input.emit(_release())
-			_find_meta(app, "prize:take").pressed.emit()
-			check(Draft.prize(Game.state).is_empty() and await _until(func(): return _find_meta(app, "draft:prize") == null), "draft 2: skipped, its elements gathered")
-		check(app.panel == "drawer" and app.panel_node.draft.choosing(), "draft %d: a saved run opens on the mat" % (n + 1))
-		app.panel_node.choice = pack
-		app.sync_hub()
-		check(app.home_face() == "open" and not app.hub.muted, "draft %d: the hub's middle button opens the pack" % (n + 1))
-		app._on_hub("home")
-		await get_tree().process_frame
-		check(app.home_face() == "add" and app.hub.muted, "draft %d: then Add, muted with no card picked" % (n + 1))
-		check(_find_meta(app.panel_node, "choice:" + str(Game.state.draft.opts[0])) != null, "draft %d: its 3 cards on the mat" % (n + 1))
-		_find_meta(app.panel_node, "choice:" + _new_card()).gui_input.emit(_release())
-		await get_tree().process_frame
-		_find_meta(app.panel_node, "choice:take").pressed.emit()
-		check(Game.state.items.size() == 7 + n + kept, "draft %d: one taken" % (n + 1))
-		var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)
-		var sorted := rows.duplicate()
-		sorted.sort()
-		check(rows.size() == 6 + n + kept and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
-		await get_tree().create_timer(2.1).timeout  # it flies into the deck, then the next one starts
+			check(await _until(func(): return Draft.phase(Game.state) in ["ready", "check"]) and Game.state.draft.rival.station == pick, "draft 3: tapped, it's the next challenge's rival")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	check(await _until(func(): return app.hand_mat() != null and not _busy(app) and not app.panel_node.rival.is_empty()), "draft 4: the station's display")
 	check(await _until(their_turn), "draft 4: the hand")

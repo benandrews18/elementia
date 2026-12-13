@@ -65,11 +65,11 @@ func _ready() -> void:
 	set_meta("cmp", "draft:board")
 	_k = Tok.up(1.35)
 	at = score.get("from", Draft.board_at(Game.state))
-	var late := Draft.unmapped(Game.state)  # looked at before a beaten station's score is in: as it was
+	var late := Draft.unmapped(Game.state)  # looked at before the last score is in: as it was
 	total = score.get("was", Draft.quarks(Game.state) - (float(Game.state.checkLog[-1].q) if late else 0.0))
 	$Track.draw.connect(_draw_track)  # drawn once; only Fill again as the Quarks run in
 	$Fill.draw.connect(_draw_fill)
-	_face_down = score.get("beat", Draft.beaten_stations(Game.state).size() - 1 if late else -1)
+	_face_down = score.get("beat", Draft.beaten_stations(Game.state).size() - 1 if Draft.stop_unmapped(Game.state) else -1)
 	_new = score.get("nodes", [])
 	gui_input.connect(func(ev): if Tap.tap(ev): _tap())
 	var b := RoundButton.make("Next" if not score.is_empty() else "Close", Color("#1f7a45"))
