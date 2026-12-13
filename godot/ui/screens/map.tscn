@@ -1,24 +1,25 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene format=3 uid="uid://dc4uro00tgg5t"]
 
-[ext_resource type="Script" path="res://ui/screens/map.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/backdrops/map_phone.webp" id="2"]
+[ext_resource type="Script" uid="uid://bfpqjqd5uev3r" path="res://ui/screens/map.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://worgx0wryymp" path="res://assets/backdrops/map_phone.webp" id="2"]
 [ext_resource type="PackedScene" path="res://ui/pieces/map_node.tscn" id="3"]
-[ext_resource type="Texture2D" path="res://assets/icons/u1f52d.png" id="i0"]
-[ext_resource type="Texture2D" path="res://assets/icons/u1f35e.png" id="i1"]
-[ext_resource type="Texture2D" path="res://assets/icons/u1f3d7.png" id="i2"]
-[ext_resource type="Texture2D" path="res://assets/icons/u1f33b.png" id="i3"]
-[ext_resource type="Texture2D" path="res://assets/icons/u26a1.png" id="i4"]
-[ext_resource type="Texture2D" path="res://assets/icons/u1f332.png" id="i5"]
-[ext_resource type="Texture2D" path="res://assets/icons/u1f48e.png" id="i6"]
-[ext_resource type="Texture2D" path="res://assets/icons/u1f30a.png" id="i7"]
+[ext_resource type="Texture2D" uid="uid://ww5510lcv7ew" path="res://assets/icons/u1f52d.png" id="i0"]
+[ext_resource type="Texture2D" uid="uid://bo1kcoo5ms5u8" path="res://assets/icons/u1f35e.png" id="i1"]
+[ext_resource type="Texture2D" uid="uid://bx1ih5yv5fugc" path="res://assets/icons/u1f3d7.png" id="i2"]
+[ext_resource type="Texture2D" uid="uid://xdek47nrxok0" path="res://assets/icons/u1f33b.png" id="i3"]
+[ext_resource type="Texture2D" uid="uid://b17f4la6ip8yc" path="res://assets/icons/u26a1.png" id="i4"]
+[ext_resource type="Texture2D" uid="uid://nuhp5lm0b57c" path="res://assets/icons/u1f332.png" id="i5"]
+[ext_resource type="Texture2D" uid="uid://ds5ijnut8f84a" path="res://assets/icons/u1f48e.png" id="i6"]
+[ext_resource type="Texture2D" uid="uid://blti8hxiox82m" path="res://assets/icons/u1f30a.png" id="i7"]
 
-[node name="Map" type="Control"]
+[node name="Map" type="Control" unique_id=1648852543]
 layout_mode = 3
+anchors_preset = 0
 offset_right = 390.0
 offset_bottom = 844.0
 script = ExtResource("1")
 
-[node name="Base" type="ColorRect" parent="."]
+[node name="Base" type="ColorRect" parent="." unique_id=2072230835]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -26,10 +27,12 @@ anchor_bottom = 1.0
 offset_left = -6.0
 offset_right = 6.0
 offset_bottom = -65.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 color = Color(0.0862745, 0.207843, 0.266667, 1)
 
-[node name="Art" type="TextureRect" parent="."]
+[node name="Art" type="TextureRect" parent="." unique_id=1327027359]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -37,11 +40,13 @@ anchor_bottom = 1.0
 offset_left = -6.0
 offset_right = 6.0
 offset_bottom = -65.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("2")
 expand_mode = 1
 
-[node name="Area" type="Control" parent="."]
+[node name="Area" type="Control" parent="." unique_id=1872844829]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -50,130 +55,154 @@ offset_left = -6.0
 offset_top = 1.0
 offset_right = 6.0
 offset_bottom = -66.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
-[node name="Paths" type="Control" parent="Area"]
+[node name="Paths" type="Control" parent="Area" unique_id=1731316635]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
-[node name="Observatory" parent="Area" instance=ExtResource("3")]
+[node name="Observatory" parent="Area" unique_id=1281375869 instance=ExtResource("3")]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.5
-anchor_top = 0.08
+anchor_top = 0.11732304
 anchor_right = 0.5
-anchor_bottom = 0.08
+anchor_bottom = 0.11732305
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
 offset_bottom = 39.195
 station = "The Observatory"
 icon = ExtResource("i0")
+metadata/_edit_use_anchors_ = true
 
-[node name="Bakery" parent="Area" instance=ExtResource("3")]
+[node name="Bakery" parent="Area" unique_id=447340099 instance=ExtResource("3")]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.25
-anchor_top = 0.205
+anchor_top = 0.2513322
 anchor_right = 0.25
-anchor_bottom = 0.205
+anchor_bottom = 0.25133213
 offset_left = -39.195
-offset_top = -39.195
-offset_right = 39.195
-offset_bottom = 39.195
+offset_top = -38.195
+offset_right = 39.195007
+offset_bottom = 40.195007
 station = "The Bakery"
 icon = ExtResource("i1")
+metadata/_edit_use_anchors_ = true
 
-[node name="City" parent="Area" instance=ExtResource("3")]
+[node name="City" parent="Area" unique_id=1780240317 instance=ExtResource("3")]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.75
-anchor_top = 0.205
+anchor_top = 0.2358882
 anchor_right = 0.75
-anchor_bottom = 0.205
+anchor_bottom = 0.2358878
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
 offset_bottom = 39.195
 station = "The City"
 icon = ExtResource("i2")
+metadata/_edit_use_anchors_ = true
 
-[node name="Greenhouse" parent="Area" instance=ExtResource("3")]
+[node name="Greenhouse" parent="Area" unique_id=756199143 instance=ExtResource("3")]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.25
-anchor_top = 0.41
-anchor_right = 0.25
-anchor_bottom = 0.41
+anchor_top = 0.45761907
+anchor_right = 0.25000003
+anchor_bottom = 0.45761907
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
 offset_bottom = 39.195
 station = "Greenhouse"
 icon = ExtResource("i3")
+metadata/_edit_use_anchors_ = true
 
-[node name="PowerPlant" parent="Area" instance=ExtResource("3")]
+[node name="PowerPlant" parent="Area" unique_id=1845058510 instance=ExtResource("3")]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.75
-anchor_top = 0.41
+anchor_top = 0.46791506
 anchor_right = 0.75
-anchor_bottom = 0.41
+anchor_bottom = 0.46791506
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
 offset_bottom = 39.195
 station = "The Power Plant"
 icon = ExtResource("i4")
+metadata/_edit_use_anchors_ = true
 
-[node name="OldGrowthForest" parent="Area" instance=ExtResource("3")]
+[node name="OldGrowthForest" parent="Area" unique_id=638810311 instance=ExtResource("3")]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.25
-anchor_top = 0.63
-anchor_right = 0.25
-anchor_bottom = 0.63
+anchor_top = 0.6827671
+anchor_right = 0.25000003
+anchor_bottom = 0.6827671
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
 offset_bottom = 39.195
 station = "Old Growth Forest"
 icon = ExtResource("i5")
+metadata/_edit_use_anchors_ = true
 
-[node name="DeepMine" parent="Area" instance=ExtResource("3")]
+[node name="DeepMine" parent="Area" unique_id=1944634548 instance=ExtResource("3")]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.75
-anchor_top = 0.63
+anchor_top = 0.68148005
 anchor_right = 0.75
-anchor_bottom = 0.63
-offset_left = -39.195
-offset_top = -39.195
-offset_right = 39.195
-offset_bottom = 39.195
+anchor_bottom = 0.68148017
+offset_left = -39.195007
+offset_top = -36.195007
+offset_right = 39.195007
+offset_bottom = 42.195007
 station = "Deep Mine"
 icon = ExtResource("i6")
+metadata/_edit_use_anchors_ = true
 
-[node name="Ocean" parent="Area" instance=ExtResource("3")]
+[node name="Ocean" parent="Area" unique_id=1700272511 instance=ExtResource("3")]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.5
-anchor_top = 0.853
+anchor_top = 0.874879
 anchor_right = 0.5
-anchor_bottom = 0.853
+anchor_bottom = 0.874879
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
 offset_bottom = 39.195
 station = "The Ocean"
-pill_above = true
 icon = ExtResource("i7")
+pill_above = true
+metadata/_edit_use_anchors_ = true
 
-[node name="Badges" type="Control" parent="Area"]
+[node name="Badges" type="Control" parent="Area" unique_id=178002942]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
-[node name="Dynamic" type="Control" parent="."]
+[node name="Dynamic" type="Control" parent="." unique_id=1108753382]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2

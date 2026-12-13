@@ -8,7 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-12
-- A new, brighter map! Each station has its own little corner of it, with a wider picture on tablets, and winding roads join them: the golden ones lead where you can travel.
+- A new, brighter map! Each station has its own little corner of it, with a wider picture on tablets, and the travel lines are easier to see.
 - Draft & Craft: when your score is counted, each badge that adds to it bounces and shows how much.
 - Tapping a card in your hand always brings your mat's cards back into view, whichever tab was open.
 - Draft & Craft: after beating a station you now gather, choose your rewards and sell cards first. The map comes last, right before the next challenge.
