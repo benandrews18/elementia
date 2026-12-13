@@ -32,7 +32,14 @@ func selling() -> bool:
 
 ## Skip and Gather, picked like a card (the user, 2026-12-10).
 const GATHER := "@gather"
-const GATHER_ROW := 30.0  # its squares hang below the display (the user, 2026-12-10): the list starts this much lower
+const GATHER_ROW := 20.0  # its panel hangs below the display (the user, 2026-12-10): the list starts this much lower
+const DROP := 24.0  # the round button's middle under the mat's edge: clear of the cards' text (the user, 2026-12-12)
+
+
+## How far under the mat the deck's list starts: below the round button, and Gather's panel.
+static func under() -> float:
+	var phase := Draft.phase(Game.state)
+	return RoundButton.D / 2 + 8 + (0.0 if phase == "sell" else DROP) + (GATHER_ROW if phase == "cards" else 0.0)
 
 
 func take_choice() -> void:
@@ -416,8 +423,8 @@ func _spotlight(page: Control) -> void:
 		spot.create_tween().tween_property(spot, "modulate:a", 1.0, 0.3)
 
 
-## The choice's one button, round on the middle of the mat's bottom edge
-## (the user, 2026-12-10): what the picked one does (Open, Take, Use, Go), or
+## The choice's one button, round under the middle of the mat (on its bottom
+## edge when selling; the user, 2026-12-10): what the picked one does (Open, Take, Use, Go), or
 ## with none picked Skip and Gather, the elements it could give beside it.
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
@@ -431,7 +438,7 @@ func _action(r: Rect2) -> void:
 	var b := RoundButton.make(word, Color("#3fb46c") if skip or gather or sells and sale.is_empty() else Color("#8a5ce0"))
 	b.add_theme_font_size_override("font_size", 13 if up else 16)
 	b.disabled = not picked and not skip and not sells
-	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2)
+	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2 + (0.0 if sells else DROP))
 	b.set_meta("cmp", "choice:skip" if skip else "choice:take")
 	b.pressed.connect(func():
 		if skip:
@@ -443,12 +450,24 @@ func _action(r: Rect2) -> void:
 	if phase != "cards":
 		return
 	# Skip and Gather: its elements, a choice like the cards (the user,
-	# 2026-12-10): one square per element.
+	# 2026-12-10): one square per element, on a panel of their own named
+	# Gather, beside the button (the user, 2026-12-12).
 	var suits := Draft.gather_suits(Game.state)
-	const CW := 46.0
-	var group := Control.new()
-	group.size = Vector2(suits.size() * (CW + 8) - 8, CW)
-	group.position = Vector2(r.get_center().x + b.size.x / 2 + 12, r.end.y + 10)  # below the display, not over it
+	const PAD := 10.0
+	const SPACE := 6.0
+	var x := b.position.x + b.size.x + 8
+	var room := mat.size.x - 8 - x
+	var cw := minf(40, (room - 2 * PAD + SPACE) / suits.size() - SPACE)
+	var group := Panel.new()
+	group.add_theme_stylebox_override("panel", Tok.box(Color("#1f7a45"), 12, 3, Tok.GOLD, 5, 3))
+	group.size = Vector2(maxf(86, suits.size() * (cw + SPACE) - SPACE + 2 * PAD), 26 + cw + PAD)
+	group.position = Vector2(x + minf(12, (room - group.size.x) / 2), r.end.y + 10)  # off the mat, its ring too
+	var l := Tok.label("Gather", 15, Color.WHITE, 900)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = Vector2(0, 4)
+	l.size = Vector2(group.size.x, 20)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	group.add_child(l)
 	group.set_meta("cmp", "choice:gather")
 	group.gui_input.connect(func(ev): if Tap.tap(ev):
 		mat.choice = GATHER
@@ -456,9 +475,9 @@ func _action(r: Rect2) -> void:
 		if App.current:
 			App.current.sync_hub())
 	for i in suits.size():
-		var chip := StationScreen.element_chip(suits[i], CW)
+		var chip := StationScreen.element_chip(suits[i], cw)
 		chip.get_node("Name").visible = false
-		chip.position = Vector2(i * (CW + 8), 0)
+		chip.position = Vector2((group.size.x - suits.size() * (cw + SPACE) + SPACE) / 2 + i * (cw + SPACE), 26)
 		Juice._ignore_mouse(chip)
 		group.add_child(chip)
 	if gather:

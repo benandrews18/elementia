@@ -444,6 +444,8 @@ Challenge Success!" % Game.state.draft.rival.station
 					Game.state.draft.opts[0] = Game.state.items[0]
 					Game.state.draft.opts[2] = Game.state.items[1]
 					Game.state.ups = {Game.state.items[1]: 2}
+				if state == "draft_skip":  # later on: 3 elements
+					Game.state.draft.n = 8
 				app.open_panel("drawer")
 				if want == "sell":
 					for n in ["Glass", "Solar Panel", "Battery"] if state == "draft_sell" else []:
