@@ -311,7 +311,7 @@ func _say(at: Control, text: String) -> void:
 ## wind round the art's buildings, trees and river, and those going the same
 ## way share one road that splits at a junction. Spots are fractions of the
 ## map; both pictures have their scenery at the same ones.
-const JUNCTIONS := {"upper": Vector2(0.50, 0.41), "lower": Vector2(0.50, 0.63)}
+const JUNCTIONS := {"upper": Vector2(0.50, 0.305), "lower": Vector2(0.50, 0.525)}
 ## The junctions an edge goes through (none listed: straight there).
 const VIA := {
 	"The Ocean>The Observatory": ["lower", "upper"],
@@ -328,22 +328,22 @@ const VIA := {
 }
 ## Each road's bends.
 const ROADS := {
-	"The Ocean>Old Growth Forest": [Vector2(0.41, 0.84), Vector2(0.33, 0.80)],
-	"The Ocean>Deep Mine": [Vector2(0.60, 0.84), Vector2(0.69, 0.80)],
-	"The Bakery>The Observatory": [Vector2(0.36, 0.28), Vector2(0.43, 0.235)],
-	"The Observatory>The City": [Vector2(0.57, 0.235), Vector2(0.64, 0.28)],
-	"Greenhouse>The Power Plant": [Vector2(0.38, 0.525), Vector2(0.50, 0.51), Vector2(0.62, 0.525)],
-	"The Observatory>upper": [Vector2(0.53, 0.26), Vector2(0.535, 0.34)],
-	"upper>lower": [Vector2(0.46, 0.465), Vector2(0.46, 0.525), Vector2(0.495, 0.58)],
-	"lower>The Ocean": [Vector2(0.54, 0.69), Vector2(0.53, 0.76)],
-	"The Bakery>upper": [Vector2(0.36, 0.325), Vector2(0.43, 0.375)],
-	"The City>upper": [Vector2(0.64, 0.325), Vector2(0.57, 0.375)],
-	"Greenhouse>upper": [Vector2(0.36, 0.485), Vector2(0.43, 0.445)],
-	"The Power Plant>upper": [Vector2(0.64, 0.485), Vector2(0.57, 0.445)],
-	"Greenhouse>lower": [Vector2(0.35, 0.555), Vector2(0.42, 0.60)],
-	"The Power Plant>lower": [Vector2(0.65, 0.555), Vector2(0.58, 0.60)],
-	"Old Growth Forest>lower": [Vector2(0.36, 0.715), Vector2(0.43, 0.66)],
-	"Deep Mine>lower": [Vector2(0.64, 0.715), Vector2(0.57, 0.66)],
+	"The Ocean>Old Growth Forest": [Vector2(0.37, 0.800), Vector2(0.28, 0.720)],
+	"The Ocean>Deep Mine": [Vector2(0.64, 0.800), Vector2(0.73, 0.720)],
+	"The Bakery>The Observatory": [Vector2(0.36, 0.175), Vector2(0.43, 0.130)],
+	"The Observatory>The City": [Vector2(0.57, 0.130), Vector2(0.64, 0.175)],
+	"Greenhouse>The Power Plant": [Vector2(0.38, 0.420), Vector2(0.50, 0.405), Vector2(0.62, 0.420)],
+	"The Observatory>upper": [Vector2(0.47, 0.155), Vector2(0.47, 0.235)],
+	"upper>lower": [Vector2(0.54, 0.360), Vector2(0.54, 0.420), Vector2(0.51, 0.475)],
+	"lower>The Ocean": [Vector2(0.46, 0.610), Vector2(0.44, 0.690), Vector2(0.48, 0.770)],
+	"The Bakery>upper": [Vector2(0.36, 0.220), Vector2(0.43, 0.270)],
+	"The City>upper": [Vector2(0.64, 0.220), Vector2(0.57, 0.270)],
+	"Greenhouse>upper": [Vector2(0.36, 0.380), Vector2(0.43, 0.340)],
+	"The Power Plant>upper": [Vector2(0.64, 0.380), Vector2(0.57, 0.340)],
+	"Greenhouse>lower": [Vector2(0.35, 0.450), Vector2(0.42, 0.495)],
+	"The Power Plant>lower": [Vector2(0.65, 0.450), Vector2(0.58, 0.495)],
+	"Old Growth Forest>lower": [Vector2(0.36, 0.610), Vector2(0.43, 0.555)],
+	"Deep Mine>lower": [Vector2(0.64, 0.610), Vector2(0.57, 0.555)],
 }
 const SAND := Color("#f3dfa2")
 const SAND_EDGE := Color("#a9873f")
