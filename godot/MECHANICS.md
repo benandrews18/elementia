@@ -442,7 +442,7 @@ challenge. No simulation.
 |---|---|---|
 | Gathering | After every normal challenge: 1 of 3 random stations as big round icons, in the reward window; a tap pops it and the dice give that station's suits | The user |
 | A station's suits | 3 icons over it, which are the odds: each element is one of the 3 at random. 2 of one suit where it's the main one, 3 different where the Classic dice are spread over 3 | The user |
-| Which | `DRAFT_STATION_SUITS` in `game_data.json`, to tune as the mode is tested (in all: Organic 7, Earth 6, Metal 6, Reactive 5) | The user (the table: **assumed**) |
+| Which | `DRAFT_STATION_SUITS` in `game_data.json`, to tune as the mode is tested (in all: Organic 7, Earth 6, Reactive 6, Metal 5) | The user, the table too |
 | A station beaten | Only its own icon to tap; always 6 elements (was 4) | The user |
 | The opening's gift | Its station's 3 icons twice (was its 6 Classic dice) | **assumed** |
 | The next station | Chosen on the board as soon as it's reached, after the rewards passed are collected, with the same icons; before the packs | The user |

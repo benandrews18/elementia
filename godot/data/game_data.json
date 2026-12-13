@@ -2243,11 +2243,11 @@
   "The Ocean": ["organic", "organic", "earth"],
   "The Bakery": ["organic", "organic", "reactive"],
   "Old Growth Forest": ["earth", "earth", "organic"],
-  "Deep Mine": ["earth", "metal", "organic"],
-  "The City": ["metal", "metal", "earth"],
+  "Deep Mine": ["metal", "earth", "organic"],
+  "The City": ["earth", "metal", "reactive"],
   "The Observatory": ["metal", "metal", "reactive"],
-  "The Power Plant": ["earth", "metal", "reactive"],
-  "Greenhouse": ["reactive", "reactive", "organic"]
+  "The Power Plant": ["reactive", "reactive", "metal"],
+  "Greenhouse": ["organic", "earth", "reactive"]
  },
  "MAT_CHECK_EVERY": 3,
  "MAT_PRE_CHECK_DICE": 4,
