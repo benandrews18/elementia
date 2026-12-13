@@ -1,7 +1,7 @@
 ## The map (renderMap(), game-mode.css): the map art filling the screen
 ## between the Quark bar and the hub; a node per station (navy disc in a
 ## brass rim: green ring where you are, gold where you've picked, grey where
-## you can't go); dashed gold paths from where you are; and, for the picked
+## you can't go); gold roads from where you are; and, for the picked
 ## station, the wooden card at the top (its elements, items, capstone).
 ## The layout is ui/screens/map.tscn: the art, and the 8 stations (MapNode)
 ## anchored to their spots on it, which can be dragged in the editor (the
@@ -307,47 +307,153 @@ func _say(at: Control, text: String) -> void:
 	box.create_tween().tween_callback(box.queue_free).set_delay(2.5)  # dies with the box (a timer's lambda would call into a freed one)
 
 
-## Dashed paths between the stations (MAP_EDGES), wherever their nodes sit:
-## bright gold out of where you are, thinner white elsewhere.
+## The roads between the stations (MAP_EDGES; the user, 2026-12-12): they
+## wind round the art's buildings, trees and river, and those going the same
+## way share one road that splits at a junction. Spots are fractions of the
+## map; both pictures have their scenery at the same ones.
+const JUNCTIONS := {"upper": Vector2(0.50, 0.41), "lower": Vector2(0.50, 0.63)}
+## The junctions an edge goes through (none listed: straight there).
+const VIA := {
+	"The Ocean>The Observatory": ["lower", "upper"],
+	"The Bakery>The City": ["upper"],
+	"The Bakery>The Power Plant": ["upper"],
+	"Greenhouse>The Bakery": ["upper"],
+	"Greenhouse>The City": ["upper"],
+	"The City>The Power Plant": ["upper"],
+	"Greenhouse>Deep Mine": ["lower"],
+	"Old Growth Forest>Greenhouse": ["lower"],
+	"Old Growth Forest>The Power Plant": ["lower"],
+	"Old Growth Forest>Deep Mine": ["lower"],
+	"The Power Plant>Deep Mine": ["lower"],
+}
+## Each road's bends.
+const ROADS := {
+	"The Ocean>Old Growth Forest": [Vector2(0.41, 0.84), Vector2(0.33, 0.80)],
+	"The Ocean>Deep Mine": [Vector2(0.60, 0.84), Vector2(0.69, 0.80)],
+	"The Bakery>The Observatory": [Vector2(0.36, 0.28), Vector2(0.43, 0.235)],
+	"The Observatory>The City": [Vector2(0.57, 0.235), Vector2(0.64, 0.28)],
+	"Greenhouse>The Power Plant": [Vector2(0.38, 0.525), Vector2(0.50, 0.51), Vector2(0.62, 0.525)],
+	"The Observatory>upper": [Vector2(0.53, 0.26), Vector2(0.535, 0.34)],
+	"upper>lower": [Vector2(0.46, 0.465), Vector2(0.46, 0.525), Vector2(0.495, 0.58)],
+	"lower>The Ocean": [Vector2(0.54, 0.69), Vector2(0.53, 0.76)],
+	"The Bakery>upper": [Vector2(0.36, 0.325), Vector2(0.43, 0.375)],
+	"The City>upper": [Vector2(0.64, 0.325), Vector2(0.57, 0.375)],
+	"Greenhouse>upper": [Vector2(0.36, 0.485), Vector2(0.43, 0.445)],
+	"The Power Plant>upper": [Vector2(0.64, 0.485), Vector2(0.57, 0.445)],
+	"Greenhouse>lower": [Vector2(0.35, 0.555), Vector2(0.42, 0.60)],
+	"The Power Plant>lower": [Vector2(0.65, 0.555), Vector2(0.58, 0.60)],
+	"Old Growth Forest>lower": [Vector2(0.36, 0.715), Vector2(0.43, 0.66)],
+	"Deep Mine>lower": [Vector2(0.64, 0.715), Vector2(0.57, 0.66)],
+}
+const SAND := Color("#f3dfa2")
+const SAND_EDGE := Color("#a9873f")
+const ROAD_FAINT := Color("#e6ee9c")  # solid, not see-through: it'd show double where roads cross
+
+
+## Slim worn tracks, and over them the ones out of where you are: sand roads
+## with gold dashes. A road several edges share is drawn once.
 func _draw_paths() -> void:
 	var here = Game.state.get("lastStation")
 	if here == null:
 		return
 	var c: Control = $Area/Paths
+	var k: float = c.size.x / AREA_W
 	var at := {}
+	for j in JUNCTIONS:
+		at[j] = JUNCTIONS[j] * c.size
 	for n in _nodes():
 		if n.visible:  # found stations only (step 28)
 			at[n.station] = n.position + n.size / 2
+	var faint := {}  # "from>to" -> its points
+	var gold := {}
 	for e in Data.t("MAP_EDGES"):
 		if not at.has(e[0]) or not at.has(e[1]):
 			continue
 		var growing = e[1] if e[0] == here and _grow.has(e[1]) else e[0] if e[1] == here and _grow.has(e[0]) else null
+		if growing == null and (_pending.has(e[0]) or _pending.has(e[1])):
+			continue
+		var stops: Array = [e[0]] + VIA.get("%s>%s" % [e[0], e[1]], []) + [e[1]]
+		var mine: bool = e[0] == here or e[1] == here
+		if e[1] == here:  # always out of here, so shared roads match
+			stops.reverse()
+		var roads := {}
+		for i in stops.size() - 1:
+			roads["%s>%s" % [stops[i], stops[i + 1]]] = _road(stops[i], stops[i + 1], at, c.size)
 		if growing != null:  # step 28: out of here toward a station just found
-			var tip: Vector2 = at[here].lerp(at[growing], _grow[growing])
-			if _grow[growing] > 0.01:
-				_dashed(c, at[here], tip, Color(0, 0, 0, 0.55), 7.2)
-				_dashed(c, at[here], tip, Color("#ffce54"), 5.2)
-			continue
-		if _pending.has(e[0]) or _pending.has(e[1]):
-			continue
-		var active: bool = e[0] == here or e[1] == here
-		# a dark halo under each so it reads over the bright art
-		_dashed(c, at[e[0]], at[e[1]], Color(0, 0, 0, 0.55 if active else 0.22), 7.2 if active else 6.2)
-		_dashed(c, at[e[0]], at[e[1]], Color("#ffce54") if active else Color(1, 1, 1, 0.75), 5.2 if active else 4.2)
+			roads = _part(roads, _grow[growing])
+		var into := gold if mine else faint
+		for r in roads:
+			if not into.has(r) or into[r].size() < roads[r].size():
+				into[r] = roads[r]
+	for r in faint:
+		c.draw_polyline(faint[r], ROAD_FAINT, 3.2 * k, true)
+	for look in [[SAND_EDGE, 11.0, 9.0], [SAND, 9.0, 8.0]]:
+		for r in gold:
+			c.draw_polyline(gold[r], look[0], look[1] * k, true)
+		for j in JUNCTIONS:
+			if gold.keys().any(func(r): return gold[r][-1] == at[j]):
+				c.draw_circle(at[j], look[2] * k, look[0], true, -1, true)
+	for r in gold:
+		_dashed(c, gold[r], Color(0, 0, 0, 0.55), 7.2, k)
+	for r in gold:
+		_dashed(c, gold[r], Color("#ffb81f"), 5.2, k)
 
 
-## stroke-dasharray 5 4.5 with round caps: one quad a path, its dash texture
-## repeating along it (Paths repeats textures). The dashes drawn one by one
-## were ~1,400 draw calls, the map's lag on phones (play testers, 2026-11-28).
-static func _dashed(c: Control, a: Vector2, b: Vector2, color: Color, w: float) -> void:
-	var d := b - a
-	var n := d.length()
-	if n < 0.5:
-		return
-	var side := Vector2(-d.y, d.x) / n * (w / 2 + 1)  # 1px clear round the dash for its soft edge
-	var pts := PackedVector2Array([a + side, b + side, b - side, a - side])
-	var uvs := PackedVector2Array([Vector2(0, 0), Vector2(n / DASH_PERIOD, 0), Vector2(n / DASH_PERIOD, 1), Vector2(0, 1)])
-	c.draw_colored_polygon(pts, color, uvs, _dash_tex(w))
+## A road from a to b: a smooth curve through its bends (listed either way round).
+static func _road(a: String, b: String, at: Dictionary, area: Vector2) -> PackedVector2Array:
+	var bends: Array = ROADS.get("%s>%s" % [a, b], [])
+	if bends.is_empty():
+		bends = ROADS.get("%s>%s" % [b, a], []).duplicate()
+		bends.reverse()
+	var p: Array = [at[a]] + bends.map(func(v): return v * area) + [at[b]]
+	var out := PackedVector2Array()
+	for i in p.size() - 1:
+		for j in 10:
+			out.append(p[i].cubic_interpolate(p[i + 1], p[maxi(i - 1, 0)], p[mini(i + 2, p.size() - 1)], j / 10.0))
+	out.append(p[-1])
+	return out
+
+
+## The first t (0..1) of the way along these roads.
+static func _part(roads: Dictionary, t: float) -> Dictionary:
+	var left := 0.0
+	for pts in roads.values():
+		for i in range(1, pts.size()):
+			left += pts[i - 1].distance_to(pts[i])
+	left *= t
+	var out := {}
+	for r in roads:
+		var pts: PackedVector2Array = roads[r]
+		var some := PackedVector2Array([pts[0]])
+		for i in range(1, pts.size()):
+			if left <= 0.5:
+				break
+			var d := pts[i - 1].distance_to(pts[i])
+			some.append(pts[i] if left >= d else pts[i - 1].lerp(pts[i], left / d))
+			left -= d
+		if some.size() > 1:
+			out[r] = some
+	return out
+
+
+## Round-capped dashes along a road: one strip, its dash texture repeating
+## (Paths repeats textures). The dashes drawn one by one were ~1,400 draw
+## calls, the map's lag on phones (play testers, 2026-11-28).
+static func _dashed(c: Control, pts: PackedVector2Array, color: Color, w: float, k: float) -> void:
+	var verts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var n := 0.0
+	for i in pts.size():
+		var d := pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]
+		var side := d.orthogonal().normalized() * (w / 2 + 1) * k  # 1px clear round the dash for its soft edge
+		if i > 0:
+			n += pts[i].distance_to(pts[i - 1])
+			var v := i * 2
+			idx.append_array([v - 2, v, v - 1, v - 1, v, v + 1])
+		verts.append_array([pts[i] + side, pts[i] - side])
+		uvs.append_array([Vector2(n / (DASH_PERIOD * k), 0), Vector2(n / (DASH_PERIOD * k), 1)])
+	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), idx, verts, PackedColorArray([color]), uvs, PackedInt32Array(), PackedFloat32Array(), _dash_tex(w).get_rid())
 
 
 const DASH_PERIOD := 9.5

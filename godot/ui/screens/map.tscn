@@ -62,9 +62,9 @@ mouse_filter = 2
 [node name="Observatory" parent="Area" instance=ExtResource("3")]
 layout_mode = 1
 anchor_left = 0.5
-anchor_top = 0.182
+anchor_top = 0.178
 anchor_right = 0.5
-anchor_bottom = 0.182
+anchor_bottom = 0.178
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
@@ -74,10 +74,10 @@ icon = ExtResource("i0")
 
 [node name="Bakery" parent="Area" instance=ExtResource("3")]
 layout_mode = 1
-anchor_left = 0.33
-anchor_top = 0.322
-anchor_right = 0.33
-anchor_bottom = 0.322
+anchor_left = 0.25
+anchor_top = 0.31
+anchor_right = 0.25
+anchor_bottom = 0.31
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
@@ -87,10 +87,10 @@ icon = ExtResource("i1")
 
 [node name="City" parent="Area" instance=ExtResource("3")]
 layout_mode = 1
-anchor_left = 0.662
-anchor_top = 0.318
-anchor_right = 0.662
-anchor_bottom = 0.318
+anchor_left = 0.75
+anchor_top = 0.31
+anchor_right = 0.75
+anchor_bottom = 0.31
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
@@ -100,10 +100,10 @@ icon = ExtResource("i2")
 
 [node name="Greenhouse" parent="Area" instance=ExtResource("3")]
 layout_mode = 1
-anchor_left = 0.38
-anchor_top = 0.498
-anchor_right = 0.38
-anchor_bottom = 0.498
+anchor_left = 0.25
+anchor_top = 0.515
+anchor_right = 0.25
+anchor_bottom = 0.515
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
@@ -113,10 +113,10 @@ icon = ExtResource("i3")
 
 [node name="PowerPlant" parent="Area" instance=ExtResource("3")]
 layout_mode = 1
-anchor_left = 0.648
-anchor_top = 0.54
-anchor_right = 0.648
-anchor_bottom = 0.54
+anchor_left = 0.75
+anchor_top = 0.515
+anchor_right = 0.75
+anchor_bottom = 0.515
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
@@ -126,10 +126,10 @@ icon = ExtResource("i4")
 
 [node name="OldGrowthForest" parent="Area" instance=ExtResource("3")]
 layout_mode = 1
-anchor_left = 0.31
-anchor_top = 0.734
-anchor_right = 0.31
-anchor_bottom = 0.734
+anchor_left = 0.25
+anchor_top = 0.735
+anchor_right = 0.25
+anchor_bottom = 0.735
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
@@ -139,10 +139,10 @@ icon = ExtResource("i5")
 
 [node name="DeepMine" parent="Area" instance=ExtResource("3")]
 layout_mode = 1
-anchor_left = 0.735
-anchor_top = 0.728
-anchor_right = 0.735
-anchor_bottom = 0.728
+anchor_left = 0.75
+anchor_top = 0.735
+anchor_right = 0.75
+anchor_bottom = 0.735
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
@@ -152,10 +152,10 @@ icon = ExtResource("i6")
 
 [node name="Ocean" parent="Area" instance=ExtResource("3")]
 layout_mode = 1
-anchor_left = 0.49
-anchor_top = 0.852
-anchor_right = 0.49
-anchor_bottom = 0.852
+anchor_left = 0.5
+anchor_top = 0.853
+anchor_right = 0.5
+anchor_bottom = 0.853
 offset_left = -39.195
 offset_top = -39.195
 offset_right = 39.195
