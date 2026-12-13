@@ -150,7 +150,11 @@ func _draw_mat() -> void:
 		_body.add_child(_qm)
 	var qm := _qm
 	qm.position = Vector2(side, y)
-	qm.size = Vector2(w, qm.custom_minimum_size.y)
+	qm.size = Vector2(size.x - side - StationScreen.GEAR_ROOM - 4, qm.custom_minimum_size.y)
+	if Game.ctx.get("qr") == null:  # Quick Rules: the App's own gear is there (over everything)
+		var gear := StationScreen.gear_button(size.x)
+		gear.position.y += y - top  # the lab's exit bar is over it
+		_body.add_child(gear)
 	var lc = null if lab else Orders.frozen(s)  # between checks: the check's own score (Game.meter(), without scoring the mat again)
 	var m := [float(lc.total), Orders.tiers(int(lc.v))] if lc != null else [sc.total, Orders.tiers(Orders.check_round(s))]
 	var goal := float(Missions.of(s).get("score", 0))
@@ -158,18 +162,12 @@ func _draw_mat() -> void:
 		m = [sc.total, {"one": goal * 0.25, "two": goal * 0.5, "three": goal * 0.75, "four": goal}]
 	qm.show_score(m[0] if rival.is_empty() else 0.0, m[1])
 	y += qm.size.y + 4
-	# Combo chips (min height 40, one row closing up), Settings at their end;
-	# in a check with cards Settings is on the hub (the user, 2026-11-29).
-	var gear_on: bool = Game.ctx.get("qr") == null and Game.check_hand() == null  # Quick Rules: the App's own gear is there (over everything)
-	if gear_on:
-		var gear := StationScreen.gear_button(40)
-		gear.position = Vector2(side + w - 40, y)
-		_body.add_child(gear)
+	# Combo chips (min height 40, one row closing up).
 	var choosing := draft._draft_cards()
 	if choosing:
 		view = "mat"
 		_cap_chips = []  # the title's there instead (_spotlight)
-	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w - 48 if gear_on else w)
+	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w)
 	qm.show_icon(not _chip_nodes.has("order"))
 	var edge := CAP_EDGE if not (_cap_chips.is_empty() and _edge_badges(choosing).is_empty()) else 0.0  # the capstones and badges ride the page's top edge
 	y += chips_h + 6 + edge

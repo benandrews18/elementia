@@ -388,6 +388,7 @@ func _draft(app: App) -> void:
 	_find_meta(app._screen, "start:" + cap).gui_input.emit(_release())
 	await get_tree().process_frame
 	check(not app.hub.muted, "draft: one picked")
+	_map_looked_at(app, "choosing a capstone")
 	app._on_hub("home")
 	await get_tree().process_frame
 	check(app.home_face() == "open", "draft: its two packs to open")
@@ -411,6 +412,7 @@ func _draft(app: App) -> void:
 	var kept := 0  # cards from a node's pack
 	for n in 3:
 		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
+		_map_looked_at(app, "draft %d's hand" % (n + 1))
 		if n == 0:  # the station shows its display first
 			check(await _until(func(): return not app.panel_node.rival.is_empty()), "draft 1: the station's display on the mat")
 			var foe: Dictionary = app.panel_node.rival
@@ -577,6 +579,7 @@ func _draft(app: App) -> void:
 			app.panel_node.choice = pack
 			app.sync_hub()
 			check(app.home_face() == "open" and not app.hub.muted, "draft %d: the hub's middle button opens the pack" % (n + 1))
+			_map_looked_at(app, "draft %d's packs" % (n + 1))
 			app._on_hub("home")
 			await get_tree().process_frame
 			check(app.home_face() == "add" and app.hub.muted, "draft %d: then Add, muted with no card picked" % (n + 1))
@@ -1437,7 +1440,7 @@ func _collections(app: App) -> void:
 	var dm := app.panel_node as DisplayMatScreen
 	check(not dm._scroll.visible and _find_meta(app.hub, "hand:discard") != null and _find_meta(dm, "hand:lockin") == null and _find_meta(app.hub, "hand:draw") != null, "the hand in place of the item list; Discard and Draw on the hub (Inventory and Market), no Lock In")
 	check(_find_meta(dm, "tab:Elements") != null and app.hub.visible and app.hub.hand and app.hub.face == "play" and app.hub.muted, "the page's tabs show in a check too (the user, 2026-11-28); the hub's middle button is Play, muted with nothing picked")
-	check(app.hub.get_node("Jobs/Label").text == "Settings" and app.hub.get_node("Inv/Label").text == "Discard" and app.hub.get_node("Market/Label").text == "Draw" and app.hub.off.get("inv") == true, "the To-Do List is Settings (the user, 2026-11-29), the rest as usual; Discard greyed with nothing picked")
+	check(app.hub.off.get("jobs") == true and _find_meta(dm, "settings") != null and app.hub.get_node("Inv/Label").text == "Discard" and app.hub.get_node("Market/Label").text == "Draw" and app.hub.off.get("inv") == true, "the To-Do List greyed, Settings in the corner (the user, 2026-12-13); Discard greyed with nothing picked")
 	var vb := _find_meta(dm, "tab:Display Mat")
 	check(_find_meta(dm, "hand:goal") == null and vb != null and vb.position.x < _find_meta(dm, "hand:pass").position.x and vb.modulate != Color.WHITE,
 		"no Goal button; the page's view buttons left of Pass, the one showing greyed")
@@ -1735,6 +1738,18 @@ func _collections(app: App) -> void:
 ## Saved Layouts (the Combo Lab's now: the run's mat is locked in): the
 ## mat's 💾 opens it; a name and 💾 save the mat; a tap on its row puts it
 ## back; 🗑 asks, then deletes it.
+## Draft & Craft's bottom left button, any time (the user, 2026-12-13): its map, and back as it was.
+func _map_looked_at(app: App, when: String) -> void:
+	var was := JSON.stringify(Game.state)
+	var panel := app.panel
+	_find_meta(app.hub, "draft:map").gui_input.emit(_release())
+	var board: DraftBoard = _find_meta(app, "draft:board")
+	check(board != null and board.score.is_empty() and _find_meta(board, "settings") != null, "%s: Map opens the map, Settings in its corner" % when)
+	if board:
+		board._tap()
+		check(board.is_queued_for_deletion() and app.panel == panel and JSON.stringify(Game.state) == was, "%s: the map closed, all as it was" % when)
+
+
 func _layouts(app: App) -> void:
 	Game.load_snapshot(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/mat_visit18.json")))
 	Game.ctx.travelPromptFor = null  # between checks

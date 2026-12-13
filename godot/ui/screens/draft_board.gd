@@ -80,9 +80,11 @@ func _ready() -> void:
 	add_child(b)
 	resized.connect(_layout)
 	_layout()
-	if not score.is_empty():
+	if score.is_empty():
+		add_child(StationScreen.gear_button(size.x))
+	else:
 		_pour()
-	elif Draft.phase(Game.state) == "stations":  # a saved run: still to choose
+	if score.is_empty() and Draft.phase(Game.state) == "stations":  # a saved run: still to choose
 		_offer()
 
 

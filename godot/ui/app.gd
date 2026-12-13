@@ -50,7 +50,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	hub.pressed.connect(_on_hub)
-	_gear = StationScreen.gear_button(46)
+	_gear = StationScreen.gear_button(size.x)
 	_gear.set_meta("cmp", "settings:top")
 	_gear.visible = false
 	_top.add_child(_gear)
@@ -304,7 +304,7 @@ func open_settings(page := "") -> void:
 func _process(_d: float) -> void:
 	_top.position = global_position  # the App sits under a phone's notch
 	_top.size = size
-	_gear.position = Vector2(size.x - 14 - 46, 10 + (StationScreen.TOP if QuickRules.running() and panel == "drawer" else 0.0))  # where the screens' own gear sits (the Inventory: under its meter)
+	_gear.position.x = size.x - StationScreen.GEAR_ROOM
 	if _opening and _screen is StationScreen and not QuickRules.running():  # the first station: its own gear from here
 		_opening = false
 	_gear.visible = (QuickRules.running() or _opening) \
@@ -629,7 +629,7 @@ func sync_hub() -> void:
 		var h: Dictionary = Game.check_hand()
 		var draws := Hand.draws_left(h, Game.state)  # Discard and Draw on the hub (the user, 2026-11-28), counts on their badges
 		hub.show_state("hand" if mat.browsing else "play", {"market": mat.view == "elements"}, {"inv": str(int(h.tosses)), "market": str(int(draws))}, false, true,
-			{"inv": h.tosses <= 0 or mat.picks.is_empty(), "market": draws <= 0})
+			{"inv": h.tosses <= 0 or mat.picks.is_empty(), "market": draws <= 0, "jobs": not Draft.on(s)})  # no To-Do List in a challenge
 		return
 	if check_flow._check_convert():  # Close goes back to the hand
 		hub.greyed = false
@@ -643,11 +643,11 @@ func sync_hub() -> void:
 		var face: String = Game.ctx.qr.face if Game.ctx.qr.face != "" else home_face()
 		hub.show_state("map" if panel == "market" else face, {"market": panel == "market", "inv": panel == "drawer", "jobs": panel == "todo"}, {})
 		return
-	if Draft.on(s):  # no To-Do List; the Market is its board
+	if Draft.on(s):  # the To-Do List is its map; Draw waits for a challenge
 		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing() and not panel_node.draft.chosen() \
 			or panel == "" and Draft.phase(s) == "start" and _screen is DraftScreen and _screen.choice == ""
 		_start_lock(false)
-		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"jobs": true, "market": Draft.phase(s) in ["start", "packs"]})
+		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"market": true})
 		return
 	hub.muted = home_face() == "start" and Game.ctx.get("tracked") == null
 	_start_lock(hub.muted)
@@ -755,7 +755,7 @@ func _on_hub(id: String) -> void:
 			panel_node.draft.take_choice()
 		elif id == "home":
 			draft_flow._draft_home()
-		elif id == "market" and not Draft.phase(Game.state) in ["start", "packs"]:
+		elif id == "jobs":
 			DraftBoard.show_on(self)
 		return
 	if id == "market" and Game.state.get("mode") == "mission":

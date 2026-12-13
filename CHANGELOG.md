@@ -18,6 +18,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Going back to your hand of cards is much quieter.
 - Tap one element after another in the strip at the bottom: each one's bubble opens right away.
 - The collection star on a card is just a mark now: tapping it picks the card.
+- Settings is always in the top right corner now, on every screen, with your points just left of it.
+- Draft & Craft: the bottom buttons are Map, Discard, the middle button, Draw and Items. You can look at the map any time, even in the middle of a challenge!
 
 ## 2026-12-12
 - A new, brighter map! Each station has its own little corner of it, with a wider picture on tablets, and the travel lines are easier to see.

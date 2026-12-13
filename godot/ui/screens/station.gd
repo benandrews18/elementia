@@ -245,7 +245,7 @@ func _elements(st: Dictionary, w: float) -> void:
 ## The header's name, smaller when it would run under the gear (Old Growth Forest).
 static func title(l: Label, text: String, w: float) -> void:
 	l.text = text
-	l.add_theme_font_size_override("font_size", Tok.fit_px(text, l.get_theme_font("font"), 31, w - l.position.x - 66))
+	l.add_theme_font_size_override("font_size", Tok.fit_px(text, l.get_theme_font("font"), 31, w - l.position.x - GEAR_ROOM - 6))
 
 
 ## A white line, "ITEM SHOP", the crafted-items bar, then "TAP ON ITEMS TO
@@ -690,26 +690,30 @@ func _round_btn(at: Vector2, fold: bool) -> Control:
 	return b
 
 
-## The gear: a tap opens Settings.
-static func gear_button(px: float) -> TextureRect:
+const GEAR := 40.0
+const GEAR_ROOM := GEAR + 4  # what it takes off the screen's right edge
+
+
+## Settings' gear: always in the same spot, the top right corner of a screen w
+## wide, the Quark Meter ending left of it (the user, 2026-12-13).
+static func gear_button(w: float) -> TextureRect:
 	var gear := TextureRect.new()
 	gear.texture = load("res://assets/ui/btn_settings.webp")
 	gear.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	gear.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	gear.size = Vector2(px, px)
+	gear.size = Vector2(GEAR, GEAR)
+	gear.position = Vector2(w - GEAR_ROOM, 5)
 	gear.set_meta("cmp", "settings")
 	gear.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.open_settings())
 	return gear
 
 
-## Settings (top right; on the map, under its card) and Convert (bottom
+## Settings (gear_button(); on the map, under its card) and Convert (bottom
 ## right, once any element is held), on screen `on`.
 static func corner_buttons(on: Control, settings: bool, convert := true, suits := true) -> void:
 	var w := on.size.x
-	var gear := gear_button(46)
-	gear.position = Vector2(w - 14 - 46, (TOP if Game.state.get("matChecked") else 0.0) + 10)
 	if settings:
-		on.add_child(gear)
+		on.add_child(gear_button(w))
 	var conv := convert_button(58) if convert else null
 	if conv:
 		conv.position = Vector2(w - App.EDGE - 58, on.size.y - HubBar.H - 14 - 58)

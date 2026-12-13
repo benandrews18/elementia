@@ -18,16 +18,15 @@ const HOME := 96.0  # bigger than its room: over its neighbours, past the screen
 const HOME_ROOM := 76.0  # the gap the side buttons leave it
 const SIDES := [["jobs", "Jobs"], ["inv", "Inv"], ["market", "Market"], ["codex", "Codex"]]  # id, node
 ## In a check with cards (hand): Inventory is Discard, Market is Draw (the
-## user, 2026-11-28), the To-Do List is Settings (2026-11-29: off the combo
-## row): id -> [assets/ui icon, label, cmp].
-const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market": ["card.png", "Draw", "hand:draw"],
-	"jobs": ["btn_settings.webp", "Settings", "settings"]}
+## user, 2026-11-28): id -> [assets/ui icon, label, cmp].
+const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market": ["card.png", "Draw", "hand:draw"]}
 
-## Draft & Craft between challenges: the Market is its board (the user, 2026-12-11).
-const BOARD := {"market": ["icon_map.webp", "Map", "draft:map"]}
+## Draft & Craft always: Map, Discard, Home, Draw, Items (the user, 2026-12-13);
+## between challenges Discard is the Inventory, Draw greyed.
+const BOARD := {"jobs": ["icon_map.webp", "Map", "draft:map"], "market": HAND.market}
 
 ## A side button's own sound, a little like what it opens (the user,
-## 2026-12-13), by its cmp; the rest (Settings, Discard, a greyed one): a plain button's.
+## 2026-12-13), by its cmp; the rest (Discard, a greyed one): a plain button's.
 const SOUNDS := {"hub:jobs": "hub_list", "hub:inv": "hub_bag", "hub:market": "hub_market", "hub:codex": "hub_book", "draft:map": "hub_map", "hand:draw": "hub_draw"}
 
 ## Home's faces: id -> [emoji, label, colour ("" = flat, inert)].
@@ -160,7 +159,7 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 	b.size = r.size
 	b.modulate = Color(0.6, 0.6, 0.6, 0.75) if off.get(id) else Color.WHITE
 	var ic: TextureRect = b.get_node("Icon")
-	var faces_now: Dictionary = HAND if hand else BOARD if board else {}
+	var faces_now: Dictionary = HAND.merged(BOARD if board else {}) if hand else BOARD if board else {}
 	var swap: bool = faces_now.has(id)
 	ic.texture = load("res://assets/ui/" + faces_now[id][0]) if swap else _own[id][0]
 	b.get_node("Label").text = faces_now[id][1] if swap else _own[id][1]
@@ -172,7 +171,7 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 	var plus := ic.get_node_or_null("Plus")
 	if plus:
 		plus.free()
-	if hand and id == "market":  # Draw: a card with a gold "+"
+	if b.get_meta("cmp") == "hand:draw":  # Draw: a card with a gold "+"
 		plus = Tok.label("+", 26, Tok.GOLD, 900)
 		plus.name = "Plus"
 		plus.add_theme_color_override("font_outline_color", Tok.PARCH_INK)
