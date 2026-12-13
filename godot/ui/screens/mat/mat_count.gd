@@ -94,7 +94,7 @@ func play_lock_in(on_done: Callable) -> void:
 	mat.playing = true
 	var cards := mat._shown()
 	var sc := mat._score(cards)
-	var beats := score_beats(cards, sc)
+	var beats := all_beats(Game.state, Game.ctx) if mat.rival.is_empty() else score_beats(cards, sc)
 	var tiers := Orders.tiers(Orders.check_round(Game.state))
 	var qm := mat._qm
 	if not mat.rival.is_empty():
@@ -124,7 +124,14 @@ func play_lock_in(on_done: Callable) -> void:
 			if node is ItemCard and kind in ["suit", "station"]:
 				for ic in node.icons_for(kind, what):
 					bounce(ic, 1.7)
-		if not b.cards.is_empty():
+		if b.has("badge"):
+			var badge = mat._badge_chips.get(b.badge)
+			bounce(badge)
+			if b.points + b.mult > 0:
+				_beat_pop(badge, b)
+			for c in b.chips:
+				bounce(mat._chip_nodes.get(c))
+		elif not b.cards.is_empty():
 			_beat_pop(mat._mat_nodes.get(b.cards[0], mat._chip_nodes.get("cap:" + b.cards[0])), b)
 		if b.has("chip"):
 			bounce(mat._chip_nodes.get(b.chip, mat._chip_nodes.get("new") if b.chip == "collection" else null))
@@ -148,6 +155,32 @@ func play_lock_in(on_done: Callable) -> void:
 		if not Util.get_or(Progress.prefs, "everUnlockedMatCollections", []).has(col.id):
 			Progress.discover_collection(col.id)
 	on_done.call()
+
+
+## The player's own mat: its beats without the badges, then one for each badge
+## that changes the score, what it adds to those before it, with the combos it
+## makes or grows and the recipes it completes (the user, 2026-12-12).
+static func all_beats(s: Dictionary, ctx: Dictionary) -> Array:
+	var ids := Badges.scoring(s)
+	var others := Badges.held(s).filter(func(id): return not ids.has(id))
+	var score := func(k: int) -> Dictionary:  # with the first k of them
+		var t := s if ids.is_empty() else s.merged({"draft": s.draft.merged({"badges": others + ids.slice(0, k)}, true)}, true)
+		return {"cards": Mat.on_mat(t), "sc": Mat.score(Mat.on_mat(t), t, ctx)}
+	var was: Dictionary = score.call(0)
+	var beats := score_beats(was.cards, was.sc)
+	was = was.sc
+	for i in ids.size():
+		var sc: Dictionary = score.call(i + 1).sc
+		var points: float = sc.base + sc.colBonus - was.base - was.colBonus
+		if points != 0 or sc.mult != was.mult:
+			var chips := []
+			for kind in sc.combos:
+				for g in sc.combos[kind]:
+					if not was.combos[kind].has(g):
+						chips.append(kind + ":" + g.name)
+			beats.append({"cards": sc.completeNames.filter(func(n): return not was.completeNames.has(n)), "points": points, "mult": sc.mult - was.mult, "badge": ids[i], "chips": chips})
+		was = sc
+	return beats
 
 
 ## lockInScoreBeats(): every card's points; every complete recipe again

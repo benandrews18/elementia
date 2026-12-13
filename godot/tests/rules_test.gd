@@ -1146,6 +1146,20 @@ func _badge_tests() -> void:
 		if not more.call(id, base):
 			failed.append(id)
 	check(failed.is_empty(), "badges: each scores more on a mat that suits it (not: %s)" % [failed])
+	# The count: a beat for each badge that scores, all of them adding up to the score (the user, 2026-12-12).
+	var every: Dictionary = base.duplicate(true)
+	every.draft.badges = Data.t("BADGES").map(func(b): return b.id)
+	var beats := MatCount.all_beats(every, {})
+	var every_sc := Mat.score(Mat.on_mat(every), every, {})
+	var sum := func(k: String) -> float: return beats.reduce(func(a, b): return a + b[k], 0.0)
+	check(is_equal_approx(sum.call("points"), every_sc.base + every_sc.colBonus) and is_equal_approx(sum.call("mult"), every_sc.mult - 1), "badges: the count's beats add up to the score")
+	var quiet := []
+	for b in Data.t("BADGES"):
+		var one: Dictionary = base.duplicate(true)
+		one.draft.badges = [b.id]
+		if more.call(b.id, base) != MatCount.all_beats(one, {}).any(func(x): return x.get("badge") == b.id):
+			quiet.append(b.id)
+	check(quiet.is_empty(), "badges: each that adds to the score has its beat, the rest none (not: %s)" % [quiet])
 	var pair := func(a: String, b: String) -> Dictionary:  # 2 cards, played together
 		return base.merged({"mat": [a, b], "items": [a, b], "matPlays": [[a, b]], "ups": {}}, true)
 	var same_station: Array = cards.filter(func(n): return not Mat.is_tier1(row.call(n)) and row.call(n).stations == row.call(react[0]).stations and row.call(n).pips != row.call(react[0]).pips)

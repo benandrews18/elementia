@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-12
+- Draft & Craft: when your score is counted, each badge that adds to it bounces and shows how much.
+- Tapping a card in your hand always brings your mat's cards back into view, whichever tab was open.
 - Draft & Craft: after beating a station you now gather, choose your rewards and sell cards first. The map comes last, right before the next challenge.
 - Draft & Craft: new elements at three stations. The City: Earth, Metal, Reactive. Greenhouse: Organic, Earth, Reactive. Power Plant: mostly Reactive, some Metal.
 - Draft & Craft: when you choose a card, pack or badge, the round button sits lower and no longer covers the text. The elements you can gather instead of a card now have their own Gather panel beside it.

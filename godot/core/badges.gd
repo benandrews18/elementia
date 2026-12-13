@@ -17,6 +17,11 @@ static func has(s: Dictionary, id: String) -> bool:
 	return held(s).has(id)
 
 
+## The held ones that can change a challenge's score (Sprout too, a run badge).
+static func scoring(s: Dictionary) -> Array:
+	return held(s).filter(func(id): return id == "sprout" or Data.t("BADGE_BY_ID")[id].kind == "score")
+
+
 ## groups() with the badges that make combos bigger: Small School (a
 ## station's), Booster (Reactive's), Cross-Pollination (a shared part's);
 ## a group of 2 counts as 3.

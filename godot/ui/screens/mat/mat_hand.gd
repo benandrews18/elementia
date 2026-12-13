@@ -155,7 +155,7 @@ func _lift(n: String) -> void:
 		Sfx.play("pick")
 	mat.last_tap = n
 	_show_viewer()
-	if mat.view == "elements" and not mat.picks.is_empty():  # picking to play: the mat again
+	if n != "" and mat.view != "mat":  # any page: the mat's cards again (the user, 2026-12-12)
 		mat.view = "mat"
 		mat._redraw()
 		return

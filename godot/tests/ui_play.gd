@@ -425,6 +425,12 @@ func _draft(app: App) -> void:
 				_find_meta(app.panel_node, "mat:suits").gui_input.emit(_release())
 				await get_tree().process_frame
 				check(app.panel_node.view == "mat", "draft: tapped again, the cards")
+				for v in ["elements", "badges", "caps"]:  # a hand card tapped, picked or put back: the cards again (the user, 2026-12-12)
+					app.panel_node.view = v
+					app.panel_node._redraw()
+					app.panel_node.hand._lift(Game.state.hand.hand[0])
+					check(app.panel_node.view == "mat", "draft: a hand card tapped on %s, the cards" % v)
+				app.panel_node.hand._lift("")
 		for k in 2:  # the challenges tip, the challenge
 			for c in app.get_children().filter(func(c): return c is ParchDialog or c is OrderInfo):
 				c.queue_free()
