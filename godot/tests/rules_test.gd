@@ -587,7 +587,21 @@ func _ready() -> void:
 	d_open.checkLog = [{"v": d_open.visits, "q": 100.0}]
 	Draft.finish(d_open, 4)
 	check(Draft.phase(d_open) == "badges" and int(d_open.draft.stop) == 0 and d_open.draft.leg.from == 0 and d_open.draft.leg.to > 100 and Draft.beaten_stations(d_open) == ["The Ocean"]
-		and Draft.board_at(d_open) > 0 and Draft.board_at(d_open) < 1, "board: the opening station beaten, its score starts the track")
+		and Draft.board_at(d_open) == 0 and not d_open.draft.nodes.any(func(d): return d.has("got")), "board: the opening station beaten, its score waits for its rewards")
+	var d_late: Dictionary = JSON.parse_string(JSON.stringify(d_open))  # saved in between
+	d_late.draft.nodes[0] = {"k": "unknown", "n": 1}
+	d_late.draft.leg.to = 200.0
+	Draft.gather(d_late, "The Ocean")
+	Draft.choose_badge(d_late, d_late.draft.opts[0])
+	Draft.skip(d_late)
+	if Draft.phase(d_late) == "sell":
+		Draft.sell(d_late, [])
+	check(Draft.phase(d_late) == "map" and Draft.waiting(d_late) and not d_late.draft.nodes[0].has("got"), "board: after its cards and the selling, the map")
+	var d_unk := int(Util.get_or(d_late, "emptyElements", 0))
+	Draft.advance(d_late)
+	check(Draft.phase(d_late) == "ready" and d_late.draft.nodes[0].get("got") and int(d_late.emptyElements) == d_unk + 1, "board: its nodes paid then, and the next challenge")
+	d_open.draft.erase("unmapped")
+	check(Draft.board_at(d_open) > 0 and Draft.board_at(d_open) < 1, "board: the opening station beaten, its score starts the track")
 	_board(d_open)
 	ds.draft.erase("rival")  # the mat challenges below go on from here
 	var fresh := func() -> String: return ds.draft.opts.filter(func(n): return not ds.items.has(n))[0]
@@ -893,6 +907,7 @@ func _ready() -> void:
 	check(not ds.ended and Draft.phase(ds) == "cards" and ds.draft.from.name == "The City" and Draft.station_tier(ds) == 3, "draft: the last station beaten: a tier III pack of its own")
 	Draft.skip(ds)
 	Draft.sell(ds, [])
+	Draft.advance(ds)
 	check(Draft.phase(ds) == "ready", "draft: then on")
 	# Selling to a beaten station (MECHANICS.md "F4", step 4).
 	var d_sell := {"mode": "draft", "visits": Draft.round_of(4), "elements": {}, "items": ["Robot", "Water", "Sand", "Wire", "Steel", "Glass", "Clay", "Brass"],

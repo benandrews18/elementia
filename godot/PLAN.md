@@ -696,3 +696,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-12: Draft & Craft selling (F4 step 4): phase "sell" from Draft._now_ready while s.draft.buyer is set; Draft.sale/sell/most_sold, MatChoice._sell_page. Draft._drop takes a card out with its ups, cardBonus, gains and marks (Black Hole and Ecosystem too).
 - 2026-12-12: Draft & Craft: Ecosystem counts activations, never reset (DRAFT_SIGNATURES: a capstone's text in this mode).
 - 2026-12-12: Draft & Craft: the capstones' one-time bonuses removed (Draft._built, remove_card, 4 stations, gift badges; the user). Saves v7.
+- 2026-12-12: Draft & Craft: a beaten station's map comes last (the user): s.draft.unmapped from finish() until phase "map" -> Draft.advance(), which pays the nodes; DraftFlow._draft_next shows the board. Older saves need nothing: without the flag they go on as before.

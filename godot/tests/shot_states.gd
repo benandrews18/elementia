@@ -324,6 +324,7 @@ func _ready() -> void:
 						"pick": Game.draft_do(Draft.choose_pack, [Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name])
 						"cards": Game.draft_do(Draft.skip)
 						"sell": Game.draft_do(Draft.sell, [[]])
+						"map": Game.draft_do(Draft.advance)
 						"stations": Game.draft_do(Draft.choose_station, [Game.state.draft.opts[1]])
 			if state == "draft_rule":  # a station's rule (at 9 and 12): Deep Mine's, its slots blocked
 				Game.state.draft.rival.merge({"station": "Deep Mine", "order": {"id": "caveIn", "p": "Deep Mine", "round": int(Game.state.visits)}}, true)

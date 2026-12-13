@@ -96,9 +96,10 @@ func _worth(n: String) -> float:
 func _settle() -> void:
 	if not Draft.gathering(s).is_empty():
 		Draft.gather(s, Draft.gathering(s).opts[0])
-	while not Draft.prize(s).is_empty():  # the board's nodes: every card
-		Draft.take_prize(s, Draft.prize(s).cards.filter(func(n): return Draft.can_take(s, n)))
-	while not s.ended and Draft.phase(s) != "ready":
+	while not s.ended and (Draft.phase(s) != "ready" or not Draft.prize(s).is_empty()):
+		if not Draft.prize(s).is_empty():  # the board's nodes: every card
+			Draft.take_prize(s, Draft.prize(s).cards.filter(func(n): return Draft.can_take(s, n)))
+			continue
 		match Draft.phase(s):
 			"pick": Draft.choose_pack(s, s.draft.opts[0].name)
 			"badges":  # a scoring one if there is one
@@ -119,4 +120,5 @@ func _settle() -> void:
 				else:
 					Draft.choose_card(s, Rng.pick(best) if skill == "weak" else best[0])
 			"sell": Draft.sell(s, [])
+			"map": Draft.advance(s)
 			"stations": Draft.choose_station(s, s.draft.opts[0 if skill == "good" else 1])

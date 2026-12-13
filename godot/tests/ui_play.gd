@@ -353,9 +353,12 @@ func _draft_sells(app: App) -> void:
 	tap.call(of[0])
 	await get_tree().process_frame
 	var had: float = s.elements.values().reduce(func(a, b): return a + b, 0.0)
+	s.draft.unmapped = true  # as after a station: the map comes after the sale
 	_find_meta(dm, "choice:take").pressed.emit()
 	check(not s.items.has(of[0]) and s.elements.values().reduce(func(a, b): return a + b, 0.0) == had + pays.values()[0], "sell: sold, its elements in")
 	app._on_hub("home")  # a second tap does nothing
+	check(await _until(func(): return _find_meta(app, "draft:board") != null) and Draft.phase(s) == "ready" and not Draft.unmapped(s), "sell: then the map")
+	_find_meta(app, "draft:board")._tap()
 	check(await _until(func(): return Draft.phase(s) == "check"), "sell: then the next challenge")
 	check(not app.get_children().any(func(c): return String(c.get_meta("cmp", "")).begins_with("sell:")), "sell: nothing left over the screen")
 
@@ -508,6 +511,28 @@ func _draft(app: App) -> void:
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(10)
 		app._on_hub("home")
+		if n == 0:  # the station beaten: its elements, 1 of 3 of its badges, then its own pack's cards on the mat, then Skip and Gather; only then the map
+			check(await _until(func(): return Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()) and _find_meta(app, "draft:board") == null and not Game.state.draft.nodes[0].has("got"), "draft 1: no map yet")
+			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 1: the station's badges to choose from")
+			var badge: String = Game.state.draft.opts[0]
+			check(_find_meta(app.panel_node, "choice:" + badge) != null, "draft 1: its badges on the mat")
+			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
+			await get_tree().process_frame
+			_find_meta(app.panel_node, "choice:take").pressed.emit()
+			check(Badges.has(Game.state, badge), "draft 1: the badge taken")
+			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:gather") != null), "draft 1: the station's cards to choose from")
+			check(Game.state.draft.opts.all(func(x): return Draft.shows(x, Game.state.draft.from)), "draft 1: from its own pack")
+			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
+			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 1: nothing picked, nothing to take")
+			_find_meta(app.panel_node, "choice:gather").gui_input.emit(_release())  # its elements picked like a card
+			await get_tree().process_frame
+			_find_meta(app.panel_node, "choice:take").pressed.emit()
+			check(await _until(func(): return app.home_face() == "gather"), "draft 1: gathered, elements to collect")
+			for t in get_tree().get_processed_tweens():
+				t.custom_step(10)
+			app._on_hub("home")
+			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 2), "draft 1: Skip and Gather, 2 elements")
+			# 6 cards: none to sell (_draft_sells does), so the map next (the user, 2026-12-12)
 		check(await _until(func(): return _find_meta(app, "draft:board") != null), "draft %d: gathered, then the board" % (n + 1))
 		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before the board" % (n + 1))
 		var board: DraftBoard = _find_meta(app, "draft:board")
@@ -538,28 +563,7 @@ func _draft(app: App) -> void:
 			check(of.slice(0, 2).all(func(c): return Game.state.items.has(c)) and Draft.prize(Game.state).is_empty(), "draft 1: both in the deck")
 			kept = Game.state.items.size() - deck
 		# no tap: it closes by itself, the choices under it (the user, 2026-12-12)
-		if n == 0:  # the station beaten: its elements, 1 of 3 of its badges, then its own pack's cards on the mat, then Skip and Gather
-			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 1: the station's badges to choose from")
-			var badge: String = Game.state.draft.opts[0]
-			check(_find_meta(app.panel_node, "choice:" + badge) != null, "draft 1: its badges on the mat")
-			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
-			await get_tree().process_frame
-			_find_meta(app.panel_node, "choice:take").pressed.emit()
-			check(Badges.has(Game.state, badge), "draft 1: the badge taken")
-			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:gather") != null), "draft 1: the station's cards to choose from")
-			check(Game.state.draft.opts.all(func(x): return Draft.shows(x, Game.state.draft.from)), "draft 1: from its own pack")
-			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
-			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 1: nothing picked, nothing to take")
-			_find_meta(app.panel_node, "choice:gather").gui_input.emit(_release())  # its elements picked like a card
-			await get_tree().process_frame
-			_find_meta(app.panel_node, "choice:take").pressed.emit()
-			check(await _until(func(): return app.home_face() == "gather"), "draft 1: gathered, elements to collect")
-			for t in get_tree().get_processed_tweens():
-				t.custom_step(10)
-			app._on_hub("home")
-			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 2), "draft 1: Skip and Gather, 2 elements")
-			check(await _until(func(): return app.panel_node.draft.selling() and not app.panel_node.playing), "draft 1: last, cards to sell to the station")
-			app._on_hub("home")  # none
+		if n == 0:  # then the next challenge
 			continue
 		if n == 2:  # the station's reached: the next one chosen on the board, before the packs (the user, 2026-12-12)
 			check(await _until(func(): return _find_meta(app, "board:stations") != null) and not app.panel_node.draft._draft_cards(), "draft 3: 3 stations on the map")

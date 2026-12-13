@@ -19,7 +19,7 @@ func _draft_cards() -> bool:
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
 func choosing() -> bool:
-	return _draft_cards() or mat.playing and Draft.phase(Game.state) == "ready"
+	return _draft_cards() or mat.playing and Draft.phase(Game.state) in ["ready", "map"]
 
 
 func chosen() -> bool:
