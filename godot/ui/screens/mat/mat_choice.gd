@@ -347,7 +347,7 @@ func _pays(of: Dictionary) -> void:
 		return
 	var px := minf(Tok.up(1.35) * 46, (w + GAP) / keys.size() - GAP)
 	for i in keys.size():
-		var d := DraftBoard.node_disc({"k": "elements", "suit": keys[i], "n": of[keys[i]]}, px)
+		var d := DraftBoard.element_disc(keys[i], int(of[keys[i]]), px)
 		d.position = Vector2((_tally.size.x - keys.size() * (px + GAP) + GAP) / 2 + i * (px + GAP), half + 10)
 		d.set_meta("cmp", "sell:" + keys[i])
 		_tally.add_child(d)

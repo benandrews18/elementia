@@ -12,6 +12,12 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: packs, cards and badges to choose from fly in from the right.
 - Draft & Craft: the station you just beat is much bigger when you gather from it.
 - Draft & Craft: a better pop when you tap a station! It squashes, swells and bursts, and your dice come flying out of it.
+- Draft & Craft: the rewards between stations are simple circles now. Pass one and its elements pop right out and are yours: no more Collect button.
+- The map shows only the paths from where you are.
+- The buttons along the bottom each have their own sound: a wooden thunk for the Market, rustling canvas for your Inventory, a swoosh for the To-Do List, a book for Items, crinkling paper for the Map. Every sound is a little warmer.
+- Going back to your hand of cards is much quieter.
+- Tap one element after another in the strip at the bottom: each one's bubble opens right away.
+- The collection star on a card is just a mark now: tapping it picks the card.
 
 ## 2026-12-12
 - A new, brighter map! Each station has its own little corner of it, with a wider picture on tablets, and the travel lines are easier to see.

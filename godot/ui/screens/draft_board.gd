@@ -6,8 +6,8 @@
 ## Quark Meter at the top into the track (_pour()), a station just beaten first
 ## flipping over to its icon; then it closes by itself (the user,
 ## 2026-12-12). Between the stops are the reward nodes (Draft._nodes()): each
-## pops as the Quarks pass, then a tap collects them all: elements and "?" fly
-## to the Inventory, cards open in CardPrize. The hub's Map only shows it.
+## a plain circle that lights as the Quarks pass, its elements or "?" popping
+## out of it; cards open in CardPrize once the score is in (the user, 2026-12-13). The hub's Map only shows it.
 ## The layout is ui/screens/draft_board.tscn (the map, the plaque); the track
 ## and its stations are laid out here for the screen's size.
 class_name DraftBoard
@@ -17,11 +17,12 @@ const SCENE := "res://ui/screens/draft_board.tscn"
 const RIM := preload("res://assets/ui/clock_rim.webp")
 const STOP := 54.0  # a station on the track
 const END := 72.0  # the Grand Exhibition's
-const NODE := 38.0  # a reward between two stations
+const NODE := 24.0  # a reward between two stations: a circle, not what it gives (the user, 2026-12-13)
+const GIFT := 46.0  # what it gave, popping out of it
 const HOLES := 8  # peg holes from a stop to the next
 const DROPS := 16  # Quarks flying from the meter
 const HOLD := 0.7  # once it's all in, before it closes
-const HOLD_DUE := 1.1  # a station reached: its firework seen, then the stations to choose from
+const HOLD_DUE := 1.1  # a station reached: its firework seen, then the stations to choose from; a reward passed: seen too
 const FLIP := 0.44
 
 ## The track: the brass, the groove in it, the Quarks filling it.
@@ -41,7 +42,7 @@ var _tween: Tween
 var _meter: QuarkMeter
 var _stops: Array[Control] = []
 var _nodes: Array[Control] = []
-var _new: Array = []  # the nodes passed now, not collected yet
+var _new: Array = []  # the nodes passed now, their cards not opened yet
 var _popped := {}
 var _collecting := false
 var _ended := false
@@ -199,74 +200,93 @@ func _place_stops() -> void:
 		_stops.append(s)
 
 
-## The reward nodes: what each gives on it; one collected is only its faded icon.
+## The reward nodes: dark circles, gold once passed.
 func _place_nodes() -> void:
 	for n in _nodes:
 		n.queue_free()
 	_nodes.clear()
 	var all: Array = Game.state.draft.get("nodes", [])
 	for i in all.size():
-		var n := node_disc(all[i], NODE * _k)
+		var n := Panel.new()
+		n.size = Vector2.ONE * NODE * _k
+		n.pivot_offset = n.size / 2
 		n.position = point(Draft.node_at(i)) - n.size / 2
+		n.mouse_filter = MOUSE_FILTER_IGNORE
 		n.set_meta("cmp", "board:node%d" % i)
-		if all[i].get("got") and not i in _new:
-			n.modulate = Color(0.75, 0.75, 0.8, 0.5)
-			n.scale = Vector2.ONE * 0.8
-			if n.get_child_count() > 1:  # how many: said and done
-				n.get_child(1).visible = false
-		elif _popped.has(i):
-			n.scale = Vector2.ONE * 1.3
+		_light_node(n, all[i].get("got", false) and (not i in _new or _popped.has(i)))
 		$Nodes.add_child(n)
 		_nodes.append(n)
 
 
-## A reward's picture on a small brass-rimmed disc: the suit ("any": a die) and how many, a "?", a card, a pack.
-static func node_disc(d: Dictionary, px: float) -> Control:
+func _light_node(n: Panel, on: bool) -> void:
+	n.add_theme_stylebox_override("panel", Tok.box(shine if on else Color("#122e3c"), NODE * _k / 2, NODE * _k * 0.13, edge if on else Tok.GOLD, 4, 2, Color(0, 0, 0, 0.5)))
+
+
+## Elements on a small brass-rimmed disc: the suit ("any": a die) and how many (what a sale pays).
+static func element_disc(suit: String, count: int, px: float) -> Control:
 	var n := Panel.new()
 	n.size = Vector2(px, px)
 	n.pivot_offset = n.size / 2
 	n.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), px / 2, px * 0.07, Tok.GOLD, 5, 2, Color(0, 0, 0, 0.5)))
-	match d.k:
-		"elements", "unknown":
-			var w := px * (0.66 if d.k == "elements" else 0.56)
-			var ic: Control = Tok.icon("🎲" if d.suit == "any" else "suitdisc:" + d.suit, w) if d.k == "elements" else LockInReward.unknown_square(w)
-			ic.position = Vector2.ONE * (px - w) / 2
-			n.add_child(ic)
-			if int(d.n) > 1:
-				var l := Tok.label(str(int(d.n)), maxf(11, px * 0.32), Color.WHITE, 900)
-				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				l.add_theme_stylebox_override("normal", Tok.box(Color("#1f7a45"), px * 0.22, 1.5, Color.WHITE))
-				l.size = Vector2.ONE * px * 0.44
-				l.position = Vector2(px * 0.68, -px * 0.1)
-				n.add_child(l)
-		_:
-			var pack: bool = d.k == "pack"
-			var c := Panel.new()
-			c.size = Vector2(px * 0.46, px * 0.62)
-			c.position = (n.size - c.size) / 2
-			c.add_theme_stylebox_override("panel", Tok.box(Color("#6a3fb5") if pack else ItemCard.LEVELS[Draft.GOLD], px * 0.07, px * 0.05, Tok.GOLD if pack else Color("#5c4a20")))
-			var g: Control = TierNumeral.make(int(d.tier), px * 0.28, Color.WHITE) if pack else Tok.icon("⭐", px * 0.34)
-			g.position = (c.size - g.size) / 2
-			c.add_child(g)
-			n.add_child(c)
+	var w := px * 0.66
+	var ic := Tok.icon("🎲" if suit == "any" else "suitdisc:" + suit, w)
+	ic.position = Vector2.ONE * (px - w) / 2
+	n.add_child(ic)
+	if count > 1:
+		var l := Tok.label(str(count), maxf(11, px * 0.32), Color.WHITE, 900)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_stylebox_override("normal", Tok.box(Color("#1f7a45"), px * 0.22, 1.5, Color.WHITE))
+		l.size = Vector2.ONE * px * 0.44
+		l.position = Vector2(px * 0.68, -px * 0.1)
+		n.add_child(l)
 	Juice._ignore_mouse(n)
 	return n
 
 
-## The Quarks reach a node: it jumps up and stays big till it's collected.
+## The Quarks reach a node: it lights and bounces, what it gave popping out.
 func _pop(i: int) -> void:
 	_popped[i] = true
 	var n := _nodes[i]
-	$Nodes.move_child(n, -1)
+	_light_node(n, true)
 	if not Juice.on():
-		n.scale = Vector2.ONE * 1.3
 		return
 	Sfx.play("mult")
 	Juice.buzz()
 	var tw := n.create_tween()
 	tw.tween_property(n, "scale", Vector2.ONE * 1.8, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(n, "scale", Vector2.ONE * 1.3, 0.22).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(n, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE)
+	_gift(i)
+
+
+## Its elements or "?" (paid already) rise out of it, stay a moment and fade; cards wait for CardPrize.
+func _gift(i: int) -> void:
+	var d: Dictionary = Game.state.draft.nodes[i]
+	if not d.k in ["elements", "unknown"]:
+		return
+	var px := GIFT * _k
+	var many := int(d.n)
+	var row := Control.new()
+	row.size = Vector2(px + (many - 1) * px * 0.7, px)
+	row.pivot_offset = row.size / 2
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.set_meta("cmp", "board:gift%d" % i)
+	for j in many:
+		var c: Control = LockInReward.unknown_square(px) if d.k == "unknown" else Tok.icon("suitdisc:" + d.suit, px)
+		c.position.x = j * px * 0.7
+		row.add_child(c)
+	Juice._ignore_mouse(row)
+	var from := point(Draft.node_at(i)) - row.size / 2
+	var to := Vector2(clampf(from.x, 6, size.x - row.size.x - 6), from.y + px * (1.05 if from.y < px * 2 else -1.05))  # under the top lane: the score bar is over it
+	row.position = from
+	row.scale = Vector2.ONE * 0.3
+	add_child(row)
+	var tw := row.create_tween()
+	tw.tween_property(row, "position", to, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(row, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.7)
+	tw.tween_property(row, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(row.queue_free)
 
 
 # ---- what it says
@@ -386,14 +406,12 @@ func _finish() -> void:
 	if _face_down >= 0:  # tapped before it flipped
 		_face_down = -1
 		_place_stops()
-	if score.get("wait", false) or not _new.is_empty():
+	if score.get("wait", false):
 		var b: RoundButton = get_node("Close")
-		if not _new.is_empty():
-			b.text = "Collect"
 		b.visible = true
 		Juice.pop_in(b)
 	else:
-		create_tween().tween_callback(_tap).set_delay(HOLD_DUE if score.get("due", false) else HOLD)
+		create_tween().tween_callback(_tap).set_delay(HOLD_DUE if score.get("due", false) or not _new.is_empty() else HOLD)
 	if not score.get("due", false):
 		return
 	var s := _stops[roundi(score.to)]  # a station reached
@@ -464,29 +482,10 @@ func _offer() -> void:
 		_tap())
 
 
-## The nodes passed: their elements and "?" (paid already) fly to the
-## Inventory, then the cards open one after another; then the board closes.
+## The nodes passed: their cards to take, one node after another; then the board closes.
 func _collect() -> void:
 	_collecting = true
-	get_node("Close").visible = false
-	var fly := []
-	for i in _new:
-		var d: Dictionary = Game.state.draft.nodes[i]
-		if not d.k in ["elements", "unknown"]:
-			continue
-		for j in int(d.n):
-			var c: Control = LockInReward.unknown_square(NODE * _k) if d.k == "unknown" else Tok.icon("suitdisc:" + d.suit, NODE * _k)
-			c.position = _nodes[i].position + Vector2((j - (int(d.n) - 1) / 2.0) * NODE * _k * 0.7, 0)
-			c.mouse_filter = MOUSE_FILTER_IGNORE
-			add_child(c)
-			fly.append(c)
 	_new = []
-	_place_nodes()
-	var on := func(): CardPrize.run(App.current, func():
+	CardPrize.run(App.current, func():
 		_collecting = false
 		_tap())
-	if fly.is_empty():
-		on.call()
-	else:
-		Juice.buzz()
-		Juice.to_inventory(fly, on)

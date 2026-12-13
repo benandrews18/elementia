@@ -353,8 +353,8 @@ player was saving. The lit "?" ring is the only warning before Play.
 | Rewards | Elements, "?", a single card (rare, gold or top tier), a pack (mostly tier 1, now and then tier 2) | The user |
 | Pack node | Its 3 cards are shown; keep any of them, up to all 3 | The user |
 | Single card | Take it or skip it | The user |
-| Seen ahead | Every node shows its kind of reward from the start of the run; the cards themselves are a surprise | The user |
-| Collected | On the board, once the score is in: a tap sends elements and "?" to the deck; cards open over the board. Then the usual choices on the mat | The user (the tap: **assumed**) |
+| Seen ahead | Nothing: every node is a plain circle, gold once passed (2026-12-13; was its kind of reward) | The user |
+| Collected | At once, no tap (2026-12-13): elements and "?" pop out of the circle as the Quarks pass; cards open over the board once the score is in | The user |
 | The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 4 tier 1 packs, 1 tier 2 pack (second half), 2 single cards (one in each half) | **assumed** |
 | Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`Draft.top_cards`) | **assumed** |
 | Nothing kept | A card skipped, or no card of a pack kept: Skip and Gather's 2 or 3 elements | **assumed** |
@@ -374,10 +374,10 @@ app never loses one. A queued reward comes before any other step on resume. `SAV
 a run under way gets its nodes, those already passed marked collected, not paid.
 `Draft.note` logs them for shared codes; `draft_sim` takes its rewards too, so it still plays.
 
-**Step 3. The board (done 2026-12-12).** The nodes and their icons on the track (`DraftBoard._place_nodes`),
-each popping as the Quarks pass. With any passed the board waits for a tap (Collect): elements and "?"
-fly to the Inventory, then the card window (`CardPrize`): cards tapped on and off, or the elements in
-their place, picked as on the mat; one button. Collected nodes fade. On resume it opens over the mat first.
+**Step 3. The board (done 2026-12-12).** The nodes are circles on the track (`DraftBoard._place_nodes`),
+each lighting as the Quarks pass, its elements or "?" popping out (`_gift`). Then the board goes on by
+itself to the card window (`CardPrize`): cards tapped on and off, or the elements in
+their place, picked as on the mat; one button. On resume it opens over the mat first.
 
 **Step 4. Selling (done 2026-12-12).** The last phase, "sell", after a beaten station's choices
 (`Draft._now_ready`, `s.draft.buyer`): the station and what the

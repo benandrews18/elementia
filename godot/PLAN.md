@@ -134,6 +134,10 @@ M. Done 2026-12-12: **Draft & Craft: choose the station to gather from, the next
    are too easy, `DRAFT_TIERS`.
 N. Done 2026-12-13: **Draft & Craft: every reward before the map** (MECHANICS.md "F7"); the choices fly in from the
    right, a lone station icon 1.5x (`StationPick.LONE`), its pop redone. The user to judge the pop.
+O. **Waiting for the user's pick: Map and Settings buttons** (asked 2026-12-13). The user wants Draft & Craft's
+   bottom row to be Map, Discard, center, Draw, Items always, and Settings always in the top right corner.
+   A (recommended): the Quark meter 44px shorter, the gear in the corner, the total left of it. B: the total at the
+   bar's left end. Both mocked up and fit at 390px. Between challenges: Inventory in Discard's place, Draw greyed.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
@@ -702,3 +706,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-12: Draft & Craft: a beaten station's map comes last (the user): s.draft.unmapped from finish() until phase "map" -> Draft.advance(), which pays the nodes; DraftFlow._draft_next shows the board. Older saves need nothing: without the flag they go on as before.
 - 2026-12-12: Draft & Craft: badges bounce in the count (the user): MatCount.all_beats() scores the mat without the badges, then adds them back one at a time; the difference is each one's beat. A hand card tapped always shows the mat page (MatHand._lift).
 - 2026-12-13: Draft & Craft's packs before the map (F7): s.draft.unmapped after every challenge, not only a station's (Draft.stop_unmapped() tells them apart), nodes and stations in Draft.advance(). Saves v9. MatChoice._jump: from the right, a redraw goes on mid-flight (meta "slot": where a card lands). StationPick emits `picked` on its burst and frees itself; RollPopup throws the dice out of burst_at.
+- 2026-12-13 (2): hub buttons' own sounds (HubBar.SOUNDS by cmp, the button "quiet" to Juice; make_sounds.py hub_*), every sound's treble cut at 2600 Hz (TOP): low and oaky is the rule for all sounds (the user); the hand's return one soft brush ("hand"); board nodes plain circles paid at once; only the paths from here on the map; the strip's balloons switch in one tap; a card's ⭐ inert (Collections' focus gone).

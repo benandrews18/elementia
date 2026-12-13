@@ -180,7 +180,7 @@ func _ready() -> void:
 		sb.name = "Size"
 		add_child(sb)
 	if opts.get("star"):  # on the picture's top-right corner
-		var star := star_button(minf(16.0 if mini else 24.0, icon_px * 0.6), opts.star)
+		var star := card_star(minf(16.0 if mini else 24.0, icon_px * 0.6))
 		star.name = "Star"
 		star.position = Vector2(icon_px - star.size.x * 0.6, -star.size.x * 0.3)
 		ic.add_child(star)
@@ -267,13 +267,11 @@ func _name_box(text: String, one_line: bool, width: float) -> Control:
 ## the badge (.mm-pip.lit, .mm-station.lit).
 ## The collection ⭐ (a found collection the hand can finish; the user,
 ## 2026-11-26): a gold star in 🔍's round rim, on the item picture's top
-## right. A tap opens Collections on that collection (col_id), lit.
-static func star_button(px: float, col_id: String) -> Control:
+## right. Only a mark: a tap on it is the card's (the user, 2026-12-13).
+static func card_star(px: float) -> Control:
 	var b := round_star(px)
 	b.set_meta("cmp", "card:star")
-	b.set_meta("collection", col_id)
-	b.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:
-		CollectionsWindow.show_on(App.current, false, col_id))
+	b.mouse_filter = MOUSE_FILTER_IGNORE
 	return b
 
 

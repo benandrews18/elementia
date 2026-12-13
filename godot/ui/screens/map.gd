@@ -1,7 +1,7 @@
 ## The map (renderMap(), game-mode.css): the map art filling the screen
 ## between the Quark bar and the hub; a node per station (navy disc in a
 ## brass rim: green ring where you are, gold where you've picked, grey where
-## you can't go); dashed gold paths from where you are; and, for the picked
+## you can't go); dashed gold paths out of where you are, no others; and, for the picked
 ## station, the wooden card at the top (its elements, items, capstone).
 ## The layout is ui/screens/map.tscn: the art, and the 8 stations (MapNode)
 ## anchored to their spots on it, which can be dragged in the editor (the
@@ -307,8 +307,8 @@ func _say(at: Control, text: String) -> void:
 	box.create_tween().tween_callback(box.queue_free).set_delay(2.5)  # dies with the box (a timer's lambda would call into a freed one)
 
 
-## Dashed paths between the stations (MAP_EDGES), wherever their nodes sit:
-## bright gold out of where you are, thinner white elsewhere.
+## Dashed gold paths (MAP_EDGES) out of where you are, wherever the nodes
+## sit; none between the other stations (the user, 2026-12-13).
 func _draw_paths() -> void:
 	var here = Game.state.get("lastStation")
 	if here == null:
@@ -319,21 +319,17 @@ func _draw_paths() -> void:
 		if n.visible:  # found stations only (step 28)
 			at[n.station] = n.position + n.size / 2
 	for e in Data.t("MAP_EDGES"):
-		if not at.has(e[0]) or not at.has(e[1]):
+		if not here in e:
 			continue
-		var growing = e[1] if e[0] == here and _grow.has(e[1]) else e[0] if e[1] == here and _grow.has(e[0]) else null
-		if growing != null:  # step 28: out of here toward a station just found
-			var tip: Vector2 = at[here].lerp(at[growing], _grow[growing])
-			if _grow[growing] > 0.01:
-				_dashed(c, at[here], tip, Color(0, 0, 0, 0.55), 7.2)
-				_dashed(c, at[here], tip, Color("#ffce54"), 5.2)
+		var to: String = e[1] if e[0] == here else e[0]
+		if not at.has(here) or not at.has(to):
 			continue
-		if _pending.has(e[0]) or _pending.has(e[1]):
+		var part: float = _grow.get(to, 0.0 if _pending.has(to) else 1.0)  # step 28: growing toward a station just found
+		if part <= 0.01:
 			continue
-		var active: bool = e[0] == here or e[1] == here
-		# a dark halo under each so it reads over the bright art
-		_dashed(c, at[e[0]], at[e[1]], Color(0, 0, 0, 0.55 if active else 0.22), 7.2 if active else 6.2)
-		_dashed(c, at[e[0]], at[e[1]], Color("#ffce54") if active else Color(1, 1, 1, 0.75), 5.2 if active else 4.2)
+		var tip: Vector2 = at[here].lerp(at[to], part)
+		_dashed(c, at[here], tip, Color(0, 0, 0, 0.55), 7.2)  # a dark halo under it so it reads over the bright art
+		_dashed(c, at[here], tip, Color("#ffce54"), 5.2)
 
 
 ## stroke-dasharray 5 4.5 with round caps: one quad a path, its dash texture

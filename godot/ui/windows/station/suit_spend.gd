@@ -25,6 +25,7 @@ var anchor: Rect2  # the button it points at, in screen coordinates
 ## (view_counts too: the same with how many of each you hold).
 var view_suit := ""
 var view_counts := false
+var _strip := false  # opened from the suit counter's strip
 const TITLE_H := 30.0
 
 
@@ -36,6 +37,7 @@ static func show_suit(su: String, target: Control, counts := false) -> void:
 	var b := make()
 	b.view_suit = su
 	b.view_counts = counts
+	b._strip = counts
 	b.anchor = App.current.local_rect(target.get_global_rect())
 	b.size = App.current.size
 	b.set_meta("cmp", "suitview:" + su)
@@ -45,6 +47,9 @@ static func show_suit(su: String, target: Control, counts := false) -> void:
 ## Makes a suit icon open show_suit() when tapped.
 static func on_tap(c: Control, su: String, counts := false) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	if counts:
+		c.add_to_group("suit_strip")
+		c.set_meta("suit", su)
 	c.gui_input.connect(func(ev): if Tap.tap(ev): show_suit(su, c, counts))
 
 
@@ -60,13 +65,25 @@ static func make() -> SuitSpend:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	gui_input.connect(func(ev): if Tap.tap(ev): queue_free())  # tap outside
+	gui_input.connect(func(ev): if Tap.tap(ev): _outside(ev.global_position))
 	_balloon.draw.connect(func():  # the bubble and its diamond tail
 		var ty := _balloon.size.y if _above else 0.0
 		var col: Color = bubble.bg_color if bubble is StyleBoxFlat else Tok.CARD
 		_balloon.draw_colored_polygon(PackedVector2Array([Vector2(_tail_x - tail, ty), Vector2(_tail_x, ty + (tail if _above else -tail)), Vector2(_tail_x + tail, ty)]), col)
 		_balloon.draw_style_box(bubble, Rect2(Vector2.ZERO, _balloon.size)))
 	_build()
+
+
+## A tap outside closes it; on another suit of the strip, that one's opens at
+## once (the user, 2026-12-13).
+func _outside(at: Vector2) -> void:
+	queue_free()
+	if not _strip:
+		return
+	for c: Control in get_tree().get_nodes_in_group("suit_strip"):
+		if c.is_visible_in_tree() and not c.is_queued_for_deletion() and c.get_meta("suit") != view_suit and c.get_global_rect().grow(2).has_point(at):
+			show_suit(c.get_meta("suit"), c, true)
+			return
 
 
 func _need() -> Dictionary:

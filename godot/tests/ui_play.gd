@@ -95,6 +95,13 @@ func _run(app: App) -> void:
 				shown += int(t.substr(1))
 		check(sb.size() == 1 and app.panel == "" and _find_meta(sb[0], "suitview:title") != null and shown == held,
 			"a suit ring's tap: its balloon, the exact counts held (not Convert)")
+		if sb.size() == 1:  # a tap on another ring: its balloon at once (the user, 2026-12-13)
+			var other := _find_meta(app, "suits:ring:metal")
+			sb[0]._outside(other.get_global_rect().get_center())
+			var now: Array = app.get_children().filter(func(c): return c is SuitSpend and not c.is_queued_for_deletion())
+			check(now.size() == 1 and now[0].view_suit == "metal", "another suit's tap: straight to its balloon")
+			now[0]._outside(other.get_global_rect().get_center())
+			check(app.get_children().all(func(c): return not c is SuitSpend or c.is_queued_for_deletion()), "the same suit's tap closes it")
 		for c in sb:
 			c.queue_free()
 	var turns := 0
@@ -591,12 +598,11 @@ func _draft(app: App) -> void:
 			check(board.score.beat == 0 and board._face_down == 0, "draft 1: the station's stop empty till it flips")
 			check(await _until(func(): return not is_instance_valid(board) or board._face_down == -1 and not board._ended), "draft 1: it flips over before the pour")
 		board._tap()
-		check(board._face_down == -1 and board.at == board.score.to and board.total == Draft.quarks(Game.state) and board.get_node("Close").visible == (n == 0), "draft %d: a tap, all of it in" % (n + 1))
+		check(board._face_down == -1 and board.at == board.score.to and board.total == Draft.quarks(Game.state) and not board.get_node("Close").visible, "draft %d: a tap, all of it in" % (n + 1))
 		check(board.score.nodes == ([0, 1] if n == 0 else []) and board._popped.size() == board.score.nodes.size(), "draft %d: the reward nodes it passed have popped" % (n + 1))
 		check(board.score.due == (n == 2), "draft %d: a station only when its stop's reached" % (n + 1))
-		if n == 0:  # collected with a tap; the pack's cards tapped on and off, two kept
-			board._tap()
-			check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 1: the elements collected, then the pack's cards")
+		if n == 0:  # the pack opens by itself; its cards tapped on and off, two kept
+			check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 1: no tap, the pack's cards")
 			check(is_instance_valid(board) and not app.panel_node.draft._draft_cards() and not _find_meta(app, "draft:board").has_meta("fx"), "draft 1: the board still open under them")
 			var prize: CardPrize = _find_meta(app, "draft:prize")
 			var of: Array = prize._prize.cards
@@ -1508,11 +1514,7 @@ func _collections(app: App) -> void:
 	check(star != null and star.get_parent().get_meta("cmp", "").ends_with(":icon"), "the ⭐ rides the item's picture")
 	if star:
 		Tap._down = null
-		star.gui_input.emit(_release())
-		var cws: Array = top.call(CollectionsWindow)
-		check(cws.size() == 1 and cws[0].focus == col.id and _find_meta(cws[0], "coll:focus") != null, "a tap on the ⭐: Collections, that collection lit")
-		for c in cws:
-			c.queue_free()
+		check(star.mouse_filter == Control.MOUSE_FILTER_IGNORE and star.get_parent().mouse_filter == Control.MOUSE_FILTER_IGNORE, "a tap on the ⭐ is the card's")
 	sc.queue_free()
 	fake.hand = []
 	Game.state.mat = col.items.duplicate()

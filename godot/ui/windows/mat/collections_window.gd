@@ -16,13 +16,11 @@ const SCENE := "res://ui/windows/mat/collections_window.tscn"
 @export var banner_x := 49.1  # from the title screen the title sits left of the Stars bubble (.coll-head)
 
 var from_menu := false
-var focus := ""  # a collection's id: its row lit and scrolled to (a card's ⭐)
 
 
-static func show_on(on: Control, menu := false, focus_id := "") -> CollectionsWindow:
+static func show_on(on: Control, menu := false) -> CollectionsWindow:
 	var d: CollectionsWindow = Tok.make(SCENE)
 	d.from_menu = menu
-	d.focus = focus_id
 	d.size = on.size
 	on.add_child(d)
 	return d
@@ -113,16 +111,6 @@ func _build() -> void:
 		rows.add_child(row)
 		row.custom_minimum_size.y = row.fill(c, null if found.has(c.id) else clues[c.id], 322, run)
 		row.set_meta("collection", c.id)
-		if c.id == focus:
-			var ring := Panel.new()
-			ring.add_theme_stylebox_override("panel", Tok.box(Color(Tok.GOLD, 0.1), 12, 3, Tok.GOLD))
-			ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			ring.set_meta("cmp", "coll:focus")
-			row.add_child(ring)
-			row.move_child(ring, 0)  # behind the name and tiles
-			_scroll_to.call_deferred(row)
-			keep = -1
 	var hidden := all.size() - shown.size()
 	if hidden > 0:
 		var more := Tok.label("%d more to discover" % hidden + ("" if from_menu else ": finish one on your mat, or trade Stars for clues on the title screen"), 14, Color("#b9c4d0"), 800)
@@ -131,13 +119,7 @@ func _build() -> void:
 		more.custom_minimum_size = Vector2(322, 60)
 		more.set_meta("cmp", "coll:more")
 		rows.add_child(more)
-	if keep >= 0:
-		$Window/Content/Scroll.set_deferred("scroll_vertical", keep)
-
-
-func _scroll_to(row: Control) -> void:
-	if is_instance_valid(row):
-		$Window/Content/Scroll.ensure_control_visible(row)
+	$Window/Content/Scroll.set_deferred("scroll_vertical", keep)
 
 
 ## buyClues(n): the Stars are spent first, then the gifts open one by one.

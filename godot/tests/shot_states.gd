@@ -15,7 +15,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
 	"mouse_bl", "mouse_tl", "mouse_c", "mouse_br", "hint_badge", "hint_open", "tut_intro", "tut_elements", "tut_coach",
-	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_full", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "coll_focus", "mat_grand", "chips_full",
+	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_full", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "mat_grand", "chips_full",
 	"dev_tools", "dev_jump", "dev_inv", "dev_snaps", "history_dev"]
 
 
@@ -473,9 +473,9 @@ Challenge Success!" % Game.state.draft.rival.station
 					ds.draft.nodes += [{"k": "elements", "suit": ["metal", "organic", "earth", "reactive"][k], "n": 2 + k / 2}, {"k": "pack", "tier": 1 + k / 3}, {"k": "unknown", "n": 1}, {"k": "card"}]
 				for k in 7:
 					ds.draft.nodes[k].got = true
-				if state == "draft_nodes":  # two just passed, to collect
+				if state == "draft_nodes":  # two just passed: elements pop out
 					ds.draft.nodes[7].got = true
-					pour.nodes = [6, 7]
+					pour.merge({"nodes": [6, 7], "wait": true})  # held open
 				DraftBoard.show_on(app, {} if state == "draft_board" else pour)
 				if state in ["draft_reached", "draft_nodes"]:
 					app.get_children().filter(func(c): return c is DraftBoard)[0]._finish()
@@ -750,7 +750,7 @@ Challenge Success!" % Game.state.draft.rival.station
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
-		"hand_combo", "hand_glow", "mat_big", "coll_focus":  # a check: a station combo on the mat (gold borders), a known collection the hand can finish (⭐), one card picked (big, in the fan)
+		"hand_combo", "hand_glow", "mat_big":  # a check: a station combo on the mat (gold borders), a known collection the hand can finish (⭐), one card picked (big, in the fan)
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
 			app.lab_flow.start_challenge_test(12)
@@ -798,8 +798,6 @@ Challenge Success!" % Game.state.draft.rival.station
 				mat6.picks = []
 				mat6._redraw()
 				mat6.enlarge(trio[1])
-			elif state == "coll_focus":  # a ⭐ tapped: Collections on its collection
-				CollectionsWindow.show_on(app, false, col3.id)
 		"chips_full":  # a check whose mat makes a pile of combos: the chip row closes up on one line (the user, 2026-11-29)
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

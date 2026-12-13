@@ -1,7 +1,7 @@
 ## Draft & Craft: a board node's cards (Draft.prize(), the user 2026-12-12): a
 ## pack's 3, any of them kept, or a single card. Tapped on and off, as on the
 ## mat; its elements in their place are the other choice (Skip and Gather).
-## One button; what's taken flies into the Inventory.
+## One button; what's taken hops up and is gone (no Inventory button on the board to fly to: the user, 2026-12-13).
 class_name CardPrize
 extends Control
 
@@ -166,7 +166,16 @@ func _take() -> void:
 	for c in get_children():
 		if not c in fly:
 			c.create_tween().tween_property(c, "modulate:a", 0.0, 0.22)
-	Juice.to_inventory(fly, func():
+	var tw := create_tween()
+	tw.tween_interval(0.01)
+	if Juice.on():
+		for i in fly.size():
+			var c: Control = fly[i]
+			c.pivot_offset = c.size / 2
+			tw.parallel().tween_property(c, "scale", Vector2.ONE * 1.12, 0.14).set_delay(i * 0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(c, "position:y", c.position.y - 46, 0.3).set_delay(i * 0.06).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(c, "modulate:a", 0.0, 0.16).set_delay(0.18 + i * 0.06)
+	tw.tween_callback(func():
 		var app := App.current
 		queue_free()
 		run(app, _then))
