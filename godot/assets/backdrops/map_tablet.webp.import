@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfw1c0ij82sdd"
-path="res://.godot/imported/diamond_map_full.webp-8d2783b17f56cad29a850c878dbec058.ctex"
+uid="uid://cj4id75a5fkw4"
+path="res://.godot/imported/map_tablet.webp-4499f5fb9793d1f2075427b0a1abaf50.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backdrops/diamond_map_full.webp"
-dest_files=["res://.godot/imported/diamond_map_full.webp-8d2783b17f56cad29a850c878dbec058.ctex"]
+source_file="res://assets/backdrops/map_tablet.webp"
+dest_files=["res://.godot/imported/map_tablet.webp-4499f5fb9793d1f2075427b0a1abaf50.ctex"]
 
 [params]
 

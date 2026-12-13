@@ -88,6 +88,7 @@ func _ready() -> void:
 # ---- the track
 
 func _layout() -> void:
+	$Art.texture = MapScreen.art(size)
 	var b: Control = get_node("Close")
 	b.position = Vector2((size.x - b.size.x) / 2, size.y - b.size.y - 12)
 	var side := 42.0 * _k

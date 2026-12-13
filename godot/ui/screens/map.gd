@@ -19,6 +19,12 @@ static func make() -> MapScreen:
 	return Tok.make(SCENE)
 
 
+## The map's art in the shape nearer this size (the user's, 2026-12-12): a
+## phone's 9:16 or a tablet's 3:4. Both have the stations' spots alike.
+static func art(at: Vector2) -> Texture2D:
+	return load("res://assets/backdrops/map_%s.webp" % ("tablet" if at.x / at.y > 0.65 else "phone"))
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	$Base.color = Tok.CARD
@@ -147,6 +153,7 @@ func _redraw() -> void:
 	$Base.offset_top = top
 	$Art.offset_top = top
 	$Area.offset_top = top + 1
+	$Art.texture = art($Art.size)
 	var app := _app()
 	# A station is 19.5% of the map's width (.map-node): the scene's size is for
 	# the phone's 402px, so a wider screen (a tablet) scales them up.
@@ -301,7 +308,7 @@ func _say(at: Control, text: String) -> void:
 
 
 ## Dashed paths between the stations (MAP_EDGES), wherever their nodes sit:
-## bright gold out of where you are, faint white elsewhere.
+## bright gold out of where you are, thinner white elsewhere.
 func _draw_paths() -> void:
 	var here = Game.state.get("lastStation")
 	if here == null:
@@ -324,9 +331,9 @@ func _draw_paths() -> void:
 		if _pending.has(e[0]) or _pending.has(e[1]):
 			continue
 		var active: bool = e[0] == here or e[1] == here
-		if active:  # a dark halo under the gold so it reads over the art
-			_dashed(c, at[e[0]], at[e[1]], Color(0, 0, 0, 0.55), 7.2)
-		_dashed(c, at[e[0]], at[e[1]], Color("#ffce54") if active else Color(1, 1, 1, 0.2), 5.2 if active else 4.2)
+		# a dark halo under each so it reads over the bright art
+		_dashed(c, at[e[0]], at[e[1]], Color(0, 0, 0, 0.55 if active else 0.22), 7.2 if active else 6.2)
+		_dashed(c, at[e[0]], at[e[1]], Color("#ffce54") if active else Color(1, 1, 1, 0.75), 5.2 if active else 4.2)
 
 
 ## stroke-dasharray 5 4.5 with round caps: one quad a path, its dash texture
