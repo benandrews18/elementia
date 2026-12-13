@@ -357,7 +357,7 @@ Challenge Success!" % Game.state.draft.rival.station
 			elif state in ["draft_gather", "draft_gather_station"]:  # Nice tapped: the stations to gather from; the one beaten
 				Game.start_draft_check()
 				app.open_panel("drawer")
-				Game.state.draft.gather = {"n": 6, "opts": ["The Ocean", "The Power Plant", "The Observatory"] if state == "draft_gather" else ["Greenhouse"]}
+				Game.state.draft.gather = {"n": 6, "opts": ["Old Growth Forest", "The Power Plant", "The Observatory"] if state == "draft_gather" else ["Greenhouse"]}
 				var win := LockInReward.make()
 				win.dice = 6
 				win.quarks = 900

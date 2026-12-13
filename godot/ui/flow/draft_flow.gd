@@ -68,7 +68,8 @@ func _turn_banner(station: String, done: Callable) -> void:
 	bar.set_meta("cmp", "draft:turn")
 	bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	var ic := Tok.icon(Catalog.station(station).emoji, 40)
-	var l := Tok.label("%s's Turn" % Draft.short(station), 26, Tok.GLOW, 900)
+	var turn := "%s's Turn" % Draft.short(station)
+	var l := Tok.label(turn, Tok.fit_px(turn, Tok.font(900), 26, bar.size.x - 74), Tok.GLOW, 900)  # Old Growth Forest is long
 	l.add_theme_color_override("font_shadow_color", Color.BLACK)
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.size = l.get_minimum_size()

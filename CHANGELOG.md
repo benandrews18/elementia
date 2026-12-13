@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-12
+- Draft & Craft: the element suits now curve around the top of each station you can choose.
+- The Old Growth Forest is called by its full name everywhere, its two collections too.
 - Draft & Craft: choose where your elements come from! After a challenge, pick 1 of 3 stations. The three suits over each one show what you can get there: a suit shown twice comes up twice as often.
 - Draft & Craft: beating a station now always gives 6 elements, all from that station. Tap its icon to get them.
 - Draft & Craft: when you reach a new station on the map, choose which one to face right there, before your card packs. You can see each one's suits first.

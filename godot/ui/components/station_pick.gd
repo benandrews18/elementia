@@ -1,5 +1,5 @@
 ## Draft & Craft: stations to choose from as big round icons, each with its 3
-## element suits over it (the user, 2026-12-12). One tap pops it, the others
+## element suits round its top, a little over the rim (the user, 2026-12-12). One tap pops it, the others
 ## go, then `picked`. Where a challenge's elements are gathered (RollPopup),
 ## and the next station on the board (DraftBoard).
 class_name StationPick
@@ -9,6 +9,8 @@ signal picked(station: String)
 
 const GAP := 10.0
 const MOST := 118.0  # an icon's width, on a phone
+const SUIT := 0.34  # a suit's size, of the icon's
+const ARC := 0.59  # how far from the icon's middle the suits stand (its rim: 0.5)
 
 var _popped := false
 
@@ -17,27 +19,35 @@ var _popped := false
 static func make(stations: Array, w: float, ink: Color) -> StationPick:
 	var p := StationPick.new()
 	var d := minf(MOST * Tok.up(1.35), (w - 2 * GAP) / 3)  # a lone one the same size
-	var suit := d * 0.3
-	p.size = Vector2(w, suit + 6 + d + 22)
+	var suit := d * SUIT
+	var top := d * (ARC + SUIT / 2 - 0.5)  # how far the middle suit stands over the rim
+	var lines := 1
+	for st in stations:  # Old Growth Forest takes two
+		if Tok.font(900).get_string_size(Draft.short(st), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > d + GAP:
+			lines = 2
+	p.size = Vector2(w, top + d + 4 + 18 * lines)
 	p.mouse_filter = MOUSE_FILTER_IGNORE
 	for i in stations.size():
 		var st: String = stations[i]
 		var c := Control.new()
 		c.size = Vector2(d, p.size.y)
 		c.position.x = (w - stations.size() * (d + GAP) + GAP) / 2 + i * (d + GAP)
-		var suits := Draft.station_suits(st)
-		for j in suits.size():
-			var ic := Tok.icon("suitdisc:" + suits[j], suit)
-			ic.position = Vector2((d - suits.size() * (suit + 2) + 2) / 2 + j * (suit + 2), 0)
-			c.add_child(ic)
 		var b := disc(st, d)
 		b.name = "Disc"
-		b.position = Vector2(0, suit + 6)
+		b.position = Vector2(0, top)
 		c.add_child(b)
-		var l := Tok.label(Draft.short(st).trim_suffix(" Forest"), 14, ink, 900)
+		var suits := Draft.station_suits(st)
+		var step := 2 * asin((SUIT + 0.02) / 2 / ARC)  # side by side along the arc
+		for j in suits.size():
+			var ic := Tok.icon("suitdisc:" + suits[j], suit)
+			ic.position = b.size / 2 + Vector2.UP.rotated((j - (suits.size() - 1) / 2.0) * step) * d * ARC - ic.size / 2
+			b.add_child(ic)
+		var l := Tok.label(Draft.short(st), 14, ink, 900)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_constant_override("line_spacing", -3)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.position = Vector2(-GAP / 2, suit + 8 + d)
-		l.size = Vector2(d + GAP, 20)
+		l.position = Vector2(-GAP / 2, top + d + 2)
+		l.size = Vector2(d + GAP, 18 * lines + 2)
 		c.add_child(l)
 		Juice._ignore_mouse(c)
 		c.mouse_filter = MOUSE_FILTER_STOP

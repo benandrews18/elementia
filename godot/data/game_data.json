@@ -25,7 +25,7 @@
     "soft": "#f8ecd7"
    },
    "forest": {
-    "label": "OLD GROWTH",
+    "label": "OLD GROWTH FOREST",
     "color": "#e2823a",
     "soft": "#f8e4d5"
    },
@@ -1671,7 +1671,7 @@
   },
   {
    "id": "old-growth-life",
-   "name": "Old Growth Life",
+   "name": "Old Growth Forest Life",
    "items": [
     "Soil",
     "Tree",
@@ -1832,7 +1832,7 @@
   },
   {
    "id": "old-growth-complete",
-   "name": "Old Growth Complete",
+   "name": "Old Growth Forest Complete",
    "items": [
     "Sand",
     "Bone",
