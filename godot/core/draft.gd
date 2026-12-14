@@ -1,13 +1,14 @@
-## Draft & Craft (MECHANICS.md "F", the user 2026-12-03): 24 challenges (12
-## until 2026-12-11), the last the Grand Exhibition. The first is against the
+## Draft & Craft (MECHANICS.md "F", the user 2026-12-03): challenges until the
+## board's finish is reached, 20 to 24 as it's tuned (exactly 24 until the user,
+## 2026-12-13), then the Grand Exhibition. The first is against the
 ## starting capstone's station; after it a station comes only when the run's
 ## total Quarks reach the next stop (station_due(); the board: DraftBoard). The run's own part is s.draft:
-##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival, nodes, queue, prize, buyer, gather, unmapped}
+##   {phase, n, opts, caps, badges, from, shine, tier, rivals, rival, nodes, queue, prize, buyer, gather, unmapped, grand}
 ## phase: "start" (choose 1 of 3 capstones), "packs" (2 to open), "ready" (the next challenge waits), "check"
 ## (it's being played), "badges" (a station beaten: 1 of 3 of its badges), "pick" (choose 1 of 3 packs), "cards" (1 of 3 cards,
 ## or skip), "sell" (cards to the station just beaten, buyer), "map" (then the score goes into the board: advance()),
-## "stations" (the next stop reached: choose 1 of 3, on the board). n: the challenge faced, 1 to
-## FINAL. stop: the stations beaten on the board (the opening one is its start).
+## "stations" (the next stop reached: choose 1 of 3, on the board). n: the challenge faced, from 1.
+## grand: it's the Grand Exhibition. stop: the stations beaten on the board (the opening one is its start).
 ## Second version (MECHANICS.md "F2", the user 2026-12-04): no shops; caps
 ## holds the capstones not built yet; from: what the cards on offer came
 ## from (a pack, or a beaten station); shine: an offered card's own upgrade.
@@ -17,8 +18,7 @@
 class_name Draft
 
 const BASE := 300
-const FINAL := 24  # the Grand Exhibition (the user, 2026-12-04)
-const LAST := FINAL - 1
+const LAST := 23  # DRAFT_TIERS' last challenge: a longer run stays at its breakpoints; the row after it is the Grand Exhibition's medals
 const LATE := 13  # the run's second half: station rules, capstones on displays and in packs
 const PACK := 3  # cards in a pack
 const GOLD := 2  # the last upgrade (Mat.level)
@@ -50,12 +50,22 @@ static func round_of(n: int) -> int:
 
 ## The challenge a round stands for (0: a round of another mode).
 static func number(round: int) -> int:
-	return 0 if round <= BASE else mini(FINAL, (round - BASE) / int(Data.t("MAT_CHECK_EVERY")))
+	return 0 if round <= BASE else (round - BASE) / int(Data.t("MAT_CHECK_EVERY"))
 
 
-## A mat challenge's rule: "" (none), "request" or "grand" (a station's: rival().order).
+## A challenge's breakpoints.
+static func breakpoints(n: int) -> Array:
+	return Data.t("DRAFT_TIERS")[clampi(n, 1, LAST) - 1]
+
+
+## The challenge faced is the Grand Exhibition: the run's at the finish.
+static func grand(s: Dictionary) -> bool:
+	return on(s) and s.draft.get("grand", false) == true
+
+
+## A mat challenge's rule: "" (none) or "request" (a station's: rival().order).
 static func kind(n: int) -> String:
-	return "grand" if n == FINAL else "request" if n % 3 == 0 else ""
+	return "request" if n % 3 == 0 else ""
 
 
 # ---- the board (the user, 2026-12-11)
@@ -78,7 +88,7 @@ static func form(s: Dictionary) -> float:
 		return 1.0
 	var sum := 0.0
 	for c in last:
-		sum += float(c.q) / Data.t("DRAFT_TIERS")[maxi(1, number(int(c.v))) - 1][1]
+		sum += float(c.q) / breakpoints(number(int(c.v)))[1]
 	return clampf(sum / last.size(), 0.1, 10.0)
 
 
@@ -88,23 +98,27 @@ static func form(s: Dictionary) -> float:
 ## there sooner). Tuned on tests/draft_sim: 2 mat challenges in 60%, 3 in 22%, 1 in 9%.
 ## s.draft.leg: {from: the total before that station's score, to}.
 static func _next_leg(s: Dictionary) -> void:
-	var t: Array = Data.t("DRAFT_TIERS")
 	var n := int(s.draft.n)  # the next challenge
 	var total := quarks(s)
 	var past: Array = Util.get_or(s, "checkLog", [])
 	s.draft.leg = {"from": total - (float(past[-1].q) if not past.is_empty() else 0.0),
-		"to": total + LEG * (t[mini(n, LAST) - 1][1] + t[mini(n + 1, LAST) - 1][1]) * sqrt(form(s))}
+		"to": total + LEG * (breakpoints(n)[1] + breakpoints(n + 1)[1]) * sqrt(form(s))}
 
 
 ## The next challenge is a station's: the total has reached the next stop. Never
 ## two in a row, and after a single mat challenge only if it reached its top breakpoint.
 static func station_due(s: Dictionary) -> bool:
 	var n := int(s.draft.n)
-	if n >= FINAL or int(s.draft.get("stop", 0)) >= STATIONS - 1 or not s.draft.has("leg") or quarks(s) < float(s.draft.leg.to):
+	if grand(s) or int(s.draft.get("stop", 0)) >= STATIONS - 1 or not s.draft.has("leg") or quarks(s) < float(s.draft.leg.to):
 		return false
 	if unmapped(s) or rival(s, round_of(n - 1)) != null:  # the board hasn't its score yet
 		return false
 	return rival(s, round_of(n - 2)) == null or int(s.draft.get("tier", 0)) >= 4
+
+
+## The total has reached the board's finish, its last score on the board: the Grand Exhibition is next (the user, 2026-12-13).
+static func finish_due(s: Dictionary) -> bool:
+	return int(s.draft.get("stop", 0)) >= STATIONS - 1 and s.draft.has("leg") and quarks(s) >= float(s.draft.leg.to) and not unmapped(s)
 
 
 ## The stations beaten, in order: the opening one, then one a stop ("": an older run's, not known).
@@ -131,7 +145,7 @@ static func board_at(s: Dictionary) -> float:
 	var leg: Dictionary = s.draft.leg
 	var late: float = s.checkLog[-1].q if unmapped(s) else 0.0
 	var part: float = (quarks(s) - late - leg.from) / maxf(1, leg.to - leg.from)
-	return stop + (1.0 if part >= 1 and (station_due(s) or rival(s, int(s.visits)) != null)
+	return stop + (1.0 if part >= 1 and (station_due(s) or finish_due(s) or rival(s, int(s.visits)) != null)
 		else part if part < 0.8 else 0.87 - 0.07 * exp(-3 * (part - 0.8)))  # slower and slower: a score always moves it
 
 
@@ -147,14 +161,16 @@ static func stop_unmapped(s: Dictionary) -> bool:
 
 
 ## That score goes into the board: the nodes it passes are paid, then the
-## station to face if its stop's reached, else the next challenge.
+## station to face if its stop's reached, the Grand Exhibition at the finish, else the next challenge.
 static func advance(s: Dictionary) -> void:
 	if phase(s) != "map":
 		return
 	s.draft.erase("unmapped")
 	s.draft.phase = "ready"
 	_pay_nodes(s)
-	if station_due(s):
+	if finish_due(s):
+		s.draft.grand = true
+	elif station_due(s):
 		_offer_stations(s)
 
 
@@ -179,14 +195,15 @@ static func rival_score(s: Dictionary, cards: Array, order) -> Dictionary:
 	return Mat.score(cards, {"visits": s.visits, "order": order}, {})
 
 
-## Challenges beaten so far (History: "3 / 24").
+## Challenges beaten so far (History).
 static func beaten(s: Dictionary) -> int:
-	return FINAL if s.draft.get("won") else int(s.draft.n) - 1
+	return int(s.draft.n) - int(s.draft.get("won") != true)
 
 
 static func tiers(round: int) -> Dictionary:
-	var r: Array = Data.t("DRAFT_TIERS")[number(round) - 1]
-	if number(round) == FINAL:  # the medals
+	var r: Array = breakpoints(number(round))
+	if grand(Game.state) and round == int(Game.state.visits):  # the medals
+		r = Orders.medals()
 		return {"one": r[0], "two": r[1], "three": r[2], "four": r[2]}
 	var ri = rival(Game.state, round)
 	if ri != null:  # one breakpoint, the top one: the station's score
@@ -659,9 +676,9 @@ static func waiting(s: Dictionary) -> bool:
 static func finish(s: Dictionary, tier: int) -> Array:
 	var n := int(s.draft.n)
 	s.draft.opts = []
-	if tier == 0 or n == FINAL:
+	if tier == 0 or grand(s):
 		s.ended = true
-		s.draft.won = n == FINAL
+		s.draft.won = grand(s)
 		return []
 	var got := _badges_after(s)
 	var foe = rival(s, round_of(n))
@@ -1033,7 +1050,7 @@ const MOST := 1.0  # a station's display scores at most this far from the first 
 
 
 static func station_most(s: Dictionary) -> float:
-	var t: Array = Data.t("DRAFT_TIERS")[int(s.draft.n) - 1]
+	var t := breakpoints(int(s.draft.n))
 	return lerpf(t[0], t[1], MOST)
 
 

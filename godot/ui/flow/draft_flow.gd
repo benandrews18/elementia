@@ -17,7 +17,7 @@ func _draft_home() -> void:
 				return
 			Game.start_draft_check()
 			var foe = Draft.rival(Game.state, int(Game.state.visits))
-			var final := int(Game.state.draft.n) == Draft.FINAL
+			var final := Draft.grand(Game.state)
 			var line := OrderInfo.shutter_line(Orders.current(Game.state))
 			if foe != null:
 				line = "Beat %s's display!" % Draft.short(foe.station)
@@ -191,7 +191,7 @@ func _draft_lock_in(sure := false) -> void:
 	var s := Game.state
 	var total: float = Game.mat_score().total
 	var tier := Orders.reward_for(total, int(s.visits))
-	var final := int(s.draft.n) == Draft.FINAL
+	var final := Draft.grand(s)
 	if tier == 0 and not final and not sure and not Hand.mat_full(s.hand, s):
 		ConfirmDialog.ask(app, "Your mat doesn't have enough points to continue!
 If you lock-in now your run ends here.
@@ -200,9 +200,8 @@ Are you sure?", _draft_lock_in.bind(true))
 	app.check_flow._count_then(func():
 		if final:
 			app.check_flow._medal(func():
-				DraftBoard.show_on(app, _to_pour(func(): pass, Draft.STATIONS), func():
-					app.close_panel(false)
-					Game.finish_draft_check()))
+				app.close_panel(false)
+				Game.finish_draft_check())
 			return
 		if tier == 0:
 			app.close_panel(false)
@@ -247,8 +246,8 @@ func _draft_gather(dlg: LockInReward) -> void:
 
 
 ## What the board pours in (DraftBoard.score): the run before and after `step`,
-## (Draft.advance; the finale: none), and the nodes it passed. to: where it ends (the finish, closed by a tap), else where the run is then.
-func _to_pour(step: Callable, to := -1) -> Dictionary:
+## (Draft.advance), and the nodes it passed.
+func _to_pour(step: Callable) -> Dictionary:
 	var s := Game.state
 	var late := Draft.unmapped(s)  # its score is counted already, a station's stop too
 	var q: float = s.checkLog[-1].q if late else Game.mat_score().total
@@ -259,9 +258,8 @@ func _to_pour(step: Callable, to := -1) -> Dictionary:
 	step.call()
 	p.nodes = left.filter(func(i): return nodes[i].get("got"))
 	p.beat = beaten if Draft.beaten_stations(s).size() > beaten else -1
-	p.wait = to >= 0
-	p.to = float(to) if to >= 0 else Draft.board_at(s)
-	p.due = to < 0 and Draft.station_due(s)
+	p.to = Draft.board_at(s)
+	p.due = Draft.station_due(s) or Draft.grand(s)
 	return p
 
 

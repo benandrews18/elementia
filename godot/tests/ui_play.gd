@@ -635,29 +635,28 @@ func _draft(app: App) -> void:
 	app.end_run()
 	await get_tree().process_frame
 	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 3, "draft: in History; the map again after it")
-	Game.start_draft()  # the Grand Exhibition: the medal, then the board to its finish, then the end
+	Game.start_draft()  # the finish reached at challenge 20: the board, the Grand Exhibition, the medal, then the end
 	Draft.begin(Game.state, Game.state.draft.opts[0])
 	for i in 2:
 		Game.draft_do(Draft.open_start_pack)
 	Draft.welcome(Game.state)
-	Game.state.draft.merge({"n": Draft.FINAL, "stop": Draft.STATIONS - 1, "leg": {"from": 0.0, "to": 900.0}}, true)
+	Game.state.draft.merge({"n": 20, "phase": "map", "unmapped": true, "stop": Draft.STATIONS - 1, "leg": {"from": 0.0, "to": 900.0}, "nodes": []}, true)
+	Game.state.checkLog = [{"v": Draft.round_of(18), "q": 700.0}, {"v": Draft.round_of(19), "q": 300.0}]
 	Game.state.draft.erase("rival")
 	Draft._round(Game.state)
-	Game.start_draft_check()
-	Game.deal_hand()
 	app.open_panel("drawer")
-	Game.state_changed.emit()
-	await get_tree().process_frame
+	app.draft_flow._draft_next()
+	var last: DraftBoard = _find_meta(app, "draft:board")
+	check(last != null and last.score.from < Draft.STATIONS and last.score.to == Draft.STATIONS and last.score.due, "finale: the score fills the path to its end")
+	check(await _until(func(): return Draft.phase(Game.state) == "check" and app.hand_mat() != null and not _busy(app)) and Draft.grand(Game.state)
+		and Orders.current(Game.state).id == "grand", "finale: then the Grand Exhibition, at challenge 20")
+	if app.has_node("OrderInfo"):
+		app.get_node("OrderInfo").queue_free()
 	app.panel_node.playing = false
 	app.draft_flow._draft_lock_in(true)
 	check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "finale: the medal")
 	for c in app.get_children().filter(func(c): return c is LockInReward):
 		c._done()
-	check(await _until(func(): return _find_meta(app, "draft:board") != null), "finale: then the board")
-	var last: DraftBoard = _find_meta(app, "draft:board")
-	check(last.score.to == Draft.STATIONS, "finale: to the finish")
-	last._tap()
-	last._tap()
 	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)) and Game.state.draft.won, "finale: the run's won")
 	for c in app.get_children().filter(func(c): return c is EndGame):
 		c.queue_free()

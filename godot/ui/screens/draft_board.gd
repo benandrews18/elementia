@@ -36,7 +36,7 @@ const FLIP := 0.44
 
 var at := 0.0  # along the board: 0 the start, 1 the first station, ...
 var total := 0.0
-var score := {}  # a challenge's to pour in: {from, to: along the board, was: the total before, q, tiers, due: a station's reached, beat: the stop just beaten (-1: none), wait: closed by a tap, not by itself, nodes: the reward nodes passed}
+var score := {}  # a challenge's to pour in: {from, to: along the board, was: the total before, q, tiers, due: a station's or the finish is reached, beat: the stop just beaten (-1: none), wait: closed by a tap, not by itself (a screenshot), nodes: the reward nodes passed}
 var done: Callable
 var _pts := PackedVector2Array()
 var _len := PackedFloat32Array()  # how far along each point is
@@ -295,8 +295,8 @@ func _show(x: float, q: float) -> void:
 ## Under the total: the Quarks to the next stop.
 func _left() -> String:
 	var s := Game.state
-	if s.draft.get("won") or score.get("to", 0.0) >= Draft.STATIONS:
-		return "The finish!"
+	if Draft.grand(s) and (score.is_empty() or _ended):
+		return "The Grand Exhibition!"
 	if not s.draft.has("leg"):
 		return "Beat your first station"
 	var last := int(s.draft.stop) >= Draft.STATIONS - 1
@@ -305,7 +305,7 @@ func _left() -> String:
 		return "%s to the %s" % [Util.thousands(more), "finish" if last else "next station"]
 	if Draft.station_due(s) or Draft.rival(s, int(s.visits)) != null:
 		return "Station reached!"
-	return "The finish is near" if last else "One more challenge to go"
+	return "The finish!" if last else "One more challenge to go"
 
 
 # ---- the pour

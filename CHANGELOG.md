@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-13
+- Draft & Craft: reach the end of the path and the Grand Exhibition begins right away! The run no longer waits for challenge 24, and a slower run keeps going until it gets there.
 - Draft & Craft: a capstone among your card choices is twice as wide, as everywhere else, and takes 2 of the 3 places. Tap it to see it big. "New Items Unlocked!" no longer shows in this mode.
 - Draft & Craft: the map's rewards are finds now. "You Found This!" shows the elements or cards you came across, and they all fly into your Inventory. Every card in a pack is yours to keep!
 - Draft & Craft: the map's stations line up left and right and sit in the bends of the track, with the small stops evenly spread between them. The buttons at the bottom stay on screen.

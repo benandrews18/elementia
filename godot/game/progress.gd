@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 9  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 10  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -174,6 +174,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v8(s)
 	if v < 9 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v9(s)
+	if v < 10 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v10(s)
 	s.erase("saveVersion")
 	return s
 
@@ -202,7 +204,7 @@ static func _draft_v2(s: Dictionary) -> void:
 static func _draft_v3(s: Dictionary) -> void:
 	var d: Dictionary = s.draft
 	var n := int(d.get("n", 1))
-	var to := Draft.FINAL if n > 12 else 2 * n - 1
+	var to := 24 if n > 12 else 2 * n - 1
 	var was := Draft.round_of(n)
 	for at in [[s, "visits"], [s, "checkRound"], [s.get("order"), "round"], [s.get("lastCheck"), "v"], [d.get("rival"), "round"]]:
 		if at[0] is Dictionary and int(Util.get_or(at[0], at[1], 0)) == was:
@@ -261,6 +263,13 @@ static func _draft_v9(s: Dictionary) -> void:
 	if s.draft.get("phase") == "stations":
 		s.draft.unmapped = true
 		Draft._offer_packs(s)
+
+
+## Draft & Craft ends at the board's finish, not at challenge 24 (2026-12-13): a
+## run at its Grand Exhibition stays there, one past the finish goes to it.
+static func _draft_v10(s: Dictionary) -> void:
+	if int(s.draft.get("n", 1)) >= 24 and s.draft.get("phase") in ["ready", "check"] or s.draft.get("phase") == "ready" and Draft.finish_due(s):
+		s.draft.grand = true
 
 
 func has_save() -> bool:
@@ -362,7 +371,7 @@ func record_history() -> void:
 	var dev: bool = Game.state.get("dev") == true
 	var list := dev_history if dev else history
 	list.push_front({"mode": Game.state.get("mode"), "date": Time.get_datetime_string_from_system(true) + "Z",
-		"visits": Draft.beaten(Game.state) if Draft.on(Game.state) else Game.state.visits, "of": Draft.FINAL if Draft.on(Game.state) else null, "score": Util.js_round(Util.get_or(Game.state, "bestMatScore", 0)), "itemScore": item_score,
+		"visits": Draft.beaten(Game.state) if Draft.on(Game.state) else Game.state.visits, "score": Util.js_round(Util.get_or(Game.state, "bestMatScore", 0)), "itemScore": item_score,
 		"checks": Util.get_or(Game.state, "checkLog", []).duplicate(true), "capstones": Trophies.run_caps(Game.state),
 		"visitLog": Util.get_or(Game.state, "visitLog", []).duplicate(true),
 		"bingoCard": Game.state.bingoCard.duplicate() if Game.state.get("bingoCard") != null else null,

@@ -17,8 +17,8 @@ func _ready() -> void:
 	skill = _arg(args, "--skill", "mid")
 	var free := args.has("--free")
 	var runs := int(_arg(args, "--runs", "100"))
-	var scores := range(Draft.FINAL).map(func(_i): return [])
-	var totals := range(Draft.FINAL).map(func(_i): return [])
+	var scores := range(MOST).map(func(_i): return [])
+	var totals := range(MOST).map(func(_i): return [])
 	var gaps := {}  # mat challenges between two stations: how often
 	var by_stop := {}  # the stop: those gaps
 	var foes := []  # the opening's: [its score, ours]
@@ -65,8 +65,10 @@ func _ready() -> void:
 	var pct := func(a: Array) -> String:
 		a.sort()
 		return ", ".join([0.1, 0.2, 0.5, 0.75, 0.92].map(func(p): return str(int(a[int(p * (a.size() - 1))])))) if not a.is_empty() else "-"
-	for i in Draft.FINAL:
-		print("%2d  [%s]  total [%s]  now %s  played: %d%%" % [i + 1, pct.call(scores[i]), pct.call(totals[i]), Data.t("DRAFT_TIERS")[i].map(func(x): return int(x)), 100 * scores[i].size() / runs])
+	for i in scores.size():
+		if scores[i].is_empty():
+			break
+		print("%2d  [%s]  total [%s]  now %s  played: %d%%" % [i + 1, pct.call(scores[i]), pct.call(totals[i]), Draft.breakpoints(i + 1).map(func(x): return int(x)), 100 * scores[i].size() / runs])
 	print("opening beaten: %d%%, its score [%s], ours [%s]" % [100 * foes.filter(func(f): return f[1] >= f[0]).size() / runs, pct.call(foes.map(func(f): return f[0])), pct.call(foes.map(func(f): return f[1]))])
 	print("mats between stations: ", gaps, "  by stop: ", by_stop.keys().map(func(k): return "%d: %.1f" % [k, by_stop[k].reduce(func(a, x): return a + x, 0.0) / by_stop[k].size()]))
 	print("stations met [%s]  lost to mats %d, to stations %d" % [pct.call(stations), lost[0], lost[1]])
@@ -74,10 +76,11 @@ func _ready() -> void:
 
 
 var skill := "mid"
+const MOST := 60  # challenges in a run, at most
 
 
 func _draw_syms(h: Dictionary, final: bool) -> Array:
-	return super(h, final) if int(s.draft.n) == Draft.FINAL else []
+	return super(h, final) if Draft.grand(s) else []
 
 
 ## A card's worth to the deck: its points, and the cards it makes sets with (good).
