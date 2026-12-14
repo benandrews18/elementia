@@ -606,7 +606,7 @@ func _ready() -> void:
 	d_late.draft.nodes[0] = {"k": "unknown", "n": 1}
 	d_late.draft.leg.to = 200.0
 	Draft.gather(d_late, "The Ocean")
-	Draft.choose_badge(d_late, d_late.draft.opts[0])
+	Draft.choose_badge(d_late, "")
 	Draft.skip(d_late)
 	if Draft.phase(d_late) == "sell":
 		Draft.sell(d_late, [])
@@ -851,7 +851,7 @@ func _ready() -> void:
 	check(r_bakery.cards.has("Fruit Cake"), "draft: in the second half a display holds its station's capstone")
 	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(17)})}, true)
 	Draft.finish(r_ds, 4)
-	Draft.choose_badge(r_ds, r_ds.draft.opts[0])
+	Draft.choose_badge(r_ds, "")
 	check(r_ds.draft.opts.has("Fruit Cake") and Draft.choose_card(r_ds, "Fruit Cake") and r_ds.items.has("Fruit Cake"),
 		"draft: its capstone always offered once beaten, taken free")
 	r_ds.draft.n = 5
@@ -981,7 +981,7 @@ func _ready() -> void:
 	Game.state = ds
 	Draft._round(ds)
 	Draft.finish(ds, 4)
-	Draft.choose_badge(ds, ds.draft.opts[0])
+	Draft.choose_badge(ds, "")
 	check(not ds.ended and Draft.phase(ds) == "cards" and ds.draft.from.name == "The City" and Draft.stage(ds) == 3, "draft: the last station beaten: a tier III pack of its own")
 	Draft.skip(ds)
 	Draft.sell(ds, [])

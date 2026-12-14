@@ -140,7 +140,7 @@ O. Done 2026-12-13: **Map and Settings buttons** (the user's pick, A). Settings'
    In the other modes' challenges the To-Do List is greyed where Settings was.
 P. Done 2026-12-13: **Draft & Craft: gathering actions** (MECHANICS.md "F8"): "Choose an Activity!", 2 per station, the user's art.
 
-Q. **Draft & Craft: a tighter run** (MECHANICS.md "F9", from the user's 2 runs, 2026-12-14). **Waiting for the user's go.**
+Q. **Draft & Craft: a tighter run** (MECHANICS.md "F9", from the user's 2 runs, 2026-12-14). **The user's go: 2026-12-14. Steps 1-5 built and committed; paused in step 6.** Left: rerun the rule tests (a chance failure fixed, not rerun); the redraw budget failed once (drawer 105 ms of 80, codex 62 of 60), compare with 9bb77ce; `check.py full`; CHANGELOG, log, MECHANICS F9 (stations are immune to their own rule); release.
    Steps: 1 the mat expansion reveal, 2 cards by the run's stage (challenges 1-5, 6-12, 13 on), 3 the budget (fewer dice, the dice shown first, badges cost 2, Reroll, no pay for
    skipping), 4 map finds instead of packs, 5 station rules from challenge 6, a window to confirm the station, 6 Release A and a play-test by the user,
    7 Galactic Events (Release B).
