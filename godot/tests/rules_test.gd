@@ -771,7 +771,6 @@ func _ready() -> void:
 	Game.start_draft_check()
 	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 3rd is a request")
 	Draft.finish(ds, 4)
-	check(Draft.HARD.all(func(k): return k == 1.4), "draft: every station at the hard setting")
 	check(Draft.phase(ds) == "pick" and Draft.board_at(ds) == 0 and not Draft.station_due(ds) and not Draft.stop_unmapped(ds), "draft: the packs first, the score not on the board yet")
 	check(not Draft.choose_pack(ds, "Nothing") and Draft.choose_pack(ds, ds.draft.opts.filter(func(p): return p.kind != "galactic")[0].name) and ds.emptyElements >= 1, "draft: a tier IV pack, an Unknown Element")
 	ds.draft.shine = {}
@@ -800,7 +799,7 @@ func _ready() -> void:
 		ds.draft.n = n
 		Draft._round(ds)
 		for st in Data.t("STATION_BY_NAME"):
-			var r_sc: float = Draft._display(ds, st, 1.4, Draft.station_most(ds)).score
+			var r_sc: float = Draft._display(ds, st, Draft.station_most(ds)).score
 			var r_two: float = Data.t("DRAFT_TIERS")[n - 1][1]
 			check(r_sc <= r_two and r_sc >= r_two / 2, "draft: %s's score at %d is near the 2nd breakpoint, not over it (%d of %d)" % [st, n, r_sc, r_two])
 	ds.draft.n = 4
@@ -861,8 +860,10 @@ func _ready() -> void:
 	r_ds.mat = Data.t("ITEM_TIER").keys().filter(r_is_react).slice(0, 3)  # no tier 3 among them
 	r_ds.matPlays = []
 	check(Draft.bite(r_ds, "Old Growth Forest") == 0 and Draft.bite(r_ds, "The City") > 0.4, "draft: how much a rule would have cost the last mat")
-	Draft._offer_stations(r_ds)
-	check(r_ds.draft.opts.size() == 3 and not r_ds.draft.opts.has("Old Growth Forest"), "draft: the stations offered are ones whose rules bite")
+	var r_offers := range(20).map(func(_i):
+		Draft._offer_stations(r_ds)
+		return r_ds.draft.opts)
+	check(r_offers.all(func(o): return o.size() == 3 and not o.has("Old Growth Forest")), "draft: the stations offered are ones whose rules bite")
 	var d_shown: Array = ds.draft.rival.cards
 	Draft.finish(ds, 4)
 	check(Draft.gathering(ds).opts == ["The Ocean"] and Draft.gather(ds, "The Ocean").size() == 3 and Draft.phase(ds) == "badges" and ds.draft.opts.size() == 3
@@ -911,8 +912,9 @@ func _ready() -> void:
 	check(d_prize.node == 2 and d_prize.cards.size() == 1 and dn.items.has(d_prize.cards[0]) and dn.draft.queue.size() == 1, "nodes: a card of the deck waits through a save, the next node's after it")
 	var d_keep: Array = d_prize.cards.filter(func(n): return Draft.can_take(dn, n))
 	var d_lv: Array = d_keep.map(func(n): return Draft.next_level(dn, n, d_prize))
+	var d_was: int = Mat.level(dn, d_keep[0])
 	check(Draft.take_prize(dn).is_empty() and d_keep.all(func(n): return dn.items.has(n)) and d_keep.map(func(n): return Mat.level(dn, n)) == d_lv, "nodes: it's a level up")
-	check(d_lv[0] == 1, "nodes: silver from plain")
+	check(d_lv[0] == d_was + 1, "nodes: one level, silver from plain or gold from silver")
 	var d_single := Draft.prize(dn)
 	check(int(d_single.node) == 3 and d_single.cards.size() == 1 and (Draft.next_level(dn, d_single.cards[0], d_single) == Draft.GOLD or Draft.top_cards().has(d_single.cards[0])), "nodes: then the single card, gold or Tier IV")
 	dn.ups[d_single.cards[0]] = Draft.GOLD

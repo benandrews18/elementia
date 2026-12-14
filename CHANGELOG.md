@@ -7,6 +7,16 @@ project in `godot/` (the HTML entries before 2026-11-21 are history). See
 Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
+## 2026-12-14
+- Draft & Craft: your Display Mat grows right before your eyes when it gets bigger!
+- Draft & Craft: cards get better as you go. Challenges 1 to 5 bring simple ones, 6 to 12 stronger ones, and the best cards come from 13 on.
+- Draft & Craft: elements are precious now. A challenge gives 1, 2 or 3 dice, a station 3, and you see them before you choose an activity.
+- Draft & Craft: a badge costs 2 elements of its station's colors. Can't decide? Pass.
+- Draft & Craft: don't like the cards? Reroll them once for a few elements. Skipping no longer gives any.
+- Draft & Craft: instead of card packs, the map hides single finds: a new card, or one of your own a level up!
+- Draft & Craft: stations play by their own rules from challenge 6. Three are new: the Bakery's day-old cards score 0, the Observatory eclipses your deck's main color, and the Power Plant short-circuits 2 cards in your hand each time you play.
+- Draft & Craft: tap a station on the map to read its challenge first. Then Go, or Back to the other two.
+
 ## 2026-12-13
 - Draft & Craft: reach the end of the path and the Grand Exhibition begins right away! The run no longer waits for challenge 24, and a slower run keeps going until it gets there.
 - Draft & Craft: a capstone among your card choices is twice as wide, as everywhere else, and takes 2 of the 3 places. Tap it to see it big. "New Items Unlocked!" no longer shows in this mode.

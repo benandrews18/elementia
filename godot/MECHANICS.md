@@ -523,7 +523,7 @@ each action is its station's, with the same 3 suits as odds.
 **Check:** a test that every station has 2 actions with art and that they take turns; `ui_play --only draft`,
 the gathering screens; CHANGELOG, phone and website.
 
-### F9. Draft & Craft: a tighter run (from the user's 2 runs, 2026-12-14; planned, waiting for the go)
+### F9. Draft & Craft: a tighter run (from the user's 2 runs, 2026-12-14; steps 1-6 built, step 7 waits for the user's play-test)
 
 **Why.** Two whole runs (shared codes). Run 1: 185 elements gained, the cards taken would have cost 28; the
 deck's main cards in place by challenge 9. Run 2 (the current version): 178 gained, 106 unspent at the end; 14 of
@@ -565,7 +565,7 @@ A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation
 | Deep Mine | Metal Detector MM, Ore Cart ME, Bedrock EE, Rough Diamond MO, Under Pressure EO, Dig Deeper OO |
 | Old Growth Forest | Forest Floor EE, Deep Roots EE, Quiet Forest EO, Tree Rings EO, Food Chain OO, Hibernation OO |
 | The Bakery | Secret Recipe OO, Baker's Dozen OO, Layers OR, Sugar Rush OR, Fresh from the Oven RR, Second Helping RR |
-| The City | High Rise MM, Corner Lot EM, Grand Opening EE, Building Permit MR, Savings Bank ER, Rush Hour RR |
+| The City | High-Rise MM, Corner Lot EM, Grand Opening EE, Building Permit MR, Savings Bank ER, Rush Hour RR |
 | The Observatory | Telescope MM, Wishing Star MM, Star Chart MR, Constellation MR, Shooting Star RR, Wormhole RR |
 
 **The budget on paper** (both runs' scores and choices, not simulated; through challenge 23, the opening's 6 counted):
@@ -597,8 +597,8 @@ A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation
 4. **Map finds.** `_nodes()`: "pack" and "pack2" out, "up" in: an owned card not gold, offered as a prize, so
    `_add` upgrades it and `CardPrize` shows its silver face with no new window.
 5. **Station rules.** The 3 rules: `STATION_RULES`, `STATION_CHALLENGES`, `Orders.KINDS`; scoring in `Mat._ruled_points`
-   (Eclipse's colour set in the order when the stations are offered), Short Circuit in `Hand.play`. None of the 3 counts on the
-   station's own display (`rival_score`). `station_order` asks the stage, not `LATE` (capstones keep `LATE`).
+   (Eclipse's colour set in the order when the stations are offered), Short Circuit in `Hand.play`. No station's own rule counts on its
+   own display (`rival_score`): with rules from challenge 6, Cave-In left Deep Mine 114 of its 480 (2026-12-14). `station_order` asks the stage, not `LATE` (capstones keep `LATE`).
    `DraftBoard._offer`: a tap no longer bursts the icon but opens a small window over the 3: the station, its challenge
    (`OrderInfo.title_of` / `rule_text`; the early stage's requests too), Back and Go. Only Go calls `choose_station` and bursts it, so Back
    costs nothing and the 3 stay the same. `StationPick` gets a "confirm" switch, off for gathering (one tap, as now). The challenge's own window

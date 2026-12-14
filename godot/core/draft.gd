@@ -597,7 +597,7 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 		if not cap.is_empty():
 			var st: String = Catalog.entry(cap[0]).station
 			s.draft.welcome = st
-			s.draft.rival = _display(s, st, 1.0, OPENING).merged({"station": st, "round": int(s.visits)})
+			s.draft.rival = _display(s, st, OPENING).merged({"station": st, "round": int(s.visits)})
 		_now_ready(s)
 	return got
 
@@ -827,7 +827,7 @@ static func _display_cards(s: Dictionary) -> void:
 ## The cards a beaten station's display played that can be taken at this stage.
 static func _beaten_cards(s: Dictionary) -> Array:
 	var at := stage(s)
-	return s.draft.rival.cards.filter(func(c): return can_take(s, c) and (Data.t("ITEM_TIER")[c] == "CAPSTONE" or open_at(c, at)
+	return s.draft.rival.cards.filter(func(c): return can_take(s, c) and (at == 1 or not Mat.is_tier1(Catalog.mat_card(c))) and (Data.t("ITEM_TIER")[c] == "CAPSTONE" or open_at(c, at)
 		and (at != 2 or Data.t("ITEM_TIER")[c] != "CREATION" or Rng.next() < ODDS[1][2])))
 
 
@@ -1007,10 +1007,13 @@ static func _offer_stations(s: Dictionary) -> void:
 			bites[st] = bite(s, st)
 		of.sort_custom(func(a, b): return bites[a] > bites[b])
 		of = of.slice(0, BITING)
-	s.draft.opts = _take(of, HARD.size())
+		var biting := of.filter(func(st): return bites[st] > 0)  # one that costs nothing only when too few do
+		if biting.size() >= OFFERED:
+			of = biting
+	s.draft.opts = _take(of, OFFERED)
 	s.draft.rivals = {}
-	for i in HARD.size():
-		s.draft.rivals[s.draft.opts[i]] = _display(s, s.draft.opts[i], HARD[i], station_most(s))
+	for i in OFFERED:
+		s.draft.rivals[s.draft.opts[i]] = _display(s, s.draft.opts[i], station_most(s))
 	s.draft.opts.sort_custom(func(a, b): return s.draft.rivals[a].score < s.draft.rivals[b].score)
 
 
@@ -1100,8 +1103,7 @@ static func sell(s: Dictionary, names: Array) -> Array:
 
 # ---- rival stations (the user, 2026-12-03: a first test of station leaders)
 
-## What an easy, a medium and a hard station's display scores, of the challenge's figure.
-const HARD := [1.4, 1.4, 1.4]  # every one the hard setting (the user, 2026-12-10; was easy 0.7, medium 1.0, hard 1.4)
+const OFFERED := 3  # stations to choose from, all as hard as each other: from all their cards, small ones too, they fill the mat and come nearest the goal (2026-12-14; was the better two thirds)
 
 
 ## The station faced in that round's challenge: {station, cards, score, round}, or null.
@@ -1113,12 +1115,9 @@ static func rival(s: Dictionary, round: int) -> Variant:
 ## A station's own display (the user, 2026-12-10: much harder): a full
 ## board of its cards, the best of a few; the board's first one tier 1 card short.
 ## most: a score it stays under (the opening's), by fewer cards.
-static func _display(s: Dictionary, station: String, hard := 1.0, most := INF) -> Dictionary:
+static func _display(s: Dictionary, station: String, most := INF) -> Dictionary:
 	var order := station_order(s, station)
 	var all := pool(s, PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station))  # its cards are the reward once beaten
-	if hard > 1.0:  # a hard one's from the better two thirds of its cards
-		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
-		all = all.slice(all.size() / 3)
 	var cap: String = Catalog.station(station).capstone[1]
 	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= LATE else []  # played to make the most of it (the user, 2026-12-10)
 	var best := {}
