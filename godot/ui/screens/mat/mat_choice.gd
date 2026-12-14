@@ -102,7 +102,7 @@ func _choice(page: Control) -> void:
 		var n: String = opts[i].name if phase == "pick" else opts[i]
 		var sz := Vector2(cw * _places(n) + (_places(n) - 1) * DisplayMatScreen.CHOICE_GAP, cw * mat.card_ratio)
 		var up: bool = phase == "cards" and Game.state.items.has(n)  # in the deck already: taken again, it's upgraded (the user, 2026-12-04)
-		var card: Control = ItemCard.make(n, {"size": true, "wide": _places(n) == 2, "level": Draft.next_level(Game.state, n), "dim_suits": Draft.short_suits(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
+		var card: Control = ItemCard.make(n, {"size": true, "wide": _places(n) == 2, "level": Draft.next_level(Game.state, n), "dim_suits": Draft.short_suits(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, Draft.stage(Game.state))
 		card.size = sz
 		card.position = Vector2(x, (page.size.y - card.size.y) / 2)
 		x += sz.x + DisplayMatScreen.CHOICE_GAP
@@ -262,10 +262,8 @@ static func galactic_tile(id: String, sz: Vector2) -> Panel:
 	var ic := Tok.icon(g.emoji, px)
 	ic.position = Vector2((sz.x - px) / 2, 12)
 	p.add_child(ic)
-	var name := Tok.label(g.name, 15, Tok.GLOW, 900)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name.position = Vector2(4, 16 + px)
-	name.size = Vector2(sz.x - 8, 20)
+	var name := Tok.label(g.name, Tok.fit_px(g.name, Tok.font(900), 15, sz.x - 16), Tok.GLOW, 900)
+	Tok.centre_name(name, sz.x, 16 + px, 20)
 	p.add_child(name)
 	var t := Tok.label(g.text, 11, Color.WHITE, 700)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -295,10 +293,8 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 		su.modulate.a = 0.35 if short.has(row.cost[i]) else 1.0
 		su.set_meta("cmp", "badge:cost%d" % i)
 		p.add_child(su)
-	var name := Tok.label(row.name, Tok.fit_px(row.name, Tok.font(900), 14, sz.x - 12), Tok.GLOW, 900)  # one line: Cross-Pollination is long
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name.position = Vector2(4, 8 + px)
-	name.size = Vector2(sz.x - 8, 20)
+	var name := Tok.label(row.name, Tok.fit_px(row.name, Tok.font(900), 14, sz.x - 16), Tok.GLOW, 900)  # one line: Cross-Pollination is long
+	Tok.centre_name(name, sz.x, 8 + px, 20)
 	p.add_child(name)
 	var t := Tok.label(row.text, 11, Color.WHITE, 700)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -473,6 +469,7 @@ func _spotlight(page: Control) -> void:
 	t.size = Vector2(mat.size.x, 36)
 	if phase == "pick":
 		TierNumeral.in_title(t, "Choose a Tier", Draft.stage(Game.state), "Pack!")
+	t.visible = not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it
 	spot.add_child(t)
 	mat._body.add_child(spot)
 	mat._body.move_child(spot, page.get_index())  # behind the mat

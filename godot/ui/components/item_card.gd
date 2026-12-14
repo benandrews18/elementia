@@ -265,6 +265,8 @@ func _name_box(text: String, one_line: bool, width: float) -> Control:
 	if lines > 1 and one_line:
 		holder.custom_minimum_size.y = 25
 		holder.set_meta("two", true)
+	elif lines > 1 and opts.get("hand"):  # the picture is under it: all of its second line clear
+		holder.custom_minimum_size.y = f.get_height(px) * 2 - 1
 	holder.mouse_filter = MOUSE_FILTER_IGNORE
 	holder.set_meta("cmp", opts.get("tag", item) + ":name")
 	var nm := Tok.label(text, px, Tok.CARD_INK, 800)

@@ -2157,7 +2157,7 @@
   {"id": "full_charge", "station": "The Power Plant", "cost": ["metal", "metal"], "name": "Full Charge", "kind": "score", "text": "Cards you draw with an element score +5."},
   {"id": "booster", "station": "The Power Plant", "cost": ["reactive", "reactive"], "name": "Booster", "kind": "score", "text": "Reactive combos count as one card bigger."},
   {"id": "sprout", "station": "Greenhouse", "cost": ["organic", "earth"], "name": "Sprout", "kind": "run", "text": "+1 multiplier, and +1 more after each station you beat."},
-  {"id": "fertilizer", "station": "Greenhouse", "cost": ["earth", "earth"], "name": "Fertilizer", "kind": "run", "text": "After each challenge, your lowest-point card played gains +2 points for good."},
+  {"id": "fertilizer", "station": "Greenhouse", "cost": ["earth", "earth"], "name": "Fertilizer", "kind": "run", "text": "After each challenge, the lowest card played gains +2 points."},
   {"id": "seed_tray", "station": "Greenhouse", "cost": ["earth", "reactive"], "name": "Seed Tray", "kind": "run", "text": "Choose from 4 cards instead of 3."},
   {"id": "prize_crop", "station": "Greenhouse", "cost": ["reactive", "reactive"], "name": "Prize Crop", "kind": "score", "text": "Silver cards score x3, gold cards x4."},
   {"id": "green_thumb", "station": "Greenhouse", "cost": ["organic", "organic"], "name": "Green Thumb", "kind": "score", "text": "Organic cards score +5."},

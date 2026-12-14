@@ -765,10 +765,11 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 			ring.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_tip("unknown"))
 		else:
 			SuitSpend.on_tap(ring, su, true)  # its balloon with how many of each you hold (the user, 2026-11-26); the pill: Convert
-		var n := count_bubble(held.get(su, 0), Vector2(D - 11 * k, -9 * k), k)
-		n.set_meta("cmp", "suits:" + su)
-		ring.add_child(n)
 		strip.add_child(ring)
+	for i in suits.size():  # over every ring: a lit one is bigger, and hid its neighbour's count
+		var n := count_bubble(held.get(suits[i], 0), Vector2(4 + i * (D + GAP) + D - 11 * k, (58 - D) / 2 - 9 * k), k)
+		n.set_meta("cmp", "suits:" + suits[i])
+		strip.add_child(n)
 	strip.gui_input.connect(func(ev): if Tap.tap(ev):
 		if own:
 			on_tap.call()

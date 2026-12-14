@@ -842,8 +842,7 @@ static func _badges_after(s: Dictionary) -> Array:
 		s.cardBonus[low[0]] = int(s.cardBonus.get(low[0], 0)) + 2
 	for n in played:  # a galactic pack's Crystal: 1 in 4 it breaks
 		if Util.get_or(s, "marks", {}).get(n) == "crystal" and Rng.next() < 0.25:
-			s.items.erase(n)
-			s.marks.erase(n)
+			_drop(s, n)
 	if not Badges.has(s, "ore_cart"):
 		return []
 	return [_give(s, "metal")]
@@ -941,8 +940,9 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 			s.ups[name] = Mat.level(s, name) + 1
 		"supernova":
 			var to: String = Rng.pick(_nova(s, name))
-			s.items[s.items.find(name)] = to
-			Util.get_or(s, "ups", {}).erase(name)
+			var at: int = s.items.find(name)
+			_drop(s, name)
+			s.items.insert(at, to)
 		"pulsar":
 			s.cardBonus = Util.get_or(s, "cardBonus", {})
 			s.cardBonus[name] = int(s.cardBonus.get(name, 0)) + 10

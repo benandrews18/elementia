@@ -30,15 +30,17 @@ func _rival_head() -> void:
 	ic.position = Vector2(8, (foot - 36) / 2)
 	var t: Label = _rival_top.get_node("Title")
 	t.position = Vector2(52, 0)
-	StationScreen.title(t, st.name, mat.size.x - 30)
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	t.set_deferred("size", Vector2(mat.size.x - 130, foot - 3))
 	mat._tally = QuarkMeter.new()
 	mat._tally.bare = true
 	mat._tally.position = mat._qm.position
 	mat._tally.size = mat._qm.size
-	mat._tally.show_score(0, Orders.tiers(Orders.check_round(Game.state)))
 	_rival_top.add_child(mat._tally)
+	mat._tally.show_score(mat.rival.score, Orders.tiers(Orders.check_round(Game.state)))  # as wide as its points get
+	var room := mat._tally.position.x + mat._tally.total_label().position.x - 8 - t.position.x
+	mat._tally.show_score(0, Orders.tiers(Orders.check_round(Game.state)))
+	StationScreen.title(t, st.name, t.position.x + room + StationScreen.GEAR_ROOM + 6)
+	t.set_deferred("size", Vector2(room, foot - 3))
 	mat._body.add_child(_rival_top)
 	for c in mat._mat_nodes.values() + mat._chip_nodes.values():
 		c.modulate.a = 0.0

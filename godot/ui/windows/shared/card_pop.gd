@@ -46,6 +46,12 @@ static func side_card(name: String, w: float, plain := false, pic := 0.0, lying 
 	p.show_item(name)
 	p.scale = Vector2.ONE * w / p.size.x
 	Tok.floor_text(p, p.scale.x)
+	if not lying:  # its text grown: "Components:" clear of the pictures under it
+		var lab: Label = p.get_node("Card/Components")
+		var more := lab.get_theme_font("font").get_height(lab.get_theme_font_size("font_size")) - lab.size.y
+		if more > 0:
+			lab.position.y -= more / 3
+			p.get_node("Card/Parts").position.y += more * 2 / 3 + 8
 	return p
 
 
