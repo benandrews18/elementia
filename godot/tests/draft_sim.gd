@@ -29,7 +29,7 @@ func _ready() -> void:
 		s = Game.state
 		Draft.begin(s, Rng.pick(s.draft.opts))
 		while Draft.phase(s) == "packs":
-			Draft.open_start_pack(s)
+			DraftPacks.open_start_pack(s)
 		Draft.welcome(s)
 		var since := 0
 		var raw := []
@@ -39,10 +39,10 @@ func _ready() -> void:
 			Game.start_draft_check()
 			_play_hand(false)
 			for c in Mat.caps_owned(s):
-				Draft.activate(s, c)
+				DraftPay.activate(s, c)
 			var total: float = Game.mat_score().total
 			scores[i].append(total)
-			var foe = Draft.rival(s, int(s.visits))
+			var foe = DraftStations.rival(s, int(s.visits))
 			if foe != null and i > 0:
 				gaps[since] = gaps.get(since, 0) + 1
 				by_stop[int(s.draft.stop)] = by_stop.get(int(s.draft.stop), []) + [since]
@@ -97,32 +97,32 @@ func _worth(n: String) -> float:
 
 ## Every choice made until the next challenge waits.
 func _settle() -> void:
-	if not Draft.gathering(s).is_empty():
-		Draft.gather(s, Draft.gathering(s).opts[0])
-	while not s.ended and (Draft.phase(s) != "ready" or not Draft.prize(s).is_empty()):
-		if not Draft.prize(s).is_empty():  # the board's nodes: every card
-			Draft.take_prize(s)
+	if not DraftPay.gathering(s).is_empty():
+		DraftPay.gather(s, DraftPay.gathering(s).opts[0])
+	while not s.ended and (Draft.phase(s) != "ready" or not DraftPath.prize(s).is_empty()):
+		if not DraftPath.prize(s).is_empty():  # the board's nodes: every card
+			DraftPath.take_prize(s)
 			continue
 		match Draft.phase(s):
-			"pick": Draft.choose_pack(s, s.draft.opts[0].name)
+			"pick": DraftPacks.choose_pack(s, s.draft.opts[0].name)
 			"badges":  # a scoring one if there is one
 				var sc: Array = s.draft.opts.filter(func(b): return Data.t("BADGE_BY_ID")[b].kind == "score")
-				if not Draft.choose_badge(s, (sc if not sc.is_empty() else s.draft.opts)[0]):  # too dear: none
-					Draft.choose_badge(s, "")
+				if not DraftStations.choose_badge(s, (sc if not sc.is_empty() else s.draft.opts)[0]):  # too dear: none
+					DraftStations.choose_badge(s, "")
 			"galactic":  # the first effect; its cards: the best ones (Black Hole: the worst)
-				Draft.choose_galactic(s, s.draft.opts[0])
-				while s.draft.has("cosmic") and not Draft.cosmic_cards(s).is_empty():
-					var cs: Array = Draft.cosmic_cards(s)
+				DraftGalactic.choose_galactic(s, s.draft.opts[0])
+				while s.draft.has("cosmic") and not DraftGalactic.cosmic_cards(s).is_empty():
+					var cs: Array = DraftGalactic.cosmic_cards(s)
 					cs.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
-					Draft.cosmic_card(s, cs[-1] if s.draft.cosmic.id == "black_hole" else cs[0])
-				Draft.cosmic_done(s)
+					DraftGalactic.cosmic_card(s, cs[-1] if s.draft.cosmic.id == "black_hole" else cs[0])
+				DraftGalactic.cosmic_done(s)
 			"cards":  # the best one (weak: any), or none
-				var best: Array = s.draft.opts.filter(func(c): return Draft.can_buy(s, c))
+				var best: Array = s.draft.opts.filter(func(c): return DraftPay.can_buy(s, c))
 				best.sort_custom(func(a, b): return _worth(a) > _worth(b))
 				if best.is_empty() or s.elements.values().reduce(func(a, x): return a + x, 0.0) < 4 and s.items.size() > 9 and Rng.next() < 0.5:
-					Draft.skip(s)
+					DraftPacks.skip(s)
 				else:
-					Draft.choose_card(s, Rng.pick(best) if skill == "weak" else best[0])
-			"sell": Draft.sell(s, [])
+					DraftPacks.choose_card(s, Rng.pick(best) if skill == "weak" else best[0])
+			"sell": DraftPay.sell(s, [])
 			"map": Draft.advance(s)
-			"stations": Draft.choose_station(s, s.draft.opts[0 if skill == "good" else 1])
+			"stations": DraftStations.choose_station(s, s.draft.opts[0 if skill == "good" else 1])

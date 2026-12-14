@@ -147,4 +147,4 @@ static func permit(s: Dictionary, cards: Array, rule: String) -> String:
 ## The badges a beaten station offers: 3 of its own not held yet.
 static func offer(s: Dictionary, station: String) -> Array:
 	var bs := held(s)
-	return Draft._take(Data.t("BADGES").filter(func(b): return b.station == station and not bs.has(b.id)).map(func(b): return b.id), 3)
+	return Draft.pick_some(Data.t("BADGES").filter(func(b): return b.station == station and not bs.has(b.id)).map(func(b): return b.id), 3)

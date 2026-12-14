@@ -77,7 +77,7 @@ func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") ->
 	picks = picked
 	starred = stars
 	zero = []
-	if Draft.rule(Game.state) != "":
+	if DraftStations.rule(Game.state) != "":
 		zero = names.filter(func(n): return Mat.zeroes(Game.state, Mat.on_mat(Game.state) + [Mat.card(Game.state, n)]).has(n))
 	set_meta("quiet", true)  # a blank tap: no button's sound
 	set_meta("cmp", "hand")  # the tutorial points at the fan

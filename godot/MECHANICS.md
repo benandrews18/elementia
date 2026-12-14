@@ -187,7 +187,7 @@ Decided:
 
 - A station challenge (the user, 2026-12-04): the station's cards come onto the mat and
   are counted as the player's are; then they're swept off and that score is the only
-  breakpoint. The stations' scores are 75% to 100% of the challenge's 2nd breakpoint (Draft._display, MOST, NEAR),
+  breakpoint. The stations' scores are 75% to 100% of the challenge's 2nd breakpoint (StationDisplay, DraftStations.MOST),
   the opening one's up to 120 (OPENING; **assumed**: 6 cards, and losing ends the run) (the user, 2026-12-13).
   Its score isn't shown before its turn: only counted (the user, 2026-12-13).
 - Elements after every challenge: only the breakpoint's, 1 to 3 (the top one adds
@@ -198,7 +198,7 @@ Decided:
   the deck can come too: taken again, they turn silver (double points), then gold (triple;
   the user, 2026-12-04). Gold ones are greyed out, and never all 3. Its tier is the breakpoint reached: I has
   only tier 1 cards and tier 2 cards of 10 points or less; II to IV have more and more
-  tier 2 and 3 cards (Draft.ODDS).
+  tier 2 and 3 cards (DraftPacks.ODDS).
 - The stations are chosen on the mat too; then straight on to the next challenge.
 - A station visit starts with a roll: 3 of its elements (all six shown over the dice), before it can be left.
 - The 3 stations are Easy, Medium and Hard (Draft.HARD; the user, 2026-12-04): a harder
@@ -242,7 +242,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | After a regular challenge | Elements, then 1 of 3 packs, then 1 of its 3 cards | Kept | |
 | After a station | 1 of 3 badges, then 1 of 3 cards from its display | The user | |
 | Rival difficulty | (2026-12-13: all aim at the 2nd breakpoint) Easy / Medium / Hard kept; a harder display has stronger cards to take afterwards; every station offers 3 badges | The user: good players will go for it | |
-| Run and board (the user, 2026-12-11; replaces 12 challenges with a station every 3rd) | No fixed number of challenges (2026-12-13; was 24): when the total Quarks reach the track's finish, the Grand Exhibition is next and ends the run. The pace is tuned for 20 to 24, and the user likes it. Opening: the 6 elements of the starting capstone's station, then its station challenge at once. After it 7 stops on a crib-board track of the run's total Quarks: a station challenge comes only when the total reaches the next stop, set when a station is beaten (0.8 x the next two challenges' second breakpoints x the square root of the recent form: `Draft._next_leg`). Never two in a row; after a single mat challenge only with its top breakpoint | The user: 2-3 challenges between stations, 2 when doing well, 1 rare. Simulated runs: 1: 10%, 2: 62%, 3: 21%, 4+: 7% | playtests |
+| Run and board (the user, 2026-12-11; replaces 12 challenges with a station every 3rd) | No fixed number of challenges (2026-12-13; was 24): when the total Quarks reach the track's finish, the Grand Exhibition is next and ends the run. The pace is tuned for 20 to 24, and the user likes it. Opening: the 6 elements of the starting capstone's station, then its station challenge at once. After it 7 stops on a crib-board track of the run's total Quarks: a station challenge comes only when the total reaches the next stop, set when a station is beaten (0.8 x the next two challenges' second breakpoints x the square root of the recent form: `DraftPath.next_leg`). Never two in a row; after a single mat challenge only with its top breakpoint | The user: 2-3 challenges between stations, 2 when doing well, 1 rare. Simulated runs: 1: 10%, 2: 62%, 3: 21%, 4+: 7% | playtests |
 | Station challenges | In the first half (to 12): a request that suits the station's own cards; from 13: the station's rule; the display gets the same request or rule | The user | |
 | Station rules | Ocean Flood (only ingredient combos count); Power Plant High Voltage (Reactive cards +5); Greenhouse Crop Rotation (no colour combos; +1 multiplier per colour); Deep Mine Cave-In (2 slots blocked); Forest Low Branches (tier 3 cards score half); Bakery Oven Timer (2 plays); City Keep Off the Grass (Organic and Reactive cards score half); Observatory Eclipse (tier 1 cards score 0) | Each station's cards dodge its own rule | |
 | Badges | All 48 (6 per station, the list below); held for the rest of the run | The user | |
@@ -298,9 +298,9 @@ mode, not new rules.
   the 4 suits to `ELEMENT_SUIT`, `ELEMENT_COLOR` and `ELEMENT_NAMES` as their own element,
   so the code that looks an element's suit up (`Hand.suit_draw`, `draws_left`, the strip,
   Savings Bank, Solar Flare) works unchanged. Never in `CORE_ELEMENT_SYMS`, which Classic rolls from.
-- `core/draft.gd`: one `_give(s, suit)` for the 5 places that add an element (`welcome`,
+- `core/draft/draft.gd`: one `give_element(s, suit)` for the 5 places that add an element (`welcome`,
   `skip`, `finish`, Ore Cart, Homestead).
-- Nothing left to choose when paying, so the picker goes: `Draft.price`, `_pay`, `_covers`,
+- Nothing left to choose when paying, so the picker goes: `DraftPay.price`, `_pay`, `_covers`,
   the `picks` of `choose_card`, `activate` and `build`, `SuitSpend`'s `price` / `either` /
   `on_pay`. The Capstones tab's Activate pays at once, as the mat's button does.
 - Save: `SAVE_VERSION` 4, `Progress._draft_v4` adds a Draft & Craft run's elements up by suit.
@@ -311,7 +311,7 @@ mode, not new rules.
   pattern only takes symbols); old codes still read.
 
 **Step 2. "?" pays, and the highlight**
-- `Draft.payment(s, need)` -> `{use: {suit: n}, unknown: n, short: [suits]}`: the only place
+- `DraftPay.payment(s, need)` -> `{use: {suit: n}, unknown: n, short: [suits]}`: the only place
   that decides who pays. `lacks`, `cant_play`, `_spend`, `can_activate` and the strip all
   read it, so what lights up is what's spent.
 - The strip (`StationScreen.suit_pill`): the "?" ring. `MatHand._show_preview` lights the
@@ -357,7 +357,7 @@ player was saving. The lit "?" ring is the only warning before Play.
 | Seen ahead | Nothing: every node is a plain circle, gold once passed (2026-12-13; was its kind of reward) | The user |
 | Collected | Once the score is in, one after another (2026-12-13): "You Found This!", elements and "?" in a little window, cards fanned out as a starting pack's; Nice and they fly into the Inventory | The user |
 | The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 4 tier 1 packs, 1 tier 2 pack (second half), 2 single cards (one in each half) | **assumed** |
-| Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`Draft.top_cards`) | **assumed** |
+| Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`DraftPacks.top_cards`) | **assumed** |
 | Nothing it can give | Every card gold already: Skip and Gather's 2 or 3 elements instead | **assumed** |
 | Selling | After a station challenge, once every reward and choice is taken, sell any number of cards to the station just beaten; replaces "no selling" (F2, 2026-12-04) | The user |
 | After a beaten station | Its elements, its badge, 1 of 3 of its cards, selling to it, and only then the map: the score pours in, the nodes passed are collected, then the next challenge (2026-12-12). After any other challenge the map still comes right after gathering | The user (the badge right after the elements: as it was) |
@@ -381,7 +381,7 @@ itself to the card window (`CardPrize`): cards tapped on and off, or the element
 their place, picked as on the mat; one button. On resume it opens over the mat first.
 
 **Step 4. Selling (done 2026-12-12).** The last phase, "sell", after a beaten station's choices
-(`Draft._now_ready`, `s.draft.buyer`): the station and what the
+(`Draft.now_ready`, `s.draft.buyer`): the station and what the
 picked cards pay on the mat, the deck's list under it, its rows tapped on and off, one button (Sell,
 or Done with none picked). Their icons sit over the payout. A die: one of a card's several suits, at random. (F6: each picked icon has its station on its corner, lit if it's the buyer's.)
 Skipped when the deck has only 6 cards. Saved, so it resumes; `Draft.note` logs it. A sold card
@@ -454,7 +454,7 @@ challenge. No simulation.
 | Sell list | No "x2" on the rows; a picked card's icon has its station on its corner, lit if it's the one buying | The user |
 | Packs and Skip and Gather | Still by `DRAFT_PACK_SUITS` (2 suits a station) | **assumed** |
 
-**How.** `Draft.finish` leaves the elements in `s.draft.gather` {n, opts}; `Draft.gather()` pays them.
+**How.** `Draft.finish` leaves the elements in `s.draft.gather` {n, opts}; `DraftPay.gather()` pays them.
 Saved, so a closed app asks again: `DraftFlow._catch_up` runs what waits (`Draft.waiting()`): gathering,
 a node's cards, the next station. `StationPick` is the icons, in `RollPopup` and `DraftBoard`. Saves v8.
 
@@ -516,9 +516,9 @@ each action is its station's, with the same 3 suits as odds.
 > Row 4: a crossed screwdriver and wrench with a small gear; a green circuit board with one glowing red
 > light; a clay pot of soil with a trowel and a few seeds; a bunch of pink and purple tulips tied with a ribbon.
 
-**How.** `DRAFT_ACTIONS` in `game_data.json`: each station's [name, icon key], `Draft.action()` the one to show;
+**How.** `DRAFT_ACTIONS` in `game_data.json`: each station's [name, icon key], `DraftPay.action()` the one to show;
 `StationPick.tile()` draws them for `RollPopup` only, `DraftBoard` keeps the stations. `tools/action_icons.py` cuts
-`art_reference/action_sheet.png` into `assets/icons/actions/`. `Draft.gather()` and the saves didn't change.
+`art_reference/action_sheet.png` into `assets/icons/actions/`. `DraftPay.gather()` and the saves didn't change.
 
 **Check:** a test that every station has 2 actions with art and that they take turns; `ui_play --only draft`,
 the gathering screens; CHANGELOG, phone and website.
@@ -591,7 +591,7 @@ A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation
    the reward window's die (`more`, and the "?" if one's due); the tapped activity throws them as now. A badge's price is
    its `cost` in `BADGES` (game_data.json), two suits; a test: 2 of its own station's colours each, every pair the station
    has used. Paid with the cards' `payment()` / `_spend()`; `choose_badge("")` is Pass. `gather_suits`/`gather_count` stay
-   only for a find that's all gold already. `Draft.reroll()`: takes from the colour held most, never a "?", flagged in
+   only for a find that's all gold already. `DraftPacks.reroll()`: takes from the colour held most, never a "?", flagged in
    `s.draft.rerolled` till the choice ends, draws without the cards just shown. `MatChoice`: a badge shows its 2 suits, faded
    when short (as cards' `dim_suits`), Pass on the round button with nothing picked, Reroll where the Gather panel was.
 4. **Map finds.** `_nodes()`: "pack" and "pack2" out, "up" in: an owned card not gold, offered as a prize, so
@@ -609,14 +609,14 @@ A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation
    *Color Shift* (all your cards of one color turn another: the group's color combo stays), *Station Star* (all your
    cards of one station a level up), *Alloy* (all your tier 1 cards gain a color icon), *Meteor Shower* (all your cards of one
    color +5 points), *Big Bang* (your 3 lowest cards become random ones of this stage). One of the 2 always suits the
-   deck's main color or station. Effects in `core/draft.gd` through `s.ups`, `s.gains`, `s.cardBonus`, read by `Mat.card()`;
+   deck's main color or station. Effects in `core/draft/draft_galactic.gd` through `s.ups`, `s.gains`, `s.cardBonus`, read by `Mat.card()`;
    only Color Shift needs a new key (`s.recolor`, card by card). Galactic Packs stay. Prices stay the printed icons'.
 
 **Saves.** v11: nodes not passed yet that were packs become the new finds; a prize already
 open stays; a station already chosen keeps its score with its station's new rule; `matExpandSeen` = the stage now, so an
 old run shows no late reveal. A missing `rerolled` is "not yet".
 
-**Nothing else moves.** Every change sits behind `Draft.on(s)`, `Draft.rule(s)` or data only this mode reads. Classic, Hard,
+**Nothing else moves.** Every change sits behind `Draft.on(s)`, `DraftStations.rule(s)` or data only this mode reads. Classic, Hard,
 Zen, Missions and Quick Rules use `Mat.score`, `Hand.play`, `MatExpand` and `StationPick` too: the rules lock (`tests/goldens`)
 must pass **without** re-recording, `ui_play` still sees Classic's reveal, and gathering keeps its one-tap pick.
 

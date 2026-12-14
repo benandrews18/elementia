@@ -3,7 +3,7 @@ class_name DraftFlow
 extends Node
 
 @onready var app: App = get_parent()
-var _ahead := {}  # the next stations' displays (Draft.displays()), worked out while the player chooses a card
+var _ahead := {}  # the next stations' displays (DraftStations.displays()), worked out while the player chooses a card
 var _ahead_run: Dictionary  # the run they're for
 var _later := Staged.new()
 var _warmed := false
@@ -33,13 +33,13 @@ func warm() -> void:
 func _stations_ahead() -> void:
 	_later.clear()
 	_ahead = {}
-	if not Draft.station_coming(Game.state):
+	if not DraftPath.station_coming(Game.state):
 		return
 	_ahead_run = Game.state
 	_later.add(func():
 		if not is_same(_ahead_run, Game.state):  # another run since
 			return
-		_ahead = Draft.displays(Game.state)
+		_ahead = DraftStations.displays(Game.state)
 		for d: StationDisplay in _ahead.values():
 			for i in StationDisplay.TRIES * 10:
 				_later.add(d.step))
@@ -60,10 +60,10 @@ func _draft_home() -> void:
 		"ready":
 			var gift: Array = Game.draft_do(Draft.welcome)
 			if not gift.is_empty():  # the opening: its station's elements, then straight to its challenge (the user, 2026-12-11)
-				_gather(gift, _draft_home, Draft.rival(Game.state, int(Game.state.visits)).station)
+				_gather(gift, _draft_home, DraftStations.rival(Game.state, int(Game.state.visits)).station)
 				return
 			Game.start_draft_check()
-			var foe = Draft.rival(Game.state, int(Game.state.visits))
+			var foe = DraftStations.rival(Game.state, int(Game.state.visits))
 			var final := Draft.grand(Game.state)
 			var line := OrderInfo.shutter_line(Orders.current(Game.state))
 			if foe != null:
@@ -178,9 +178,9 @@ func _catch_up() -> void:
 			_catch_up()
 		else:
 			_draft_next()
-	if not Draft.gathering(Game.state).is_empty():
+	if not DraftPay.gathering(Game.state).is_empty():
 		_gather([], then)
-	elif not Draft.prize(Game.state).is_empty():
+	elif not DraftPath.prize(Game.state).is_empty():
 		CardPrize.run(app, then)
 	elif Draft.phase(Game.state) == "map":
 		_draft_next()
@@ -206,7 +206,7 @@ func _draft_next() -> void:
 
 ## A starting pack opened: its cards.
 func draft_pack(i := 0) -> void:
-	var got: Array = Game.draft_do(Draft.open_start_pack, [i])
+	var got: Array = Game.draft_do(DraftPacks.open_start_pack, [i])
 	if not got.is_empty():
 		Juice.buzz()
 		if app._screen is DraftScreen:  # fanned out, then into the deck's list (the user, 2026-12-10)
@@ -230,9 +230,9 @@ func draft_got(name: String, flies := true) -> void:
 ## Pass: a badge passed on, its station's cards are next; else on.
 func draft_skip() -> void:
 	if Draft.phase(Game.state) == "badges":
-		Game.draft_do(Draft.choose_badge, [""])
+		Game.draft_do(DraftStations.choose_badge, [""])
 		return
-	Game.draft_do(Draft.skip)
+	Game.draft_do(DraftPacks.skip)
 	_draft_next()
 
 
@@ -260,7 +260,7 @@ Are you sure?", _draft_lock_in.bind(true))
 			Game.finish_draft_check()
 			return
 		var dlg := LockInReward.make()
-		var foe = Draft.rival(s, int(s.visits))
+		var foe = DraftStations.rival(s, int(s.visits))
 		dlg.fanfare = foe != null  # a station beaten
 		if foe != null:
 			dlg.success = foe.station
@@ -302,17 +302,17 @@ func _draft_gather(dlg: LockInReward) -> void:
 ## (Draft.advance), and the nodes it passed.
 func _to_pour(step: Callable) -> Dictionary:
 	var s := Game.state
-	var late := Draft.unmapped(s)  # its score is counted already, a station's stop too
+	var late := DraftPath.unmapped(s)  # its score is counted already, a station's stop too
 	var q: float = s.checkLog[-1].q if late else Game.mat_score().total
-	var p := {"from": Draft.board_at(s), "was": Draft.quarks(s) - (q if late else 0.0), "q": q, "tiers": Orders.tiers(int(s.checkLog[-1].v if late else s.visits))}
-	var beaten := Draft.beaten_stations(s).size() - int(Draft.stop_unmapped(s))
+	var p := {"from": DraftPath.board_at(s), "was": Draft.quarks(s) - (q if late else 0.0), "q": q, "tiers": Orders.tiers(int(s.checkLog[-1].v if late else s.visits))}
+	var beaten := DraftPath.beaten_stations(s).size() - int(DraftPath.stop_unmapped(s))
 	var nodes: Array = s.draft.get("nodes", [])
 	var left := range(nodes.size()).filter(func(i): return not nodes[i].get("got"))
 	step.call()
 	p.nodes = left.filter(func(i): return nodes[i].get("got"))
-	p.beat = beaten if Draft.beaten_stations(s).size() > beaten else -1
-	p.to = Draft.board_at(s)
-	p.due = Draft.station_due(s) or Draft.grand(s)
+	p.beat = beaten if DraftPath.beaten_stations(s).size() > beaten else -1
+	p.to = DraftPath.board_at(s)
+	p.due = DraftPath.station_due(s) or Draft.grand(s)
 	return p
 
 
@@ -324,11 +324,11 @@ func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = 
 	pop.roll = roll
 	pop.station = station
 	pop.reward = reward
-	var g := Draft.gathering(Game.state)
+	var g := DraftPay.gathering(Game.state)
 	if not g.is_empty():
 		pop.offer = g.opts
 		pop.more = int(g.n)
-		pop.on_pick = func(st: String) -> Array: return Game.draft_do(Draft.gather, [st])
+		pop.on_pick = func(st: String) -> Array: return Game.draft_do(DraftPay.gather, [st])
 	pop.fly_to = app.hub.button_center("inv")
 	pop.size = app.size
 	pop.done.connect(then)

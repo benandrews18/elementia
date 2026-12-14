@@ -42,7 +42,7 @@ static func title_text() -> String:
 static func sub_text() -> String:
 	var s := Game.state
 	if Draft.on(s):
-		var foe = Draft.rival(s, int(s.visits))
+		var foe = DraftStations.rival(s, int(s.visits))
 		if foe != null and not s.draft.get("won"):
 			return "%s's display beat yours on challenge %d." % [foe.station, int(s.draft.n)]
 		return _won(Orders.medal(float(s.lastCheck.total))) if s.draft.get("won") else "Your display missed the first breakpoint on challenge %d." % int(s.draft.n)

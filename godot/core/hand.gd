@@ -87,7 +87,7 @@ static func play(h: Dictionary, s: Dictionary, names: Array) -> String:
 	s.matPlays = Util.get_or(s, "matPlays", []) + [names.duplicate()]
 	for n in names:
 		h.hand.erase(n)
-	var lost := _shuffled(h.hand).slice(0, SHORT_CIRCUIT) if Draft.rule(s) == "shortCircuit" else []  # of the cards held, never a new one unseen
+	var lost := _shuffled(h.hand).slice(0, SHORT_CIRCUIT) if DraftStations.rule(s) == "shortCircuit" else []  # of the cards held, never a new one unseen
 	_toss(h, lost, s)
 	draw(h, names.size() + lost.size())
 	return ""

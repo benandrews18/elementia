@@ -297,7 +297,7 @@ func _ready() -> void:
 				app.draft_flow.draft_pack()
 			if not state in ["draft_packs", "draft_open"]:
 				for i in 2:
-					Game.draft_do(Draft.open_start_pack)
+					Game.draft_do(DraftPacks.open_start_pack)
 				if state == "draft_gift":  # the opening: its station's elements
 					app.draft_flow._draft_home()
 					return
@@ -320,19 +320,19 @@ func _ready() -> void:
 				Game.state.draft.erase("gather")
 				while Draft.phase(Game.state) != "ready" and not (i == to - 1 and Draft.phase(Game.state) == want):
 					match Draft.phase(Game.state):
-						"badges": Game.draft_do(Draft.choose_badge, [""])
-						"pick": Game.draft_do(Draft.choose_pack, [Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name])
-						"cards": Game.draft_do(Draft.skip)
-						"sell": Game.draft_do(Draft.sell, [[]])
+						"badges": Game.draft_do(DraftStations.choose_badge, [""])
+						"pick": Game.draft_do(DraftPacks.choose_pack, [Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name])
+						"cards": Game.draft_do(DraftPacks.skip)
+						"sell": Game.draft_do(DraftPay.sell, [[]])
 						"map": Game.draft_do(Draft.advance)
-						"stations": Game.draft_do(Draft.choose_station, [Game.state.draft.opts[1]])
+						"stations": Game.draft_do(DraftStations.choose_station, [Game.state.draft.opts[1]])
 			if state == "draft_rule":  # a station's rule (at 9 and 12): Deep Mine's, its slots blocked
 				Game.state.draft.rival.merge({"station": "Deep Mine", "order": {"id": "caveIn", "p": "Deep Mine", "round": int(Game.state.visits)}}, true)
 			if state in ["draft_rival", "draft_rule", "draft_station", "draft_turn"]:  # the station's display, counted; with its window
 				Game.start_draft_check()
 				HandView.hold()
 				app.open_panel("drawer")
-				app.panel_node.rival = Draft.rival(Game.state, int(Game.state.visits))
+				app.panel_node.rival = DraftStations.rival(Game.state, int(Game.state.visits))
 				app.panel_node._redraw()
 				for c in app.panel_node._mat_nodes.values() + app.panel_node._chip_nodes.values():
 					c.modulate.a = 1.0
@@ -394,7 +394,7 @@ func _ready() -> void:
 			elif state.begins_with("draft_capstone"):  # its button, 1 suit short; pressed, its card; landed on its icon
 				Game.start_draft_check()
 				app.open_panel("drawer")
-				var nm := Draft.button_cap(Game.state)
+				var nm := DraftPay.button_cap(Game.state)
 				var cost: Array = Data.t("ITEM_SUIT_COST_TABLE")[nm]
 				Game.state.elements = {}
 				for su in cost if state != "draft_capstone" else cost.slice(1):
@@ -440,11 +440,11 @@ func _ready() -> void:
 				app.panel_node._redraw()
 			elif state in ["draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_cap_cards", "draft_cap_big", "draft_skip", "draft_sell", "draft_sell_none", "draft_badges", "draft_chart", "draft_galactic"]:
 				if state == "draft_boosters":  # a galactic pack and Tier IV's among them
-					Game.state.draft.opts[0] = Draft.GALACTIC.duplicate()
-					Game.state.draft.opts[2] = Draft.TOP.duplicate()
+					Game.state.draft.opts[0] = DraftGalactic.GALACTIC.duplicate()
+					Game.state.draft.opts[2] = DraftPacks.TOP.duplicate()
 				if state == "draft_galactic":  # its 2 effects
-					Game.state.draft.opts[0] = Draft.GALACTIC.duplicate()
-					Draft.choose_pack(Game.state, "Galactic Pack")
+					Game.state.draft.opts[0] = DraftGalactic.GALACTIC.duplicate()
+					DraftPacks.choose_pack(Game.state, "Galactic Pack")
 					Game.state.draft.opts = ["nebula", "lucky_star"]
 				if state == "draft_cards":  # one to upgrade, and a gold one
 					Game.state.draft.opts[0] = Game.state.items[2]  # [0]: a capstone
@@ -475,7 +475,7 @@ func _ready() -> void:
 				ds.draft.log = [{"n": 1, "k": "capstone", "got": "Robot"}] + ["Deep Mine", "The Bakery", "The Ocean"].map(func(st): return {"n": 2, "k": "station", "got": st})
 				ds.draft.merge({"stop": 3, "n": 12, "leg": {"from": 4200.0, "to": 5600.0}}, true)
 				ds.checkLog = [{"v": 300, "q": 4200.0}, {"v": 333, "q": 560.0}]
-				Draft._round(ds)
+				Draft.set_round(ds)
 				app.open_panel("drawer")
 				var pour := {"from": 3.4, "to": 4.0 if state == "draft_reached" else 3.8, "was": 4760.0, "q": 840.0, "tiers": Orders.tiers(Draft.round_of(11)), "due": state == "draft_reached"}
 				if state == "draft_finish":  # the path filled: the Grand Exhibition next

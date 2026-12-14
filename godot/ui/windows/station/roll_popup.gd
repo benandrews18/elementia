@@ -73,7 +73,7 @@ func _ready() -> void:
 	var dice_h := row_h
 	if not offer.is_empty():
 		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK if reward != null else Color.WHITE,
-			offer.map(func(st): return Draft.action(Game.state, st)))
+			offer.map(func(st): return DraftPay.action(Game.state, st)))
 		row_h = maxf(row_h, pick.size.y + SOON + 8)
 	var bh := top + row_h + (20.0 if reward == null else 36.0)  # no Collect button: the hub's Gather (the user, 2026-11-26)
 	_box.size = Vector2(bw, bh)

@@ -214,9 +214,9 @@ static func _draft_v3(s: Dictionary) -> void:
 		if at[0] is Dictionary and int(Util.get_or(at[0], at[1], 0)) == was:
 			at[0][at[1]] = Draft.round_of(to)
 	d.n = to
-	d.stop = mini(2 * ((n - 1) / 3), Draft.STATIONS - 1)
+	d.stop = mini(2 * ((n - 1) / 3), DraftPath.STATIONS - 1)
 	if n > 1:
-		Draft._next_leg(s)
+		DraftPath.next_leg(s)
 
 
 ## Draft & Craft's elements are suits (2026-12-12): the ones held, added up by suit.
@@ -232,10 +232,10 @@ static func _draft_v4(s: Dictionary) -> void:
 
 ## Draft & Craft's reward nodes (2026-12-12): those behind the run already count as passed, unpaid.
 static func _draft_v5(s: Dictionary) -> void:
-	s.draft.nodes = Draft._nodes()
-	var at := Draft.board_at(s)
+	s.draft.nodes = DraftPath.new_nodes()
+	var at := DraftPath.board_at(s)
 	for i in s.draft.nodes.size():
-		if Draft.node_at(i) <= at:
+		if DraftPath.node_at(i) <= at:
 			s.draft.nodes[i].got = true
 
 
@@ -247,7 +247,7 @@ static func _draft_v7(s: Dictionary) -> void:
 	if Util.get_or(s.draft, "from", {}).get("kind") == "gift":
 		s.draft.erase("from")
 		s.draft.opts = []
-		Draft._now_ready(s)
+		Draft.now_ready(s)
 
 
 ## Draft & Craft's tier 1 cards have no suit again (2026-12-12): the score to
@@ -255,10 +255,10 @@ static func _draft_v7(s: Dictionary) -> void:
 static func _draft_v8(s: Dictionary) -> void:
 	s.draft.tier = int(s.draft.get("tier", 1))
 	var due: Array = Util.get_or(s.draft, "rivals", {}).values()
-	if s.draft.get("phase") in ["ready", "check"] and Draft.rival(s, int(Util.get_or(s, "visits", 0))) != null:
+	if s.draft.get("phase") in ["ready", "check"] and DraftStations.rival(s, int(Util.get_or(s, "visits", 0))) != null:
 		due.append(s.draft.rival)
 	for r in due:
-		r.score = floorf(Draft.rival_score(s, r.cards.map(func(n): return Catalog.mat_card(n)), r.get("order")).total)
+		r.score = floorf(DraftStations.rival_score(s, r.cards.map(func(n): return Catalog.mat_card(n)), r.get("order")).total)
 
 
 ## Draft & Craft's packs come before the map (2026-12-13): a run choosing its
@@ -266,13 +266,13 @@ static func _draft_v8(s: Dictionary) -> void:
 static func _draft_v9(s: Dictionary) -> void:
 	if s.draft.get("phase") == "stations":
 		s.draft.unmapped = true
-		Draft._offer_packs(s)
+		DraftPacks.offer_packs(s)
 
 
 ## Draft & Craft ends at the board's finish, not at challenge 24 (2026-12-13): a
 ## run at its Grand Exhibition stays there, one past the finish goes to it.
 static func _draft_v10(s: Dictionary) -> void:
-	if int(s.draft.get("n", 1)) >= 24 and s.draft.get("phase") in ["ready", "check"] or s.draft.get("phase") == "ready" and Draft.finish_due(s):
+	if int(s.draft.get("n", 1)) >= 24 and s.draft.get("phase") in ["ready", "check"] or s.draft.get("phase") == "ready" and DraftPath.finish_due(s):
 		s.draft.grand = true
 
 
@@ -289,7 +289,7 @@ static func _draft_v11(s: Dictionary) -> void:
 			continue
 		o.id = {"highVoltage": "shortCircuit", "ovenTimer": "dayOld"}.get(o.id, o.id)  # its station's new rule
 		if o.id == "eclipse":
-			o.of = Draft.main_suit(s)
+			o.of = DraftStations.main_suit(s)
 
 
 ## Capstones aren't built any more (2026-12-10): one still waiting for it is owned, as a new one is.

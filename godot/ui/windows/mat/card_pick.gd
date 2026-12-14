@@ -12,7 +12,7 @@ const SCENE := "res://ui/windows/mat/card_pick.tscn"
 
 var sym := ""  # the element spent; "": an Unknown Element
 var badge := ""  # or a badge used (Hand.use_badge); Telescope's only shows
-var deck := ""  # or the deck's cards to change: "cosmic" (a galactic pack's, Draft.cosmic_card)
+var deck := ""  # or the deck's cards to change: "cosmic" (a galactic pack's, DraftGalactic.cosmic_card)
 
 
 static func show_on(on: Control, element := "", badge_id := "", deck_mode := "") -> CardPick:
@@ -30,7 +30,7 @@ func _ready() -> void:
 	var grid: GridContainer = $Window/Content/Scroll/Cards
 	if deck != "":
 		_say()
-		tree_exiting.connect(func(): if deck == "cosmic": Game.draft_do(Draft.cosmic_done))  # fewer picked: on
+		tree_exiting.connect(func(): if deck == "cosmic": Game.draft_do(DraftGalactic.cosmic_done))  # fewer picked: on
 	elif badge != "":
 		var row: Dictionary = Data.t("BADGE_BY_ID")[badge]
 		$Window/Content/Message.text = "%s: %s" % [row.name, row.text]
@@ -89,7 +89,7 @@ func _say() -> void:
 
 func _names(h: Variant) -> Array:
 	if deck == "cosmic":
-		return Draft.cosmic_cards(Game.state)
+		return DraftGalactic.cosmic_cards(Game.state)
 	if h != null and badge != "":
 		return Hand.badge_cards(h, badge)
 	return [] if h == null else Hand.suit_cards(h, sym, Game.state) if sym != "" else h.deck
@@ -136,7 +136,7 @@ func _process(_d: float) -> void:
 
 func _take(name: String) -> void:
 	if deck != "":  # one changed: its place goes; done when there are no more to pick
-		if not Game.draft_do(Draft.cosmic_card, [name]):
+		if not Game.draft_do(DraftGalactic.cosmic_card, [name]):
 			return
 		for slot in find_children("*", "Control", true, false).filter(func(c): return c.get_meta("card", "") == name):
 			slot.queue_free()

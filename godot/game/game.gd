@@ -486,7 +486,7 @@ func confirm_final_lock_in() -> float:
 	return total
 
 
-# ---- Draft & Craft (core/draft.gd has the rules)
+# ---- Draft & Craft (core/draft/ has the rules)
 
 func start_draft() -> void:
 	state = fresh_state()
@@ -501,7 +501,7 @@ func start_draft() -> void:
 
 func start_draft_check() -> void:
 	state.draft.phase = "check"
-	state.capsOn = []  # activated again each challenge (Draft.activate)
+	state.capsOn = []  # activated again each challenge (DraftPay.activate)
 	start_check_order()
 	_changed()
 
@@ -518,7 +518,7 @@ func finish_draft_check() -> Array:
 	state.bestMatScore = maxf(Util.get_or(state, "bestMatScore", 0), total)
 	state.lastCheck = {"v": int(state.visits), "total": total, "mult": Orders.mult_for(Mat.on_mat(state), state), "mat": names}
 	state.checkLog.append({"v": state.visits, "q": total, "m": names})
-	var foe = Draft.rival(state, int(state.visits))
+	var foe = DraftStations.rival(state, int(state.visits))
 	Draft.note(state, "check", "", [], {"q": total, "t": tier, "m": names, "goal": foe.score if foe != null else null,
 		"elements": state.elements.duplicate(), "ups": Util.get_or(state, "ups", {}).duplicate()})
 	_note_check_end(Mat.on_mat(state))
@@ -780,7 +780,7 @@ func todo_hint() -> Variant:
 ## Swap the challenge in force for another, for one "?".
 func reroll_order() -> bool:
 	var o = Orders.current(state)
-	if o == null or o.id == "grand" or Draft.rival(state, int(o.round)) != null or ctx.lockInCommitted or Util.get_or(state, "emptyElements", 0) <= 0:
+	if o == null or o.id == "grand" or DraftStations.rival(state, int(o.round)) != null or ctx.lockInCommitted or Util.get_or(state, "emptyElements", 0) <= 0:
 		return false
 	var next = Orders.draw(state, int(o.round), o)
 	if next == null:

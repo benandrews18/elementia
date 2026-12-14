@@ -3,7 +3,7 @@
 ## squashes, swells and bursts, `picked` on the burst; the others go. It
 ## frees itself. The next station on the board (DraftBoard); where a challenge's
 ## elements are gathered (RollPopup), something to do there instead, on a
-## rounded square: Draft.action() (the user, 2026-12-13).
+## rounded square: DraftPay.action() (the user, 2026-12-13).
 class_name StationPick
 extends Control
 
@@ -44,7 +44,7 @@ static func make(stations: Array, w: float, ink: Color, actions: Array = []) -> 
 		b.name = "Disc"
 		b.position = Vector2(0, top)
 		c.add_child(b)
-		var suits := Draft.station_suits(st)
+		var suits := DraftPay.station_suits(st)
 		var step := 2 * asin((SUIT + 0.02) / 2 / ARC)  # side by side along the arc
 		for j in suits.size():
 			var ic := Tok.icon("suitdisc:" + suits[j], suit)

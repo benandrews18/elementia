@@ -1,0 +1,206 @@
+## Draft & Craft's elements: what a challenge gathers, what a card, a badge or a
+## capstone's power costs and who pays it, and selling cards to a beaten station.
+class_name DraftPay
+
+## A find that's gold already gives elements instead (DraftPath.take_prize()): 2, then 3 from challenge 6 on.
+static func gather_count(s: Dictionary) -> int:
+	return 2 if int(s.draft.n) - 1 < 6 else 3
+
+
+## Their suits: its colour, or its station's colours in turn.
+static func gather_suits(s: Dictionary, from: Dictionary) -> Array:
+	var suits: Array = [from.name] if from.get("kind") == "suit" else Data.t("DRAFT_PACK_SUITS").get(from.get("name", ""), Data.t("ELEMENT_SUIT_LABEL").keys())
+	var out := []
+	for i in gather_count(s):
+		out.append(suits[i % suits.size()])
+	return out
+
+
+## A station's 3 suit icons, its odds: an element gathered there is one of
+## them at random, so a suit shown twice comes twice as often (the user, 2026-12-12).
+static func station_suits(station: String) -> Array:
+	return Data.t("DRAFT_STATION_SUITS").get(station, [])
+
+
+## What gathering there is called and its picture, [name, icon] (the user, 2026-12-13):
+## one of the station's two, in turn by the challenge, so the same when the app reopens.
+static func action(s: Dictionary, station: String) -> Array:
+	var all: Array = Data.t("DRAFT_ACTIONS")[station]
+	return all[(int(s.draft.n) + Data.t("DRAFT_ACTIONS").keys().find(station)) % all.size()]
+
+
+## The elements a challenge earned, waiting for the station to gather them
+## from: {n, opts: 3 stations, or the one just beaten}, or {}. Comes before any other choice.
+static func gathering(s: Dictionary) -> Dictionary:
+	return s.draft.get("gather", {}) if Draft.on(s) else {}
+
+
+## Gathers them from this station. Returns them, [{face, sym}] for RollPopup.
+static func gather(s: Dictionary, station: String) -> Array:
+	var g := gathering(s)
+	if not g.get("opts", []).has(station):
+		return []
+	s.draft.erase("gather")
+	var got := range(int(g.n)).map(func(_i): return Draft.give_element(s, Rng.pick(station_suits(station))))
+	Draft.note(s, "gather", station, g.opts, {"pay": ",".join(got.map(func(x): return x.sym))})
+	return got
+
+
+# ---- selling to a beaten station (the user, 2026-12-12)
+
+const LEAST := 6  # cards a deck keeps
+
+
+## How many cards can be sold: never a capstone, LEAST stay.
+static func most_sold(s: Dictionary) -> int:
+	return maxi(0, s.items.filter(func(n): return DraftPacks.PLAIN.has(Data.t("ITEM_TIER")[n])).size() - LEAST)
+
+
+## What these cards sell for: {suit: n}; "any": of a card with several suits
+## (or the station's, for tier 1), each a random one of them.
+static func sale(s: Dictionary, names: Array) -> Dictionary:
+	var out := {}
+	for n in names:
+		if _pay_count(s, n) == 0:
+			continue
+		var of := _sale_suits(s, n)
+		var k: String = of[0] if of.size() == 1 else "any"
+		out[k] = out.get(k, 0) + _pay_count(s, n)
+	return out
+
+
+## A card pays 1 element, silver 2, gold 3; double to its own station. Tier 1:
+## not doubled there, and nothing anywhere else (the user, 2026-12-12).
+static func _pay_count(s: Dictionary, name: String) -> int:
+	var own := sells_home(s, name)
+	if Mat.is_tier1(Catalog.mat_card(name)):
+		return 1 + Mat.level(s, name) if own else 0
+	return (1 + Mat.level(s, name)) * (2 if own else 1)
+
+
+## The station buying is one of the card's own.
+static func sells_home(s: Dictionary, name: String) -> bool:
+	return Catalog.mat_card(name).stations.has(s.draft.get("buyer", ""))
+
+
+## The suits a card sells for: the ones printed on it; tier 1's, the station's.
+static func _sale_suits(s: Dictionary, name: String) -> Array:
+	if Mat.is_tier1(Catalog.mat_card(name)):
+		return station_suits(s.draft.get("buyer", ""))
+	var out := []
+	for su in Catalog.mat_card(name).pips:
+		if not out.has(su):
+			out.append(su)
+	return out
+
+
+## Sells these, none too: then on to the next challenge. Returns the elements, [{face, sym}] for RollPopup.
+static func sell(s: Dictionary, names: Array) -> Array:
+	if Draft.phase(s) != "sell" or names.size() > most_sold(s) \
+			or names.any(func(n): return not s.items.has(n) or not DraftPacks.PLAIN.has(Data.t("ITEM_TIER")[n]) or names.count(n) > 1):
+		return []
+	var got := []
+	for n in names:
+		var of := _sale_suits(s, n)
+		for i in _pay_count(s, n):
+			got.append(Draft.give_element(s, Rng.pick(of)))
+		Draft.drop_card(s, n)
+	if not names.is_empty():
+		Draft.note(s, "sell", ",".join(names), [], {"pay": ",".join(got.map(func(g): return g.sym))})
+	s.draft.erase("buyer")
+	Draft.now_ready(s)
+	return got
+
+
+# ---- paying (the user, 2026-12-04): elements, one per suit icon on the card
+
+## Buying these cards from a choice (the user, 2026-12-13; paid on playing them before): an element of
+## each colour icon printed on each card, an upgrade too (tier 1 has none: free; a capstone is paid when
+## activated); icons gained or marked don't add to it. A board node's cards are a reward: free. A badge: its
+## own 2 (the user, 2026-12-14). {suit: n}.
+static func price(names: Array) -> Dictionary:
+	var need := {}
+	for n in names:
+		var c = Catalog.mat_card(n)
+		for su in Data.t("BADGE_BY_ID")[n].cost if Data.t("BADGE_BY_ID").has(n) else c.pips if c != null and not Mat.is_capstone(c) else []:
+			need[su] = need.get(su, 0) + 1
+	return need
+
+
+## The suits a card costs more of than are held (its icons fade where it's on offer).
+static func short_suits(s: Dictionary, name: String) -> Array:
+	return lacks(s, price([name]))
+
+
+## A card on offer that can be taken and paid for.
+static func can_buy(s: Dictionary, name: String) -> bool:
+	return Draft.can_take(s, name) and short_suits(s, name).is_empty()
+
+
+## Who pays a price ({suit: n}): your own elements first, then a "?" for each
+## one missing (the user, 2026-12-12). {use: {suit: n}, unknown: n, short: the
+## suits missing some if there aren't enough "?"}. The strip lights it, spend() spends it.
+static func payment(s: Dictionary, need: Dictionary) -> Dictionary:
+	var use := {}
+	var gap := {}
+	for su in need:
+		var n := mini(int(Catalog.count(s, su)), int(need[su]))
+		if n > 0:
+			use[su] = n
+		if n < int(need[su]):
+			gap[su] = int(need[su]) - n
+	var unknown: int = gap.values().reduce(func(a, x): return a + x, 0)
+	var enough := unknown <= int(Util.get_or(s, "emptyElements", 0))
+	return {"use": use, "unknown": unknown, "short": [] if enough else gap.keys()}
+
+
+## The suits of a price that can't be paid, "?" counted.
+static func lacks(s: Dictionary, need: Dictionary) -> Array:
+	return payment(s, need).short
+
+
+## Spends a price that's covered.
+static func spend(s: Dictionary, need: Dictionary) -> void:
+	var p := payment(s, need)
+	for su in p.use:
+		s.elements[su] = Catalog.count(s, su) - p.use[su]
+		if s.elements[su] <= 0:
+			s.elements.erase(su)
+	if p.unknown > 0:
+		s.emptyElements = int(s.emptyElements) - p.unknown
+
+
+## What a capstone costs to activate, {suit: n}: its usual suit cost (the user, 2026-12-04).
+static func cap_price(name: String) -> Dictionary:
+	var need := {}
+	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
+		need[su] = need.get(su, 0) + 1
+	return need
+
+
+## An owned capstone's power for this challenge (the user, 2026-12-10): played
+## from off the board onto the mat's capstone side by paying its colours, up
+## to MAT_CAPSTONE_SLOTS; they come off when the next challenge starts.
+static func can_activate(s: Dictionary, name: String) -> bool:
+	var on: Array = Util.get_or(s, "capsOn", [])
+	return Draft.phase(s) == "check" and Mat.caps_owned(s).has(name) and not on.has(name) \
+		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and lacks(s, cap_price(name)).is_empty()
+
+
+static func activate(s: Dictionary, name: String) -> bool:
+	if not can_activate(s, name):
+		return false
+	spend(s, cap_price(name))
+	Draft.note(s, "activate", name)
+	s.capsOn = Util.get_or(s, "capsOn", []) + [name]
+	return true
+
+
+## The capstone on the mat's Activate button (the user, 2026-12-11): the first
+## owned that's not active yet; with no more to activate, the first active; "" with none.
+static func button_cap(s: Dictionary) -> String:
+	var active := Mat.caps_on(s)
+	var left := Mat.caps_owned(s).filter(func(n): return not active.has(n))
+	if not left.is_empty() and active.size() < int(Data.t("MAT_CAPSTONE_SLOTS")):
+		return left[0]
+	return "" if active.is_empty() else active[0]

@@ -116,12 +116,12 @@ func _draft(app: App) -> int:
 	var s := Game.state
 	Draft.begin(s, s.draft.opts[0])
 	while Draft.phase(s) == "packs":
-		Draft.open_start_pack(s)
-	for n in Draft._take(Draft.pool(s, Draft.PLAIN), 18):
-		Draft._add(s, n)
+		DraftPacks.open_start_pack(s)
+	for n in Draft.pick_some(DraftPacks.pool(s, DraftPacks.PLAIN), 18):
+		Draft.add_card(s, n)
 	s.elements = {"metal": 30.0, "organic": 30.0, "reactive": 30.0, "earth": 30.0}
 	s.draft.n = 12
-	Draft._round(s)
+	Draft.set_round(s)
 	s.mat = []
 	for n in s.items:
 		if Mat.fits(Mat.on_mat(s) + [Mat.card(s, n)], Mat.stage(s)):
@@ -139,7 +139,7 @@ func _draft(app: App) -> int:
 		if i == 1:
 			slow.clear()  # the first time's loading is done ahead in the game (DraftFlow.warm())
 		s.draft.phase = "cards"
-		s.draft.opts = Draft._take(Draft.pool(s, Draft.PLAIN), 3)
+		s.draft.opts = Draft.pick_some(DraftPacks.pool(s, DraftPacks.PLAIN), 3)
 		dm.playing = false
 		time.call("choices", dm._redraw)
 		for f in 20:
@@ -149,7 +149,7 @@ func _draft(app: App) -> int:
 		time.call("card taken", dm.draft.take_choice)
 		await get_tree().create_timer(0.8).timeout
 		time.call("board", func(): DraftBoard.show_on(app).queue_free())
-		for d: StationDisplay in Draft.displays(s).values():
+		for d: StationDisplay in DraftStations.displays(s).values():
 			for f in 5:
 				time.call("next stations", d.step)
 	var failed := 0

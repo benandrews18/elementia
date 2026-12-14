@@ -1,5 +1,5 @@
 ## Draft & Craft: what was found on the way along the map (the user,
-## 2026-12-13): a reward node's cards (Draft.prize()) fanned out as a pack's
+## 2026-12-13): a reward node's cards (DraftPath.prize()) fanned out as a pack's
 ## are at the start, or its elements or "?" in a little window. A gift: nothing
 ## to choose, Nice and it all flies into the Inventory.
 class_name CardPrize
@@ -17,7 +17,7 @@ var _taken := false
 
 ## Every node's cards waiting, one after another; then `then`.
 static func run(app: App, then := Callable()) -> void:
-	var p := Draft.prize(Game.state)
+	var p := DraftPath.prize(Game.state)
 	if p.is_empty():
 		if then.is_valid():
 			then.call()
@@ -26,12 +26,12 @@ static func run(app: App, then := Callable()) -> void:
 	w._prize = p
 	w.cards = p.cards.filter(func(n): return Draft.can_take(Game.state, n))
 	if w.cards.is_empty():  # all gold already: elements instead
-		w.suits = Game.draft_do(Draft.take_prize).map(func(g): return g.sym)
+		w.suits = Game.draft_do(DraftPath.take_prize).map(func(g): return g.sym)
 	w._then = run.bind(app, then)
 	w._open(app)
 
 
-## A node's elements or "?" (Draft._nodes()), paid already; then `then`.
+## A node's elements or "?" (DraftPath.new_nodes()), paid already; then `then`.
 static func found(app: App, node: Dictionary, then: Callable) -> void:
 	var w := CardPrize.new()
 	w.suits.resize(int(node.n))
@@ -148,7 +148,7 @@ func _take() -> void:
 		return
 	_taken = true
 	if not cards.is_empty():
-		Game.draft_do(Draft.take_prize)
+		Game.draft_do(DraftPath.take_prize)
 	Juice.buzz()
 	Sfx.play("coin")
 	for c in get_children():

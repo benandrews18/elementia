@@ -62,7 +62,7 @@ var _cards := {}  # the mat's cards by how they look (_mat_card), kept from one 
 var _chip_key := ""  # what the combo chips were built for (_chips)
 var _chip_row: Array = []  # and what was built
 var _growing: Tween  # grow()'s
-var rival := {}  # Draft & Craft: the station's display on the mat, before its challenge (Draft.rival)
+var rival := {}  # Draft & Craft: the station's display on the mat, before its challenge (DraftStations.rival)
 var _tally: QuarkMeter  # its points, on that
 var browsing := false  # a check: the deck count tapped, the whole Inventory shown (the user, 2026-11-23)
 
@@ -225,7 +225,7 @@ func _draw_mat() -> void:
 				_body.add_child(head)
 			buttons.show_suits(y)  # what there is to spend, over the dark
 			if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) in ["cards", "badges"]:
-				buttons.light_suits(Draft.payment(s, Draft.price([choice])))
+				buttons.light_suits(DraftPay.payment(s, DraftPay.price([choice])))
 			buttons._show_collections()  # what to choose for
 			return
 	if not rival.is_empty():
@@ -319,7 +319,7 @@ func _shown() -> Array:
 
 
 func _score(cards: Array) -> Dictionary:
-	return Mat.score(cards, Game.state, Game.ctx) if rival.is_empty() else Draft.rival_score(Game.state, cards, rival.get("order"))
+	return Mat.score(cards, Game.state, Game.ctx) if rival.is_empty() else DraftStations.rival_score(Game.state, cards, rival.get("order"))
 
 
 const CHOICE_GAP := 10.0
@@ -542,7 +542,7 @@ func _caps(page: Control) -> void:
 var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick's redraw
 
 
-## Activate on a capstone, for this challenge (Draft.activate).
+## Activate on a capstone, for this challenge (DraftPay.activate).
 func _activate_button(card: Control, nm: String, cell: Vector2) -> void:
 	var b := Button.new()
 	b.theme_type_variation = &"ReadyButton"
@@ -550,16 +550,16 @@ func _activate_button(card: Control, nm: String, cell: Vector2) -> void:
 	b.text = "Activate"
 	b.size = Vector2(84, 30)
 	b.position = Vector2((cell.x - b.size.x) / 2, cell.y - b.size.y - 4)
-	b.disabled = not Draft.can_activate(Game.state, nm)
+	b.disabled = not DraftPay.can_activate(Game.state, nm)
 	b.set_meta("cmp", "caps:act:" + nm)
 	b.pressed.connect(func(): if App.current: activate(nm))
 	card.add_child(b)
 
 
-## Activates a capstone for this challenge (Draft.activate): its full
+## Activates a capstone for this challenge (DraftPay.activate): its full
 ## card shows, then shrinks onto its icon on the page's top edge (the user, 2026-12-11).
 func activate(nm: String) -> bool:
-	if not Game.draft_do(Draft.activate, [nm]):
+	if not Game.draft_do(DraftPay.activate, [nm]):
 		return false
 	_redraw()
 	CardPop.open(App.current, nm).land_on(_chip_nodes.get("cap:" + nm))

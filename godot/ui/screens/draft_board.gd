@@ -1,13 +1,13 @@
 ## Draft & Craft's board (the user, 2026-12-11): the run's total Quarks round
 ## the map like a crib board: up the left side, across the top, down the
 ## right, then back along the bottom and up the middle. A station stands at
-## each stop (Draft.STATIONS), empty till it's beaten: one in the middle of
+## each stop (DraftPath.STATIONS), empty till it's beaten: one in the middle of
 ## every turn, the left's and the right's at the same heights (the user,
-## 2026-12-13); Draft.board_at() says
+## 2026-12-13); DraftPath.board_at() says
 ## how far along the run is. After a challenge its score pours out of the
 ## Quark Meter at the top into the track (_pour()), a station just beaten first
 ## flipping over to its icon; then it closes by itself (the user,
-## 2026-12-12). Between the stops are the reward nodes (Draft._nodes()): each
+## 2026-12-12). Between the stops are the reward nodes (DraftPath.new_nodes()): each
 ## a plain circle that lights as the Quarks pass; what it gave is shown once the
 ## score is in (CardPrize). The hub's Map only shows it. Its bottom bar is
 ## Draft & Craft's own (the user, 2026-12-13).
@@ -68,12 +68,12 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	set_meta("cmp", "draft:board")
 	_k = Tok.up(1.35)
-	at = score.get("from", Draft.board_at(Game.state))
-	var late := Draft.unmapped(Game.state)  # looked at before the last score is in: as it was
+	at = score.get("from", DraftPath.board_at(Game.state))
+	var late := DraftPath.unmapped(Game.state)  # looked at before the last score is in: as it was
 	total = score.get("was", Draft.quarks(Game.state) - (float(Game.state.checkLog[-1].q) if late else 0.0))
 	$Track.draw.connect(_draw_track)  # drawn once; only Fill again as the Quarks run in
 	$Fill.draw.connect(_draw_fill)
-	_face_down = score.get("beat", Draft.beaten_stations(Game.state).size() - 1 if Draft.stop_unmapped(Game.state) else -1)
+	_face_down = score.get("beat", DraftPath.beaten_stations(Game.state).size() - 1 if DraftPath.stop_unmapped(Game.state) else -1)
 	_new = score.get("nodes", [])
 	gui_input.connect(func(ev): if Tap.tap(ev): _tap())
 	_hub = HubBar.make()
@@ -133,7 +133,7 @@ func _layout() -> void:
 
 ## How far along the track this is on the board: even from each stop to the next.
 func _dist(x: float) -> float:
-	var i := clampi(int(x), 0, Draft.STATIONS - 1)
+	var i := clampi(int(x), 0, DraftPath.STATIONS - 1)
 	return lerpf(_legs[i], _legs[i + 1], clampf(x - i, 0, 1))
 
 
@@ -148,7 +148,7 @@ func _draw_track() -> void:
 	var t: Control = $Track
 	for w in [[30.0, edge], [25.0, brass], [17.0, groove]]:
 		_line(t, _pts, w[0] * _k, w[1])
-	for i in Draft.STATIONS * HOLES + 1:  # the peg holes
+	for i in DraftPath.STATIONS * HOLES + 1:  # the peg holes
 		t.draw_circle(point(i / float(HOLES)), 2.4 * _k, Color(brass, 0.55), true, -1, true)
 
 
@@ -182,9 +182,9 @@ func _place_stops() -> void:
 	for s in _stops:
 		s.queue_free()
 	_stops.clear()
-	var names := Draft.beaten_stations(Game.state)
-	for i in Draft.STATIONS + 1:
-		var last := i == Draft.STATIONS
+	var names := DraftPath.beaten_stations(Game.state)
+	for i in DraftPath.STATIONS + 1:
+		var last := i == DraftPath.STATIONS
 		var d := (END if last else STOP) * _k
 		var s := Control.new()
 		s.size = Vector2(d, d)
@@ -228,7 +228,7 @@ func _place_nodes() -> void:
 		var n := Panel.new()
 		n.size = Vector2.ONE * NODE * _k
 		n.pivot_offset = n.size / 2
-		n.position = point(Draft.node_at(i)) - n.size / 2
+		n.position = point(DraftPath.node_at(i)) - n.size / 2
 		n.mouse_filter = MOUSE_FILTER_IGNORE
 		n.set_meta("cmp", "board:node%d" % i)
 		_light_node(n, all[i].get("got", false) and (not i in _new or _popped.has(i)))
@@ -287,7 +287,7 @@ func _show(x: float, q: float) -> void:
 	if _new.is_empty() or _collecting:
 		return
 	for i in _new:
-		if not _popped.has(i) and (x >= Draft.node_at(i) or x >= score.to):
+		if not _popped.has(i) and (x >= DraftPath.node_at(i) or x >= score.to):
 			_pop(i)
 
 
@@ -298,11 +298,11 @@ func _left() -> String:
 		return "The Grand Exhibition!"
 	if not s.draft.has("leg"):
 		return "Beat your first station"
-	var last := int(s.draft.stop) >= Draft.STATIONS - 1
+	var last := int(s.draft.stop) >= DraftPath.STATIONS - 1
 	var more := int(ceilf(s.draft.leg.to - total))
 	if more > 0:
 		return "%s to the %s" % [Util.thousands(more), "finish" if last else "next station"]
-	if Draft.station_due(s) or Draft.rival(s, int(s.visits)) != null:
+	if DraftPath.station_due(s) or DraftStations.rival(s, int(s.visits)) != null:
 		return "Station reached!"
 	return "The finish!" if last else "One more challenge to go"
 
@@ -461,7 +461,7 @@ func _offer() -> void:
 	pick.ask = func(st: String, go: Callable):  # its challenge first; Back, and the 3 are still there (the user, 2026-12-14)
 		OrderInfo.open(App.current, {"station": st, "order": Game.state.draft.rivals[st].order}).go.connect(go)
 	pick.picked.connect(func(st: String):
-		Game.draft_do(Draft.choose_station, [st])
+		Game.draft_do(DraftStations.choose_station, [st])
 		_choosing = false
 		_tap())
 

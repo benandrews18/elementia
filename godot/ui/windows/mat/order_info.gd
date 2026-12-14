@@ -154,7 +154,7 @@ static func reroll_button(sq: Control) -> RoundButton:
 
 func _build() -> void:
 	var o = Orders.current(Game.state) if _ask.is_empty() else _ask.order
-	var rival = Draft.rival(Game.state, int(Game.state.visits)) if _ask.is_empty() else _ask
+	var rival = DraftStations.rival(Game.state, int(Game.state.visits)) if _ask.is_empty() else _ask
 	if o == null and rival == null:
 		queue_free()
 		return

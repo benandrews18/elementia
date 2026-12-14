@@ -28,7 +28,7 @@ func chosen() -> bool:
 
 ## The card or badge picked costs more than the elements held.
 func _short() -> bool:
-	return Draft.phase(Game.state) in ["cards", "badges"] and Game.state.draft.opts.has(mat.choice) and not Draft.short_suits(Game.state, mat.choice).is_empty()
+	return Draft.phase(Game.state) in ["cards", "badges"] and Game.state.draft.opts.has(mat.choice) and not DraftPay.short_suits(Game.state, mat.choice).is_empty()
 
 
 static func _head_rect(r: Rect2) -> Rect2:
@@ -102,7 +102,7 @@ func _choice(page: Control) -> void:
 		var n: String = opts[i].name if phase == "pick" else opts[i]
 		var sz := Vector2(cw * _places(n) + (_places(n) - 1) * DisplayMatScreen.CHOICE_GAP, cw * mat.card_ratio)
 		var up: bool = phase == "cards" and Game.state.items.has(n)  # in the deck already: taken again, it's upgraded (the user, 2026-12-04)
-		var card: Control = ItemCard.make(n, {"size": true, "wide": _places(n) == 2, "level": Draft.next_level(Game.state, n), "dim_suits": Draft.short_suits(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, Draft.stage(Game.state))
+		var card: Control = ItemCard.make(n, {"size": true, "wide": _places(n) == 2, "level": Draft.next_level(Game.state, n), "dim_suits": DraftPay.short_suits(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, Draft.stage(Game.state))
 		card.size = sz
 		card.position = Vector2(x, (page.size.y - card.size.y) / 2)
 		x += sz.x + DisplayMatScreen.CHOICE_GAP
@@ -293,7 +293,7 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 	var b := BadgeView.make(id, px)
 	b.position = Vector2((sz.x - px) / 2, 8)
 	p.add_child(b)
-	var short := Draft.short_suits(Game.state, id)
+	var short := DraftPay.short_suits(Game.state, id)
 	for i in row.cost.size():  # what it costs, as on a card: those short faded
 		var su := Tok.icon("suitdisc:" + row.cost[i], COST)
 		su.position = Vector2(-5, -5 + i * (COST - 2))
@@ -318,14 +318,14 @@ func _chosen() -> void:
 	var n := mat.choice
 	mat.choice = ""
 	if Draft.phase(Game.state) == "pick":
-		Game.draft_do(Draft.choose_pack, [n])
+		Game.draft_do(DraftPacks.choose_pack, [n])
 		return
 	if Draft.phase(Game.state) == "galactic":  # done, or its cards to pick
-		Game.draft_do(Draft.choose_galactic, [n])
+		Game.draft_do(DraftGalactic.choose_galactic, [n])
 		if Game.state.draft.has("cosmic") and App.current:
 			CardPick.show_on(App.current, "", "", "cosmic")
 		return
-	Game.draft_do(Draft.choose_badge, [n])  # then the display's cards, on the same mat
+	Game.draft_do(DraftStations.choose_badge, [n])  # then the display's cards, on the same mat
 
 
 # ---- selling
@@ -345,7 +345,7 @@ func _sell_page(page: Control) -> void:
 	_tally.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tally.set_meta("cmp", "sell:tally")
 	page.add_child(_tally)
-	_pays(Draft.sale(Game.state, sale))
+	_pays(DraftPay.sale(Game.state, sale))
 
 
 ## The picked cards' icons (the user, 2026-12-12), each with its station on
@@ -374,7 +374,7 @@ func _pays(of: Dictionary) -> void:
 		ic.position = Vector2((_tally.size.x - in_row * side) / 2 + i % cols * side + 2, half - (ceili(sale.size() / float(cols)) - i / cols) * side)
 		ic.set_meta("cmp", "sell:card:" + sale[i])
 		_tally.add_child(ic)
-		var home := Draft.sells_home(Game.state, sale[i])
+		var home := DraftPay.sells_home(Game.state, sale[i])
 		var st: String = Game.state.draft.buyer if home else Catalog.mat_card(sale[i]).stations[0]
 		var b := Panel.new()  # its station
 		var px_st := maxf(18, side * 0.5)
@@ -408,8 +408,8 @@ func pick_sale(n: String) -> void:
 	if n in sale:
 		sale.erase(n)
 		Sfx.play("unpick")
-	elif sale.size() >= Draft.most_sold(Game.state):
-		mat._show_toast("Your deck keeps at least %d cards." % Draft.LEAST)
+	elif sale.size() >= DraftPay.most_sold(Game.state):
+		mat._show_toast("Your deck keeps at least %d cards." % DraftPay.LEAST)
 		return
 	else:
 		sale.append(n)
@@ -425,7 +425,7 @@ func _sell() -> void:
 	var names := sale.duplicate()
 	sale.clear()
 	mat.playing = true  # stays as it is till the next challenge's curtain
-	var got: Array = Game.draft_do(Draft.sell, [names])
+	var got: Array = Game.draft_do(DraftPay.sell, [names])
 	if got.is_empty():
 		App.current.draft_flow._draft_next()
 		return
@@ -511,7 +511,7 @@ func _action(r: Rect2) -> void:
 	mat._body.add_child(b)
 	if phase != "cards" or Game.state.draft.get("rerolled"):
 		return
-	var need := Draft.reroll_price(Game.state)  # beside it, other cards, and the elements they take
+	var need := DraftPacks.reroll_price(Game.state)  # beside it, other cards, and the elements they take
 	var re := OrderInfo.reroll_button(Tok.icon("🃏", OrderInfo.SWAP_D * 0.36))
 	re.set_meta("cmp", "choice:reroll")
 	re.modulate.a = 1.0 if not need.is_empty() else 0.45
@@ -523,7 +523,7 @@ func _action(r: Rect2) -> void:
 			mat._show_toast("Not enough elements to reroll.")
 			return
 		mat.choice = ""
-		Game.draft_do(Draft.reroll))
+		Game.draft_do(DraftPacks.reroll))
 	mat._body.add_child(re)
 	var pay := []
 	for su in need:
@@ -591,7 +591,7 @@ func _lit_row(n: String) -> void:
 			if o.name == mat.choice and o.kind in ["suit", "station", "item"]:
 				pack = o
 	var row: Control = mat._inv_cards[n]
-	var on: bool = pack != null and Draft.matches(n, pack)
+	var on: bool = pack != null and DraftPacks.matches(n, pack)
 	row.modulate = Color.WHITE if pack == null or on else Color(1, 1, 1, 0.4)
 	_ring_row(row, on)
 
@@ -620,7 +620,7 @@ func _take() -> void:
 	var card := DisplayMatScreen._find_cmp(mat._page, "choice:" + n)
 	mat.playing = true  # stays as it is till the next challenge's curtain
 	Sfx.play("coin")
-	if card == null or not Game.draft_do(Draft.choose_card, [n]):
+	if card == null or not Game.draft_do(DraftPacks.choose_card, [n]):
 		mat.playing = false
 		return
 	mat.buttons.show_suits()  # paid

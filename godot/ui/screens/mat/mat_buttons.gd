@@ -51,7 +51,7 @@ func _check_row(y: float, block := false) -> void:
 	var h = Game.check_hand()
 	if h != null:
 		var o = Orders.current(Game.state)
-		if Draft.on(Game.state) and mat.rival.is_empty() and Draft.button_cap(Game.state) != "":  # its challenge: the chip beside the meter
+		if Draft.on(Game.state) and mat.rival.is_empty() and DraftPay.button_cap(Game.state) != "":  # its challenge: the chip beside the meter
 			_capstone(y)
 		elif o != null:
 			var k := DisplayMatScreen.ORDER_SCALE * 1.5
@@ -90,10 +90,10 @@ const CAP_STEP := deg_to_rad(46)  # between its suits, round it
 ## the hub's brass rim, the suits it costs curved round its foot, a little over the rim, those not all held faded. Active: a tick, no
 ## suits, a tap shows its card.
 func _capstone(y: float) -> void:
-	var nm := Draft.button_cap(Game.state)
+	var nm := DraftPay.button_cap(Game.state)
 	var active := Mat.caps_on(Game.state).has(nm)
 	var suits: Array = [] if active else Data.t("ITEM_SUIT_COST_TABLE").get(nm, [])
-	var short := Draft.lacks(Game.state, Draft.cap_price(nm))
+	var short := DraftPay.lacks(Game.state, DraftPay.cap_price(nm))
 	var d := StationScreen.SUIT_D
 	var mid := Vector2(mat.size.x / 2, y - CAP_UP + CAP_D / 2)
 	var circle := MatChips._icon_circle(Data.t("ITEM_EMOJI")[nm], Tok.PARCHMENT)
@@ -126,7 +126,7 @@ func _capstone(y: float) -> void:
 
 ## The room its suits take under the row.
 func cap_room() -> float:
-	return CAP_D - CAP_UP + 4 - CAP_LAP + StationScreen.SUIT_D + 5 - ROW - 6 if Draft.on(Game.state) and Game.check_hand() != null and Draft.button_cap(Game.state) != "" else 0.0
+	return CAP_D - CAP_UP + 4 - CAP_LAP + StationScreen.SUIT_D + 5 - ROW - 6 if Draft.on(Game.state) and Game.check_hand() != null and DraftPay.button_cap(Game.state) != "" else 0.0
 
 
 func _capstone_tap(nm: String) -> void:
@@ -222,7 +222,7 @@ const LIT := preload("res://ui/theme/styles/suit_lit.tres")
 const LIT_UP := 1.18  # a lit ring's size
 
 
-## The counter's suits that pay for the picked card (Draft.payment(); {}: none)
+## The counter's suits that pay for the picked card (DraftPay.payment(); {}: none)
 ## lit (the user, 2026-12-12).
 func light_suits(pay: Dictionary) -> void:
 	if not is_instance_valid(_suits):

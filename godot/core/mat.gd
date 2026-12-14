@@ -91,7 +91,7 @@ static func stage(s: Dictionary) -> int:
 const CAVE_IN := 2
 static func mods(s: Dictionary) -> Dictionary:
 	var out := {}
-	if Draft.rule(s) == "caveIn":
+	if DraftStations.rule(s) == "caveIn":
 		out.caved = CAVE_IN
 	if Badges.has(s, "corner_lot"):
 		out.corner = true
@@ -225,7 +225,7 @@ static func _ruled_points(c: Dictionary, p: float, rule: String, s: Dictionary) 
 
 ## The cards among these that score 0 under the station's rule: their points show it.
 static func zeroes(s: Dictionary, cards: Array) -> Array:
-	var rule := Draft.rule(s)
+	var rule := DraftStations.rule(s)
 	if not rule in ["dayOld", "eclipse"]:
 		return []
 	var permit := Badges.permit(s, cards, rule)
@@ -285,7 +285,7 @@ static func completed_in(cards: Array) -> Array:
 ## and the collections it completed. Derived from the names, never stored.
 static func together(cards: Array, s: Dictionary) -> Dictionary:
 	var out := {"combo": 0, "combos": [], "complete": [], "cols": []}
-	var rule := Draft.rule(s)
+	var rule := DraftStations.rule(s)
 	for names in Util.get_or(s, "matPlays", []):
 		var pc: Array = cards.filter(func(c): return names.has(c.name))
 		if pc.size() != names.size() or pc.size() < 2:
@@ -310,7 +310,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var robot := has(cards, "Robot")
 	var homestead := has(cards, "Homestead")
 	var tg := together(cards, s)
-	var rule := Draft.rule(s)
+	var rule := DraftStations.rule(s)
 	var k := Badges.context(s, cards)
 	var spare := Badges.spare(s)
 	var permit := Badges.permit(s, cards, rule)

@@ -1,0 +1,334 @@
+## Draft & Craft's card packs: which 3 are offered after a challenge and what's
+## in them, how strong their cards are at each stage of the run, the two that
+## open it, and taking, passing or rerolling a card.
+## s.draft: {opts: the packs or cards on offer, from: the pack they came from,
+## shine: {card: levels up it comes with}, tier}
+class_name DraftPacks
+
+const PACK := 3  # cards in a pack
+const ITEM_MOST := 12  # points: the most an item pack's tier 2 cards have (every station has an item then)
+
+
+## The deck's first two packs, each with its cards: tier I, of two of the
+## station's colours, the station itself and a tier 1 item found there that
+## other cards need (that pack holds the item and cards made with it).
+static func start_packs(s: Dictionary, station: String) -> Array:
+	var kinds: Array = Data.t("DRAFT_PACK_SUITS")[station].map(func(su): return {"kind": "suit", "name": su})
+	kinds.append({"kind": "station", "name": station})
+	var common := pool(s, ["MATERIAL"], station).filter(func(n): return pack_pool(s, {"kind": "item", "name": n}, 1).size() >= PACK)
+	if not common.is_empty():
+		kinds.append({"kind": "item", "name": Rng.pick(common)})
+	var out := []
+	var own: Array = s.items
+	s.items = own.duplicate()
+	for p in Hand._shuffled(kinds):
+		if out.size() == 2 or pack_pool(s, p, 1).size() < PACK or p.kind == "item" and s.items.has(p.name):
+			continue
+		p.cards = [p.name] if p.kind == "item" else []
+		s.items.append_array(p.cards)
+		var more := draw_cards(s, p, 1, PACK - p.cards.size(), false)
+		s.items.append_array(more)  # the second has none of the first's
+		p.cards.append_array(more)
+		out.append(p)
+	s.items = own
+	return out
+
+
+# ---- cards
+
+## Cards the deck doesn't have yet (or all: owned; a capstone's own items only
+## with it), of these tiers, at this station ("": any).
+static func pool(s: Dictionary, tiers_in: Array, station := "", owned := false) -> Array:
+	var out := []
+	for e in Data.t("ENTRIES"):
+		if tiers_in.has(e.tier) and (station == "" or e.station == station) and not out.has(e.name) \
+				and (owned or not s.items.has(e.name)) and Catalog.mat_card(e.name) != null and Catalog.item_open(s, e.name):
+			out.append(e.name)
+	return out
+
+
+const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
+const CAP_CHOICE := 0.15  # from Draft.LATE a capstone comes in a pack's card choice this often
+
+
+## Chances of a tier 1, 2 and 3 card, by the pack's tier: the run's stage
+## (the user, 2026-12-14; by the breakpoint reached before).
+const ODDS := [[0.6, 0.4, 0.0], [0.3, 0.6, 0.1], [0.15, 0.45, 0.4], [0.15, 0.45, 0.4]]
+const FIRST_MOST := 10  # points: the most a tier I pack's tier 2 cards have
+const MIDDLE_MOST := 21  # points: the most a tier II pack's tier 3 cards have
+
+
+## Can this pack have the card? The choice after a challenge (the user, 2026-12-03) is 1 of 3 packs,
+## then 1 of the 3 cards in it. A pack is {kind, name}: every card in it shows its icon,
+## a station's or an element suit's; a suit's also has the tier 1 cards (they
+## show no suit) of the stations with that colour (the user, 2026-12-04).
+static func shows(name: String, pack: Dictionary) -> bool:
+	var card: Dictionary = Catalog.mat_card(name)
+	match pack.kind:
+		"station":
+			return card.stations.has(pack.name)
+		"suit":
+			return card.pips.has(pack.name) or Data.t("ITEM_TIER")[name] == "MATERIAL" and card.stations.any(func(st): return Data.t("DRAFT_PACK_SUITS")[st].has(pack.name))
+	return name == pack.name or Mat.direct_items(card).has(pack.name)  # an item's: a starting pack
+
+
+## A deck card that shares the pack's own icon (the user, 2026-12-10): its
+## station, its suit pip, or the item itself or one of its parts. Lights its
+## row while the pack is picked; no indirect kin (a material by its stations).
+static func matches(name: String, pack: Dictionary) -> bool:
+	var card: Dictionary = Catalog.mat_card(name)
+	match pack.kind:
+		"station":
+			return card.stations.has(pack.name)
+		"suit":
+			return card.pips.has(pack.name)
+	return name == pack.name or Mat.direct_items(card).has(pack.name)
+
+
+## Can a card come at this stage? Early: tier 1, and tier 2 of few points; middle:
+## all tier 2, and tier 3 of fewer points; late: all.
+static func open_at(name: String, at: int) -> bool:
+	var pts: float = Catalog.mat_card(name).points
+	match Data.t("ITEM_TIER")[name]:
+		"COMPONENT": return at > 1 or pts <= FIRST_MOST
+		"CREATION": return at > 2 or at == 2 and pts <= MIDDLE_MOST
+	return true
+
+
+## What a pack of this tier (1-4) can hold.
+static func pack_pool(s: Dictionary, pack: Dictionary, tier: int, owned := false) -> Array:
+	if pack.kind == "top":  # Tier IV: the top quarter of tier 3 cards by points, those opened later too
+		return top_cards().filter(func(n): return owned or not s.items.has(n))
+	if pack.kind == "galactic":
+		return []
+	return pool(s, PLAIN, "", owned).filter(func(n): return shows(n, pack) \
+		and (open_at(n, tier) or pack.kind == "item" and Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= ITEM_MOST))
+
+
+## The 3 packs to choose from (fewer, or none, once nearly every card is owned).
+static func packs(s: Dictionary, tier: int, least := 3) -> Array:
+	var left := {"station": Data.t("STATION_BY_NAME").keys(), "suit": Data.t("ELEMENT_SUIT_LABEL").keys()}
+	for kind in left:
+		left[kind] = Hand._shuffled(left[kind])
+	var draw := func(kind: String) -> Dictionary:  # the next with enough cards to hold (checking them all was felt on a phone)
+		while not left[kind].is_empty():
+			var p := {"kind": kind, "name": left[kind].pop_back()}
+			if pack_pool(s, p, tier).size() >= least:
+				return p
+		return {}
+	var out := []
+	for i in 3:
+		for kind in Hand._shuffled(left.keys()):
+			var p: Dictionary = draw.call(kind)
+			if not p.is_empty():
+				out.append(p)
+				break
+	return out
+
+
+## One of the packs opened: its 3 cards are the choice now.
+static func choose_pack(s: Dictionary, name: String) -> bool:
+	if Draft.phase(s) != "pick" or not s.draft.opts.any(func(p): return p.name == name):
+		return false
+	var pack: Dictionary = s.draft.opts.filter(func(p): return p.name == name)[0]
+	Draft.note(s, "pack", name, s.draft.opts.map(func(p): return p.name))
+	if pack.kind == "galactic":  # 2 effects to choose from (choose_galactic)
+		s.draft.opts = Draft.pick_some(Data.t("GALACTIC").map(func(g): return g.id), 2)
+		s.draft.from = pack
+		s.draft.phase = "galactic"
+		return true
+	s.draft.opts = pack.cards if pack.has("cards") else draw_cards(s, pack, Draft.stage(s), choice_size(s))  # Star Chart: drawn when offered
+	pack.erase("cards")
+	var caps_left: Array = Data.t("CAPSTONES").filter(func(c): return Draft.can_take(s, c))
+	if int(s.draft.n) - 1 >= Draft.LATE and not caps_left.is_empty() and Rng.next() < CAP_CHOICE:  # a capstone takes 2 of the places
+		s.draft.opts = [Rng.pick(caps_left)] + s.draft.opts.slice(0, maxi(1, s.draft.opts.size() - 2))
+	s.draft.from = pack
+	s.draft.shine = roll_shine(s, s.draft.opts)
+	s.draft.phase = "cards"
+	return true
+
+
+## Cards to choose from: 3, or 4 with Seed Tray.
+static func choice_size(s: Dictionary) -> int:
+	return PACK + (1 if Badges.has(s, "seed_tray") else 0)
+
+
+## Silver and gold cards in packs (the user, 2026-12-04; gold rare): from 8%
+## silver and 1% gold at the first challenge to 20% and 5% at the last.
+const SILVER := [0.03, 0.10]  # 8% to 20% until the user, 2026-12-10: new cards more often
+const GOLDEN := [0.005, 0.02]
+const OWNED_ODDS := 0.35  # a card the deck has stays in a pack's pool this often (the user, 2026-12-10)
+
+
+## The upgrades these cards come with, {name: 1 silver, 2 gold}.
+static func roll_shine(s: Dictionary, names: Array) -> Dictionary:
+	var k := clampf((int(s.draft.n) - 2) / float(Draft.LAST - 1), 0, 1)  # n is the next challenge's: the one just played's odds
+	var out := {}
+	for n in names:
+		var r := Rng.next()
+		if r < lerpf(GOLDEN[0], GOLDEN[1], k):
+			out[n] = Draft.GOLD
+		elif r < lerpf(GOLDEN[0], GOLDEN[1], k) + lerpf(SILVER[0], SILVER[1], k):
+			out[n] = 1
+	return out
+
+
+## owned: cards the deck has can come too (taken again, they're upgraded), but never only gold ones.
+static func draw_cards(s: Dictionary, pack: Dictionary, tier: int, n: int, owned := true) -> Array:
+	var all := pack_pool(s, pack, tier, owned)
+	var left := all.filter(func(n): return not s.items.has(n) or Rng.next() < OWNED_ODDS)
+	if left.size() < n:  # owned ones skipped: back in, so a pack stays full
+		for c in all:
+			if left.size() >= n:
+				break
+			if not left.has(c):
+				left.append(c)
+	var out := []
+	for i in mini(n, left.size()):
+		var r := Rng.next()
+		var odds: Array = ODDS[tier - 1]
+		var want: String = PLAIN[0 if r < odds[0] else 1 if r < odds[0] + odds[1] else 2]
+		var of := left.filter(func(n): return Data.t("ITEM_TIER")[n] == want)
+		if of.is_empty() and tier < 3:  # a tier 3 card only by its own chance
+			of = left.filter(func(n): return Data.t("ITEM_TIER")[n] != "CREATION")
+		var got: String = Rng.pick(left if of.is_empty() else of)
+		left.erase(got)
+		out.append(got)
+	if not out.any(func(c): return Draft.can_take(s, c)):
+		var new := pack_pool(s, pack, tier)
+		if new.is_empty():  # its tier all owned: a better one
+			new = pack_pool(s, pack, 4)
+		if not new.is_empty():
+			out[-1] = Rng.pick(new)
+	return out
+
+
+## Opens one of the first packs: its cards go into the deck.
+static func open_start_pack(s: Dictionary, i := 0) -> Array:
+	if Draft.phase(s) != "packs":
+		return []
+	if s.draft.opts.is_empty():  # a run saved before they had names
+		s.draft.opts = start_packs(s, Rng.pick(Data.t("STATION_BY_NAME").keys()))
+	var got: Array = s.draft.opts.pop_at(i).cards
+	s.items.append_array(got)
+	if s.draft.opts.is_empty():  # then its station's elements (Draft.welcome()) and its challenge, the first (the user, 2026-12-11)
+		var cap: Array = s.items.filter(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE")
+		if not cap.is_empty():
+			var st: String = Catalog.entry(cap[0]).station
+			s.draft.welcome = st
+			s.draft.rival = StationDisplay.new(s, st, DraftStations.OPENING).best().merged({"station": st, "round": int(s.visits)})
+		Draft.now_ready(s)
+	return got
+
+
+## Buys a card on offer for DraftPay.price() (the user, 2026-12-13, as before 2026-12-10); playing it is free.
+static func choose_card(s: Dictionary, name: String) -> bool:
+	if Draft.phase(s) != "cards" or not s.draft.opts.has(name) or not DraftPay.can_buy(s, name):
+		return false
+	DraftPay.spend(s, DraftPay.price([name]))
+	Draft.note(s, "card", name, s.draft.opts, {"lv": Draft.next_level(s, name)} if Draft.next_level(s, name) > 0 else {})
+	Draft.add_card(s, name)
+	after_cards(s)
+	return true
+
+
+## No card or effect taken: nothing for it (the user, 2026-12-14).
+static func skip(s: Dictionary) -> void:
+	if not Draft.phase(s) in ["galactic", "cards"]:
+		return
+	Draft.note(s, "skip", "", s.draft.opts)
+	s.draft.erase("cosmic")
+	after_cards(s)
+
+
+## What drawing the cards on offer anew takes (the user, 2026-12-14), {suit: n}: 1, 2 or 3 elements by
+## the run's stage, of the colour held most each time, never a "?"; {} without enough, or done already this choice.
+static func reroll_price(s: Dictionary) -> Dictionary:
+	if Draft.phase(s) != "cards" or s.draft.get("rerolled"):
+		return {}
+	var left := {}
+	for su in Data.t("ELEMENT_SUIT_LABEL"):
+		left[su] = int(Catalog.count(s, su))
+	var need := {}
+	for i in Draft.stage(s):
+		var su: String = left.keys().reduce(func(a, b): return b if left[b] > left[a] else a)
+		if left[su] == 0:
+			return {}
+		left[su] -= 1
+		need[su] = need.get(su, 0) + 1
+	return need
+
+
+## Other cards in their place; a capstone on offer stays.
+static func reroll(s: Dictionary) -> bool:
+	var need := reroll_price(s)
+	if need.is_empty():
+		return false
+	DraftPay.spend(s, need)
+	Draft.note(s, "reroll", "", s.draft.opts)
+	var was: Array = s.draft.opts
+	var kept := was.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")
+	var of: Array = DraftStations.beaten_cards(s).filter(func(c): return Data.t("ITEM_TIER")[c] != "CAPSTONE") if s.draft.has("buyer") else []
+	of = Hand._shuffled(of) + draw_cards(s, s.draft.from, Draft.stage(s), 2 * was.size())
+	var new := []
+	for c in of.filter(func(c): return not was.has(c)) + was:  # too few others: some of them again
+		if not kept.has(c) and not new.has(c) and new.size() < was.size() - kept.size():
+			new.append(c)
+	s.draft.opts = kept + new
+	s.draft.shine = roll_shine(s, new)
+	s.draft.rerolled = true
+	return true
+
+
+# ---- Tier IV and galactic packs (MECHANICS.md "F2")
+
+const TOP := {"kind": "top", "name": "Tier IV"}
+const TOP_ODDS := [[Draft.LATE, 0.45], [19, 1.0]]  # [from the challenge just played, the chance], once a run
+
+
+## The tier 3 cards with the most points: the top quarter.
+static func top_cards() -> Array:
+	var all: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and Catalog.mat_card(n) != null)
+	all.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
+	return all.slice(0, ceili(all.size() / 4.0))
+
+
+## Now and then one of the packs on offer is Tier IV's or a galactic one.
+static func _special_packs(s: Dictionary, out: Array) -> void:
+	var done := int(s.draft.n) - 1  # the challenge just played
+	var top := 0.0
+	for r in TOP_ODDS:
+		if done >= r[0]:
+			top = r[1]
+	if top > 0 and not s.draft.get("topSeen") and Rng.next() < top and not pack_pool(s, TOP, 4).is_empty():
+		s.draft.topSeen = true
+		if out.is_empty():
+			out.append(TOP.duplicate())
+		else:
+			out[-1] = TOP.duplicate()
+	if done >= DraftGalactic.GALACTIC_FROM and Rng.next() < DraftGalactic.GALACTIC_ODDS and not (out.size() == 1 and out[0].kind == "top"):  # never in Tier IV's place
+		if out.is_empty():
+			out.append(DraftGalactic.GALACTIC.duplicate())
+		else:
+			out[0] = DraftGalactic.GALACTIC.duplicate()
+
+
+## After a challenge: the packs to choose from.
+static func offer_packs(s: Dictionary) -> void:
+	s.draft.opts = packs(s, Draft.stage(s))
+	_special_packs(s, s.draft.opts)
+	if Badges.has(s, "star_chart"):  # what's inside, seen before choosing
+		for p in s.draft.opts.filter(func(p): return p.kind != "galactic"):
+			p.cards = draw_cards(s, p, Draft.stage(s), choice_size(s))
+	s.draft.phase = "pick"
+	if s.draft.opts.is_empty():
+		after_cards(s)
+
+
+## The card chosen, or none: the offer is over, on.
+static func after_cards(s: Dictionary) -> void:
+	s.draft.opts = []
+	s.draft.erase("from")
+	s.draft.erase("shine")
+	s.draft.erase("rerolled")
+	Draft.now_ready(s)
