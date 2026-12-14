@@ -7,9 +7,10 @@ extends Node
 var later: Staged  # the list's cards past the first screenful, a few a frame
 
 
-## Builds one of the list's cards: now if it's on the first screen, else in its turn.
+## Builds one of the list's cards: now if it's on the first screen, else in its turn
+## (Draft & Craft: all in their turn, as the list comes with a window or the choices flying in over it).
 func _stage_in(list: Control, y: float, build: Callable) -> void:
-	if y < mat.size.y * 0.6:  # what the mat leaves the list, at most
+	if y < mat.size.y * 0.6 and not Draft.on(Game.state):  # what the mat leaves the list, at most
 		build.call()
 		return
 	if not is_instance_valid(later) or later.get_parent() != list:
@@ -214,7 +215,8 @@ func _inventory(width: float) -> Control:
 	return list
 
 
-func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width: float) -> Control:
+## kept: {look(): its row} already in the list: they stay, each moved to its place.
+func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width: float, kept := {}) -> Control:
 	if is_instance_valid(later):
 		later.clear()
 	var at := [y]  # the next row's top
@@ -222,12 +224,15 @@ func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width:
 	for i in inv.size():
 		var c: Dictionary = inv[i]
 		_stage_in(list, y + i * step, func():
-			var row := StationScreen.wide_row(c.name, w, true)
+			var row: Control = kept.get(look(c.name))
+			if row == null:
+				row = StationScreen.wide_row(c.name, w, true)
+				row.set_meta("cmp", "inv:" + c.name)
+				row.gui_input.connect(mat._on_card_input.bind(c.name))
+				row.set_meta("look", look(c.name))
+				list.add_child(row)
 			row.position = Vector2(pad, at[0])
-			row.set_meta("cmp", "inv:" + c.name)
 			mat._inv_cards[c.name] = row
-			row.gui_input.connect(mat._on_card_input.bind(c.name))
-			list.add_child(row)
 			at[0] += row.size.y + 6
 			list.custom_minimum_size.y = at[0] + (inv.size() - i - 1) * step + 150  # Planet's row is taller
 			if mat.draft._draft_cards():
@@ -240,6 +245,11 @@ func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width:
 	list.move_child(mat._inv_ring, 0)
 	list.custom_minimum_size = Vector2(width, at[0] + (inv.size() - mat._inv_cards.size()) * step + 150)
 	return list
+
+
+## All that a row shows of the item: the same, and it needn't be built again.
+static func look(name: String) -> String:
+	return str([name, Mat.level(Game.state, name), Mat.card(Game.state, name).pips, Game.uses_left(name)])
 
 
 ## A row's components in one line (elements first, then items by points; no

@@ -28,6 +28,8 @@ func _ready() -> void:
 	Game.state_changed.connect(_redraw)
 	resized.connect(_redraw)
 	_redraw()
+	if App.current:
+		App.current.draft_flow.warm()
 
 
 func _redraw() -> void:
@@ -208,6 +210,7 @@ func reveal(got: Array, done: Callable) -> void:
 	head.size = Vector2(size.x, 40)
 	head.position = Vector2(0, size.y * 0.16)
 	layer.add_child(head)
+	add_child(layer)
 	var n := got.size()
 	var w := minf(170.0, (size.x - 56) / (1 + 0.7 * (n - 1)))  # room for the outer ones' tilt
 	var mid := (n - 1) / 2.0
@@ -219,6 +222,7 @@ func reveal(got: Array, done: Callable) -> void:
 		c.pivot_offset = Vector2(c.size.x / 2, c.size.y)  # tilts from its foot
 		c.rotation = deg_to_rad((i - mid) * 6)
 		c.position = at - c.pivot_offset * (1 - k)  # scale works round the pivot too
+		c.mouse_filter = MOUSE_FILTER_IGNORE
 		layer.add_child(c)
 		cards.append(c)
 		if Juice.on():  # dealt out of the pack, one after another
@@ -228,14 +232,14 @@ func reveal(got: Array, done: Callable) -> void:
 			var tw := c.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_property(c, "scale", full, 0.45).set_delay(i * 0.12)
 			tw.tween_property(c, "modulate:a", 1.0, 0.2).set_delay(i * 0.12)
+			await get_tree().process_frame  # one a frame: three at once were a stutter as the pack opens
 	var hint := Tok.label("Tap to add them to your deck", 15, Color(1, 1, 1, 0.8), 800)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.size = Vector2(size.x, 24)
 	hint.position = Vector2(0, size.y * 0.74)
 	layer.add_child(hint)
-	for c in layer.get_children():
-		c.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(layer)
+	head.mouse_filter = MOUSE_FILTER_IGNORE
+	hint.mouse_filter = MOUSE_FILTER_IGNORE
 	layer.gui_input.connect(func(ev): if Tap.tap(ev) and not layer.has_meta("going"):
 		layer.set_meta("going", true)
 		_land(layer, cards, got, done))

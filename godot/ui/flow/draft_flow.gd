@@ -3,6 +3,53 @@ class_name DraftFlow
 extends Node
 
 @onready var app: App = get_parent()
+var _ahead := {}  # the next stations' displays (Draft.displays()), worked out while the player chooses a card
+var _ahead_run: Dictionary  # the run they're for
+var _later := Staged.new()
+var _warmed := false
+
+
+func _ready() -> void:
+	add_child(_later)
+
+
+## The run's windows and cards read ahead, one a frame, on a still screen:
+## each one's first use was a stutter in its animation (review 2026-12-14).
+func warm() -> void:
+	if _warmed:
+		return
+	_warmed = true
+	var ahead := Staged.new()
+	add_child(ahead)
+	for path in [ItemCard.SCENE, CardPop.SCENE, DisplayMatScreen.SCENE, DraftBoard.SCENE, OrderInfo.SCENE, LockInReward.SCENE, RollPopup.SCENE, BadgeView.SCENE]:
+		ahead.add(Tok.warm.bind(path))
+	for id in Data.t("BADGE_BY_ID"):
+		ahead.add(Data.icon.bind("badge:" + id))
+	for item in Data.t("ITEM_EMOJI"):  # every card can turn up in a pack
+		ahead.add(Data.icon.bind(Data.t("ITEM_EMOJI")[item]))
+
+
+## A station comes next: its displays worked out over the next frames, once the choices are in.
+func _stations_ahead() -> void:
+	_later.clear()
+	_ahead = {}
+	if not Draft.station_coming(Game.state):
+		return
+	_ahead_run = Game.state
+	_later.add(func():
+		if not is_same(_ahead_run, Game.state):  # another run since
+			return
+		_ahead = Draft.displays(Game.state)
+		for d: StationDisplay in _ahead.values():
+			for i in StationDisplay.TRIES * 10:
+				_later.add(d.step))
+
+
+## The score goes on the board, with what's ready of the next stations.
+func _advance() -> void:
+	_later.clear()
+	Game.draft_do(Draft.advance, [_ahead if is_same(_ahead_run, Game.state) else {}])
+	_ahead = {}
 
 
 ## Draft & Craft's Home, on its own screen.
@@ -146,7 +193,7 @@ func _draft_next() -> void:
 	if is_inside_tree() and Draft.phase(Game.state) == "map":  # the rewards all taken: the score on the board first (the user, 2026-12-13)
 		if app.panel_node is DisplayMatScreen:
 			app.panel_node.playing = true
-		DraftBoard.show_on(app, _to_pour(func(): Game.draft_do(Draft.advance)), _draft_next)
+		DraftBoard.show_on(app, _to_pour(_advance), _draft_next)
 	elif is_inside_tree() and Draft.phase(Game.state) == "ready":
 		if app.panel_node is DisplayMatScreen:
 			app.panel_node.playing = true  # as it is until the curtain covers it
@@ -247,6 +294,7 @@ func _draft_gather(dlg: LockInReward) -> void:
 			_draft_next()
 		else:
 			Game.state_changed.emit()
+			create_tween().tween_callback(_stations_ahead).set_delay(1.0)  # the choices fly in first
 	_gather(got, then, "", dlg)
 
 

@@ -96,7 +96,7 @@ func _choice(page: Control) -> void:
 	var x := (page.size.x - places * cw - (places - 1) * DisplayMatScreen.CHOICE_GAP) / 2
 	if _jumped != opts:
 		_jumped = opts.duplicate()
-		_jumped_at = Time.get_ticks_msec()
+		_jumped_at = Time.get_ticks_msec() + 10000  # not yet: _jump() sets off
 	var phase := Draft.phase(Game.state)
 	for i in opts.size():
 		var n: String = opts[i].name if phase == "pick" else opts[i]
@@ -192,8 +192,15 @@ func _jump(card: Control, i: int) -> void:
 	var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)  # no overshoot: from so far it would cross the next card
 	tw.tween_property(card, "position", to, FLY).set_delay(wait)
 	tw.tween_property(card, "rotation_degrees", 0.0, FLY).set_trans(Tween.TRANS_BACK).set_delay(wait)
-	if gone > 0:
+	if gone > 0.05:
 		tw.custom_step(gone)
+		return
+	tw.pause()  # from the first frame after the choices are built: building them ate the start of the flight
+	for f in 2:
+		await get_tree().process_frame
+	if tw.is_valid():
+		_jumped_at = Time.get_ticks_msec()
+		tw.play()
 
 
 ## A card pack's wrapper, sealed at its ends.
@@ -542,16 +549,29 @@ func _deck_list(y: float) -> void:
 	if key == mat._inv_key:
 		_lit_rows()
 		return
-	mat._inv_key = key
-	for c in mat._scroll.get_children():
-		mat._scroll.remove_child(c)
-		c.queue_free()
-	mat._inv_cards.clear()
 	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null and not Mat.is_capstone(c))  # capstones: off the board
 	inv = Util.stable_sort(inv, func(a, b): return a.points - b.points if b.points != a.points else a.name.nocasecmp_to(b.name))
-	var list := Control.new()
-	list.mouse_filter = Control.MOUSE_FILTER_PASS
-	mat._scroll.add_child(mat.inventory._inv_list(list, inv, 18, mat.size.x - 36, 8, mat.size.x))
+	if mat._inv_key.begins_with("deck|") and mat._inv_key.get_slice("|", 2) == key.get_slice("|", 2):  # a card taken or upgraded: the other rows stay
+		var looks := inv.map(func(c): return MatInventory.look(c.name))
+		var kept := {}
+		for row: Control in mat._inv_cards.values():
+			if row.get_meta("look") in looks:
+				kept[row.get_meta("look")] = row
+			else:
+				row.queue_free()
+		mat._inv_cards.clear()
+		mat._inv_ring.queue_free()
+		mat.inventory._inv_list(mat._scroll.get_child(0), inv, 18, mat.size.x - 36, 8, mat.size.x, kept)
+		mat.inventory.flush()
+	else:
+		for c in mat._scroll.get_children():
+			mat._scroll.remove_child(c)
+			c.queue_free()
+		mat._inv_cards.clear()
+		var list := Control.new()
+		list.mouse_filter = Control.MOUSE_FILTER_PASS
+		mat._scroll.add_child(mat.inventory._inv_list(list, inv, 18, mat.size.x - 36, 8, mat.size.x))
+	mat._inv_key = key
 	_lit_rows()
 
 

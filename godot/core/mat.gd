@@ -59,7 +59,10 @@ static func caps_on(s: Dictionary) -> Array:
 
 
 static func has(cards: Array, name: String) -> bool:
-	return cards.any(func(c): return c.name == name)
+	for c in cards:
+		if c.name == name:
+			return true
+	return false
 
 
 static func is_capstone(c: Dictionary) -> bool:
@@ -266,7 +269,14 @@ static func collections() -> Array:
 
 
 static func completed_in(cards: Array) -> Array:
-	return collections().filter(func(col): return col.items.all(func(i): return has(cards, i)))
+	var names := {}  # looked up, not searched: every score goes through all the collections
+	for c in cards:
+		names[c.name] = true
+	var out := []
+	for col in collections():
+		if names.has_all(col.items):
+			out.append(col)
+	return out
 
 
 ## What the check's plays made by themselves ("anything you make in one
@@ -312,8 +322,9 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		base += _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule, s)
 	var g := Badges.groups(_ruled(groups(cards), rule), s)
 	var combo: int = combo_bonus(g.st) + combo_bonus(g.su) + combo_bonus(g.cp) + tg.combo
+	var cols := completed_in(cards)
 	var col_bonus := 0.0
-	for col in completed_in(cards) + tg.cols:
+	for col in cols + tg.cols:
 		col_bonus += col.bonus
 	var stations_on := {}
 	for c in cards:
@@ -327,7 +338,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if has(cards, "Space Station") else 0
 	var crops: int = groups(cards).su.size() if rule == "cropRotation" else 0  # Crop Rotation: +1 per colour
 	crops += cards.filter(func(c): return c.get("mark") == "quasar").size()  # a galactic pack's Quasar: +1 each
-	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, completed_in(cards).size())
+	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size())
 	var layered: bool = has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult
@@ -346,7 +357,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	if has(cards, "Space Station"): sigs.append({"name": "Space Station", "label": "+%d" % mission, "on": mission > 0})
 	return {"base": base, "colBonus": col_bonus, "mult": mult, "layered": layered, "orderMult": order_mult,
 		"combos": {"station": all_groups(g.st), "suit": all_groups(g.su), "component": all_groups(g.cp)},
-		"cols": completed_in(cards), "completeNames": complete, "sigs": sigs, "together": tg,
+		"cols": cols, "completeNames": complete, "sigs": sigs, "together": tg,
 		"total": Util.js_round((pre * 2 if layered else pre) * order_mult)}
 
 

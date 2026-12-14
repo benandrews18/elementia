@@ -60,7 +60,6 @@ static func show_on(app: App, pour := {}, then := Callable()) -> DraftBoard:
 	var b: DraftBoard = Tok.make(SCENE)
 	b.score = pour
 	b.done = then
-	b.size = app.size
 	app.add_child(b)
 	return b
 

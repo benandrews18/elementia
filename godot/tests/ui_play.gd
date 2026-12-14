@@ -397,6 +397,8 @@ func _draft(app: App) -> void:
 	for k in 2:
 		app._on_hub("home")
 		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") != null), "draft: a pack fans out its cards")
+		for f in 4:  # its cards are built one a frame
+			await get_tree().process_frame
 		_find_meta(app._screen, "draft:reveal").gui_input.emit(_release())
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(10)

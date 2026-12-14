@@ -163,7 +163,7 @@ static func stop_unmapped(s: Dictionary) -> bool:
 
 ## That score goes into the board: the nodes it passes are paid, then the
 ## station to face if its stop's reached, the Grand Exhibition at the finish, else the next challenge.
-static func advance(s: Dictionary) -> void:
+static func advance(s: Dictionary, ahead := {}) -> void:
 	if phase(s) != "map":
 		return
 	s.draft.erase("unmapped")
@@ -172,7 +172,7 @@ static func advance(s: Dictionary) -> void:
 	if finish_due(s):
 		s.draft.grand = true
 	elif station_due(s):
-		_offer_stations(s)
+		_offer_stations(s, ahead)
 
 
 ## A station's challenge (the user, 2026-12-04): a request that suits its
@@ -597,7 +597,7 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 		if not cap.is_empty():
 			var st: String = Catalog.entry(cap[0]).station
 			s.draft.welcome = st
-			s.draft.rival = _display(s, st, OPENING).merged({"station": st, "round": int(s.visits)})
+			s.draft.rival = StationDisplay.new(s, st, OPENING).best().merged({"station": st, "round": int(s.visits)})
 		_now_ready(s)
 	return got
 
@@ -998,8 +998,26 @@ const BITING := 5  # the stations offered are of these many whose rules would ha
 
 
 ## The next stop reached: 1 of 3 stations to face.
-static func _offer_stations(s: Dictionary) -> void:
+static func _offer_stations(s: Dictionary, ahead := {}) -> void:
+	if ahead.is_empty():
+		ahead = displays(s)
 	s.draft.phase = "stations"
+	s.draft.rivals = {}
+	for st in ahead:
+		s.draft.rivals[st] = ahead[st].best()
+		s.draft.rivals[st].order = station_order(s, st)  # the deck as it is now: a card came since
+	s.draft.opts = ahead.keys()
+	s.draft.opts.sort_custom(func(a, b): return s.draft.rivals[a].score < s.draft.rivals[b].score)
+
+
+## The score not on the board yet reaches the next stop: a station comes next.
+static func station_coming(s: Dictionary) -> bool:
+	return unmapped(s) and station_due(s.merged({"draft": s.draft.merged({"unmapped": false}, true)}, true))
+
+
+## The next stations offered and their displays, {station: StationDisplay}: worked
+## out on the spot by advance(), or ahead of it by the screen, a step() at a time.
+static func displays(s: Dictionary) -> Dictionary:
 	var of: Array = Hand._shuffled(Data.t("STATION_BY_NAME").keys())
 	if stage_at(int(s.draft.n)) > 1:
 		var bites := {}
@@ -1010,11 +1028,10 @@ static func _offer_stations(s: Dictionary) -> void:
 		var biting := of.filter(func(st): return bites[st] > 0)  # one that costs nothing only when too few do
 		if biting.size() >= OFFERED:
 			of = biting
-	s.draft.opts = _take(of, OFFERED)
-	s.draft.rivals = {}
-	for i in OFFERED:
-		s.draft.rivals[s.draft.opts[i]] = _display(s, s.draft.opts[i], station_most(s))
-	s.draft.opts.sort_custom(func(a, b): return s.draft.rivals[a].score < s.draft.rivals[b].score)
+	var out := {}
+	for st in _take(of, OFFERED):
+		out[st] = StationDisplay.new(s, st, station_most(s))
+	return out
 
 
 ## On to the next challenge; before it, cards to sell to a station just
@@ -1112,34 +1129,6 @@ static func rival(s: Dictionary, round: int) -> Variant:
 	return r if r != null and int(r.round) == round else null
 
 
-## A station's own display (the user, 2026-12-10: much harder): a full
-## board of its cards, the best of a few; the board's first one tier 1 card short.
-## most: a score it stays under (the opening's), by fewer cards.
-static func _display(s: Dictionary, station: String, most := INF) -> Dictionary:
-	var order := station_order(s, station)
-	var all := pool(s, PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station))  # its cards are the reward once beaten
-	var cap: String = Catalog.station(station).capstone[1]
-	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= LATE else []  # played to make the most of it (the user, 2026-12-10)
-	var best := {}
-	for i in TRIES if most == INF else TRIES * 10:
-		if i >= TRIES and best.score >= most * NEAR:
-			break
-		var cards := with_cap.duplicate()
-		for n in Hand._shuffled(all):
-			var c: Dictionary = Catalog.mat_card(n)
-			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s)) \
-					and (most == INF or rival_score(s, cards + [c], order).total <= most):
-				cards.append(c)
-		if int(s.draft.get("stop", 0)) == 0 and most == INF:  # the board's first station: one tier 1 card short of full
-			var ones := cards.filter(func(c): return Mat.is_tier1(c))
-			if not ones.is_empty():
-				cards.erase(ones[0])
-		var sc: float = rival_score(s, cards, order).total
-		if best.is_empty() or sc > best.score:
-			best = {"cards": cards.map(func(c): return c.name), "score": floorf(sc), "order": order}  # as the points pill shows it
-	return best
-
-
 const MOST := 1.0  # a station's display scores at most this far from the first breakpoint to the second: up to it (the user, 2026-12-13; was 0.3)
 
 
@@ -1148,8 +1137,6 @@ static func station_most(s: Dictionary) -> float:
 	return lerpf(t[0], t[1], MOST)
 
 
-const TRIES := 4  # full boards tried, the best kept; under a limit, up to 10 times as many till one is NEAR it
-const NEAR := 0.75  # of the limit: a station's score is a challenge, never a gimme (the user, 2026-12-13)
 const OPENING := 120.0  # the opening station's display: at most this, half way to the 2nd breakpoint: a deck is 6 cards then, and losing ends the run (was 30)
 
 

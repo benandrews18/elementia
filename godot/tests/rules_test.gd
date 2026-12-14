@@ -780,7 +780,8 @@ func _ready() -> void:
 	else:
 		check(Draft.choose_card(ds, d_free_one[0]), "draft: the chosen card joins the deck")
 	check(Draft.phase(ds) == "map", "draft: then the map")
-	Draft.advance(ds)
+	check(Draft.station_coming(ds), "draft: a station comes next, known before the score is on the board")
+	Draft.advance(ds, Draft.displays(ds))
 	check(Draft.phase(ds) == "stations" and Draft.waiting(ds) and ds.draft.opts.size() == 3 and Draft.board_at(ds) == 1, "draft: the total at the next stop: 3 stations to choose from")
 	check(Draft.choose_station(ds, ds.draft.opts[1]) and Draft.rival(ds, int(ds.visits)) != null and Draft.phase(ds) == "ready", "draft: chosen, then its challenge")
 	var r_ok := true
@@ -789,7 +790,7 @@ func _ready() -> void:
 		ds.draft.stop = n
 		Draft._round(ds)
 		for st in Data.t("STATION_BY_NAME"):
-			var b := Draft._display(ds, st)
+			var b := StationDisplay.new(ds, st).best()
 			var full: Array = b.cards.map(func(x): return Catalog.mat_card(x))
 			var more: Array = Draft.pool(ds, Draft.PLAIN, "", true).filter(func(x): return Catalog.mat_card(x).stations.has(st) and not b.cards.has(x) and Mat.fits(full + [Catalog.mat_card(x)], Mat.stage(ds), Mat.mods({"visits": ds.visits, "order": b.order})))
 			r_ok = r_ok and b.cards.size() >= 3 and b.score > 0 and (more.is_empty() or n == 0)
@@ -799,14 +800,14 @@ func _ready() -> void:
 		ds.draft.n = n
 		Draft._round(ds)
 		for st in Data.t("STATION_BY_NAME"):
-			var r_sc: float = Draft._display(ds, st, Draft.station_most(ds)).score
+			var r_sc: float = StationDisplay.new(ds, st, Draft.station_most(ds)).best().score
 			var r_two: float = Data.t("DRAFT_TIERS")[n - 1][1]
 			check(r_sc <= r_two and r_sc >= r_two / 2, "draft: %s's score at %d is near the 2nd breakpoint, not over it (%d of %d)" % [st, n, r_sc, r_two])
 	ds.draft.n = 4
 	ds.draft.stop = 0
 	Draft._round(ds)
 	ds.draft.merge({"phase": "stations", "opts": ["The Ocean"]}, true)
-	ds.draft.rivals = {"The Ocean": Draft._display(ds, "The Ocean")}
+	ds.draft.rivals = {"The Ocean": StationDisplay.new(ds, "The Ocean").best()}
 	check(Draft.choose_station(ds, "The Ocean") and Draft.phase(ds) == "ready" and Orders.tiers(int(ds.visits)).one == ds.draft.rival.score
 		and Orders.reward_for(ds.draft.rival.score, int(ds.visits)) == 4 and Orders.reward_for(ds.draft.rival.score - 1, int(ds.visits)) == 0, "draft: the station's score is the one breakpoint, the top one")
 	Game.start_draft_check()
@@ -845,7 +846,7 @@ func _ready() -> void:
 	check(Mat.layout([], 3, Mat.mods(r_of.call("caveIn"))).kinds.count("locked") == Mat.layout([], 3).kinds.count("locked") + 2, "station rule: Cave-In, 2 slots blocked")
 	var r_ds: Dictionary = ds.duplicate(true)
 	r_ds.draft.n = 17
-	var r_bakery := Draft._display(r_ds, "The Bakery")
+	var r_bakery := StationDisplay.new(r_ds, "The Bakery").best()
 	check(Draft.station_order(r_ds, "The Power Plant").id == "shortCircuit" and r_bakery.order.id == "dayOld" and ["reactive", "metal", "organic", "earth"].has(Draft.station_order(r_ds, "The Observatory").of), "draft: its rule in the second half, on its display too")
 	check(r_bakery.cards.has("Fruit Cake"), "draft: in the second half a display holds its station's capstone")
 	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(17)})}, true)
