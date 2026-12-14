@@ -7,181 +7,37 @@ port lives in git (this file before commit "PLAN.md trimmed", 2026-11-27).
 
 ## Where we are
 
-The game is complete and playable (Classic Mode), published to the user's
-Android phone and the website after every batch. Now: polish, sound, and new
-mechanics. The 2026-11-27 whole-game review is in `REVIEW.md`.
+The game is complete and playable: Classic, Hard, Zen, Missions and Draft &
+Craft, published to the user's Android phone and the website after every
+batch. Draft & Craft is what's being worked on; its design and every step
+built are in `MECHANICS.md` ("F" to "F9"). Reviews: `REVIEW.md` (2026-11-27)
+and the log (2026-12-14).
 
 ## Work queue
 
-One step at a time, in this order unless the user says otherwise.
+One step at a time, in this order unless the user says otherwise. Finished
+steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
+trimmed", 2026-12-14).
 
-**First: the 2026-12-03 batch** (the user's ideas; the sub-plans for C to G are
-in `MECHANICS.md`, "The 2026-12-03 batch"). Go given for A to F (the user,
-2026-12-03); G and H come last, after more talk.
-
-A. **Quick fixes**
-   - Bug: "?" paid again for every owned Market square after a reload
-     (`Market.check_lines`: `marketSquaresPaid` loads as floats, so `has(i)`
-     misses; compare as ints, like `bingoLinesCompleted`). A rules test.
-   - Clock: Battery + Glass + Wire (was Tools). Clock added to Banana Bread,
-     Apple Pie, Fruit Cake, Eclair, Pretzel (not Fish Cakes); their points up
-     a little.
-   - Plastic: tier 1, 9 points.
-   - Sunflower and Telescope cards: back to their Noto art; the new icons stay
-     as station icons.
-   - Station shops: the tracked-item mark uses the "tracked item" magnifier icon.
-   - Marketplace: only tier 2 and 3 items; no tier 1 (the capstone's own row
-     lets them in now), no capstones (the list below stays: Quick Rules teaches from it).
-   - The mat's Elements tab: squares as in the Convert tray, no names below.
-   - Inventory: Hard Mode shields centred on the card, same height.
-   - A collection first completed by a play: its "unlocked" window opens right
-     after the play; other windows, and the final count, wait for it.
-B. **Display Mat layout**
-   - The Challenge icon takes the Quark icon's place beside the meter.
-   - Combo icons always on one row, using the space Settings left at the right.
-     The reward window's row copies the mat's (2 rows if the mat had 2).
-   - Capstone icons slightly larger (8 touch across the mat's top edge), behind
-     the mat with their lower quarter hidden.
-   - The deck view at a challenge: a tapped card shows in the same compact row.
-C. **Two capstones** on the mat at most (no combining yet).
-D. **Hard Mode and the Item Reference.**
-E. **Zen Mode.**
-F. **Draft & Craft: first version built** (2026-12-03; A to E done too). The design is in MECHANICS.md, "F. Draft & Craft". Next: the user plays it; then G.
-G. **Missions: first version built** (2026-12-03; MECHANICS.md "Missions"). Next: ghosts.
-H. Last, to talk through first: **Mega Projects** and **Adventure Mode**.
-I. Done 2026-12-05: **Draft & Craft, second version** (go given 2026-12-04; decisions: MECHANICS.md "F2";
-   the plan reviewed 2026-12-04 and reworked from it). Every step is one commit that
-   leaves the game playable: `check.py fast` plus `--only draft` of ui_play, its rules
-   tests, and a sim where the numbers move. Every new rule is a no-op when its key is
-   missing, so Classic, Hard, Zen and Missions don't move (the rules lock proves it).
-   1. **Mission Control** (Classic too, its own commit): Space Station's text in the
-      data, `Mat.score`'s sigs (Orbit and `Mat.destination` gone), tests/sim.gd's
-      Orbit play, the Missions "degree" mission; goldens re-recorded, said why.
-   2. **Shared fixes first.** `Hand._after` scores with the whole state
-      (`s.merged({"mat": mat})`: upgrades and picked capstones were dropped, a bug
-      now). The checks' end in one helper (game.gd `_finish_lock_in` 418-427:
-      `ecoStreak`, `lastCheckedMat`, `lastTopStation`) also run by
-      `finish_draft_check`, so Ecosystem grows in Draft & Craft.
-   3. **Badge art.** Cut the user's sheet (transparent; row 1 the 8 frames, rows 2-9
-      6 icons per station, the prompts' order) into `assets/badges/<id>.png`, as
-      `tools/sheet_icons.py` does. `BADGES` in game_data.json (id, station, name,
-      text). A Badge scene: frame + icon.
-   4. **Cards read through one place.** `Mat.card()` adds a per-card points number
-      (`bonus`: Pulsar, Fertilizer) and gained suit icons (`gains`); its callers
-      that read Catalog directly switch: Hand `deal`, `suit_card`, `suit_cards`,
-      `draws_left`; `Mat.on_mat`'s capstones; `Orders.draw`'s owned cards;
-      ItemCard and CardPop's copied `points*(1+level)`. Marks that aren't card
-      numbers (Quasar, Crystal, Meteorite) live in `Mat.score` / after a challenge.
-      Galactic effects never touch capstones. Cards show their marks.
-   5. **Saves: SAVE_VERSION 2** in `Progress.upgrade` (one step, no scattered
-      fallbacks): an open shop cleared in any phase ("shop", or "cards" from a
-      shop pack) to "ready"; "stations" outside a station challenge to "ready";
-      "start" with station names gets 3 capstones; capstones already in
-      `items` count as built; saved rival scores kept; no record of the
-      starting cards: the first 6 items.
-   6. **Shops out, the new loop in** (one commit, every caller): `_open_shop`,
-      `roll`, `sell`, `buy`, `price`, `stocked`, `got`, `missing`, `leave`,
-      `can_sell`, `pays` and their callers: app.gd, draft_flow, ui/screens/draft.gd
-      (`pack_sale`), station.gd's draft branches, shop_row, card_pop
-      (`_draft_shop`), suit_spend, card_sell (gone), perf, shot_states (draft
-      shop, sell, roll, bench, pay states), ui_play `_draft`, rules_test, draft_sim.
-      A beaten station gives "cards" from its display through `_after_cards`
-      (badges come in step 9). Pack and display cards paid by suit icons (tier 1
-      free) in SuitSpend; Skip pays 1 element. Silver and gold in packs.
-   7. **Capstones.** Start: 1 of 3 (phase "caps" on MatChoice); its station's
-      starting packs. `draft.caps` holds the unbuilt ones (the Capstones tab);
-      `Draft.build` pays 3 elements in SuitSpend. A capstone found later (in
-      the choice, 2 of 3 places; on displays from challenge 9) is taken free
-      into `draft.caps`; `can_take` checks it.
-   8. **Stations.** Each station's order is set when it's chosen
-      (`rival.order`) and `start_check_order` uses it, never `Orders.draw`'s
-      owned-cards filter. Requests at 3 and 6 use the kinds there are (`suitSet`
-      p, `commonThread`, `rainbow`, `fullRecipe`). Rules at 9 and 12: new
-      `KINDS` with a level that's never drawn, `mult_for` 1.0 for them; the
-      scoring ones in `Mat.score`; Cave-In in `Mat.layout` (so `fits`, `pack`
-      and their callers); Oven Timer a play count in `Hand.play`. One
-      `Draft.rival_score(s, cards, order)` for `_display` and display_mat.gd:309.
-      "?" (`Game.reroll_order`) refuses station orders.
-   9. **Badges, the score ones** (`core/badges.gd` by id, a rules test each),
-      and the badge choice after a station (MatChoice phase "badges").
-      Shooting Star's card picked when the hand is dealt; Savings Bank counts
-      the elements held when the hand is dealt; Secret Recipe in `is_complete`
-      (its callers: score, together, fullRecipe, mat_hand, `_note_mat_feats`).
-   10. **Badges, the hand ones.** The hand's limits stored in the dealt hand
-      (`h.most`, `h.start`) in place of the static `Hand.most()`/`start()` (its
-      callers: display_mat, sim, rules_test); High Tide, Low Tide, Message in a
-      Bottle, Dig Deeper, Wishing Star, Telescope, Second Helping, Hibernation
-      (a hook in `Hand.deal`), Corner Lot (Metropolis's extra column, its top
-      slot only), Wormhole's replacement; their buttons at a challenge.
-   11. **Badges, the run ones**: Ore Cart, Fertilizer (the lowest-point card
-      played), Seed Tray, Star Chart (packs' cards drawn when offered), Sprout,
-      Deep Roots, Fresh from the Oven, Tree Rings.
-   12. **One-time bonuses** (they need badges, displays and CardPick): all 8.
-   13. **Packs.** Tier IV (the top-point tier 3 cards, `item_open` left out) and
-      its odds; galactic packs (1 of 2 effects; CardPick for the ones that pick
-      cards).
-   14. **Tuning.** draft_sim plays it all (builds, badges, galactic packs);
-      DRAFT_TIERS retuned: the first breakpoint generous, 2 and up hard at 1-3.
-   15. **Finish.** Screens for the new states, a godot-code-review, CHANGELOG,
-      this log; `check.py full`; phone and website.
-J. Done 2026-12-12: **Draft & Craft: suit elements** (MECHANICS.md "F3"). Not yet: the user's
-   play-test of Convert's easier rate (any 3 of a suit; draft_sim never converts).
-K. Done 2026-12-12: **Draft & Craft: reward nodes on the board, one reward window, selling after a station** (MECHANICS.md "F4").
-   To watch: runs may be easier now (nodes, selling); `DRAFT_TIERS` unchanged until the user has played it.
-L. Done 2026-12-12: **Draft & Craft: tier 1 cards cost 1 element of their suit** (MECHANICS.md "F5"). Taken back the same day (M): cards were far too hard to play.
-M. Done 2026-12-12: **Draft & Craft: choose the station to gather from, the next station on the board, tier 1 free again**
-   (MECHANICS.md "F6"). Next: the user plays it; then tune `DRAFT_STATION_SUITS` (which suits run short) and, if runs
-   are too easy, `DRAFT_TIERS`.
-N. Done 2026-12-13: **Draft & Craft: every reward before the map** (MECHANICS.md "F7"); the choices fly in from the
-   right, a lone station icon 1.5x (`StationPick.LONE`), its pop redone. The user to judge the pop.
-O. Done 2026-12-13: **Map and Settings buttons** (the user's pick, A). Settings' gear is in the same spot on every screen,
-   the top right corner (`StationScreen.gear_button`), the Quark Meter ending left of it. Draft & Craft's bottom row is
-   always Map, Discard, center, Draw, Items; between challenges Inventory is in Discard's place and Draw greyed.
-   In the other modes' challenges the To-Do List is greyed where Settings was.
-P. Done 2026-12-13: **Draft & Craft: gathering actions** (MECHANICS.md "F8"): "Choose an Activity!", 2 per station, the user's art.
-
-Q. **Draft & Craft: a tighter run** (MECHANICS.md "F9", from the user's 2 runs, 2026-12-14). **The user's go: 2026-12-14. Steps 1-6 built (Release A, 2026-12-14). Next: the user plays it, then step 7.**
-   Steps: 1 the mat expansion reveal, 2 cards by the run's stage (challenges 1-5, 6-12, 13 on), 3 the budget (fewer dice, the dice shown first, badges cost 2, Reroll, no pay for
-   skipping), 4 map finds instead of packs, 5 station rules from challenge 6, a window to confirm the station, 6 Release A and a play-test by the user,
-   7 Galactic Events (Release B).
-
-1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
-1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
-2. Done 2026-12-10 (first pass): **sound effects** (no music: the user brings their own later). Built: tools/make_sounds.py synthesises 21 WAVs into assets/sounds/ (Kenney's site refuses scripted and in-pane downloads, so none of theirs); data/sounds.json; the Sfx autoload (ui/audio/sfx.gd: 8 players on an SFX bus, HardLimiter on Master, cooldowns, ±pitch, Sfx.STEPS pentatonic for the count); Sound switch in Game Rules (prefs.sound). Hooked: taps (Juice._on_gui), windows (ParchDialog), the hand (deal/pick/play/discard), the count (note per points beat up the scale, mult bell, total), Gather plinks (RollPopup), packs (tear, deal, coin on land/take), capstone activate (stamp), rewards (chime; a station beaten: fanfare). Remade 2026-12-12, with crafting, dice and travel (log). Not yet: a by-ear pass on the phone.
-   Was: Kenney CC0
-   packs (download approved, 2026-11-27): Interface, Casino (cards, chips),
-   Impact. One `Sfx` autoload with a voice pool, `data/sounds.json`, SFX/UI
-   buses with a limiter, a Sound switch in Settings. Plan in REVIEW.md.
-   Skill: audio-system.
-   **Style (the user, 2026-12-10: Stardew Valley, Balatro, The Bazaar),**
-   minimal and quality, ~20 sounds, each 2-3 takes:
-   - *Stardew*: soft, warm, wooden and organic; short plucks and pops, never
-     harsh. Taps, menus, Gather, elements landing (a soft "plink" each, rising).
-   - *Balatro*: the count is music. Each card scored a click, its points a
-     note one step up a scale (C D E F G...), the multiplier a brighter ring
-     that climbs in pitch and speed; the total a satisfying whoosh-thunk. Paper
-     card sounds: deal (flick), pick (slide up), play (slap onto felt), discard (swish).
-   - *The Bazaar*: weight on rewards and shops: a pack tearing open, cards
-     fanning (riffle), a coin/chime for Take, a heavier "stamp" for a capstone
-     activated, a fanfare sting (2 s) for a station beaten or a medal.
-   - Sources: Kenney Interface / Casino / Impact (CC0, approved) for the paper,
-     click and chip sounds; the musical count tones generated in Godot (a
-     short sine/marimba sample pitched by `pitch_scale` per step), so they
-     always fit the scale. Anything else: ask before downloading.
-   - Order: the hub button and taps; the hand (deal, pick, play, discard); the
-     count (the rising notes); packs and rewards; the rest. Sound switch first.
-3. Done 2026-12-04: **the big files split by job** (the parts are nodes in their scenes).
-4. Done 2026-12-04: **theme.tres** (text styles). Panels' styles are still in their scenes and `Tok.box`.
-5. Done 2026-12-04: **windows in folders** (`ui/windows/*`).
-6. **New mechanics (draft ideas: MECHANICS.md), designed first with godot-grill:** Catalysts (a choice
-   of 2-4 passive rule-benders, awarded at points in the run), Stakes
-   (difficulty the player picks at the start, like Balatro's), Mission mode
-   (a set of items to craft, post-capstone ones included), Station events
+1. **Draft & Craft: a tighter run** (MECHANICS.md "F9", go given 2026-12-14).
+   Steps 1-6 are built (Release A). **Next: the user plays it**, then step 7,
+   Galactic Events (Release B).
+   To judge while playing: are runs too easy or too hard (`DRAFT_TIERS`), which
+   suits run short (`DRAFT_STATION_SUITS`), Convert's rate (any 3 of a suit), the
+   lone station icon's pop (`StationPick.LONE`).
+2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
+   balance, `tools/make_sounds.py` makes the files; the style is written there).
+   Music: the user brings their own later.
+3. **Missions: ghosts** (MECHANICS.md "Missions").
+4. To talk through first: **Mega Projects** and **Adventure Mode**.
+5. **New mechanics, designed first with godot-grill** (draft ideas: MECHANICS.md):
+   Catalysts (a choice of 2-4 passive rule-benders, awarded at points in the
+   run), Stakes (difficulty picked at the start, like Balatro's), Station events
    (mid-run effects, good or bad, often a choice). The user, 2026-11-27:
    choosing between 2-4 options is the heart of it.
-7. Fixed motions to AnimationPlayer, a loading screen, a colour-blind check
+6. Fixed motions to AnimationPlayer, a loading screen, a colour-blind check
    of the suit colours, profiling on the phone.
-8. Release (M9): store builds, app identity.
+7. Release (M9): store builds, app identity.
 
 ## Ground rules
 
@@ -306,7 +162,7 @@ G = `C:/Users/benan/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_
 ```
 godot/
   data/game_data.json   the rules' data (DATA, tables)
-  core/                 rules: plain GDScript, no nodes
+  core/                 rules: plain GDScript, no nodes (draft/: Draft & Craft's, start at draft.gd)
   game/                 autoloads: Game (the run, actions, signals),
                         Progress (prefs, trophies, history, saving), Rng, Dev
   ui/
@@ -565,8 +421,26 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 ## Log
 
-One line per batch (details: CHANGELOG.md and git).
+One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-14: the review of the last updates, all 15 findings fixed. Draft & Craft's rules are one file per job in
+  `core/draft/`; functions over 100 lines split (Quick Rules' `act` words: `QuickRulesActs`); older saves' waiting
+  capstones are owned now (saves v12). Lag, desktop: the board opening with a station 266 to 33 ms (its displays are
+  worked out while a card is chosen: `DraftFlow._stations_ahead`), choices after gathering 137 to 40, gathering 36 to 14;
+  `tests/perf.gd` budgets this mode's steps (`DRAFT_MS`). Not measured on a phone.
+- 2026-12-14: Draft & Craft's tighter run, F9 steps 1-6 (Release A). Draft.stage(s) (challenges 1-5, 6-12, 13 on) decides cards and rules; dice(), badge costs, reroll(); map nodes "up" and "card"; rules dayOld, shortCircuit, eclipse (order.of). Found in the checks: no station's own rule counts on its display (Cave-In left Deep Mine 114 of 480); stations offered are ones whose rules cost the last mat something; a display draws from all its station's cards, not the better two thirds (OFFERED replaces HARD: the Greenhouse stuck at 220 of 480 at challenge 10), and from challenge 6 its tier 1 cards aren't among those to win. Still weak: the Greenhouse around challenge 12 (about 320 of 700). SAVE_VERSION 11.
+- 2026-12-13: Draft & Craft's packs before the map (F7): s.draft.unmapped after every challenge, not only a station's (Draft.stop_unmapped() tells them apart), nodes and stations in Draft.advance(). Saves v9. MatChoice._jump: from the right, a redraw goes on mid-flight (meta "slot": where a card lands). StationPick emits `picked` on its burst and frees itself; RollPopup throws the dice out of burst_at.
+- 2026-12-13 (2): hub buttons' own sounds (HubBar.SOUNDS by cmp, the button "quiet" to Juice; make_sounds.py hub_*), every sound's treble cut at 2600 Hz (TOP): low and oaky is the rule for all sounds (the user); the hand's return one soft brush ("hand"); board nodes plain circles paid at once; only the paths from here on the map; the strip's balloons switch in one tap; a card's ⭐ inert (Collections' focus gone).
+- 2026-12-13 (3): Settings in the top right corner everywhere, Draft & Craft's Map at the bottom left any time (item O).
+- 2026-12-13 (4): Draft & Craft's gathering actions (item P): DRAFT_ACTIONS, Draft.action(), StationPick.tile(), tools/action_icons.py.
+- 2026-12-13 (5): StationPick's suits 25% smaller, on the border (SUIT, ARC), for stations and gathering alike. The first of a play-through batch: more notes coming.
+- 2026-12-13 (6): stations aim at the 2nd breakpoint: Draft.MOST 0.3 -> 1.0, OPENING 30 -> 120, NEAR (boards tried till 75% of it); at the 2nd breakpoint itself early on, 220-480. Not simulated: to judge by play (the user wants data on it). Station window without its meter (OrderInfo._goal gone). Turn banner centred: labels are measured in the tree. Shot state draft_turn. ui_play's "nothing starts under it" failed once in 3 runs: random, watch it.
+- 2026-12-13 (7): Draft & Craft's cards are bought at the choice again (the user): Draft.price()/can_buy(), choose_card spends; Hand no longer knows about costs. Board node cards stay free, packs too. Pass is the hub's middle button with nothing picked, in every mode (HubBar faces pass / pass_lit, MatHand.can_pass(), PASS_AFTER guards a double tap on Play; it still asks while a card fits); Body/Pass gone. "?" gone from every challenge and all of Draft & Craft; Classic keeps it between challenges (the only way to the Inventory's tour). Draft & Craft: MatButtons.show_suits() is the counter under the mat, in the atom button's stead; Gather left of Take; the hand sits on the hub, between the corner buttons (HandView.front_clear: its cards about a fifth smaller on a phone). CardPop faded every suit in this mode (Game.suit_held counts Classic's elements): fixed. Shot state draft_short. Not simulated: how tight buying is, to judge by play. ui_play's random "nothing starts under it" was the test's: the last run's curtain opened the mat anew; it waits for it now.
+- 2026-12-13 (8): a beaten station's window: RollPopup.station_pill() (the opening's, shared) over "Challenge Complete!"; LockInReward.success is the station's name. The gathering title: "Choose an Activity!".
+- 2026-12-13 (9): a beaten station's rewards read as one (the user): MatChoice.station_head() over the Quark Meter from gathering to selling, while draft.buyer is set (RollPopup adds its own in the same place); Draft._display_cards offers the display's cards, its pack only fills in. Shot state draft_won_cards.
+- 2026-12-13 (10): the user's play-test batch. The map: the same track (a redrawn, winding one was turned down at once: keep the path), its stations in the turns' middles and level (DraftBoard._legs), nodes a third apart (Draft.NODE_AT), Draft & Craft's own HubBar on it. Its rewards are gifts: CardPrize "You Found This!", Nice, Draft.take_prize() takes no choice. Cards in the hand: ItemCard opts.hand (name on top, stations 30px). MatChoice._take() flies the big card itself. HubBar.BACKS: Draw blue, Discard red. LockInReward's challenge icon left of the meter.
+- 2026-12-13 (11): a capstone in a card choice is 2 places wide (MatChoice._places), from a beaten station too (Draft._display_cards: 1 other card with it); its big card lies in landscape (CardPop.side_card lying). The big card always fits on the screen. No UnlockReveal in Draft & Craft. Shot states draft_cap_cards, draft_cap_big.
+- 2026-12-13 (12): Draft & Craft ends at the board's finish, not at challenge 24 (the user; its pace stays as tuned, 20 to 24): Draft.finish_due(), set as draft.grand by advance(); Draft.grand(s) replaces FINAL. Past challenge 23 the breakpoints stay at the 23rd's (Draft.breakpoints). The medal is followed by the end screen, the board was filled before. No "/ 24" on the shutter, History or the menu. SAVE_VERSION 10. Shot state draft_finish.
 - 2026-12-12 (4): Draft & Craft's elements are the 4 suits (saves v4: `_draft_v4`);
   `Draft.payment` decides who pays ("?" after your own) and lights the strip;
   `RefTree.components` drops single elements in this mode. draft_sim: 35% reach the
@@ -591,6 +465,16 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-12: the website was silent: `AudioServer.add_bus()` puts a bus before
   Master in the browser (Godot 4.7.2 web samples), so Master lost the speakers.
   A new bus (music) is `bus_count += 1` too. Every sound +8 dB (the SFX bus).
+- 2026-12-12: new map art (the user's): `backdrops/map_phone.webp` (9:16) and `map_tablet.webp` (3:4), picked by shape in `MapScreen.art()`, also by the Draft board. One set of station anchors (map.tscn, now their centres) fits both; the layout is the user's own, placed in the editor: don't move it unasked. Straight dashed paths, their whites stronger for the bright grass; winding roads were tried and scrapped for now (the user: simpler, and the reveal animated better; code in git 2c5926e).
+- 2026-12-12: Draft & Craft: the reward window holds the gathering (RollPopup.reward, LockInReward.hold); the challenge ends at Nice, the board pours after the gathering.
+- 2026-12-12: Draft & Craft reward nodes, the rules: s.draft.nodes (16, `got` once passed), Draft._pay_nodes in finish(); card nodes wait in s.draft.queue, the first open as Draft.prize(), closed by take_prize(names) ([] = Skip and Gather's). Step 3 must show prize() before the usual choices and on resume, and close one with no cards left (everything gold) itself. SAVE_VERSION 5.
+- 2026-12-12: Draft & Craft step 3: the reward nodes on the board (DraftBoard), Collect, CardPrize for a node's cards (also on resume); `Juice.to_inventory` shared with RollPopup. Steps 2 and 3 released together.
+- 2026-12-12: Draft & Craft tier 1 suits: DRAFT_TIER1_SUITS -> Catalog.draft_card() (Mat.card() uses it in this mode; mat_card() stays Classic's). Saves v6. Hand.mat_full waits while Convert could pay.
+- 2026-12-12: Draft & Craft selling (F4 step 4): phase "sell" from Draft._now_ready while s.draft.buyer is set; Draft.sale/sell/most_sold, MatChoice._sell_page. Draft._drop takes a card out with its ups, cardBonus, gains and marks (Black Hole and Ecosystem too).
+- 2026-12-12: Draft & Craft: Ecosystem counts activations, never reset (DRAFT_SIGNATURES: a capstone's text in this mode).
+- 2026-12-12: Draft & Craft: the capstones' one-time bonuses removed (Draft._built, remove_card, 4 stations, gift badges; the user). Saves v7.
+- 2026-12-12: Draft & Craft: a beaten station's map comes last (the user): s.draft.unmapped from finish() until phase "map" -> Draft.advance(), which pays the nodes; DraftFlow._draft_next shows the board. Older saves need nothing: without the flag they go on as before.
+- 2026-12-12: Draft & Craft: badges bounce in the count (the user): MatCount.all_beats() scores the mat without the badges, then adds them back one at a time; the difference is each one's beat. A hand card tapped always shows the mat page (MatHand._lift).
 - 2026-12-11 (7): tier 1 pictures on the mat x1.25 (`ItemCard.MAT_TIER1`); review of
   (6): `Draft.finish` sets a missing leg (older runs in their first challenge), the
   board's track drawn once and only its fill each frame (5.7 to 2.9 ms). Measured,
@@ -623,104 +507,5 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-11 (2): hand cards (ItemCard opts.size) have their stations top left, points bottom right; the mat's, Inventory's and full cards keep theirs. The fan's stacking (left over right) stays: the other way hides points and suits (tried, 10 cards). Draft & Craft's hand sits above the suit strip (MatHand.STRIP_CLEAR), its front row full width.
 - 2026-12-11: Capstone Activation button in Draft & Craft (the user): MatButtons._capstone in hand:rule's place (Draft.button_cap: the first owned not active), paid by itself with the most-held elements (Draft.activate without picks); the card's flight is CardPop.land_on, the Capstones tab's Activate too. The suit strip showed through the title screen: z_index gone, tree order does it.
 - 2026-12-10 (3): sounds (item 2, first pass); Gather picked like a card (MatChoice.GATHER, Draft.gather_suits: one suit per element, a random element of it); packs stay full when OWNED_ODDS skips too many (Draft._draw tops up); iPad mat buttons; capstone choice 7:5 (CardPop.keep_ratio); play toasts over the hand.
-
 - 2026-12-10: Draft & Craft rebalance (the user): cards free to take, tier 2/3 cost their colours to play (Draft.play_price, Hand._after/play); challenges give Classic's dice (Draft.dice: TAKE + breakpoint); Skip and Gather 2 then 3 from its shown pool (gather_count/gather_pool); capstones owned off the board, activated in a challenge with their colours (Draft.activate, s.capsOn reset per challenge; the Capstones tab's Activate); stations all hard, no labels, names without "The" (Draft.short), their capstone played from 6 (CAP_RIVAL: at 3 it scored 150-355 vs ~50), beaten: a pack of their own (station_tier); fewer silvers and owned cards in packs (OWNED_ODDS). UI: RoundButton (Nice, OK, Reroll, the choice's Open/Take/Skip and Gather), TierNumeral (serifed), the capstone choice as cards with a spotlight, packs swoop in and fan out (DraftScreen.reveal) into a deck list, the picked card big, a picked pack lights its deck rows, hand cards 15% bigger. Not retuned: DRAFT_TIERS (draft_sim not rerun on the new costs).
 - 2026-12-10 (2): stations full boards, best of 4 (Draft._display; one tier 1 short at 3), capstone from 9 (CAP_RIVAL; from 6 they scored 1100-3500 vs testers' 280-630). Rival scores now: 3: 70-480, 6: 240-1150, 9: 1200-3700, 12: 2200-7000; three tester runs (12-05..12-11) beat the old goals 1.5-3x. Station intro: window, then a "<Station>'s Turn" banner (DraftFlow._turn_banner), then the count. Window: the challenge big under the banner, its icon on the banner (MatChips.glyph_of). 🧵 = the user's spool. Thread trees with items. Count: suit/station icons bounce on the cards (ItemCard.icons_for), side cards a smaller bounce. Sound plan: PLAN item 2.
-
-- 2026-12-03: the Quark Meter on one line (scores on the bar, 24px dice, QuarkMeter.show_potential() for the picked cards); Draft & Craft's Craft buttons on the cards' corners.
-- 2026-12-03: Draft & Craft goes straight to the next challenge, gives only the breakpoint's elements, has Classic's header and Collections in its shops; Chicken needs Grain (rules lock re-recorded).
-- 2026-12-03: Missions (core/missions.gd, MISSIONS in game_data.json, MissionsWindow; tests/missions_sim finds each one's fewest turns); Zen Mode hides end-game cards never seen in Classic.
-- 2026-11-28 (the user, later): the Inventory's '?' asks first (ConfirmDialog); DisplayMatScreen view 'caps' (_caps: Mat.on_mat capstones, 2/3/4 columns by count, 2 rows; mat-card look) with a third tab, the fold button clear of the tabs (_tabs_end); CheckFlow._hand_tap('inv') keeps the Inventory open through a challenge (a toast), and before the deal too; the check's row is six tiles spread evenly (BTN_BIG 64: Discard, Pass, Draw; BTN_SMALL 54: Goal, Collections, the deck), Collections' tile from tools/star_tile.py. Screens mat_caps, mat_caps5.
-- 2026-11-28 (the user): the hand's last pick shows HandView.full_card (CardPop.side_card with pic_px = the fan card's picture); DisplayMatScreen.enlarge uses it and corrects the grow-in pivot's offset (it pushed the card off screen); CardPop's picture gets Tok.outline(isz/2); ShopRow on the bench's wood (no Face, no icon box, 86 px picture, white name), suit discs on its badges and recipe chips; every 'suit:' glyph-on-circle switched to 'suitdisc:' (ui:play/ui:discard to v2 too); QuickRules.begin(section) plays inventory_steps (19-31) from the Inventory's '?' (App.inventory_rules); App's top layer (3): an opening/Quick Rules Settings gear, Settings over Quick Rules opens there (its windows follow; Home/How to Play/Reset end Quick Rules first); web.py stamps build files index-<time>.* and ships a self-removing sw.js.
-- 2026-11-27: whole-game review (REVIEW.md); review fixes; PLAN.md trimmed.
-- 2026-11-27: tutorial strict (Tutorial last in the App for input; animations and the peek card aren't windows; a real window takes taps only inside itself; ui_play decoy taps every step); Mouse on the hub, balloon off the target, x/y counts; desktop web letterboxed (main.gd: KEEP aspect without a touchscreen).
-- 2026-11-27: F11 on the web (head_include stops it reaching Godot's canvas); map reveal waits for the map in view (opening doesn't mark neighbours seen); Market Unknown squares open UnknownTip; Display Mat Score and Quark Combos texts.
-- 2026-11-27: empty first check: CheckFlow.auto_lock_in (the mat's self-ending check goes through it) shows Mouse's two lines (1/2, 2/2) behind a blocker, then hand_lock_in; not in the tutorial, the final check, a Challenge Test, or once matChecked.
-- 2026-11-27: the details' track tip and Mouse's "tap its 🔍" draw the Noto image (no emoji in text); StartLock shows a round 🔍; the opening's Track glow is rings outside the button (draw_arc for round ones), nothing inside.
-- 2026-11-27 (the user): icon sheet v2 (art_reference/icon_sheet_v2.png; tools/sheet_icons.py cuts assets/icons/v2): icons.json maps the stations' emoji, ⚛️ 🎲 📌 🔍 and suitdisc:x to it; ItemCard pips are the discs; the mat's hand buttons are the card_<id> tiles; LockInReward.unknown_square is the "?" image. ItemCard's picture scales with the card (not shop/wide).
-- 2026-11-27 (the user): Quick Rules' Professor Mouse: tools/mouse_poses.py cleans art_reference/mouse_poses (stray pieces, the coat made opaque) into assets/mouse_qr/*.webp; QuickStep.mouse (a pose; "": MOUSE_TOWARD by step, facing the spot, a lean toward it); QuickRules._place_mouse: on the hub, or on the card's top edge when it sits low; under the card.
-- 2026-11-27 (the user): station shop cards: no_name + the Market's name label under (MarketTray.NAME_PX/NAME_H), bigger icon_px; Tok.icon outlines every item picture (Tok._is_item: ITEM_EMOJI values; a caller's material replaces it); MatRules: 3 pages (Next2; App.show_tip mat_rules3), _recipe_tree (double_item); screens all re-accepted (outlines).
-- 2026-11-27 (the user): Quick Rules' text: QuickCard.keep_together (NBSP before a {picture}, after one starting a line, on each line's last space run; U+2060 after hyphens: HarfBuzz hides it, ICU won't break there; verified line by line); pictures at PX + 6; more pictures in the steps; the center button's {ui:discard} is {🃏}. The quick test checks every {token} resolves to an image and no device emoji is left in the words.
-- 2026-11-27 (the user): Quick Rules is the only tutorial in the menus: the first New Game plays it (no TutorialPick: deleted), How to Play (Play menu, Settings) = App.replay_tutorial() = Quick Rules. The Guided Tutorial stays in the code (RunFlow.new_game(true); its test section starts it there) until the user wants it back.
-- 2026-11-27: Quick Rules part 3 (two stations): acts visit/travel (ctx without go_station's first-visit pin), roll (a set roll in RollPopup), gather, bench, craft, pin, todo, detail, close, map, reveal (MapScreen._reveal on qr.stations), floats, pins, track, select, convert, cvopen/cvload/cvgo, clock; waits arrive/roll/gathered/crafted/reveal; QuickStep.tap (a real tap on a spot = Next); extra "pool"; ctx.qr flags paths/track/floats/convert/clock gate the map's paths and clock, the station's Settings and Convert, the 🔍 tracker and Track buttons (QuickRules.no_track). Its own pins (prefs restored; prefs not written in ctx.demo). Screens quick_pool/finds/convert/clock (shot budget per quick state 3000 frames); ui_play --only takes a comma list.
-- 2026-11-27: Quick Rules part 2 (the challenge): QuickRules acts inventory/items/deal/play/discard/view/draw and lock_in() (CheckFlow.hand_lock_in defers to it); QuickStep.wait ("mat", "reward", game time); the challenge's cards exported on quick_rules.tscn; Mat.stage honours state.demoStage (an 8-slot mat at turn 3's breakpoints); no Market moment, collection reveal or "New collection!" in ctx.demo. Juice.fly keeps a weakref to its slot. shot_batch waits on a state's `busy`; screens quick_hand, quick_reward.
-- 2026-11-27: Quick Rules part 1: QuickRules (ui/tutorial: steps as QuickStep resources; Game.ctx.demo never saved, ctx.qr filters the map and hub; a multi-hole spotlight shader), QuickCard, TutorialPick (How to Play; the first New Game asks once), Play menu Back; emojify takes {ui:...} and tinted {suit:...}. Test section "quick"; screens tutorial_pick, quick_*.
-- 2026-11-27: RefTree.suit_row(ringed) gives the breakdown the suit strip's rings; Named Collections' ★ is a drawn star in the banner's icon spot.
-- 2026-11-28: Quick Rules trio steps dim the screen behind (the Shade with no holes while a trio is shown).
-- 2026-11-28: Play-tester fixes: ✕ tap areas (Tok.grow_hit on ParchDialog's Close and the rest; the bench ✕ 38px on screen); the To-Do details panel no longer free()s itself inside a tap (check.py fails on "freed while a signal is being emitted"); map paths one textured quad each (1,633 draw calls to 210, ~10 ms to ~2 ms a frame on the PC). Hard Mode decisions in MECHANICS.md.
-- 2026-11-28: Web virtual keyboard on; tier 1 draws with any element (Hand.suit_cards/suit_card/draws_left), Pass hint; mat layout (capstone chips on the page edge, order chip x1.25 and as the Goal button, icon tabs in checks, chip rows shrink the mat in a check); Hand.together_bonus for the banner; Orders.frozen/state.lastCheck + Game.meter() (the check's score, breakpoints and multiplier stand until the next check), quiet_check gives matBonusDice only (goldens re-recorded); craftedEverything needs the unlocked items; the lifted card's top at a pick's.
-- 2026-11-28: Hard Mode playable: ModePick after New Game once a normal game reached its final check (Progress.finished_classic; tutorials play Classic); Game.start_run(capstone, mode); Tok.uses_tag x/3 on the bench parts, Inventory cards, full card and the craft's peek cards (never the hand or mat); Juice.shatter on a last use; HARD badge in History. Challenge targets unchanged (simulating Hard runs is still to do).
-- 2026-11-28: UnknownPick._take: the pick grows mid-screen with "+1 <name>" and flies into the Inventory; Planet's recipe reordered (atomic number, Ti with the earth suit: a suit per 4), ShopRow._recipe_rows (2x8 on the bench), CardPop._grid (4x4).
-- 2026-11-28: Check buttons: HubBar.HAND swaps Inventory/Market for Discard/Draw (cmp hand:discard/hand:draw, counts as badges, CheckFlow._hand_tap); the mat row Goal | Pass | Collections, Deck as plain icons (no v2 tiles); "Combo From the Hand" banner (x2 chips, centred, no points); Quick Rules mouse: a plain fade. Check screens re-accepted.
-- 2026-11-28: The v2 tiles kept above the hand; no Goal button; the page's tabs are view buttons (DisplayMat._view_buttons: Convert's button, the tilted card, a trophy; the open one greyed) left of Pass in a check, under the page's corner between checks; the check's row right under the page (TAB_H no longer under it). Screens re-accepted.
-- 2026-11-28: Between checks the line right under the page; MatButtons._tool_row under it (view buttons, Combo Lab or Exit/Clear/💾, Collections star, ?); 🏆 off the search row; the Inventory filter (MatInventory._filter_button: btn_filter.webp bottom-right, a tray of 8 stations and 4 suits, filt_st/filt_su as matFilt). Screens re-accepted.
-- 2026-11-28: Review batch: Orders.frozen keys on state.mat (goldens); playing guard on _lift/_flip_view; filter cleared in _exit_tree; one toast; together_bonus/item_broke deleted; Hand.draws_left as a matching (_match); CardPick builds cards as they scroll near (6 a frame); DisplayMat._landings at face value (_place); App.window_open ignores fx (_is_fx: confetti, craft_fx, flying); Market's first row 4 station items, no capstone (goldens; parity --accept trims unused randoms); HandView keeps its nodes (_kept) and the screen keeps the HandView across redraws, _sc reused for the meter and preview; perf.gd times a check tap (budget 30 ms, 7.6 ms on the PC).
-- 2026-11-28: Balance: simulator expert (tests/sim_expert.json, sim.py --expert / --search / --clear-at; median final 15,000 on a fresh seed, 3% reach 30,000: testers' 30k+ runs still beat it, their History exports wanted); GRAND_EXHIBITION_TARGET 10000, Grand Gala 2x; LOCKIN_ROUND_ANCHORS re-tuned (400 regular runs, 2 passes); final meter one bar; Convert picture for the top breakpoint; Hard Mode shield on the picture's corner (Tok.uses_tag/corner); tools/view.py for the iPad shape.
-- 2026-11-28: iPad hand: wider than a phone (w/h > 0.5), the check's mat stops at the screen's middle (less its row and labels) and HandView.card_w grows to (w - 40)/5; phone screens unchanged. Still to do for iPad: a pass over every screen at 820x1180 (the Station's ITEM SHOP heading overlaps the element names).
-- 2026-11-29: The play's own combo window (DisplayMat._together_banner) names each combo: SET_NAMES (Triplet..Decuple) + the station, "k of a Kind" + the item (gold ring), the suit + "Flush", Full Recipe, Collection; one centred line each, icons 40px. Screen state together_all.
-- 2026-11-29: Combo row (DisplayMat._place_chips) on one line, gaps closing from chip_gap to MIN_GAP -5 before wrapping (a phone: the challenge + 8); no number on the mat's capstone chips (combo_chips live) or the challenge chip. In a check the hub's To-Do List is Settings (HubBar.HAND jobs). A play that flips the challenge's multiplier (request made, restriction broken): _challenge_flipped bounces its chip and reopens OrderInfo (bounce_rule). Screen state chips_full.
-- 2026-11-29: Shared runs (RunCode: compact JSON, gzip, base64 after "ELM1:"; tools/run_code.py unpacks, old JSON too). History Share = all runs, a run's copy = that run; web: navigator.share, else clipboard. checkLog entries carry "m" (the mat's names, sorted); the grand check's ok was judged on 0 (Orders.met total), now its score. Parity re-recorded for "m". Friend's 3 runs: 25.8 KB JSON -> 2.9 K chars.
-- 2026-11-29: Simulator: --replay FILE (a shared code or JSON; the tester's route and crafts forced, missing elements handed over, the bot plays the checks): tester's 36,400 run -> bot 37,730 on his cards, so check play is on par and the gap is crafting/route. Planner = expert + P.goals 3 (several capstone trees wanted at once; tests/sim_planner.json; --planner, --search N --planner tunes it, goals 1-5). Tester's 2 full runs in tests/sim_guide. 40 runs seed 3: expert p25/50/75 7.5k/16.2k/20.3k, 68% >=10k; planner 11.7k/15.8k/22.9k, 82%. Next: the user runs the planner search, then breakpoints re-fit on the planner.
-- 2026-11-29: Hard Mode shields: shop_row parts' shield under the icon; card_pop 52px; Tok.uses_tag's last use #e8140c with a white outline. hard_station shows a bench with worn parts.
-- 2026-11-29: Grand Exhibition medals (the user): GRAND_MEDALS [10000, 20000, 30000] replaces GRAND_EXHIBITION_TARGET; Orders.medal(total) 0-3, MEDALS/MEDAL_NAMES. LockInReward.medal >= 0: the medal window after the final count (CheckFlow._final_lock_in), then confirm_final_lock_in. QuarkMeter grand: 3 segments, Noto medals at their ends. OrderInfo grand: the three medals over their scores. Trophies: grand = Bronze, gala = Silver. Sim 200 runs: regular 58% bronze, ~13% silver, 0% gold; planner 81% / ~43% / 12%. Screen states medal_gold, medal_none; 🥉 fetched (Noto). Known: ui_play run+cards+tips together fails 'then New Items Unlocked' before this change too.
-- 2026-11-29: Top breakpoint at 18 -> 9,500, 21 -> 15,500. LockInReward.sc: the mat's combo chips under the meter (MatChips.combo_chips, no taps). Station shop tier 1: no_stations. Inventory: the selected card's StationScreen.wide_row (+ ✕) replaces the BenchPanel/ShopRow (its pin is gone from there). Checks: DisplayMatScreen.last_tap's wide_row in a fixed slot under the page (_viewer, _show_viewer; empty: a faint box); HandView row_overlap 0.12 -> 0.3, lift_over 14 caps the lifted card over the labels; top_y +8.
-- 2026-12-03: The batch's A to E built: quick fixes (Market ? paid again after a load: float squares), the Display Mat's top (challenge by the meter, one combo row: row_fit, capstones behind the page), 2 capstones (Mat.caps_on, Game.toggle_capstone), Items screen rows and Hard Mode's My Recipes (Game.recipes, ItemsScreen._book), Zen Mode (mode "zen", ZEN_DICE, Catalog.flies). Next: F, Draft & Craft.
-- 2026-12-03: F built: mode "draft". Rules in core/draft.gd (s.draft.phase; s.visits holds Draft.round_of(n), past any classic round, so Orders works unchanged), its screen ui/screens/draft.gd, the card choice on the mat (MatChoice._choice), App._draft_*. Breakpoints DRAFT_TIERS: first guesses from tests/draft_sim.tscn (its bot wins about 30%).
-- 2026-12-03: godot-code-review of F, fixed: Convert's Crafting Bench let Draft & Craft craft cards; hints and the tracker on its greyed buttons; the last run's station coming back on resume; History counts challenges beaten; the shop on 360px phones.
-- 2026-12-03: Draft & Craft shop: the capstone as its full card (CardPop.full_side, no rule line), packs as the deck button on the bottom row; the 3 card choices span the mat.
-- 2026-12-03: A shop item's full card carries the Crafting Bench (CardPop._put_bench; only straight from the shop, never over a panel); ShopRow shows Draft & Craft's prices. Reviewed since 479ec7a. Next: the 3 card choices jump out like New Items Unlocked, the Display Mat lit.
-- 2026-12-03: Draft & Craft's card choice: the mat lit (MatChoice._spotlight), the 3 cards jump out once. Item Info gone from the full card (and ItemsScreen.jump_to); its pin is the bench's. Ghosts on hold; H is next, to talk through first.
-- 2026-12-03: Draft & Craft's card choice: only the mat and the deck as rows by points (MatChoice._deck_list); Add is on the picked card; it flies into its row (_take).
-- 2026-12-03: List view rows (StationScreen.wide_row): icons 1.5x, points by the name, parts under it; 66px tall (was 42), so a challenge's hand starts 24px lower.
-- 2026-12-03: 10 early-game collections (77 in all), every collection's bonus at least 5 (Mat.collections).
-- 2026-12-03: A challenge's mat spans the screen; capstones' edge now comes out of the hand, not the mat.
-- 2026-12-03: The mat's Capstones tab: no effect text.
-- 2026-12-03: The shop's Crafting Bench is a drawer behind the hub (StationScreen.drawer; the corner buttons sit on its wood; the hub stays lit and working over a full card's), also under a shop item's full card. The mat is edge to edge; small hand cards leave out their names.
-- 2026-12-03: Reviewed since d25aed0, fixed: the hub left over everything after a craft from a full card; a part tapped on that card's bench opened a second card; a shop card hidden by the drawer; Add tapped twice. Challenge buttons: one row under the mat (_check_row), Collections and the deck in the corners.
-- 2026-12-03: A full card's Back shows the previous card's list row, small (CardPop._show_prev); gold borders on a challenge's corner buttons.
-- 2026-12-03: Hand: no more big lifted card, the last pick over the others at just its name's size (HandView.top). The Inventory has the challenge's layout (_check_row, _add_viewer, _corner); the deck's way back is the hub's "hand" face.
-- 2026-12-03: Draft & Craft: 1 of 3 packs by the breakpoint, then 1 of its 3 cards, after every challenge (Draft.packs, choose_pack); stations on the mat; the hub's middle button is the choice's. Decks grow faster: DRAFT_TIERS not retuned (draft_sim plays the packs). Picked hand cards light the live combos they share (_show_glow).
-- 2026-12-03: Draft & Craft's rival stations, a first test of station leaders and ghosts (Draft._display, choose_station, rival; OrderInfo._rival): chosen after the 2nd challenge of a group, its score on the 3rd's first breakpoint, its shop once beaten, then the pack. Restrictions kept. To tune: RIVAL, DRAFT_TIERS.
-- 2026-12-03: My Recipes: benches only for broken items, Crafted Items (folded) under them in the list view's rows (ItemsScreen._book).
-- 2026-12-03: A play's combos window (_together_banner): mid-screen, a line's own icons before its name, fewest on top, one after another. The deck's way back reads Hand.
-- 2026-12-03: The Inventory opens as the list with the mat minimised (list_mode, collapsed; _folded: never at a challenge, in a lab or a tutorial); the filter in the corner, Combo Lab beside "?", the fold mid-row. Hard Mode's uses in the lists of what's owned (wide_row's uses).
-- 2026-12-04: A challenge's rule big mid-row under the mat (_check_row; Pass beside "?"), restrictions crossed out on both chips (_order_chip). Collections' star stays over its window to close it (CollectionsWindow.from_button).
-- 2026-12-04: Review of 706830b..d144706: Draft.packs checks only the packs it draws (80 ms to 8), _display steps its card count toward the score (146 ms to 28 at challenge 3, nearer half the goal).
-- 2026-12-04: Draft & Craft: a station visited is StationScreen itself (here(), _short_header, a pack per colour on top: DraftScreen.pack_sale); the first two packs tier I, named (Draft._start_packs); the challenge ladder gone, the mat stays open (DraftFlow._draft_mat). DRAFT_TIERS 1 to 6 lowered to match, by 40-run sims; the full tuning still waits on the user's 100 runs.
-- 2026-12-04: App.close_panel: while a challenge is played, every closed panel is back on its hand, never the map.
-- 2026-12-04: Packs show their tier on the standard round button (ItemCard.round_rim). _in_check no longer fails on a save without finalCheckPending.
-- 2026-12-04: Draft & Craft: the station's display played out on the mat before its challenge (DisplayMatScreen.rival, DraftFlow._station_display), one goal on the meter; shop packs' tiers by visit (PACK_TIERS); the Grand Exhibition as challenge 13 (Draft.FINAL). 150-run sim: 70% past challenge 3, 43% past 6, 32% past 9, 25% past 12, 22% a medal.
-- 2026-12-04: Review of Draft & Craft: every phase resumed from a save, Back at each, 4 whole runs through the UI. Fixed: the end screen's lines. The goals of challenges 3 to 6, 9 and 12 lowered: 81% past 3, 54% past 6, 46% past 9, 35% past 12, 27% a medal (150-run sim).
-- 2026-12-04: Draft._draw fills a short pack from the better tiers (Earth has only 6 tier I cards).
-- 2026-12-04: Draft & Craft (the user): harder stations that give only their shop; a roll there (Draft.roll); packs sold in the Classic-style header, 1 of 3 cards (phase "cards" with a shop open); packs hold only cards with their icon, owned ones greyed; item packs gone (cards don't show item icons). 150-run sim: 63% past challenge 3, 32% past 6, 20% past 9, 10% past 12, 8% a medal.
-- 2026-12-04: Draft & Craft, ideas from The Bazaar (the user): a starting station (Draft.begin), cards taken again are upgraded (s.ups, Mat.card), Easy / Medium / Hard rivals whose cards their shop then sells, selling cards (Draft.sell, CardSell). Not wanted yet: special abilities, extra lives. DRAFT_TIERS retuned; 100-run sims, a medium station each time: 53% past challenge 3, 36% past 6, 25% past 9, 18% past 12 (just before the last small rise in goals, always easy won 36%, always hard 10%).
-- 2026-12-04: iPad layouts (the user played it at that size): Tok.wide() / Tok.up(); the challenge hand one row (HandView.one_row), its buttons and the last card's row in one strip over it, the mat edge to edge with cards down to 1.15 tall (WIDE_*). New Game: the mode, then the slides (RunFlow.mode_picked).
-- 2026-12-04: Draft & Craft (the user): a station's elements show in the gathering window (RollPopup.pool, StationScreen.element_row), not in its shop; no bulbs or Collections there; tier 1 cards sell for nothing, others for an element per suit on them (Draft.pays).
-- 2026-12-04: the project audit's fixes (the user: "fix everything"): App and DisplayMatScreen split into child nodes (`app.check_flow`, `mat.hand`, ...): shared state stays on the parent, a part holds one job. Not chosen: a feature-per-autoload event bus (the parts share too much state). theme.tres styles don't apply to a label measured before it's in the tree: such labels keep their own font. A tapped shop card updates only its ring, the bench and Sell (StationScreen.select).
-- 2026-12-04: The Display Mat's redraw (the user: "optimize the display mat redraw"): nodes that still look the same are kept in place (DisplayMatScreen.keep: cards by name, look and size; the chip row by what it shows; meter, page, hand); a full check 33 to 11 ms. Not chosen: drawing each part by its own signal (each part must then know every rule that changes it). Its buttons, chips and slots are scenes (put() places the scene's own nodes), a sample mat shows in the editor (EditorSample); shared boxes in ui/theme/styles, 16 repeated colours named in tokens. Left: the 80 or so one-off colours and boxes, where they're used.
-- 2026-12-05: Draft & Craft second version built (item I): capstone start, paid cards, station requests and rules (rival orders), 48 badges (core/badges.gd), the capstones' bonuses, Tier IV and galactic packs (a galactic pack never takes Tier IV's place), DRAFT_TIERS retuned on 150-run sims: 82% past 3, 66% past 6, 55% past 9, 47% past 12, 32% a medal. Left: Maglev's skip re-runs Fertilizer/Crystal on the old mat and isn't shown rolling; badges have no chips in the count.
-- 2026-12-05: Maglev Train's bonus is Freight (deck's tier 1 cards +3; the user), in place of the skip. Badges on the mat page's top edge from the right (DisplayMatScreen._place_badges) and a Badges tab (_badges, MatButtons 'badges').
-- 2026-12-05: Draft & Craft runs in shared codes (the user: "a way to export my runs to you"): the same ELM1 code (History ⧉ Share). Draft.note() logs every choice in s.draft.log ({n, k, got, of, ...}: capstone, pack, card (lv, paid), skip, badge, galactic and its picks, station ("name score"), build, remove) and each challenge (k "check": q, t the breakpoint, goal the station's score, m, elements held, ups); History keeps it as "draft" with the end "deck". tools/run_code.py unpacks it unchanged.
-- 2026-12-12: new map art (the user's): `backdrops/map_phone.webp` (9:16) and `map_tablet.webp` (3:4), picked by shape in `MapScreen.art()`, also by the Draft board. One set of station anchors (map.tscn, now their centres) fits both; the layout is the user's own, placed in the editor: don't move it unasked. Straight dashed paths, their whites stronger for the bright grass; winding roads were tried and scrapped for now (the user: simpler, and the reveal animated better; code in git 2c5926e).
-- 2026-12-12: Draft & Craft: the reward window holds the gathering (RollPopup.reward, LockInReward.hold); the challenge ends at Nice, the board pours after the gathering.
-- 2026-12-12: Draft & Craft reward nodes, the rules: s.draft.nodes (16, `got` once passed), Draft._pay_nodes in finish(); card nodes wait in s.draft.queue, the first open as Draft.prize(), closed by take_prize(names) ([] = Skip and Gather's). Step 3 must show prize() before the usual choices and on resume, and close one with no cards left (everything gold) itself. SAVE_VERSION 5.
-- 2026-12-12: Draft & Craft step 3: the reward nodes on the board (DraftBoard), Collect, CardPrize for a node's cards (also on resume); `Juice.to_inventory` shared with RollPopup. Steps 2 and 3 released together.
-- 2026-12-12: Draft & Craft tier 1 suits: DRAFT_TIER1_SUITS -> Catalog.draft_card() (Mat.card() uses it in this mode; mat_card() stays Classic's). Saves v6. Hand.mat_full waits while Convert could pay.
-- 2026-12-12: Draft & Craft selling (F4 step 4): phase "sell" from Draft._now_ready while s.draft.buyer is set; Draft.sale/sell/most_sold, MatChoice._sell_page. Draft._drop takes a card out with its ups, cardBonus, gains and marks (Black Hole and Ecosystem too).
-- 2026-12-12: Draft & Craft: Ecosystem counts activations, never reset (DRAFT_SIGNATURES: a capstone's text in this mode).
-- 2026-12-12: Draft & Craft: the capstones' one-time bonuses removed (Draft._built, remove_card, 4 stations, gift badges; the user). Saves v7.
-- 2026-12-12: Draft & Craft: a beaten station's map comes last (the user): s.draft.unmapped from finish() until phase "map" -> Draft.advance(), which pays the nodes; DraftFlow._draft_next shows the board. Older saves need nothing: without the flag they go on as before.
-- 2026-12-12: Draft & Craft: badges bounce in the count (the user): MatCount.all_beats() scores the mat without the badges, then adds them back one at a time; the difference is each one's beat. A hand card tapped always shows the mat page (MatHand._lift).
-- 2026-12-13: Draft & Craft's packs before the map (F7): s.draft.unmapped after every challenge, not only a station's (Draft.stop_unmapped() tells them apart), nodes and stations in Draft.advance(). Saves v9. MatChoice._jump: from the right, a redraw goes on mid-flight (meta "slot": where a card lands). StationPick emits `picked` on its burst and frees itself; RollPopup throws the dice out of burst_at.
-- 2026-12-13 (2): hub buttons' own sounds (HubBar.SOUNDS by cmp, the button "quiet" to Juice; make_sounds.py hub_*), every sound's treble cut at 2600 Hz (TOP): low and oaky is the rule for all sounds (the user); the hand's return one soft brush ("hand"); board nodes plain circles paid at once; only the paths from here on the map; the strip's balloons switch in one tap; a card's ⭐ inert (Collections' focus gone).
-- 2026-12-13 (3): Settings in the top right corner everywhere, Draft & Craft's Map at the bottom left any time (item O).
-- 2026-12-13 (4): Draft & Craft's gathering actions (item P): DRAFT_ACTIONS, Draft.action(), StationPick.tile(), tools/action_icons.py.
-- 2026-12-13 (5): StationPick's suits 25% smaller, on the border (SUIT, ARC), for stations and gathering alike. The first of a play-through batch: more notes coming.
-- 2026-12-13 (6): stations aim at the 2nd breakpoint: Draft.MOST 0.3 -> 1.0, OPENING 30 -> 120, NEAR (boards tried till 75% of it); at the 2nd breakpoint itself early on, 220-480. Not simulated: to judge by play (the user wants data on it). Station window without its meter (OrderInfo._goal gone). Turn banner centred: labels are measured in the tree. Shot state draft_turn. ui_play's "nothing starts under it" failed once in 3 runs: random, watch it.
-- 2026-12-13 (7): Draft & Craft's cards are bought at the choice again (the user): Draft.price()/can_buy(), choose_card spends; Hand no longer knows about costs. Board node cards stay free, packs too. Pass is the hub's middle button with nothing picked, in every mode (HubBar faces pass / pass_lit, MatHand.can_pass(), PASS_AFTER guards a double tap on Play; it still asks while a card fits); Body/Pass gone. "?" gone from every challenge and all of Draft & Craft; Classic keeps it between challenges (the only way to the Inventory's tour). Draft & Craft: MatButtons.show_suits() is the counter under the mat, in the atom button's stead; Gather left of Take; the hand sits on the hub, between the corner buttons (HandView.front_clear: its cards about a fifth smaller on a phone). CardPop faded every suit in this mode (Game.suit_held counts Classic's elements): fixed. Shot state draft_short. Not simulated: how tight buying is, to judge by play. ui_play's random "nothing starts under it" was the test's: the last run's curtain opened the mat anew; it waits for it now.
-- 2026-12-13 (8): a beaten station's window: RollPopup.station_pill() (the opening's, shared) over "Challenge Complete!"; LockInReward.success is the station's name. The gathering title: "Choose an Activity!".
-- 2026-12-13 (9): a beaten station's rewards read as one (the user): MatChoice.station_head() over the Quark Meter from gathering to selling, while draft.buyer is set (RollPopup adds its own in the same place); Draft._display_cards offers the display's cards, its pack only fills in. Shot state draft_won_cards.
-- 2026-12-13 (10): the user's play-test batch. The map: the same track (a redrawn, winding one was turned down at once: keep the path), its stations in the turns' middles and level (DraftBoard._legs), nodes a third apart (Draft.NODE_AT), Draft & Craft's own HubBar on it. Its rewards are gifts: CardPrize "You Found This!", Nice, Draft.take_prize() takes no choice. Cards in the hand: ItemCard opts.hand (name on top, stations 30px). MatChoice._take() flies the big card itself. HubBar.BACKS: Draw blue, Discard red. LockInReward's challenge icon left of the meter.
-- 2026-12-13 (11): a capstone in a card choice is 2 places wide (MatChoice._places), from a beaten station too (Draft._display_cards: 1 other card with it); its big card lies in landscape (CardPop.side_card lying). The big card always fits on the screen. No UnlockReveal in Draft & Craft. Shot states draft_cap_cards, draft_cap_big.
-- 2026-12-13 (12): Draft & Craft ends at the board's finish, not at challenge 24 (the user; its pace stays as tuned, 20 to 24): Draft.finish_due(), set as draft.grand by advance(); Draft.grand(s) replaces FINAL. Past challenge 23 the breakpoints stay at the 23rd's (Draft.breakpoints). The medal is followed by the end screen, the board was filled before. No "/ 24" on the shutter, History or the menu. SAVE_VERSION 10. Shot state draft_finish.
-- 2026-12-14: Draft & Craft's tighter run, F9 steps 1-6 (Release A). Draft.stage(s) (challenges 1-5, 6-12, 13 on) decides cards and rules; dice(), badge costs, reroll(); map nodes "up" and "card"; rules dayOld, shortCircuit, eclipse (order.of). Found in the checks: no station's own rule counts on its display (Cave-In left Deep Mine 114 of 480); stations offered are ones whose rules cost the last mat something; a display draws from all its station's cards, not the better two thirds (OFFERED replaces HARD: the Greenhouse stuck at 220 of 480 at challenge 10), and from challenge 6 its tier 1 cards aren't among those to win. Still weak: the Greenhouse around challenge 12 (about 320 of 700). SAVE_VERSION 11.

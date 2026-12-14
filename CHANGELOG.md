@@ -8,6 +8,9 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-14
+- Draft & Craft runs smoother: the map, your choices and gathering come up without a hitch.
+- Draft & Craft: names, pictures and scores no longer overlap, and packs show the right tier.
+- Draft & Craft: a crystal card that breaks, or a card a Supernova changes, no longer leaves its upgrades behind for the next one.
 - Draft & Craft: your Display Mat grows right before your eyes when it gets bigger!
 - Draft & Craft: cards get better as you go. Challenges 1 to 5 bring simple ones, 6 to 12 stronger ones, and the best cards come from 13 on.
 - Draft & Craft: elements are precious now. A challenge gives 1, 2 or 3 dice, a station 3, and you see them before you choose an activity.
