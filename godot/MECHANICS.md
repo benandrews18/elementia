@@ -533,15 +533,17 @@ times, always from challenge 13. A pack's tier came from the score, so a good sc
 | Decision | Choice | By |
 |---|---|---|
 | Tier 3 cards' price | As now, 1 element an icon (2); they come later instead | The user, 2026-12-14 |
-| Cards by the run's thirds | First: tier 1, and tier 2 of 10 points. Middle: all tier 2, tier 3 up to 21 points. Last: everything | The user's idea; limits proposed |
-| Where a third starts | By the board's stop: 0-1, 2-4, 5-7 (about challenges 1-7, 8-16, 17 on) | **proposed** |
+| Cards by the run's stage | Early: tier 1, and tier 2 of 10 points. Middle: all tier 2, a small chance of a tier 3 (10% a card, up to 21 points). Late: everything | The user, 2026-12-14; the 10% and the 21 points **proposed** |
+| Where a stage starts | By the challenge just played: 1-5 early, 6-12 middle, 13 on late | The user, 2026-12-14 |
 | Dice after a challenge | 1, 2 or 3 by the breakpoint (the top one keeps its "?"); a station 3 (was 6). The opening's 6 stay | The user (1 to 3); station **proposed** |
-| Badges cost | 3 elements: the station's own 3 (`DRAFT_STATION_SUITS`, the ones shown round its icon). Pass takes none | The user (a cost); price **proposed** |
+| Dice shown first | The dice about to be rolled, in a row under the activities to choose from | The user, 2026-12-14 |
+| Badges cost | 2 elements of the station's colours, each badge its own fixed pair (below). Pass takes none | The user, 2026-12-14; the pairs **proposed** |
 | Skip and Gather | Goes: passing on cards gives nothing. It would pay as much as a challenge now | **proposed** |
-| Reroll | A card choice drawn anew, once a choice, for 1, 2 or 3 elements of any colour by the third; in Gather's place | **proposed** |
+| Reroll | A card choice drawn anew, once a choice, for 1, 2 or 3 elements of any colour by the stage; in Gather's place | **proposed** |
 | Map packs | Gone: single cards (2) and one of your own cards a level up (3) in their 5 places | The user (no packs); mix **proposed** |
-| Station rules | From the middle third on (was challenge 13), read under each station before choosing | **proposed** |
-| New rules | In place of the 3 weakest, one rule a station as now (below) | **proposed** |
+| Station rules | From the middle stage on (was challenge 13) | **proposed** |
+| Choosing a station | A tap opens a second window with the station's challenge: Back to the 3, or Go | The user, 2026-12-14 |
+| New rules | Day-Old, Eclipse (the color one) and Short Circuit, in place of those stations' old rules | The user, 2026-12-14 |
 | Mat expansion | Classic's reveal, the first time the bigger mat shows | The user |
 | Breakpoints | Unchanged until it's been played: slower decks lower the scores | **proposed** |
 
@@ -553,12 +555,25 @@ times, always from challenge 13. A pack's tier came from the score, so a good sc
 
 A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation, Cave-In, Low Branches, Keep Off the Grass).
 
+**Badge prices** (O organic, E earth, M metal, R reactive; a color's own badge costs two of it):
+
+| Station | Prices |
+|---|---|
+| The Ocean | Ripples OO, Small School OO, High Tide OE, Message in a Bottle OE, Low Tide EE, Treasure Chest EE |
+| The Power Plant | Live Wire RR, Booster RR, Chain Reaction RM, Power Surge RM, Spare Battery MM, Full Charge MM |
+| Greenhouse | Green Thumb OO, Sprout OE, Fertilizer EE, Cross-Pollination OR, Seed Tray ER, Prize Crop RR |
+| Deep Mine | Metal Detector MM, Ore Cart ME, Bedrock EE, Rough Diamond MO, Under Pressure EO, Dig Deeper OO |
+| Old Growth Forest | Forest Floor EE, Deep Roots EE, Quiet Forest EO, Tree Rings EO, Food Chain OO, Hibernation OO |
+| The Bakery | Secret Recipe OO, Baker's Dozen OO, Layers OR, Sugar Rush OR, Fresh from the Oven RR, Second Helping RR |
+| The City | High Rise MM, Corner Lot EM, Grand Opening EE, Building Permit MR, Savings Bank ER, Rush Hour RR |
+| The Observatory | Telescope MM, Wishing Star MM, Star Chart MR, Constellation MR, Shooting Star RR, Wormhole RR |
+
 **The budget on paper** (both runs' scores and choices, not simulated; through challenge 23, the opening's 6 counted):
 
 | | In | Cards | Capstones | Badges | Left for rerolls and Galactic Events |
 |---|---|---|---|---|---|
-| Run 1 | about 114 | 19 | 6 | 24 | 65 (it hardly used its capstones) |
-| Run 2 | about 118 | 30 | 45 | 24 | 19 |
+| Run 1 | about 114 | 19 | 6 | 16 | 73 (it hardly used its capstones) |
+| Run 2 | about 118 | 30 | 45 | 16 | 27 |
 
 **Steps.** One commit each, the game playable after each; `check.py fast --only draft`, and a rules test with the rule.
 
@@ -567,28 +582,33 @@ A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation
    over `s.matExpandSeen` when the stage is the mode's own (`demoStage`). The choices after challenges 6, 12 and 18
    already draw the bigger mat: `DisplayMatScreen._stage()` stays at the stage seen till the reveal. Plays before the
    challenge's window: `_check_intro` with what follows as a parameter, so a station's challenge uses it too. Classic's path as it is.
-2. **Cards by thirds.** `Draft.third(s)` from `s.draft.stop`. Packs' tier and `ODDS` by it (the tier 1 limit, `FIRST_MOST`,
-   is there already; a tier 3 one beside it, in `pack_pool`). `s.draft.tier` stays the breakpoint reached: `station_due` and the
-   dice need it. The same limit for a beaten station's cards (`_display_cards`, `station_tier`), the fill-ins when a pack runs
-   short, single finds, Supernova; Tier IV in the last third only. A station's own display keeps all its cards.
-3. **The budget.** `Draft.dice()`; "+1 element" singular. `Badges` priced by `Draft.badge_price()`, paid with the same
-   `payment()` / `_spend()` as cards; `choose_badge("")` is Pass. `gather_suits`/`gather_count` stay only for a find that's all
-   gold already. `Draft.reroll()`: takes from the colour held most, never a "?", flagged in `s.draft.rerolled` till the choice
-   ends, draws without the cards just shown. `MatChoice`: badges fade what's short (cards' `dim_suits`), Pass on the round
-   button with nothing picked, Reroll where the Gather panel was.
+2. **Cards by stage.** `Draft.part(s)`, 1 to 3, from the challenge just played (6 and 13; 13 is `LATE` already). Packs' tier
+   and `ODDS` by it (the early limit, `FIRST_MOST`, is there already; the middle's tier 3 one beside it, in `pack_pool`).
+   `s.draft.tier` stays the breakpoint reached: `station_due` and the dice need it. The same limit for a beaten station's
+   cards (`_display_cards`, `station_tier`), the fill-ins when a pack runs short, single finds, Supernova; Tier IV in the
+   late stage only (`TOP_ODDS`). A station's own display keeps all its cards.
+3. **The budget.** `Draft.dice()`; "+1 element" singular. `RollPopup` draws the dice to come under its activities, with
+   the reward window's die (`more`, and the "?" if one's due); the tapped activity throws them as now. A badge's price is
+   its `cost` in `BADGES` (game_data.json), two suits; a test: 2 of its own station's colours each, every pair the station
+   has used. Paid with the cards' `payment()` / `_spend()`; `choose_badge("")` is Pass. `gather_suits`/`gather_count` stay
+   only for a find that's all gold already. `Draft.reroll()`: takes from the colour held most, never a "?", flagged in
+   `s.draft.rerolled` till the choice ends, draws without the cards just shown. `MatChoice`: a badge shows its 2 suits, faded
+   when short (as cards' `dim_suits`), Pass on the round button with nothing picked, Reroll where the Gather panel was.
 4. **Map finds.** `_nodes()`: "pack" and "pack2" out, "up" in: an owned card not gold, offered as a prize, so
    `_add` upgrades it and `CardPrize` shows its silver face with no new window.
 5. **Station rules.** The 3 rules: `STATION_RULES`, `STATION_CHALLENGES`, `Orders.KINDS`; scoring in `Mat._ruled_points`
    (Eclipse's colour set in the order when the stations are offered), Short Circuit in `Hand.play`. None of the 3 counts on the
-   station's own display (`rival_score`). `station_order` asks the third, not `LATE` (capstones keep `LATE`).
-   `DraftBoard._offer`: the picked station's rule under the icons, then Go (one tap picks and goes now; `StationPick`
-   stays as it is for gathering). Offered: 3 of the 5 whose rules cost your last mat the most, so a rule always bites.
+   station's own display (`rival_score`). `station_order` asks the stage, not `LATE` (capstones keep `LATE`).
+   `DraftBoard._offer`: a tap no longer bursts the icon but opens a small window over the 3: the station, its challenge
+   (`OrderInfo.title_of` / `rule_text`; the early stage's requests too), Back and Go. Only Go calls `choose_station` and bursts it, so Back
+   costs nothing and the 3 stay the same. `StationPick` gets a "confirm" switch, off for gathering (one tap, as now). The challenge's own window
+   after the curtain goes for a station chosen this way: it was just read (**proposed**; the opening one keeps it, and the icon still opens it). Offered: 3 of the 5 whose rules cost your last mat the most, so a rule always bites.
 6. **Release A**: save v11, `check.py full`, the changed screens, CHANGELOG, phone and website. **Then the user plays it.**
-7. **Galactic Events** (Release B, after that play). At the two borders between thirds, before the map moves on: 1 of 2
+7. **Galactic Events** (Release B, after that play). After challenges 5 and 12, before the map moves on: 1 of 2
    events, 6 elements of any colour, or Pass. Each changes a group of cards, shown before and after. First set:
    *Color Shift* (all your cards of one color turn another: the group's color combo stays), *Station Star* (all your
    cards of one station a level up), *Alloy* (all your tier 1 cards gain a color icon), *Meteor Shower* (all your cards of one
-   color +5 points), *Big Bang* (your 3 lowest cards become random ones of this third). One of the 2 always suits the
+   color +5 points), *Big Bang* (your 3 lowest cards become random ones of this stage). One of the 2 always suits the
    deck's main color or station. Effects in `core/draft.gd` through `s.ups`, `s.gains`, `s.cardBonus`, read by `Mat.card()`;
    only Color Shift needs a new key (`s.recolor`, card by card). Galactic Packs stay. Prices stay the printed icons'.
 
