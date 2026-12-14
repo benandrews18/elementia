@@ -176,22 +176,13 @@ func draft_got(name: String, flies := true) -> void:
 	create_tween().tween_callback(_draft_next).set_delay(1.8)  # once it's in the deck
 
 
-## No card taken: its element flies to the deck, then on.
+## Pass: a badge passed on, its station's cards are next; else on.
 func draft_skip() -> void:
-	var pop := RollPopup.make()
-	pop.roll = Game.draft_do(Draft.skip)
-	if pop.roll.is_empty():  # a galactic pack skipped: nothing to roll
-		pop.free()
-		_draft_next()
+	if Draft.phase(Game.state) == "badges":
+		Game.draft_do(Draft.choose_badge, [""])
 		return
-	if app.panel_node is DisplayMatScreen:
-		app.panel_node.choice = ""
-		app.panel_node.playing = true  # as it is till the next challenge's curtain
-	pop.fly_to = app.hub.button_center("inv")
-	pop.size = app.size
-	pop.done.connect(_draft_next)
-	app.add_child(pop)
-	app.sync_hub()
+	Game.draft_do(Draft.skip)
+	_draft_next()
 
 
 ## Its Lock In: the count, the reward, its elements to gather; the choices
@@ -222,8 +213,8 @@ Are you sure?", _draft_lock_in.bind(true))
 		dlg.fanfare = foe != null  # a station beaten
 		if foe != null:
 			dlg.success = foe.station
-		dlg.why_dice = "%s Quarks: +%d elements"
 		dlg.dice = Draft.dice(tier, foe != null)
+		dlg.why_dice = "%s Quarks: +%d element" + ("" if dlg.dice == 1 else "s")
 		dlg.unknown = Game.reward_of(tier).unknown and foe == null
 		dlg.quarks = total
 		dlg.tiers = Orders.tiers(int(s.visits))

@@ -309,7 +309,7 @@ func _draft_takes(app: App) -> void:
 		Draft.finish(s, 4)
 		Draft.gather(s, Draft.gathering(s).opts[0])
 		s.erase("hand")
-		Draft.choose_badge(s, s.draft.opts[0])
+		Draft.choose_badge(s, "")
 		if t[1] != "":
 			s.draft.opts[0] = t[1]
 		else:
@@ -502,6 +502,8 @@ func _draft(app: App) -> void:
 			var pop: RollPopup = app.get_children().filter(func(p): return p is RollPopup)[0]
 			var offer := pop.offer
 			check(offer == [Game.state.draft.rival.station] if n == 0 else offer.size() == 3, "draft %d: the stations to gather from" % (n + 1))
+			var soon: Control = _find_meta(pop, "roll:soon")
+			check(soon != null and soon.get_child_count() == dice + int(extra), "draft %d: the dice to come under the activities" % (n + 1))
 			_find_meta(pop, "station:" + offer[-1]).gui_input.emit(_release())
 			check(await _until(func(): return Draft.gathering(Game.state).is_empty()), "draft %d: one tapped, its elements come" % (n + 1))
 			var held: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
@@ -516,24 +518,30 @@ func _draft(app: App) -> void:
 			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 1: the station's badges to choose from")
 			var badge: String = Game.state.draft.opts[0]
 			check(_find_meta(app.panel_node, "choice:" + badge) != null and _find_meta(app.panel_node, "draft:beaten") != null, "draft 1: its badges on the mat, under its header")
+			Game.state.elements = {}
+			Game.state.emptyElements = 0
+			app.panel_node._redraw()
+			check(_find_meta(app.panel_node, "choice:pass") != null and _find_meta(app.panel_node, "badge:cost0").modulate.a < 1.0, "draft 1: Pass with none picked; its price faded, short of it")
 			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
 			await get_tree().process_frame
+			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 1: the badge can't be paid")
+			Game.state.elements = Draft.price([badge]).merged({"metal": 4.0}, true)
+			app.panel_node._redraw()
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
-			check(Badges.has(Game.state, badge), "draft 1: the badge taken")
-			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:gather") != null), "draft 1: the station's cards to choose from")
+			check(Badges.has(Game.state, badge), "draft 1: the badge bought")
+			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:reroll") != null), "draft 1: the station's cards to choose from")
 			var played: Array = Game.state.draft.rival.cards
 			check(Game.state.draft.opts.all(func(x): return played.has(x)) or played.filter(func(x): return Draft.can_take(Game.state, x) and Draft.open_at(x, 1)).size() < 3, "draft 1: from the display it played")
 			check(_find_meta(app.panel_node, "draft:beaten") != null, "draft 1: the station's header over them")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
-			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 1: nothing picked, nothing to take")
-			_find_meta(app.panel_node, "choice:gather").gui_input.emit(_release())  # its elements picked like a card
+			var shown: Array = Game.state.draft.opts.duplicate()
+			_find_meta(app.panel_node, "choice:reroll").pressed.emit()
 			await get_tree().process_frame
-			_find_meta(app.panel_node, "choice:take").pressed.emit()
-			check(await _until(func(): return app.home_face() == "gather"), "draft 1: gathered, elements to collect")
-			for t in get_tree().get_processed_tweens():
-				t.custom_step(10)
-			app._on_hub("home")
-			check(await _until(func(): return Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had + 2), "draft 1: Skip and Gather, 2 elements")
+			await get_tree().process_frame
+			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had - 1 and Game.state.draft.opts != shown and _find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]) != null, "draft 1: rerolled for 1 element, other cards on the mat")
+			check(_find_meta(app.panel_node, "choice:reroll") == null, "draft 1: once a choice")
+			_find_meta(app.panel_node, "choice:pass").pressed.emit()
+			check(Draft.phase(Game.state) != "cards" and Game.state.draft.log.any(func(e): return e.k == "skip"), "draft 1: Pass, on")
 			# 6 cards: none to sell (_draft_sells does), so the map next (the user, 2026-12-12)
 		if n > 0:
 			check(await _until(func(): return app.panel_node.draft._draft_cards()) and _find_meta(app, "draft:board") == null and Draft.unmapped(Game.state), "draft %d: gathered, then the choices, no map yet" % (n + 1))

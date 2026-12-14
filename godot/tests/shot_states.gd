@@ -320,7 +320,7 @@ func _ready() -> void:
 				Game.state.draft.erase("gather")
 				while Draft.phase(Game.state) != "ready" and not (i == to - 1 and Draft.phase(Game.state) == want):
 					match Draft.phase(Game.state):
-						"badges": Game.draft_do(Draft.choose_badge, [Game.state.draft.opts[0]])
+						"badges": Game.draft_do(Draft.choose_badge, [""])
 						"pick": Game.draft_do(Draft.choose_pack, [Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name])
 						"cards": Game.draft_do(Draft.skip)
 						"sell": Game.draft_do(Draft.sell, [[]])
@@ -361,7 +361,7 @@ func _ready() -> void:
 			elif state in ["draft_gather", "draft_gather_station"]:  # Nice tapped: the stations to gather from; the one beaten
 				Game.start_draft_check()
 				app.open_panel("drawer")
-				Game.state.draft.gather = {"n": 6, "opts": ["Old Growth Forest", "The Power Plant", "The Observatory"] if state == "draft_gather" else ["Greenhouse"]}
+				Game.state.draft.gather = {"n": 3, "opts": ["Old Growth Forest", "The Power Plant", "The Observatory"] if state == "draft_gather" else ["Greenhouse"]}
 				if state == "draft_gather_station":
 					Game.state.draft.buyer = "Greenhouse"
 				var win := LockInReward.make()
@@ -455,14 +455,14 @@ func _ready() -> void:
 				if state == "draft_short":  # the picked card costs more than there is
 					Game.state.elements = {}
 					Game.state.emptyElements = 0
-				if state == "draft_skip":  # later on: 3 elements
+				if state == "draft_skip":  # later on: 3 elements to reroll
 					Game.state.draft.n = 8
 				app.open_panel("drawer")
 				if want == "sell":
 					for n in ["Glass", "Solar Panel", "Battery"] if state == "draft_sell" else []:
 						app.panel_node.draft.pick_sale(n)
 					return
-				app.panel_node.choice = MatChoice.GATHER if state == "draft_skip" else Game.state.draft.opts[0] if state == "draft_cap_big" else Game.state.draft.opts[1] if not state in ["draft_boosters", "draft_chart"] else Game.state.draft.opts[1].name  # draft_skip: nothing picked, Skip and Gather
+				app.panel_node.choice = "" if state == "draft_skip" else Game.state.draft.opts[0] if state == "draft_cap_big" else Game.state.draft.opts[1] if not state in ["draft_boosters", "draft_chart"] else Game.state.draft.opts[1].name  # draft_skip: nothing picked, Pass and Reroll
 				app.sync_hub()
 				app.panel_node._redraw()
 			elif state == "draft_stations":  # the next stop reached: chosen on the board

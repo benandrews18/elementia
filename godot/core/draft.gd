@@ -629,15 +629,13 @@ static func choose_card(s: Dictionary, name: String) -> bool:
 	return true
 
 
-## Skip and Gather's elements (the user, 2026-12-10): 2 after the first two
-## challenges, 3 from the 6th on.
+## A find that's gold already gives elements instead (take_prize()): 2, then 3 from challenge 6 on.
 static func gather_count(s: Dictionary) -> int:
 	return 2 if int(s.draft.n) - 1 < 6 else 3
 
 
-## What Skip and Gather gives, one suit per element (the user, 2026-12-10):
-## the pack's colour, or the station's colours in turn.
-static func gather_suits(s: Dictionary, from: Dictionary = Util.get_or(s.draft, "from", {})) -> Array:
+## Their suits: its colour, or its station's colours in turn.
+static func gather_suits(s: Dictionary, from: Dictionary) -> Array:
 	var suits: Array = [from.name] if from.get("kind") == "suit" else Data.t("DRAFT_PACK_SUITS").get(from.get("name", ""), Data.t("ELEMENT_SUIT_LABEL").keys())
 	var out := []
 	for i in gather_count(s):
@@ -645,19 +643,52 @@ static func gather_suits(s: Dictionary, from: Dictionary = Util.get_or(s.draft, 
 	return out
 
 
-## Nothing taken: Skip and Gather, gather_suits(). Returns them, [{face, sym}] for RollPopup.
-static func skip(s: Dictionary) -> Array:
-	if phase(s) == "galactic":  # free, so nothing for skipping it
-		note(s, "skip", "", s.draft.opts)
-		s.draft.erase("cosmic")
-		_after_cards(s)
-		return []
-	if phase(s) != "cards":
-		return []
-	var got := gather_suits(s).map(func(su): return _give(s, su))
-	note(s, "skip", ",".join(got.map(func(g): return g.sym)), s.draft.opts)
+## No card or effect taken: nothing for it (the user, 2026-12-14).
+static func skip(s: Dictionary) -> void:
+	if not phase(s) in ["galactic", "cards"]:
+		return
+	note(s, "skip", "", s.draft.opts)
+	s.draft.erase("cosmic")
 	_after_cards(s)
-	return got
+
+
+## What drawing the cards on offer anew takes (the user, 2026-12-14), {suit: n}: 1, 2 or 3 elements by
+## the run's stage, of the colour held most each time, never a "?"; {} without enough, or done already this choice.
+static func reroll_price(s: Dictionary) -> Dictionary:
+	if phase(s) != "cards" or s.draft.get("rerolled"):
+		return {}
+	var left := {}
+	for su in Data.t("ELEMENT_SUIT_LABEL"):
+		left[su] = int(Catalog.count(s, su))
+	var need := {}
+	for i in stage(s):
+		var su: String = left.keys().reduce(func(a, b): return b if left[b] > left[a] else a)
+		if left[su] == 0:
+			return {}
+		left[su] -= 1
+		need[su] = need.get(su, 0) + 1
+	return need
+
+
+## Other cards in their place; a capstone on offer stays.
+static func reroll(s: Dictionary) -> bool:
+	var need := reroll_price(s)
+	if need.is_empty():
+		return false
+	_spend(s, need)
+	note(s, "reroll", "", s.draft.opts)
+	var was: Array = s.draft.opts
+	var kept := was.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")
+	var of: Array = _beaten_cards(s).filter(func(c): return Data.t("ITEM_TIER")[c] != "CAPSTONE") if s.draft.has("buyer") else []
+	of = Hand._shuffled(of) + _draw(s, s.draft.from, stage(s), 2 * was.size())
+	var new := []
+	for c in of.filter(func(c): return not was.has(c)) + was:  # too few others: some of them again
+		if not kept.has(c) and not new.has(c) and new.size() < was.size() - kept.size():
+			new.append(c)
+	s.draft.opts = kept + new
+	s.draft.shine = _shine(s, new)
+	s.draft.rerolled = true
+	return true
 
 
 ## A station's 3 suit icons, its odds: an element gathered there is one of
@@ -733,19 +764,19 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	return got
 
 
-## A challenge's elements, as Classic's dice (the user, 2026-12-10): TAKE,
-## and 1 per breakpoint up to 3: 4 at the first, 5 at the second. A station
-## beaten: all 6 (the user, 2026-12-12).
+## A challenge's elements: 1 per breakpoint up to 3, a station beaten 3 (the user, 2026-12-14; 3 more before).
 static func dice(tier: int, station_won := false) -> int:
-	return 6 if station_won else int(Data.t("TAKE")) + Game.reward_of(tier).dice
+	return 3 if station_won else Game.reward_of(tier).dice
 
 
-## The badge taken (MECHANICS.md "F2"): held for the rest of the run.
+## The badge bought for its price() (the user, 2026-12-14) and held for the rest of the run (MECHANICS.md "F2"); "": none.
 static func choose_badge(s: Dictionary, id: String) -> bool:
-	if phase(s) != "badges" or not s.draft.opts.has(id):
+	if phase(s) != "badges" or id != "" and (not s.draft.opts.has(id) or not short_suits(s, id).is_empty()):
 		return false
 	note(s, "badge", id, s.draft.opts)
-	s.draft.badges = Util.get_or(s.draft, "badges", []) + [id]
+	if id != "":
+		_spend(s, price([id]))
+		s.draft.badges = Util.get_or(s.draft, "badges", []) + [id]
 	_display_cards(s)
 	return true
 
@@ -754,11 +785,9 @@ static func choose_badge(s: Dictionary, id: String) -> bool:
 ## its pack's); from LATE its capstone always among them, in 2 of the 3 places.
 static func _display_cards(s: Dictionary) -> void:
 	var foe: Dictionary = s.draft.rival
-	var at := stage(s)
-	var offer: Array = foe.cards.filter(func(c): return can_take(s, c) and (Data.t("ITEM_TIER")[c] == "CAPSTONE" or open_at(c, at)
-		and (at != 2 or Data.t("ITEM_TIER")[c] != "CREATION" or Rng.next() < ODDS[1][2])))  # the stage's cards only
+	var offer := _beaten_cards(s)
 	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE").slice(0, 1) if int(s.draft.n) - 1 >= LATE else []
-	var pack := {"kind": "station", "name": foe.station}  # Skip and Gather's colours, and cards if too few are left to take
+	var pack := {"kind": "station", "name": foe.station}  # cards of it if too few are left to take
 	var most := choice_size(s) - cap.size()
 	s.draft.opts = (cap + _take(offer.filter(func(c): return Data.t("ITEM_TIER")[c] != "CAPSTONE"), most)).slice(0, most)
 	if s.draft.opts.size() < most:
@@ -768,6 +797,13 @@ static func _display_cards(s: Dictionary) -> void:
 	s.draft.phase = "cards"
 	if s.draft.opts.is_empty():
 		_after_cards(s)
+
+
+## The cards a beaten station's display played that can be taken at this stage.
+static func _beaten_cards(s: Dictionary) -> Array:
+	var at := stage(s)
+	return s.draft.rival.cards.filter(func(c): return can_take(s, c) and (Data.t("ITEM_TIER")[c] == "CAPSTONE" or open_at(c, at)
+		and (at != 2 or Data.t("ITEM_TIER")[c] != "CREATION" or Rng.next() < ODDS[1][2])))
 
 
 ## A challenge passed: the run badges' doing. Fertilizer: the lowest-point
@@ -929,6 +965,7 @@ static func _after_cards(s: Dictionary) -> void:
 	s.draft.opts = []
 	s.draft.erase("from")
 	s.draft.erase("shine")
+	s.draft.erase("rerolled")
 	_now_ready(s)
 
 
@@ -1098,14 +1135,14 @@ static func choose_station(s: Dictionary, station: String) -> bool:
 
 ## Buying these cards from a choice (the user, 2026-12-13; paid on playing them before): an element of
 ## each colour icon printed on each card, an upgrade too (tier 1 has none: free; a capstone is paid when
-## activated); icons gained or marked don't add to it. A board node's cards are a reward: free. {suit: n}.
+## activated); icons gained or marked don't add to it. A board node's cards are a reward: free. A badge: its
+## own 2 (the user, 2026-12-14). {suit: n}.
 static func price(names: Array) -> Dictionary:
 	var need := {}
 	for n in names:
 		var c = Catalog.mat_card(n)
-		if c != null and not Mat.is_capstone(c):
-			for su in c.pips:
-				need[su] = need.get(su, 0) + 1
+		for su in Data.t("BADGE_BY_ID")[n].cost if Data.t("BADGE_BY_ID").has(n) else c.pips if c != null and not Mat.is_capstone(c) else []:
+			need[su] = need.get(su, 0) + 1
 	return need
 
 

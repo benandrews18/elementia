@@ -107,14 +107,24 @@ func _ready() -> void:
 	ok.set_meta("cmp", "order:ok")
 	ok.pressed.connect(queue_free)
 	$Window.add_child(ok)
-	var sw := RoundButton.make("", Color("#8a5ce0"), SWAP_D)
+	var sw := reroll_button(LockInReward.unknown_square(SWAP_D * 0.3))
 	sw.name = "RoundSwap"
 	sw.set_meta("cmp", "order:reroll")
+	sw.pressed.connect(func(): if _can_swap and Game.reroll_order(): _build())
+	$Window.add_child(sw)
+	_build()
+
+
+const SWAP_D := 58.0
+
+
+## The small round Reroll: an arrow round its price (Draft & Craft's cards have it too).
+static func reroll_button(sq: Control) -> RoundButton:
+	var sw := RoundButton.make("", Color("#8a5ce0"), SWAP_D)
 	var arrow := Tok.loop_arrow(Color.WHITE, SWAP_D * 0.78, true)
 	arrow.position = Vector2(SWAP_D * 0.11, SWAP_D * 0.02)
 	sw.add_child(arrow)
-	var sq := LockInReward.unknown_square(SWAP_D * 0.3)
-	sq.position = Vector2(SWAP_D * 0.35, SWAP_D * 0.26)
+	sq.position = Vector2(SWAP_D * 0.5 - sq.size.x / 2, SWAP_D * 0.41 - sq.size.y / 2)
 	sq.mouse_filter = MOUSE_FILTER_IGNORE
 	sw.add_child(sq)
 	var word := Tok.label("Reroll", 11, Color.WHITE, 900)
@@ -125,12 +135,7 @@ func _ready() -> void:
 	word.size = Vector2(SWAP_D, 14)
 	word.mouse_filter = MOUSE_FILTER_IGNORE
 	sw.add_child(word)
-	sw.pressed.connect(func(): if _can_swap and Game.reroll_order(): _build())
-	$Window.add_child(sw)
-	_build()
-
-
-const SWAP_D := 58.0
+	return sw
 
 
 func _build() -> void:

@@ -107,7 +107,8 @@ func _settle() -> void:
 			"pick": Draft.choose_pack(s, s.draft.opts[0].name)
 			"badges":  # a scoring one if there is one
 				var sc: Array = s.draft.opts.filter(func(b): return Data.t("BADGE_BY_ID")[b].kind == "score")
-				Draft.choose_badge(s, (sc if not sc.is_empty() else s.draft.opts)[0])
+				if not Draft.choose_badge(s, (sc if not sc.is_empty() else s.draft.opts)[0]):  # too dear: none
+					Draft.choose_badge(s, "")
 			"galactic":  # the first effect; its cards: the best ones (Black Hole: the worst)
 				Draft.choose_galactic(s, s.draft.opts[0])
 				while s.draft.has("cosmic") and not Draft.cosmic_cards(s).is_empty():
@@ -115,7 +116,7 @@ func _settle() -> void:
 					cs.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
 					Draft.cosmic_card(s, cs[-1] if s.draft.cosmic.id == "black_hole" else cs[0])
 				Draft.cosmic_done(s)
-			"cards":  # the best one (weak: any); short of elements, now and then Skip and Gather
+			"cards":  # the best one (weak: any), or none
 				var best: Array = s.draft.opts.filter(func(c): return Draft.can_buy(s, c))
 				best.sort_custom(func(a, b): return _worth(a) > _worth(b))
 				if best.is_empty() or s.elements.values().reduce(func(a, x): return a + x, 0.0) < 4 and s.items.size() > 9 and Rng.next() < 0.5:

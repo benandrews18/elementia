@@ -26,9 +26,9 @@ func chosen() -> bool:
 	return (mat.choice != "" and not _short() or selling()) and not mat.playing
 
 
-## The card picked costs more than the elements held.
+## The card or badge picked costs more than the elements held.
 func _short() -> bool:
-	return Draft.phase(Game.state) == "cards" and Game.state.draft.opts.has(mat.choice) and not Draft.short_suits(Game.state, mat.choice).is_empty()
+	return Draft.phase(Game.state) in ["cards", "badges"] and Game.state.draft.opts.has(mat.choice) and not Draft.short_suits(Game.state, mat.choice).is_empty()
 
 
 static func _head_rect(r: Rect2) -> Rect2:
@@ -55,30 +55,22 @@ func selling() -> bool:
 	return Draft.phase(Game.state) == "sell" and _draft_cards()
 
 
-## Skip and Gather, picked like a card (the user, 2026-12-10).
-const GATHER := "@gather"
-const GATHER_ROW := 20.0  # its panel hangs below the display (the user, 2026-12-10): the list starts this much lower
 const DROP := 24.0  # the round button's middle under the mat's edge: clear of the cards' text (the user, 2026-12-12)
 
 
-## How far under the mat the deck's list starts: below the round button, and Gather's panel.
+## How far under the mat the deck's list starts: below the round button.
 static func under() -> float:
 	var phase := Draft.phase(Game.state)
-	return RoundButton.D / 2 + 8 + (0.0 if phase == "sell" else DROP) + (GATHER_ROW if phase == "cards" else 0.0)
+	return RoundButton.D / 2 + 8 + (0.0 if phase == "sell" else DROP)
 
 
 func take_choice() -> void:
 	if not chosen():
 		if _short() and not mat.playing:
-			mat._show_toast("Not enough elements for %s." % mat.choice)
+			mat._show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": mat.choice}).name)
 		return
 	if selling():
 		_sell()
-		return
-	if mat.choice == GATHER:
-		mat.choice = ""
-		if App.current:
-			App.current.draft_flow.draft_skip()
 		return
 	if Draft.phase(Game.state) != "cards":
 		_chosen()
@@ -285,7 +277,9 @@ static func galactic_tile(id: String, sz: Vector2) -> Panel:
 	return p
 
 
-## A badge on offer: its picture, name and what it does, on its station's colour.
+const COST := 26.0
+
+## A badge on offer: its price, picture, name and what it does, on its station's colour.
 static func badge_tile(id: String, sz: Vector2) -> Panel:
 	var row: Dictionary = Data.t("BADGE_BY_ID")[id]
 	var p := Panel.new()
@@ -294,9 +288,15 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 	var b := BadgeView.make(id, px)
 	b.position = Vector2((sz.x - px) / 2, 8)
 	p.add_child(b)
-	var name := Tok.label(row.name, 14, Tok.GLOW, 900)
+	var short := Draft.short_suits(Game.state, id)
+	for i in row.cost.size():  # what it costs, as on a card: those short faded
+		var su := Tok.icon("suitdisc:" + row.cost[i], COST)
+		su.position = Vector2(-5, -5 + i * (COST - 2))
+		su.modulate.a = 0.35 if short.has(row.cost[i]) else 1.0
+		su.set_meta("cmp", "badge:cost%d" % i)
+		p.add_child(su)
+	var name := Tok.label(row.name, Tok.fit_px(row.name, Tok.font(900), 14, sz.x - 12), Tok.GLOW, 900)  # one line: Cross-Pollination is long
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name.position = Vector2(4, 8 + px)
 	name.size = Vector2(sz.x - 8, 20)
 	p.add_child(name)
@@ -484,21 +484,20 @@ func _spotlight(page: Control) -> void:
 
 ## The choice's one button, round under the middle of the mat (on its bottom
 ## edge when selling; the user, 2026-12-10): what the picked one does (Open, Take, Use, Go), or
-## with none picked Skip and Gather, the elements it could give beside it.
+## with none picked Pass; Reroll beside it for cards (the user, 2026-12-14).
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
 	var picked := mat.choice != ""
-	var skip := not picked and phase == "galactic"
-	var gather: bool = mat.choice == GATHER
+	var skip := not picked and phase in ["galactic", "badges", "cards"]
 	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
 	var sells := phase == "sell"
-	var word: String = ("Done" if sale.is_empty() else "Sell") if sells else "Skip" if skip else "Gather" if gather \
+	var word: String = ("Done" if sale.is_empty() else "Sell") if sells else "Pass" if skip \
 		else {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
-	var b := RoundButton.make(word, Color("#3fb46c") if skip or gather or sells and sale.is_empty() else Color("#8a5ce0"))
+	var b := RoundButton.make(word, Color("#3fb46c") if skip or sells and sale.is_empty() else Color("#8a5ce0"))
 	b.add_theme_font_size_override("font_size", 13 if up else 16)
 	b.disabled = not picked and not skip and not sells or _short()
 	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2 + (0.0 if sells else DROP))
-	b.set_meta("cmp", "choice:skip" if skip else "choice:take")
+	b.set_meta("cmp", "choice:pass" if skip else "choice:take")
 	b.pressed.connect(func():
 		if skip:
 			if not mat.playing and App.current:
@@ -506,44 +505,35 @@ func _action(r: Rect2) -> void:
 		else:
 			take_choice())
 	mat._body.add_child(b)
-	if phase != "cards":
+	if phase != "cards" or Game.state.draft.get("rerolled"):
 		return
-	# Skip and Gather: its elements, a choice like the cards (the user,
-	# 2026-12-10): one square per element, on a panel of their own named
-	# Gather, left of the button: the element counter's on its right (the user, 2026-12-13).
-	var suits := Draft.gather_suits(Game.state)
-	const PAD := 10.0
-	const SPACE := 6.0
-	var x := b.position.x - 8  # its right end
-	var room := x - 8
-	var cw := minf(40, (room - 2 * PAD + SPACE) / suits.size() - SPACE)
-	var group := Panel.new()
-	group.add_theme_stylebox_override("panel", Tok.box(Color("#1f7a45"), 12, 3, Tok.GOLD, 5, 3))
-	group.size = Vector2(maxf(86, suits.size() * (cw + SPACE) - SPACE + 2 * PAD), 26 + cw + PAD)
-	group.position = Vector2(x - group.size.x - minf(12, (room - group.size.x) / 2), r.end.y + 10)  # off the mat, its ring too
-	var l := Tok.label("Gather", 15, Color.WHITE, 900)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.position = Vector2(0, 4)
-	l.size = Vector2(group.size.x, 20)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	group.add_child(l)
-	group.set_meta("cmp", "choice:gather")
-	group.gui_input.connect(func(ev): if Tap.tap(ev):
-		mat.choice = GATHER
-		mat._redraw()
-		if App.current:
-			App.current.sync_hub())
-	for i in suits.size():
-		var chip := StationScreen.element_chip(suits[i], cw)
-		chip.get_node("Name").visible = false
-		chip.position = Vector2((group.size.x - suits.size() * (cw + SPACE) + SPACE) / 2 + i * (cw + SPACE), 26)
-		Juice._ignore_mouse(chip)
-		group.add_child(chip)
-	if gather:
-		group.add_child(ring(group.size))
-		group.move_child(group.get_child(-1), 0)
-	group.modulate.a = 0.45 if picked and not gather else 1.0
-	mat._body.add_child(group)
+	var need := Draft.reroll_price(Game.state)  # beside it, other cards, and the elements they take
+	var re := OrderInfo.reroll_button(Tok.icon("🃏", OrderInfo.SWAP_D * 0.36))
+	re.set_meta("cmp", "choice:reroll")
+	re.modulate.a = 1.0 if not need.is_empty() else 0.45
+	re.position = Vector2(b.position.x - re.size.x - 14, b.position.y + (b.size.y - re.size.y) / 2)
+	re.pressed.connect(func():
+		if mat.playing:
+			return
+		if need.is_empty():
+			mat._show_toast("Not enough elements to reroll.")
+			return
+		mat.choice = ""
+		Game.draft_do(Draft.reroll))
+	mat._body.add_child(re)
+	var pay := []
+	for su in need:
+		for i in need[su]:
+			pay.append("suitdisc:" + su)
+	if pay.is_empty():  # short: that many of any colour
+		for i in Draft.stage(Game.state):
+			pay.append("🎲")
+	for i in pay.size():
+		var ic := Tok.icon(pay[i], COST)
+		ic.position = Vector2(re.position.x - 6 - (pay.size() - i) * (COST + 2), re.position.y + (re.size.y - COST) / 2)
+		ic.modulate.a = re.modulate.a
+		ic.set_meta("cmp", "reroll:cost%d" % i)
+		mat._body.add_child(ic)
 
 
 ## The deck under them, as rows by points, lowest first (the user, 2026-12-03).

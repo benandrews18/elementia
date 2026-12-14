@@ -74,7 +74,7 @@ func _ready() -> void:
 	if not offer.is_empty():
 		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK if reward != null else Color.WHITE,
 			offer.map(func(st): return Draft.action(Game.state, st)))
-		row_h = maxf(row_h, pick.size.y)
+		row_h = maxf(row_h, pick.size.y + SOON + 8)
 	var bh := top + row_h + (20.0 if reward == null else 36.0)  # no Collect button: the hub's Gather (the user, 2026-11-26)
 	_box.size = Vector2(bw, bh)
 	_box.position = (size - _box.size) / 2
@@ -85,11 +85,13 @@ func _ready() -> void:
 	if reward != null:
 		_box.position = reward.hold(_box, bh)
 	if pick != null:
-		pick.position = Vector2((bw - pick.size.x) / 2, top + (row_h - pick.size.y) / 2)
+		pick.position = Vector2((bw - pick.size.x) / 2, top + (row_h - pick.size.y - SOON - 8) / 2)
 		$Box/Chips.add_child(pick)
+		var soon := _soon(bw, pick.position.y + pick.size.y + 8)
 		_title("Choose an Activity!")
 		pick.picked.connect(func(st: String):
 			_title("Gathering")
+			soon.queue_free()
 			roll = on_pick.call(st) + roll
 			more = 0
 			_tumble(slots, bw, top + (row_h - dice_h) / 2, frame_gap, pick.burst_at))
@@ -106,6 +108,28 @@ func _ready() -> void:
 	if reward == null:
 		modulate.a = 0
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
+
+
+const SOON := 36.0
+
+## Under the activities, the dice about to be rolled (the user, 2026-12-14), and the "?" that comes with them.
+func _soon(bw: float, y: float) -> Control:
+	var row := Control.new()
+	row.name = "Soon"
+	row.set_meta("cmp", "roll:soon")
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	var icons := []
+	for i in more:
+		icons.append(Tok.icon("🎲", SOON))
+	for r in roll.filter(func(r): return r.sym == "?"):
+		icons.append(LockInReward.unknown_square(SOON))
+	row.position = Vector2((bw - icons.size() * (SOON + 14) + 14) / 2, y)
+	for i in icons.size():
+		icons[i].position.x = i * (SOON + 14)
+		icons[i].mouse_filter = MOUSE_FILTER_IGNORE
+		row.add_child(icons[i])
+	$Box/Chips.add_child(row)
+	return row
 
 
 func _title(text: String) -> void:
