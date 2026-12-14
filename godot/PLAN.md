@@ -710,3 +710,4 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-13 (2): hub buttons' own sounds (HubBar.SOUNDS by cmp, the button "quiet" to Juice; make_sounds.py hub_*), every sound's treble cut at 2600 Hz (TOP): low and oaky is the rule for all sounds (the user); the hand's return one soft brush ("hand"); board nodes plain circles paid at once; only the paths from here on the map; the strip's balloons switch in one tap; a card's ⭐ inert (Collections' focus gone).
 - 2026-12-13 (3): Settings in the top right corner everywhere, Draft & Craft's Map at the bottom left any time (item O).
 - 2026-12-13 (4): Draft & Craft's gathering actions (item P): DRAFT_ACTIONS, Draft.action(), StationPick.tile(), tools/action_icons.py.
+- 2026-12-13 (5): StationPick's suits 25% smaller, on the border (SUIT, ARC), for stations and gathering alike. The first of a play-through batch: more notes coming.

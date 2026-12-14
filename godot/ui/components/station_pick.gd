@@ -1,5 +1,5 @@
 ## Draft & Craft: stations to choose from as big round icons, each with its 3
-## element suits round its top, a little over the rim (the user, 2026-12-12). One tap pops it: it
+## element suits on its border, round the top (the user, 2026-12-13). One tap pops it: it
 ## squashes, swells and bursts, `picked` on the burst; the others go. It
 ## frees itself. The next station on the board (DraftBoard); where a challenge's
 ## elements are gathered (RollPopup), something to do there instead, on a
@@ -12,8 +12,8 @@ signal picked(station: String)
 const GAP := 10.0
 const MOST := 118.0  # an icon's width, on a phone
 const LONE := 1.5  # a lone one is this much bigger (the user, 2026-12-13)
-const SUIT := 0.34  # a suit's size, of the icon's
-const ARC := 0.59  # how far from the icon's middle the suits stand (its rim: 0.5)
+const SUIT := 0.255  # a suit's size, of the icon's
+const ARC := 0.46  # how far from the icon's middle the suits stand: on its border (the user, 2026-12-13)
 
 var burst_at := Vector2.ZERO  # where it popped, in its parent
 var _popped := false
