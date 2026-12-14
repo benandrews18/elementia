@@ -16,10 +16,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/btn_help.webp" id="t_help"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_round.webp" id="t_round"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_filter.webp" id="t_filter"]
-[ext_resource type="Texture2D" path="res://assets/icons/v2/card_pass.png" id="t_pass"]
 [ext_resource type="Texture2D" path="res://assets/icons/v2/card_deck.png" id="t_deck"]
 [ext_resource type="StyleBox" path="res://ui/theme/styles/tile.tres" id="tile"]
-[ext_resource type="StyleBox" path="res://ui/theme/styles/ring_lit.tres" id="lit"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f900"]
 
 [ext_resource type="Script" path="res://ui/components/editor_sample.gd" id="sample"]
@@ -313,36 +311,6 @@ texture = ExtResource("t_help")
 expand_mode = 1
 stretch_mode = 5
 metadata/cmp = "btn:rules"
-
-[node name="Pass" type="TextureRect" parent="Body"]
-layout_mode = 0
-offset_left = 310
-offset_top = 450
-offset_right = 344
-offset_bottom = 484
-mouse_filter = 0
-texture = ExtResource("t_pass")
-expand_mode = 1
-stretch_mode = 5
-metadata/cmp = "hand:pass"
-
-[node name="Hit" type="Control" parent="Body/Pass"]
-layout_mode = 0
-offset_left = -5
-offset_top = -5
-offset_right = 39
-offset_bottom = 39
-mouse_filter = 1
-
-[node name="Lit" type="Panel" parent="Body/Pass"]
-layout_mode = 0
-offset_left = -3
-offset_top = -3
-offset_right = 37
-offset_bottom = 37
-mouse_filter = 2
-visible = false
-theme_override_styles/panel = ExtResource("lit")
 
 [node name="Collections" type="TextureRect" parent="Body"]
 layout_mode = 0

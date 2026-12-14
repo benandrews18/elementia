@@ -13,7 +13,7 @@ func _check_convert() -> bool:
 	return app.panel == "convert" and Game.check_hand() != null
 
 
-## In a check with cards the hub's middle button is Play, Inventory is
+## In a check with cards the hub's middle button is Play (or Pass), Inventory is
 ## Discard and Market is Draw (the user, 2026-11-28), the To-Do List is
 ## Draft & Craft's map, else greyed (2026-12-13); Codex as usual. True if handled.
 func _hand_tap(mat: DisplayMatScreen, id: String) -> bool:

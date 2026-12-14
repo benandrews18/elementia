@@ -631,36 +631,25 @@ func _ready() -> void:
 				if o.size() != 3 or o[0] == o[1] or o[1] == o[2] or o[0] == o[2] or not o.any(func(n): return Draft.can_take(ds, n)) or o.any(func(n): return not Draft.shows(n, p) \
 						or pack_tier == 1 and Data.t("ITEM_TIER")[n] != "MATERIAL" and (Data.t("ITEM_TIER")[n] != "COMPONENT" or Catalog.mat_card(n).points > 10)):
 					check(false, "draft: a tier %d pack %s holds %s" % [pack_tier, p, o])
-	# Paying (the user, 2026-12-10): cards are free to take; a tier 2 or 3
-	# card costs an element per colour icon on it to play; tier 1 is free (2026-12-12).
+	# Buying (the user, 2026-12-13): a tier 2 or 3 card costs an element per
+	# colour icon on it at the choice; tier 1 is free, and so is playing any.
 	var d_t2: String = Draft.pool(ds, ["COMPONENT"]).filter(func(n): return Catalog.mat_card(n).pips.size() == 1)[0]
 	var d_t2su: String = Catalog.mat_card(d_t2).pips[0]
 	var d_other := "metal" if d_t2su != "metal" else "organic"
 	ds.draft.merge({"phase": "cards", "opts": [d_t2], "shine": {}}, true)
 	ds.elements = {d_other: 1.0}
-	check(Draft.choose_card(ds, d_t2) and ds.items.has(d_t2) and ds.elements == {d_other: 1.0}, "draft: a card is free to take")
+	check(not Draft.can_buy(ds, d_t2) and not Draft.choose_card(ds, d_t2) and not ds.items.has(d_t2) and Draft.phase(ds) == "cards", "draft: a card isn't bought without an element of its colour")
+	ds.elements[d_t2su] = 1.0
+	check(Draft.choose_card(ds, d_t2) and ds.items.has(d_t2) and ds.elements == {d_other: 1.0}, "draft: bought, an element of its colour is spent")
 	check(ds.draft.log[-1].k == "card" and ds.draft.log[-1].got == d_t2, "draft: a choice goes in the run's log (for a shared code)")
 	var d_t1: String = Draft.pool(ds, ["MATERIAL"])[0]
 	var d_free: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" and Catalog.mat_card(n) != null)
-	check(d_free.all(func(n): return Mat.card(ds, n).pips.is_empty()) and Draft.play_price(d_free).is_empty(), "draft: no tier 1 card has a suit or a price")
+	check(d_free.all(func(n): return Mat.card(ds, n).pips.is_empty()) and Draft.price(d_free).is_empty(), "draft: no tier 1 card has a suit or a price")
 	check(Draft.shows("Wire", {"kind": "suit", "name": "metal"}) and not Draft.matches("Wire", {"kind": "suit", "name": "metal"}), "draft: a suit pack has the tier 1 cards of its stations")
 	ds.draft.phase = "check"
 	var d_hd := {"deck": [], "hand": [d_t2, d_t1], "discards": [], "fresh": [], "tosses": 0}
-	check(Draft.play_price([d_t2, d_t1]) == {d_t2su: 1} and Hand.play(d_hd, ds, [d_t2]).begins_with("Not enough elements") and ds.mat.is_empty() and not Hand.fits(ds, [d_t2]),
-		"draft: a tier 2 card isn't played without an element of its colour")
-	ds.elements[d_t2su] = 1.0
-	check(Hand.play(d_hd, ds, [d_t2]) == "" and ds.mat == [d_t2] and ds.elements == {d_other: 1.0}, "draft: played, an element of its colour is spent")
 	ds.elements = {}
-	d_hd.hand = [d_t2]
-	ds.mat = []
-	var d_away := d_other
-	ds.elements = {d_away: 2.0}
-	check(Hand.mat_full(d_hd, ds), "draft: nothing left that can be paid for, the challenge is over")
-	ds.elements = {d_away: 3.0}
-	check(not Hand.mat_full(d_hd, ds) and not Hand.fits(ds, [d_t2]), "draft: not while Convert can make what's missing")
-	ds.elements = {d_other: 1.0}
-	d_hd.hand = [d_t1]
-	check(Hand.play(d_hd, ds, [d_t1]) == "" and ds.elements == {d_other: 1.0}, "draft: a tier 1 card plays free")
+	check(Draft.price([d_t2, d_t1]) == {d_t2su: 1} and not Hand.mat_full(d_hd, ds) and Hand.play(d_hd, ds, [d_t2]) == "" and ds.mat == [d_t2] and ds.elements.is_empty(), "draft: playing a card is free")
 	# A "?" pays for a suit you're short of, your own first (the user, 2026-12-12).
 	var d_pay := {"mode": "draft", "draft": {}, "elements": {"metal": 1.0}, "emptyElements": 1}
 	check(Draft.payment(d_pay, {"metal": 1}) == {"use": {"metal": 1}, "unknown": 0, "short": []}, "draft: a ? isn't spent on a suit you have")
@@ -668,9 +657,8 @@ func _ready() -> void:
 	check(Draft.lacks(d_pay, {"metal": 1, "earth": 1, "organic": 1}) == ["earth", "organic"], "draft: one ? doesn't cover two")
 	Draft._spend(d_pay, {"metal": 2})
 	check(d_pay.elements.is_empty() and d_pay.emptyElements == 0, "draft: what pays is what's spent")
-	var d_q := {"mode": "draft", "visits": ds.visits, "items": [d_t2], "mat": [], "draft": ds.draft, "elements": {}, "emptyElements": 1}
-	check(Draft.short_suits(d_q, d_t2).is_empty() and Hand.play({"deck": [], "hand": [d_t2]}, d_q, [d_t2]) == "" and d_q.emptyElements == 0, "draft: a card played with a ? alone")
-	check(Draft.payment(d_pay, Draft.play_price(["Planet"])).short.size() == 4, "draft: Planet costs each suit")
+	check(Draft.short_suits({"elements": {}, "emptyElements": 1}, d_t2).is_empty(), "draft: a card bought with a ? alone")
+	check(Draft.payment(d_pay, Draft.price(["Planet"])).short.size() == 4, "draft: Planet costs each suit")
 	ds.mat = []
 	ds.matPlays = []
 	ds.draft.merge({"phase": "cards", "opts": [d_t1], "from": {"kind": "suit", "name": "earth"}}, true)
@@ -679,7 +667,7 @@ func _ready() -> void:
 	var d_two: Array = Data.t("ITEM_TIER").keys().filter(func(x): return Data.t("ITEM_TIER")[x] == "COMPONENT" and Catalog.mat_card(x) != null and not Catalog.mat_card(x).pips.is_empty())
 	var d_bare: Dictionary = ds.duplicate(true)
 	d_bare.elements = {}
-	check(d_two.is_empty() or Draft.short_suits(d_bare, d_two[0]) == Catalog.mat_card(d_two[0]).pips.duplicate().reduce(func(a, x): return a if a.has(x) else a + [x], []), "draft: a hand card's suits it can't pay for (faded)")
+	check(d_two.is_empty() or Draft.short_suits(d_bare, d_two[0]) == Catalog.mat_card(d_two[0]).pips.duplicate().reduce(func(a, x): return a if a.has(x) else a + [x], []), "draft: the suits of a card on offer it can't pay for (faded)")
 	var d_suits := Draft.gather_suits(ds)  # what its squares show
 	var d_skipped := Draft.skip(ds)
 	check(d_suits == ["earth", "earth"] and d_skipped.size() == 2 and d_skipped.all(func(g): return g.sym == "earth")
@@ -746,7 +734,7 @@ func _ready() -> void:
 	check(Draft.phase(ds) == "pick" and Draft.board_at(ds) == 0 and not Draft.station_due(ds) and not Draft.stop_unmapped(ds), "draft: the packs first, the score not on the board yet")
 	check(not Draft.choose_pack(ds, "Nothing") and Draft.choose_pack(ds, ds.draft.opts.filter(func(p): return p.kind != "galactic")[0].name) and ds.emptyElements >= 1, "draft: a tier IV pack, an Unknown Element")
 	ds.draft.shine = {}
-	var d_free_one = ds.draft.opts.filter(func(n): return Draft.can_take(ds, n))
+	var d_free_one = ds.draft.opts.filter(func(n): return Draft.can_buy(ds, n))
 	if d_free_one.is_empty():
 		Draft.skip(ds)
 	else:

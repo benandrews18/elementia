@@ -726,8 +726,8 @@ static func corner_buttons(on: Control, settings: bool, convert := true, suits :
 ## in a thin gold ring sitting on a narrow pill, how many of its elements
 ## are held in a bubble on the ring's top right (what suit costs are paid
 ## from). A tap opens Convert too. Hidden over the Convert tray.
-## on_tap: what any tap on it does instead (Draft & Craft's, out of the deck:
-## the mat's element side and back, the user 2026-12-10).
+## on_tap: what any tap on it does instead: Draft & Craft's, under the mat (the user,
+## 2026-12-13), on its own: conv_at the middle of its right end, "?" always in it.
 static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	var k := Tok.up(1.5)
 	var D := SUIT_D * k  # a ring (four fit right of the screen's middle, clear of the tracked pill)
@@ -737,15 +737,16 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	for sym in Util.get_or(Game.state, "elements", {}):
 		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		held[su] = held.get(su, 0) + int(Catalog.count(Game.state, sym))
-	if Draft.on(Game.state) and int(Util.get_or(Game.state, "emptyElements", 0)) > 0:  # it pays for any suit there
+	var own := on_tap.is_valid()
+	if own:  # "?" pays for any suit there
 		suits = suits + ["?"]
-		held["?"] = int(Game.state.emptyElements)
+		held["?"] = int(Util.get_or(Game.state, "emptyElements", 0))
 		D *= 0.82  # five in the room of four, clear of the hub's middle button
 		GAP = 3.0 * k
 	var strip := Control.new()
 	var row_w := suits.size() * D + (suits.size() - 1) * GAP
-	strip.size = Vector2(4 + row_w + 4 + 29, 58)  # the pill's right end hides under the button's middle
-	strip.position = Vector2(conv_at.x + 29 - strip.size.x, conv_at.y)
+	strip.size = Vector2(4 + row_w + 4 + (0 if own else 29), 58)  # the pill's right end hides under the button's middle
+	strip.position = Vector2(conv_at.x - strip.size.x, conv_at.y - 29) if own else Vector2(conv_at.x + 29 - strip.size.x, conv_at.y)
 	strip.set_meta("cmp", "suits")
 	var pill: Control = Tok.make("res://ui/pieces/tracked_pill.tscn")
 	pill.get_node("Row").visible = false
@@ -758,7 +759,7 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 		var ring := unknown_ring(D) if su == "?" else suit_ring(su, D)
 		ring.position = Vector2(4 + i * (D + GAP), (58 - D) / 2)
 		ring.set_meta("cmp", "suits:ring:" + su)
-		if on_tap.is_valid():
+		if own:
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the strip's tap
 		elif su == "?":
 			ring.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_tip("unknown"))
@@ -769,7 +770,7 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 		ring.add_child(n)
 		strip.add_child(ring)
 	strip.gui_input.connect(func(ev): if Tap.tap(ev):
-		if on_tap.is_valid():
+		if own:
 			on_tap.call()
 		elif App.current:
 			App.current.open_panel("convert"))

@@ -15,10 +15,10 @@ const CLOSE := preload("res://assets/ui/btn_close.webp")
 @onready var _clear: Button = $"../Body/Clear"
 @onready var _layouts: Button = $"../Body/Layouts"
 @onready var _help: Control = $"../Body/Help"
-@onready var _pass: Control = $"../Body/Pass"
 @onready var _collections: Control = $"../Body/Collections"
 @onready var _deck: Control = $"../Body/Deck"
-var _suits: Control  # Draft & Craft: the suit strip out of the deck
+var _suits: Control  # Draft & Craft: the element counter at the row's right end
+var _suits_y := 0.0
 
 
 func _ready() -> void:
@@ -39,20 +39,17 @@ func _ready() -> void:
 	_clear.pressed.connect(Game.clear_mat)
 	_layouts.pressed.connect(func(): if App.current: LayoutsWindow.show_on(App.current))
 	_help.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.inventory_rules())  # the Inventory & Display tutorial
-	_pass.gui_input.connect(func(ev): if Tap.tap(ev): mat.hand.hand_pass())
 	_collections.gui_input.connect(func(ev): if Tap.tap(ev): CollectionsWindow.from_button(_collections.get_global_rect()))
 	_deck.gui_input.connect(func(ev): if Tap.tap(ev): mat._browse(not mat.browsing))  # the deck view, and back
 
 
 ## The row right under the mat (the user, 2026-12-03): the page's views on
-## the left, "?" on the right, all its size; a challenge's Pass beside it and its
-## rule in the middle, bigger (the user, 2026-12-04).
-## A tablet's hand (block): Pass and "?" go under the views, the rule to the right end.
+## the left, a challenge's rule in the middle, bigger (the user, 2026-12-04); on the
+## right, Draft & Craft's element counter, else "?" between challenges (the user, 2026-12-13).
+## A tablet's hand (block): the rule under the views.
 func _check_row(y: float, block := false) -> void:
 	var h = Game.check_hand()
 	if h != null:
-		mat.put(_pass, Vector2(_right(block) + ROW + 4, y - 4) if block else Vector2(mat.size.x - mat.side - 2 * ROW - 6, y))
-		_pass.get_node("Lit").visible = MatHand.pass_hint(h)
 		var o = Orders.current(Game.state)
 		if Draft.on(Game.state) and mat.rival.is_empty() and Draft.button_cap(Game.state) != "":  # its challenge: the chip beside the meter
 			_capstone(y)
@@ -65,10 +62,15 @@ func _check_row(y: float, block := false) -> void:
 			rule.get_child(0).modulate.a = 1.0  # the small one over the mat dims while it has no effect
 			rule.get_child(0).gui_input.connect(func(ev): if Tap.tap(ev) and App.current: OrderInfo.open(App.current))
 			mat._body.add_child(rule)
-	mat.put(_help, Vector2(_right(block) + 2 * (ROW + 4), y - 4) if block else Vector2(mat.size.x - mat.side - ROW, y))
+	if counts():
+		show_suits(y)
+	elif h == null:
+		mat.put(_help, Vector2(mat.size.x - mat.side - ROW, y))
 	var x := mat.side
 	for to in _views:
 		if to == "badges" and Badges.held(Game.state).is_empty():  # Draft & Craft's, once one's won
+			continue
+		if to == "elements" and counts():  # the counter opens it
 			continue
 		mat.put(_views[to], Vector2(x, y))
 		if mat.view == to and not mat._folded():
@@ -146,7 +148,7 @@ func _tool_row(y: float) -> void:
 	var out: bool = Game.ctx.get("labFromRun", false)
 	if out or mat.locked() and not Game._in_check():  # the lab is where combos are tried, with this run's items; never during a check, even before its hand is dealt (the user, 2026-11-26)
 		x2 -= ROW
-		mat.put(_lab, Vector2(x2, y))
+		mat.put(_lab, Vector2(mat.side + 3 * (ROW + 4) if counts() else x2, y))  # the counter's on the right: after the views
 		_lab.get_node("Icon").texture = CLOSE if out else LAB
 		_lab.get_node("Icon").material = null if out else Tok.outline(24)
 		_lab.set_meta("cmp", "hand:exit" if out else "hand:lab")
@@ -170,13 +172,8 @@ func _flip_view() -> void:
 ## Collections: in the bottom-left corner (the user, 2026-12-03), or a
 ## tablet's hand: in the row at y, its size.
 func _show_collections(y := -1.0) -> void:
-	mat.put(_collections, Vector2(3, corner_y()) if y < 0 else Vector2(_right(), y))  # a tablet: on the right, with Pass and ? over the deck (the user, 2026-12-10)
+	mat.put(_collections, Vector2(3, corner_y()) if y < 0 else Vector2(mat.size.x - mat.side - ROW, y))  # a tablet: on the right, over the deck (the user, 2026-12-10)
 	_collections.scale = Vector2.ONE * (1.0 if y < 0 else ROW / DisplayMatScreen.CORNER)
-
-
-## A tablet's right-hand buttons, three over the deck: the first one's x.
-func _right(_block := true) -> float:
-	return mat.size.x - mat.side - 3 * ROW - 2 * 4
 
 
 ## The deck and what's left in it, in the bottom-right corner or (a tablet) at y.
@@ -199,21 +196,33 @@ func _show_deck(left: int, y := -1.0) -> void:
 		_deck.add_child(disc)
 	elif not mat.browsing and _deck.has_node("Hand"):
 		_deck.get_node("Hand").free()  # gone, as on a fresh mat
+
+
+## Draft & Craft's element counter is on the mat (the Combo Lab has none).
+func counts() -> bool:
+	return Draft.on(Game.state) and not Game.ctx.get("comboLab", false)
+
+
+## The counter, all four suits and "?" (the user, 2026-12-13), at the right end of the row
+## at y (again where it was: its counts anew). A tap: the mat's element side and back; over a choice, Convert.
+func show_suits(y := _suits_y) -> void:
+	_suits_y = y
 	if is_instance_valid(_suits):
 		_suits.queue_free()
-	if Draft.on(Game.state) and not mat.browsing:  # the suit strip out of the deck, as Classic's out of Convert (the user, 2026-12-10): a tap, the element side and back
-		var c := DisplayMatScreen.CORNER
-		_suits = StationScreen.suit_pill(_deck.position + Vector2(c / 2 - 29, c / 2 - 29), _flip_view)
-		_suits.set_meta("cmp", "mat:suits")
-		_deck.get_parent().add_child(_suits)
-		_deck.get_parent().move_child(_deck, -1)  # over its strip, both over the hand (by order, never z_index: that shows through the windows and the title screen)
+	_suits = StationScreen.suit_pill(Vector2(mat.size.x - mat.side, y + ROW / 2), func():
+		if not mat.draft._draft_cards():
+			_flip_view()
+		elif not mat.playing and App.current:
+			App.current.open_panel("convert"))
+	_suits.set_meta("cmp", "mat:suits")
+	mat._body.add_child(_suits)
 
 
 const LIT := preload("res://ui/theme/styles/suit_lit.tres")
 const LIT_UP := 1.18  # a lit ring's size
 
 
-## The strip's suits that pay for the picked cards (Draft.payment(); {}: none)
+## The counter's suits that pay for the picked card (Draft.payment(); {}: none)
 ## lit (the user, 2026-12-12).
 func light_suits(pay: Dictionary) -> void:
 	if not is_instance_valid(_suits):

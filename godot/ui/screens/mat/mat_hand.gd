@@ -1,5 +1,5 @@
 ## A check played with cards: the hand under the Display Mat, picking cards,
-## what playing them would add, Play, Discard and Pass.
+## what playing them would add, Play (with none picked, Pass) and Discard.
 class_name MatHand
 extends Node
 
@@ -7,13 +7,12 @@ extends Node
 var _preview: Control  # with cards picked: what playing them adds, over the mat
 var _fits := false  # the picked cards fit on the mat (_show_preview works it out once per change)
 var _ending := false  # the mat is full: its Lock In is on its way
-const STRIP_CLEAR := 32.0
 const WIDE_SIDE := 3 * DisplayMatScreen.ROW + 2 * 4 + 6  # the buttons at each end of it
 const SET_NAMES := {3: "Triplet", 4: "Quadruplet", 5: "Quintuplet", 6: "Hextuple", 7: "Septuple", 8: "Octuple", 9: "Nonuple", 10: "Decuple"}
 
 
 ## Card playing (PLAN.md steps 14-15): under the mat the page's views,
-## Pass, Collections and the deck (Discard and Draw on the hub, the
+## Collections and the deck (Play or Pass, Discard and Draw on the hub, the
 ## challenge on its chip above the mat); no Lock In: the check
 ## ends itself once nothing in the hand or deck fits; the hand
 ## fanned in two rows below. Picked hand cards play together from the hub's
@@ -25,9 +24,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	var bottom := mat.size.y - mat._hub_h - 18  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + 6  # right under the page
 	var wide := Tok.wide()
-	var block := wide and not Draft.on(Game.state)  # Draft & Craft's buttons are placed as on a phone, the deck and its strip under the hand (the user, 2026-12-11)
-	if Draft.on(Game.state):  # the cards' feet clear of the suit strip and its counts (the user, 2026-12-11)
-		bottom -= STRIP_CLEAR * Tok.up(1.6)
+	var block := wide and not Draft.on(Game.state)  # Draft & Craft's buttons are placed as on a phone (the user, 2026-12-11)
 	var block_y := row_y
 	mat.buttons._check_row(row_y, block)
 	if block:
@@ -46,12 +43,13 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat._hand_view.one_row = wide
 	mat._hand_view.arc = 0.9 if wide else 1.5
 	mat._hand_view.tilt_deg = 1.8 if wide else 3.0
-	mat._hand_view.foot_side = 12.0 if wide else 0.0 if Draft.on(Game.state) else DisplayMatScreen.CORNER  # the front row between the corner buttons (Draft & Craft's is above them)
+	mat._hand_view.foot_side = 12.0 if block else DisplayMatScreen.CORNER + (12.0 if wide else 0.0)  # the front row between the corner buttons
+	mat._hand_view.front_clear = Draft.on(Game.state)
 	mat._hand_view.position = Vector2(0, top_y)
 	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
 	if block:
 		mat.buttons._show_collections(block_y - 4)
-		mat.buttons._show_deck(h.deck.size(), block_y + DisplayMatScreen.ROW + 2)  # under Capstones, Pass and ?
+		mat.buttons._show_deck(h.deck.size(), block_y + DisplayMatScreen.ROW + 2)
 	else:
 		mat.buttons._show_collections()
 		mat.buttons._show_deck(h.deck.size())
@@ -65,7 +63,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 func block_h() -> float:
 	if not Draft.on(Game.state):
 		return DisplayMatScreen.WIDE_BLOCK
-	return DisplayMatScreen.ROW + mat.buttons.cap_room() + StationScreen.WIDE_ROW_H + STRIP_CLEAR * Tok.up(1.6)
+	return DisplayMatScreen.ROW + mat.buttons.cap_room() + StationScreen.WIDE_ROW_H
 
 
 ## The last card tapped, its compact row, at y; empty, the same room (the
@@ -106,13 +104,20 @@ func _show_viewer() -> void:
 	mat._viewer.add_child(row)
 
 
+## The hub's middle button passes: nothing picked, the player's own turn.
+func can_pass() -> bool:
+	return Game.check_hand() != null and mat.picks.is_empty() and not mat.playing and mat.rival.is_empty() and HandView.deal_at >= 0
+
+
+const PASS_AFTER := 800  # ms after a play: a second tap on Play never passes
+var _played_at := -PASS_AFTER
+
+
 ## Done: no more plays this check, lock in. Asks first while a hand card
 ## still fits (a slip of the finger shouldn't end the check).
 func hand_pass() -> void:
-	if Game.check_hand() == null or mat.playing or App.current == null:
+	if not can_pass() or App.current == null or Time.get_ticks_msec() - _played_at < PASS_AFTER:
 		return
-	if mat.browsing:
-		mat._browse(false)
 	var app := App.current
 	if Game.check_hand().hand.any(func(n): return Hand.fits(Game.state, [n])):
 		ConfirmDialog.ask(app, "Finish this check now?\nSome cards in your hand still fit on the mat.", app.check_flow.hand_lock_in)
@@ -120,7 +125,7 @@ func hand_pass() -> void:
 		app.check_flow.hand_lock_in()
 
 
-## Pass lit (the user, 2026-11-28): every tier 1 card played or discarded
+## Pass lit, in colour (the user, 2026-11-28): every tier 1 card played or discarded
 ## (none in the hand or the deck), a tier 1 space still open on the mat, and
 ## cards still in the hand: what's left can't fill it.
 static func pass_hint(h: Dictionary) -> bool:
@@ -174,7 +179,6 @@ func _show_preview() -> void:
 	_preview = null
 	var after = Hand.score_after(Game.state, Game.ctx, mat.picks) if not mat.picks.is_empty() else null
 	_fits = after != null
-	mat.buttons.light_suits(Draft.payment(Game.state, Draft.play_price(mat.picks)) if _fits and Draft.on(Game.state) else {})
 	if is_instance_valid(mat._qm) and Game.check_hand() != null:
 		mat._qm.show_potential(after.total if after != null else 0.0)
 	if mat.picks.is_empty() or not is_instance_valid(mat._page) or mat.view != "mat":
@@ -182,23 +186,13 @@ func _show_preview() -> void:
 	var before: Dictionary = mat._sc  # the mat's score as drawn (picks don't change it)
 	var g = after.total - before.total if after != null else null
 	var d := roundi(g) if g != null else 0
-	var short := Draft.short_suits(Game.state, mat.picks) if g == null else []  # not paid for: "Not enough" and the suits (the user, 2026-12-10)
-	var pill := Tok.label("Not enough" if not short.is_empty() else "No room on the mat" if g == null else "+%d" % d if d > 0 else "%d" % d if d < 0 else "±0", 13, Color.WHITE, 900)
+	var pill := Tok.label("No room on the mat" if g == null else "+%d" % d if d > 0 else "%d" % d if d < 0 else "±0", 13, Color.WHITE, 900)
 	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sb := Tok.box(Tok.MUTE if g == null or d == 0 else Tok.OK if d > 0 else Tok.BAD, 10, 2, Color.WHITE, 3, 2, Color(0, 0, 0, 0.4))
 	sb.content_margin_left = 9
 	sb.content_margin_right = 9
 	pill.add_theme_stylebox_override("normal", sb)
 	pill.size = pill.get_minimum_size()
-	if not short.is_empty():
-		pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var w0 := 9 + Tok.font(900).get_string_size(pill.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pill.get_theme_font_size("font_size")).x + 5
-		for i in short.size():
-			var ic := Tok.icon("suitdisc:" + short[i], 18)
-			ic.position = Vector2(w0 + i * 20, (pill.size.y - 18) / 2)
-			pill.add_child(ic)
-		pill.size.x = w0 + short.size() * 20 + 7
-		pill.set_meta("short", short)
 	pill.position = Vector2((mat._page.size.x - pill.size.x) / 2, 6)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.set_meta("cmp", "hand:gain")
@@ -393,7 +387,7 @@ func _hand_rects(names: Array) -> Dictionary:
 	return out
 
 
-## Play (the hub's middle button): the picked cards onto the mat, packed
+## Play (the hub's middle button; none picked, it's Pass: the user, 2026-12-13): the picked cards onto the mat, packed
 ## automatically; each flies from the hand into its place. A mat with no
 ## room left for anything ends the check (CheckFlow.hand_lock_in).
 func hand_play() -> void:
@@ -401,7 +395,7 @@ func hand_play() -> void:
 	if h == null or mat.playing:
 		return
 	if mat.picks.is_empty():
-		mat._show_toast("Tap cards in your hand to play them.")
+		hand_pass()
 		return
 	var played := mat.picks.duplicate()
 	var gain = Hand.gain(Game.state, Game.ctx, played)
@@ -446,6 +440,7 @@ func hand_play() -> void:
 	if msg != "":
 		mat._show_toast(msg)
 		return
+	_played_at = Time.get_ticks_msec()
 	mat.view = "mat"
 	mat.picks = []
 	Game._changed()

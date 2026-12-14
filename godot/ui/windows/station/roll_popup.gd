@@ -87,7 +87,7 @@ func _ready() -> void:
 	if pick != null:
 		pick.position = Vector2((bw - pick.size.x) / 2, top + (row_h - pick.size.y) / 2)
 		$Box/Chips.add_child(pick)
-		_title("Let's Gather")
+		_title("Choose an Activity!")
 		pick.picked.connect(func(st: String):
 			_title("Gathering")
 			roll = on_pick.call(st) + roll
@@ -162,24 +162,33 @@ func _tumble(slots: Array, bw: float, top: float, frame_gap: float, from := Vect
 
 ## The starting station's pill over the dice. Returns the room it takes past the title's.
 func _station_pill(bw: float) -> float:
-	var pill := Panel.new()
+	var pill := station_pill(station)
 	pill.name = "Station"
 	pill.set_meta("cmp", "roll:station")
-	pill.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(station).darkened(0.2), 21, 2.5, Tok.GOLD, 6, 2, Color(0, 0, 0, 0.4)))
-	var ic := Tok.icon(Catalog.station(station).emoji, 28)
-	var l := Tok.label(Draft.short(station), 20, Color.WHITE, 900)
-	var tw := Tok.font(900).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	pill.size = Vector2(tw + 28 + 8 + 32, 42)
 	pill.position = Vector2((bw - pill.size.x) / 2, 14)
-	ic.position = Vector2(14, 7)
-	l.position = Vector2(50, 0)
-	l.size = Vector2(tw + 2, 42)
+	_box.add_child(pill)
+	return 20.0
+
+
+## A station's icon and name on its colour, its text px tall (a beaten station's window too), at most w wide.
+static func station_pill(station: String, px := 20, w := INF) -> Panel:
+	var pill := Panel.new()
+	var k := px / 20.0
+	pill.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(station).darkened(0.2), 21 * k, 2.5, Tok.GOLD, 6, 2, Color(0, 0, 0, 0.4)))
+	var ic := Tok.icon(Catalog.station(station).emoji, 28 * k)
+	var text := Draft.short(station)
+	px = Tok.fit_px(text, Tok.font(900), px, w - 68 * k)  # Old Growth Forest is long
+	var l := Tok.label(text, px, Color.WHITE, 900)
+	var tw := Tok.font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	pill.size = Vector2(tw + 68 * k, 42 * k)
+	ic.position = Vector2(14, 7) * k
+	l.position = Vector2(50 * k, 0)
+	l.size = Vector2(tw + 2, 42 * k)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pill.add_child(ic)
 	pill.add_child(l)
 	Juice._ignore_mouse(pill)
-	_box.add_child(pill)
-	return 20.0
+	return pill
 
 
 ## The station's elements, as a station's header shows them, at the window's

@@ -138,7 +138,7 @@ O. Done 2026-12-13: **Map and Settings buttons** (the user's pick, A). Settings'
    the top right corner (`StationScreen.gear_button`), the Quark Meter ending left of it. Draft & Craft's bottom row is
    always Map, Discard, center, Draw, Items; between challenges Inventory is in Discard's place and Draw greyed.
    In the other modes' challenges the To-Do List is greyed where Settings was.
-P. Done 2026-12-13: **Draft & Craft: gathering actions** (MECHANICS.md "F8"): "Let's Gather", 2 per station, the user's art.
+P. Done 2026-12-13: **Draft & Craft: gathering actions** (MECHANICS.md "F8"): "Choose an Activity!", 2 per station, the user's art.
 
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
@@ -712,3 +712,5 @@ One line per batch (details: CHANGELOG.md and git).
 - 2026-12-13 (4): Draft & Craft's gathering actions (item P): DRAFT_ACTIONS, Draft.action(), StationPick.tile(), tools/action_icons.py.
 - 2026-12-13 (5): StationPick's suits 25% smaller, on the border (SUIT, ARC), for stations and gathering alike. The first of a play-through batch: more notes coming.
 - 2026-12-13 (6): stations aim at the 2nd breakpoint: Draft.MOST 0.3 -> 1.0, OPENING 30 -> 120, NEAR (boards tried till 75% of it); at the 2nd breakpoint itself early on, 220-480. Not simulated: to judge by play (the user wants data on it). Station window without its meter (OrderInfo._goal gone). Turn banner centred: labels are measured in the tree. Shot state draft_turn. ui_play's "nothing starts under it" failed once in 3 runs: random, watch it.
+- 2026-12-13 (7): Draft & Craft's cards are bought at the choice again (the user): Draft.price()/can_buy(), choose_card spends; Hand no longer knows about costs. Board node cards stay free, packs too. Pass is the hub's middle button with nothing picked, in every mode (HubBar faces pass / pass_lit, MatHand.can_pass(), PASS_AFTER guards a double tap on Play; it still asks while a card fits); Body/Pass gone. "?" gone from every challenge and all of Draft & Craft; Classic keeps it between challenges (the only way to the Inventory's tour). Draft & Craft: MatButtons.show_suits() is the counter under the mat, in the atom button's stead; Gather left of Take; the hand sits on the hub, between the corner buttons (HandView.front_clear: its cards about a fifth smaller on a phone). CardPop faded every suit in this mode (Game.suit_held counts Classic's elements): fixed. Shot state draft_short. Not simulated: how tight buying is, to judge by play. ui_play's random "nothing starts under it" was the test's: the last run's curtain opened the mat anew; it waits for it now.
+- 2026-12-13 (8): a beaten station's window: RollPopup.station_pill() (the opening's, shared) over "Challenge Complete!"; LockInReward.success is the station's name. The gathering title: "Choose an Activity!".

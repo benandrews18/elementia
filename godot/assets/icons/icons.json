@@ -125,6 +125,7 @@
  "__MARKETPLACE__": "res://assets/icons/marketplace.png",
  "__CONVERT__": "res://assets/icons/convert.svg",
  "ui:play": "res://assets/ui/card_hand.png",
+ "ui:pass": "res://assets/icons/v2/card_pass.png",
  "ui:discard": "res://assets/icons/v2/card_discard.png",
  "ui:inventory": "res://assets/ui/icon_inventory.webp",
  "ui:items": "res://assets/ui/icon_items.webp",

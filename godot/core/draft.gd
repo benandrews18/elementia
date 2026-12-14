@@ -574,10 +574,11 @@ static func caps(s: Dictionary) -> Array:
 	return Util.get_or(s.draft, "caps", []) if on(s) else []
 
 
-## Takes a card on offer: free (the user, 2026-12-10), it's paid when played (play_price()).
+## Buys a card on offer for price() (the user, 2026-12-13, as before 2026-12-10); playing it is free.
 static func choose_card(s: Dictionary, name: String) -> bool:
-	if phase(s) != "cards" or not s.draft.opts.has(name) or not can_take(s, name):
+	if phase(s) != "cards" or not s.draft.opts.has(name) or not can_buy(s, name):
 		return false
+	_spend(s, price([name]))
 	note(s, "card", name, s.draft.opts, {"lv": next_level(s, name)} if next_level(s, name) > 0 else {})
 	_add(s, name)
 	_after_cards(s)
@@ -1049,10 +1050,10 @@ static func choose_station(s: Dictionary, station: String) -> bool:
 
 # ---- paying (the user, 2026-12-04): elements, one per suit icon on the card
 
-## Playing these cards onto the mat (the user, 2026-12-10): an element of
-## each colour icon printed on each card (tier 1 has none: free; the user,
-## 2026-12-12, after trying a cost); icons gained or marked don't add to it. {suit: n}.
-static func play_price(names: Array) -> Dictionary:
+## Buying these cards from a choice (the user, 2026-12-13; paid on playing them before): an element of
+## each colour icon printed on each card, an upgrade too (tier 1 has none: free; a capstone is paid when
+## activated); icons gained or marked don't add to it. A board node's cards are a reward: free. {suit: n}.
+static func price(names: Array) -> Dictionary:
 	var need := {}
 	for n in names:
 		var c = Catalog.mat_card(n)
@@ -1062,10 +1063,14 @@ static func play_price(names: Array) -> Dictionary:
 	return need
 
 
-## The suits a card's play costs more of than are held (the hand fades
-## those icons, the user 2026-12-10).
-static func short_suits(s: Dictionary, name) -> Array:
-	return lacks(s, play_price(name if name is Array else [name])) if on(s) else []  # a card, or the picks together
+## The suits a card costs more of than are held (its icons fade where it's on offer).
+static func short_suits(s: Dictionary, name: String) -> Array:
+	return lacks(s, price([name]))
+
+
+## A card on offer that can be taken and paid for.
+static func can_buy(s: Dictionary, name: String) -> bool:
+	return can_take(s, name) and short_suits(s, name).is_empty()
 
 
 ## Who pays a price ({suit: n}): your own elements first, then a "?" for each
@@ -1088,30 +1093,6 @@ static func payment(s: Dictionary, need: Dictionary) -> Dictionary:
 ## The suits of a price that can't be paid, "?" counted.
 static func lacks(s: Dictionary, need: Dictionary) -> Array:
 	return payment(s, need).short
-
-
-## Could a price be paid once elements it doesn't need are converted?
-static func could_pay(s: Dictionary, need: Dictionary) -> bool:
-	var more := int(Util.get_or(s, "emptyElements", 0))
-	for su in Data.t("ELEMENT_SUIT_LABEL"):
-		more += maxi(0, int(Catalog.count(s, su)) - int(need.get(su, 0))) / int(Data.t("CONVERT_RATE"))
-	return payment(s, need).unknown <= more
-
-
-## Why these can't be paid for ("" if they can).
-static func cant_play(s: Dictionary, names: Array) -> String:
-	if not on(s):
-		return ""
-	var need := play_price(names)
-	var short := lacks(s, need)
-	if short.is_empty():
-		return ""
-	return "Not enough elements: %s %s." % ["that card needs" if names.size() == 1 else "those cards need", " and ".join(short.map(func(su): return "%d %s" % [need[su], su.capitalize()]))]
-
-
-## Pays for a play.
-static func pay_play(s: Dictionary, names: Array) -> void:
-	_spend(s, play_price(names))
 
 
 ## Spends a price that's covered.

@@ -29,6 +29,7 @@ const NAME_ROOM := 80.0  # a card's height over its picture's, its name clear of
 
 var one_row := false  # a tablet: the whole hand in one row (the user, 2026-12-04)
 var foot_side := 0.0  # kept clear at each end of the front row
+var front_clear := false  # cards small enough that the front row hides none of its icons
 var top := ""  # the pick over the others
 var picks: Array = []  # picked: raised (two or more: ticked)
 var starred := {}  # card name -> its collection's id: its ⭐
@@ -101,6 +102,8 @@ func _fans(names: Array) -> void:
 	var cw := minf(card_w, (size.y - 8 - (arc * 20.25 if one_row else 0.0)) / (rows.size() * (1.0 - row_overlap) + row_overlap) / 1.4)
 	if one_row:  # a big hand: narrower cards, at least 60% of each showing
 		cw = minf(cw, (size.x - 16 - 2 * foot_side) / (1 + 0.6 * (n - 1)))
+	elif front_clear and rows.size() == 2:
+		cw = minf(cw, (size.x - 16 - 2 * foot_side) / (1 + 0.9 * (mini(rows[1].size(), 3) - 1)))
 	_cw = cw
 	var ch := cw * 1.4
 	var gap := minf(ch + 4, size.y - 8 - ch)  # foot to foot: apart when there's room, else tucked
@@ -120,14 +123,14 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 	for i in range(n - 1, -1, -1):  # right to left: each card drawn over the one to its right
 		var nm: String = names[i]
 		var no_name := cw < 96  # too small for a name clear of the badges: as on the mat
-		var o := {"size": true, "star": starred.get(nm, ""), "no_name": no_name, "dim_suits": Draft.short_suits(Game.state, nm)}
+		var o := {"size": true, "star": starred.get(nm, ""), "no_name": no_name}
 		var sz := Vector2(cw, ch)
 		if nm == top:
 			o.no_name = false
 			o.icon_px = maxf(44.0, cw * 0.666) * (0.8 if ItemCard.WRAP_NAMES.has(nm) and not no_name else 1.0)  # its picture as in the fan (ItemCard._ready)
 			sz.y = maxf(ch, o.icon_px + NAME_ROOM + (10 if nm.contains(" ") else 0))
 			sz.x = sz.y / 1.4
-		var card := _kept_node("fan|%s|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top, o.dim_suits], func():
+		var card := _kept_node("fan|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top], func():
 			var made := ItemCard.make(nm, o)
 			made.size = sz
 			made.set_meta("quiet", true)  # its own pick sound, not a button's too

@@ -292,6 +292,7 @@ func _new_card(but := "") -> String:
 ## cards to sell, a capstone taken).
 func _draft_takes(app: App) -> void:
 	for t in [["Coral Reef", "", "sell"], ["Homestead", "Robot", "check"]]:
+		await _until(func(): return not _busy(app))  # the last run's curtain would open the mat anew
 		app.end_run()
 		for c in app.get_children().filter(func(c): return c is EndGame or c is CardPop or c is OrderInfo or c is ParchDialog):
 			c.free()
@@ -424,9 +425,11 @@ func _draft(app: App) -> void:
 				return their_turn.call()), "draft 1: swept away, the player's turn")
 			check(seen.has(foe.score), "draft 1: counted, its points are the score to beat")
 			Game.state.draft.rival.score = 1.0  # beaten by any hand
-		if n == 0:  # the suit strip out of the deck: a tap, the element side; again, the cards
+		if n == 0:  # the element counter under the mat: a tap, the element side; again, the cards
 			var strip := _find_meta(app.panel_node, "mat:suits")
-			check(strip != null, "draft: the suit strip out of the deck")
+			check(strip != null, "draft: the element counter")
+			check(["metal", "organic", "reactive", "earth", "?"].all(func(x): return _find_meta(app.panel_node, "suits:ring:" + x) != null) and strip.get_global_rect().end.x <= app.get_global_rect().end.x, "draft: all five in it, even at 0, on the screen")
+			check(_find_meta(app.panel_node, "tab:Elements") == null and _find_meta(app.panel_node, "btn:rules") == null and app.hub.face.begins_with("pass") and not app.hub.muted, "draft: no atom or ? button; nothing picked, the hub says Pass")
 			if strip:
 				strip.gui_input.emit(_release())
 				await get_tree().process_frame
@@ -449,7 +452,7 @@ func _draft(app: App) -> void:
 			var held: Dictionary = Game.state.elements.duplicate()
 			Game.state.elements = {"metal": 1.0, "reactive": 1.0}  # Reactive: a card can still be played, the challenge goes on
 			app.panel_node._redraw()
-			check(_find_meta(app.panel_node, "mat:suits").z_index == 0, "draft: the suit strip never shows through a window or the title screen")
+			check(_find_meta(app.panel_node, "mat:suits").z_index == 0, "draft: the element counter never shows through a window or the title screen")
 			check(_find_meta(app.panel_node, "mat:capstone:suit2").modulate.a == 1.0 and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a < 1.0, "draft: the capstone button's suits, those short faded")
 			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
 			check(Mat.caps_on(Game.state).is_empty() and is_instance_valid(app.panel_node._toast), "draft: short of elements, it says so")
@@ -464,22 +467,6 @@ func _draft(app: App) -> void:
 			check(app.panel_node._chip_nodes["cap:" + cap].modulate.a == 1.0, "draft: onto its icon on the mat")
 			await get_tree().process_frame
 			check(_find_meta(app.panel_node, "mat:capstone:suit0") == null, "draft: active, no suits to pay")
-			# The strip lights what the picked cards will spend (the user, 2026-12-12).
-			Game.state.elements = {"metal": 1.0, "organic": 1.0, "reactive": 1.0, "earth": 1.0}
-			Game.state.emptyElements = 1
-			var pay_card := "Diamond"  # 2 Earth
-			Game.state.hand.hand.append(pay_card)
-			Game.state.items.append(pay_card)
-			app.panel_node._redraw()
-			var lit := func() -> Array: return ["metal", "organic", "reactive", "earth", "?"].filter(func(x): return _find_meta(app.panel_node, "suits:ring:" + x).has_node("Lit"))
-			check(lit.call().is_empty(), "draft: nothing picked, no suit lit")
-			app.panel_node.hand._lift(pay_card)
-			check(lit.call() == ["earth", "?"], "draft: the suit that pays lit, and the ? for the one missing")
-			app.panel_node.hand._lift(pay_card)
-			check(lit.call().is_empty(), "draft: put back, dark again")
-			Game.state.emptyElements = 0
-			app.panel_node.hand._lift(pay_card)
-			check(lit.call().is_empty(), "draft: not enough to play it, nothing lit")
 			for e in Data.t("ENTRIES"):  # no card shows a single element (the user, 2026-12-12)
 				if RefTree.components(e).any(func(r): return r.kind == "element"):
 					check(false, "draft: %s shows an element" % e.name)
@@ -487,9 +474,6 @@ func _draft(app: App) -> void:
 			var t1_card: CardPop = app.get_children().filter(func(c): return c is CardPop)[-1]
 			check(not t1_card.get_node("Card/Components").visible and t1_card.get_node("Card/Parts").get_child_count() == 0, "draft: a card made of elements only shows no cost")
 			t1_card.free()
-			app.panel_node.hand._lift(pay_card)
-			Game.state.hand.hand.erase(pay_card)
-			Game.state.items.erase(pay_card)
 			Game.state.elements = held
 			app.panel_node._redraw()
 		var h: Dictionary = Game.check_hand()
@@ -584,9 +568,18 @@ func _draft(app: App) -> void:
 			await get_tree().process_frame
 			check(app.home_face() == "add" and app.hub.muted, "draft %d: then Add, muted with no card picked" % (n + 1))
 			check(_find_meta(app.panel_node, "choice:" + str(Game.state.draft.opts[0])) != null, "draft %d: its 3 cards on the mat" % (n + 1))
-			_find_meta(app.panel_node, "choice:" + _new_card()).gui_input.emit(_release())
+			var buy := _new_card()
+			Game.state.elements = {}
+			Game.state.emptyElements = 0
+			_find_meta(app.panel_node, "choice:" + buy).gui_input.emit(_release())
 			await get_tree().process_frame
+			var cost := Draft.price([buy])
+			check(_find_meta(app.panel_node, "choice:take").disabled == not cost.is_empty(), "draft %d: not enough elements, no Take" % (n + 1))
+			Game.state.elements = {"metal": 4.0, "organic": 4.0, "reactive": 4.0, "earth": 4.0}
+			app.panel_node._redraw()
+			check(["metal", "organic", "reactive", "earth"].filter(func(x): return _find_meta(app.panel_node, "suits:ring:" + x).has_node("Lit")).size() == cost.size(), "draft %d: the counter lights what it costs" % (n + 1))
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
+			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == 16.0 - cost.values().reduce(func(a, b): return a + b, 0), "draft %d: paid" % (n + 1))
 			check(Game.state.items.size() == 7 + n + kept, "draft %d: one taken" % (n + 1))
 			var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)
 			var sorted := rows.duplicate()
@@ -1439,11 +1432,11 @@ func _collections(app: App) -> void:
 	check(hd.get("hand", []).size() == 7 and Game.state.mat.is_empty(), "a hand of 7; the mat cleared for the check")
 	var dm := app.panel_node as DisplayMatScreen
 	check(not dm._scroll.visible and _find_meta(app.hub, "hand:discard") != null and _find_meta(dm, "hand:lockin") == null and _find_meta(app.hub, "hand:draw") != null, "the hand in place of the item list; Discard and Draw on the hub (Inventory and Market), no Lock In")
-	check(_find_meta(dm, "tab:Elements") != null and app.hub.visible and app.hub.hand and app.hub.face == "play" and app.hub.muted, "the page's tabs show in a check too (the user, 2026-11-28); the hub's middle button is Play, muted with nothing picked")
+	check(_find_meta(dm, "tab:Elements") != null and app.hub.visible and app.hub.hand and app.hub.face.begins_with("pass") and not app.hub.muted, "the page's tabs show in a check too (the user, 2026-11-28); the hub's middle button is Pass with nothing picked")
 	check(app.hub.off.get("jobs") == true and _find_meta(dm, "settings") != null and app.hub.get_node("Inv/Label").text == "Discard" and app.hub.get_node("Market/Label").text == "Draw" and app.hub.off.get("inv") == true, "the To-Do List greyed, Settings in the corner (the user, 2026-12-13); Discard greyed with nothing picked")
 	var vb := _find_meta(dm, "tab:Display Mat")
-	check(_find_meta(dm, "hand:goal") == null and vb != null and vb.position.x < _find_meta(dm, "hand:pass").position.x and vb.modulate != Color.WHITE,
-		"no Goal button; the page's view buttons left of Pass, the one showing greyed")
+	check(_find_meta(dm, "hand:goal") == null and vb != null and _find_meta(dm, "hand:pass") == null and _find_meta(dm, "btn:rules") == null and vb.modulate != Color.WHITE,
+		"no Goal, Pass or ? button; the page's view buttons, the one showing greyed")
 	check(_find_meta(dm, "hand:deck") != null, "the deck's button")
 	_find_meta(dm, "hand:deck").gui_input.emit(_release())
 	check(dm.browsing and dm._scroll.visible and _find_meta(dm, "hand") == null, "the deck tapped: the whole Inventory, no hand")
@@ -1646,7 +1639,7 @@ func _collections(app: App) -> void:
 	app._on_hub("inv")
 	check(app.panel == "drawer", "Discard (the Inventory's place) can't close the Inventory during a challenge")
 	var coll := _find_meta(dm, "hand:collections")
-	check(coll != null and coll.position.x < 20 and coll.position.y == _find_meta(dm, "hand:deck").position.y and coll.position.y > _find_meta(dm, "hand:pass").position.y, "Collections and the deck in the bottom corners")
+	check(coll != null and coll.position.x < 20 and coll.position.y == _find_meta(dm, "hand:deck").position.y and coll.position.y > _find_meta(dm, "tab:Display Mat").position.y, "Collections and the deck in the bottom corners")
 	# Element draws on the mat's Elements tab; Convert works as ever.
 	var esym := ""
 	for sym in Data.t("CLASSIC_ELEMENTS"):
@@ -1718,9 +1711,9 @@ func _collections(app: App) -> void:
 	dm.hand._lift(hd.hand[0])
 	check(dm.view == "mat" and dm.picks.size() == 1, "picking a card on the Elements page turns back to the mat")
 	dm.hand._lift("")
-	check(_find_meta(dm, "hand:pass") != null, "Pass in the row")
-	Tap._down = null
-	_find_meta(dm, "hand:pass").gui_input.emit(_release())
+	dm.hand._played_at = -MatHand.PASS_AFTER
+	check(app.hub.face.begins_with("pass"), "put back, the hub says Pass")
+	app._on_hub("home")
 	var done_ask: Array = top.call(ConfirmDialog)
 	check(done_ask.size() == 1 and Game.check_hand() != null, "Done with a card that still fits: asks first")
 	if done_ask.size() == 1:

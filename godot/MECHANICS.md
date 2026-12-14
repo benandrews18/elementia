@@ -235,7 +235,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | Building a capstone | Pay its usual suit cost (3 elements) from the Capstones tab, any time outside a challenge's plays; then its power, points and icons count | The user: elements need a job without shops | builds come too early (sims: one capstone takes 13% to 90%+) |
 | One-time bonus on building | None (the user, 2026-12-12: removed; they were never shown, and moving them to the stations was turned down) | A capstone is one card with one power | |
 | More capstones | On rival displays in later rounds (their own station's), and now and then in the card choice after a challenge, where one takes 2 of the 3 places; taken free, unbuilt, into the Capstones tab and built there for its 3 elements (the user, 2026-12-04); 2 on the mat at most (the toggle picks) | 7 Wonders Duel's wonders | |
-| Paying for cards | Every card from a pack or display costs an element per suit icon on it, tier 1 too (F5, 2026-12-12); silver and gold cost the same | Elements' job | |
+| Paying for cards | A card chosen after a challenge costs an element per suit icon on it (the user, 2026-12-13; from 2026-12-10 it was paid on playing it). Tier 1 has none: free. An upgrade costs the same again. Playing is free. Free too (**assumed**): opening a pack, a capstone (3 elements to activate), the cards won on the map | Elements' job | it's too easy or too tight to buy |
 | Nothing taken | Skipping is always allowed and pays 1 element of the pack's colour (a display: of the station's colours) | The user | |
 | Silver and gold in packs | Mixed in all run; gold rare | The user | playtests |
 | Shops | Gone: no station shop, roll, selling or shop packs | Streamlines the mode | |
@@ -281,9 +281,9 @@ don't change.
 |---|---|---|
 | What's shown | Suit tokens for gathering, stock and spending | The user |
 | Cards | No element ingredients anywhere. A tier 1 card made only of elements shows only its suit (F5); item ingredients stay (combos use them) | The user |
-| "?" when playing cards | Pays by itself for each suit icon you're short of; your own elements always go first | The user |
-| Highlight | With cards picked, the suits that will pay light up on the strip, "?" too; only when the play can be made | The user |
-| "?" on the strip | A fifth ring, shown while you hold one (the strip doesn't show "?" today) | **assumed** |
+| "?" when buying cards | Pays by itself for each suit icon you're short of; your own elements always go first | The user |
+| Highlight | With a card picked at a choice, the suits that will pay light up on the counter, "?" too; only when it can be bought | The user |
+| The counter | At the right end of the row under the mat, all five always, at 0 too; a tap opens the mat's Elements page, over a choice Convert | The user, 2026-12-13 (Convert: **assumed**) |
 | "?" for capstones | Pays for an activation too, and the same highlight isn't needed there (one tap, no picking) | **assumed** |
 | "?" otherwise | Still takes any card from the deck, still swaps a challenge | **assumed** |
 | Odds | As now: a random element, seen as its suit (4 elements each, so 1 in 4) | **assumed** |
@@ -349,7 +349,7 @@ player was saving. The lit "?" ring is the only warning before Play.
 
 | Decision | Choice | By |
 |---|---|---|
-| Reward window | Nice turns the dice into the elements in the same window, the meter still on top; Gather as usual; then the board. A beaten station's window ("Challenge Success!") too | The user (the station's: **assumed**) |
+| Reward window | Nice turns the dice into the elements in the same window, the meter still on top; Gather as usual; then the board. A beaten station's window (its icon and name, "Challenge Complete!") too | The user (the station's: **assumed**) |
 | Nodes | 2 smaller nodes between stations, 16 in all, on the 3rd and 6th peg holes of each stretch | The user (the holes: **assumed**) |
 | Rewards | Elements, "?", a single card (rare, gold or top tier), a pack (mostly tier 1, now and then tier 2) | The user |
 | Pack node | Its 3 cards are shown; keep any of them, up to all 3 | The user |
@@ -448,7 +448,7 @@ challenge. No simulation.
 | A station beaten | Only its own icon to tap; always 6 elements (was 4) | The user |
 | The opening's gift | Its station's 3 icons twice (was its 6 Classic dice) | **assumed** |
 | The next station | Chosen on the board as soon as it's reached, after the rewards passed are collected, with the same icons; before the packs | The user |
-| Tier 1 cards | Free to play, no suit, as before F5 | The user |
+| Tier 1 cards | Free, no suit, as before F5 | The user |
 | Selling tier 1 | To its own station: 1 random element of that station's 3 (silver 2, gold 3). Anywhere else: nothing | The user |
 | Selling the rest | As F4: double to its own station | The user |
 | Sell list | No "x2" on the rows; a picked card's icon has its station on its corner, lit if it's the one buying | The user |
@@ -482,7 +482,7 @@ each action is its station's, with the same 3 suits as odds.
 | Decision | Choice | By |
 |---|---|---|
 | Actions | 2 per station, 1 to 3 words, none named after a card | The user |
-| Title | "Let's Gather" | The user |
+| Title | "Choose an Activity!" (was "Let's Gather") | The user |
 | Look | The action's own picture, the 3 suits round its top as now; a rounded square, so it doesn't pass for a station | The user |
 | A station beaten | One of that station's own actions | The user |
 | Motion | Today's pop, nothing new | The user |

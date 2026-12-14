@@ -207,9 +207,11 @@ func show_item(name: String, keep_back := false) -> void:
 	$Card/Pts/Num.text = str(int(mine.points if mine else entry.points))
 	for c in $Card/Costs.get_children():
 		c.queue_free()
+	var on_offer: bool = Draft.on(Game.state) and Draft.phase(Game.state) == "cards" and Game.state.draft.opts.has(name)
+	var short: Array = Draft.short_suits(Game.state, name) if on_offer else []
 	for su in (mine.pips if mine else []) if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(name, []):  # Draft & Craft: a card costs its icons
 		var cb := _cost_badge(su)
-		if side and not plain and not Catalog.owns(Game.state, name) and not Game.suit_held(su):  # never on a card you own (the user, 2026-11-24)
+		if short.has(su) or not Draft.on(Game.state) and side and not plain and not Catalog.owns(Game.state, name) and not Game.suit_held(su):  # never on a card you own (the user, 2026-11-24), but Draft & Craft's upgrades cost too
 			cb.modulate.a = 0.35  # none of this suit held
 		cb.set_meta("cmp", "cp:cost%d" % $Card/Costs.get_child_count())
 		cb.set_meta("suit", su)

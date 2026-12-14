@@ -113,7 +113,7 @@ func _settle() -> void:
 					Draft.cosmic_card(s, cs[-1] if s.draft.cosmic.id == "black_hole" else cs[0])
 				Draft.cosmic_done(s)
 			"cards":  # the best one (weak: any); short of elements, now and then Skip and Gather
-				var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c))
+				var best: Array = s.draft.opts.filter(func(c): return Draft.can_buy(s, c))
 				best.sort_custom(func(a, b): return _worth(a) > _worth(b))
 				if best.is_empty() or s.elements.values().reduce(func(a, x): return a + x, 0.0) < 4 and s.items.size() > 9 and Rng.next() < 0.5:
 					Draft.skip(s)

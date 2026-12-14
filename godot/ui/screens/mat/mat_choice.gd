@@ -23,7 +23,12 @@ func choosing() -> bool:
 
 
 func chosen() -> bool:
-	return (mat.choice != "" or selling()) and not mat.playing
+	return (mat.choice != "" and not _short() or selling()) and not mat.playing
+
+
+## The card picked costs more than the elements held.
+func _short() -> bool:
+	return Draft.phase(Game.state) == "cards" and Game.state.draft.opts.has(mat.choice) and not Draft.short_suits(Game.state, mat.choice).is_empty()
 
 
 func selling() -> bool:
@@ -44,6 +49,8 @@ static func under() -> float:
 
 func take_choice() -> void:
 	if not chosen():
+		if _short() and not mat.playing:
+			mat._show_toast("Not enough elements for %s." % mat.choice)
 		return
 	if selling():
 		_sell()
@@ -56,7 +63,7 @@ func take_choice() -> void:
 	if Draft.phase(Game.state) != "cards":
 		_chosen()
 		return
-	_take()  # free to take, paid when played (the user, 2026-12-10)
+	_take()
 
 
 func _choice(page: Control) -> void:
@@ -74,7 +81,7 @@ func _choice(page: Control) -> void:
 		var n: String = opts[i].name if phase == "pick" else opts[i]
 		var sz := Vector2(cw, cw * mat.card_ratio)
 		var up: bool = phase == "cards" and Game.state.items.has(n)  # in the deck already: taken again, it's upgraded (the user, 2026-12-04)
-		var card: Control = ItemCard.make(n, {"size": true, "level": Draft.next_level(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
+		var card: Control = ItemCard.make(n, {"size": true, "level": Draft.next_level(Game.state, n), "dim_suits": Draft.short_suits(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
 		card.size = sz
 		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * DisplayMatScreen.CHOICE_GAP) / 2 + i * (cw + DisplayMatScreen.CHOICE_GAP), (page.size.y - card.size.y) / 2)
 		Juice._ignore_mouse(card)
@@ -451,7 +458,7 @@ func _action(r: Rect2) -> void:
 		else {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
 	var b := RoundButton.make(word, Color("#3fb46c") if skip or gather or sells and sale.is_empty() else Color("#8a5ce0"))
 	b.add_theme_font_size_override("font_size", 13 if up else 16)
-	b.disabled = not picked and not skip and not sells
+	b.disabled = not picked and not skip and not sells or _short()
 	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2 + (0.0 if sells else DROP))
 	b.set_meta("cmp", "choice:skip" if skip else "choice:take")
 	b.pressed.connect(func():
@@ -465,17 +472,17 @@ func _action(r: Rect2) -> void:
 		return
 	# Skip and Gather: its elements, a choice like the cards (the user,
 	# 2026-12-10): one square per element, on a panel of their own named
-	# Gather, beside the button (the user, 2026-12-12).
+	# Gather, left of the button: the element counter's on its right (the user, 2026-12-13).
 	var suits := Draft.gather_suits(Game.state)
 	const PAD := 10.0
 	const SPACE := 6.0
-	var x := b.position.x + b.size.x + 8
-	var room := mat.size.x - 8 - x
+	var x := b.position.x - 8  # its right end
+	var room := x - 8
 	var cw := minf(40, (room - 2 * PAD + SPACE) / suits.size() - SPACE)
 	var group := Panel.new()
 	group.add_theme_stylebox_override("panel", Tok.box(Color("#1f7a45"), 12, 3, Tok.GOLD, 5, 3))
 	group.size = Vector2(maxf(86, suits.size() * (cw + SPACE) - SPACE + 2 * PAD), 26 + cw + PAD)
-	group.position = Vector2(x + minf(12, (room - group.size.x) / 2), r.end.y + 10)  # off the mat, its ring too
+	group.position = Vector2(x - group.size.x - minf(12, (room - group.size.x) / 2), r.end.y + 10)  # off the mat, its ring too
 	var l := Tok.label("Gather", 15, Color.WHITE, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.position = Vector2(0, 4)
@@ -571,6 +578,7 @@ func _take() -> void:
 	if card == null or not Game.draft_do(Draft.choose_card, [n]):
 		mat.playing = false
 		return
+	mat.buttons.show_suits()  # paid
 	var fly := ItemCard.make(n, {"size": true})
 	fly.size = card.size
 	fly.position = card.global_position - mat.global_position

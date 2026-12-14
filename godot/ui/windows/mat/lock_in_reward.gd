@@ -25,7 +25,7 @@ var quarks := 0.0
 var tiers := {}  # this round's breakpoints: the meter at the top shows which were passed
 var on_done: Callable
 var medal := -1  # the final check: 0 no medal, 1 bronze, 2 silver, 3 gold
-var success := ""  # a station beaten (Draft & Craft): only this, no reward (the user, 2026-12-04)
+var success := ""  # the station beaten (Draft & Craft): only its name and icon over "Challenge Complete!", no reward (the user, 2026-12-04, 2026-12-13)
 var sc := {}  # the mat's score: its combo icons under the meter, the reward's why (the user, 2026-11-29)
 
 
@@ -62,12 +62,17 @@ func _ready() -> void:
 Bronze %s, Silver %s, Gold %s" % [q, Util.thousands(int(m[0])), Util.thousands(int(m[1])), Util.thousands(int(m[2]))]
 	elif success != "":
 		$Window.title = ""
-		top = 48  # no banner over it
+		var pill := RollPopup.station_pill(success, 26, inner + 40)
+		pill.name = "Station"
+		pill.set_meta("cmp", "reward:station")
+		pill.position = Vector2((w - pill.size.x) / 2, 30)
+		$Window.add_child(pill)
+		top = 88  # no banner over it, the pill
 		$Window/Dice.position.y = top
 		$Window/Help.visible = false
 		$Window/Dice/Plus.visible = false
 		var l: Label = $Window/Dice/None
-		l.text = success
+		l.text = "Challenge Complete!"
 		l.add_theme_font_size_override("font_size", 22)
 		l.add_theme_color_override("font_color", Tok.PARCH_INK)
 	else:
@@ -106,8 +111,9 @@ func _done() -> void:
 ## the box goes: the meter stays put, unless the window wouldn't fit under it.
 func hold(box: Panel, h: float) -> Vector2:
 	var win: Control = $Window
-	for n in ["Dice", "Why", "Unknown", "Hint", "Help", "Round"]:
-		win.get_node(n).visible = false
+	for n in ["Dice", "Why", "Unknown", "Hint", "Help", "Round", "Station"]:
+		if win.has_node(n):
+			win.get_node(n).visible = false
 	win.title = "Gathering"
 	var at := Vector2(win.position.x, minf(win.position.y, size.y - HubBar.H - h - 24))
 	box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
