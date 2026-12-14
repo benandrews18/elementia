@@ -140,6 +140,11 @@ O. Done 2026-12-13: **Map and Settings buttons** (the user's pick, A). Settings'
    In the other modes' challenges the To-Do List is greyed where Settings was.
 P. Done 2026-12-13: **Draft & Craft: gathering actions** (MECHANICS.md "F8"): "Choose an Activity!", 2 per station, the user's art.
 
+Q. **Draft & Craft: a tighter run** (MECHANICS.md "F9", from the user's 2 runs, 2026-12-14). **Waiting for the user's go.**
+   Steps: 1 the mat expansion reveal, 2 cards by the run's thirds, 3 the budget (fewer dice, badges cost, Reroll, no pay for
+   skipping), 4 map finds instead of packs, 5 station rules from the middle third, 6 Release A and a play-test by the user,
+   7 Galactic Events (Release B).
+
 1. Done 2026-11-27: **review fixes** (REVIEW.md 1-8).
 1b. Done 2026-11-27: **Quick Rules** (Decisions 2026-11-27), all three parts.
 2. Done 2026-12-10 (first pass): **sound effects** (no music: the user brings their own later). Built: tools/make_sounds.py synthesises 21 WAVs into assets/sounds/ (Kenney's site refuses scripted and in-pane downloads, so none of theirs); data/sounds.json; the Sfx autoload (ui/audio/sfx.gd: 8 players on an SFX bus, HardLimiter on Master, cooldowns, ±pitch, Sfx.STEPS pentatonic for the count); Sound switch in Game Rules (prefs.sound). Hooked: taps (Juice._on_gui), windows (ParchDialog), the hand (deal/pick/play/discard), the count (note per points beat up the scale, mult bell, total), Gather plinks (RollPopup), packs (tear, deal, coin on land/take), capstone activate (stamp), rewards (chime; a station beaten: fanfare). Remade 2026-12-12, with crafting, dice and travel (log). Not yet: a by-ear pass on the phone.
