@@ -14,7 +14,8 @@
 ## deck: the size badge bottom right), level (its upgrade,
 ## Mat.level: a silver or gold face, more points; default the run's), up (an
 ## "Upgrade" tag on its top edge), k (its badges and name this many times as
-## big: a tablet's).
+## big: a tablet's), hand (a card in the hand: its name over its picture, so a
+## covered row still shows it, its stations bigger: the user, 2026-12-13).
 class_name ItemCard
 extends Control
 
@@ -28,6 +29,9 @@ const ROUND := preload("res://assets/ui/btn_round.webp")  # the star's rim (🔍
 
 const LEVELS := [Color("#f2e6cc"), Color("#c3cedb"), Color("#ffc93c")]  # the face: plain, silver, gold (Draft & Craft's upgrades)
 const MAT_TIER1 := 1.25  # opts.k of a tier 1 card on the mat: its circles (points, suits, stations) over a mini card's (the user, 2026-12-12)
+const HAND_STATION := 30.0  # a hand card's station icons (the user, 2026-12-13: 15% over 26)
+const HAND_TOP := 31.0  # its name starts under them
+const HAND_PIPS := 24.0  # its name short of the second suit
 const SHOP_ICON := 42.0  # a station shop card's item image, every tier (opts.shop)
 const SHOP_NAME := 13  # its name
 const SHOP_CIRCLE := 26.0  # its points circle and suit pips
@@ -93,7 +97,9 @@ func _ready() -> void:
 	col.offset_bottom = -(border + side)
 	if not mini and not shop and not opts.get("wide") and not opts.get("no_name", false) and size.y < 140:  # a small card (the Inventory's): its name over the points, not behind them
 		col.offset_bottom -= 22
-	col.alignment = BoxContainer.ALIGNMENT_BEGIN if grid_mini and not shop and not opts.get("no_name", false) else BoxContainer.ALIGNMENT_CENTER
+	if opts.get("hand"):  # under its corner icons
+		col.offset_top = HAND_TOP
+	col.alignment = BoxContainer.ALIGNMENT_BEGIN if opts.get("hand") or grid_mini and not shop and not opts.get("no_name", false) else BoxContainer.ALIGNMENT_CENTER
 	var icon_px := (17.0 if opts.get("wrap") else 26.0) if grid_mini else 32.0 if mini else 66.0 if opts.get("wide") else 44.0
 	if shop:
 		icon_px = SHOP_ICON * (0.75 if opts.get("wrap") else 1.0)
@@ -105,18 +111,24 @@ func _ready() -> void:
 	var name_box: Control = null
 	if (not mini or grid_mini) and not opts.get("no_name", false):  # no_name: the Display Mat's cards (the user, 2026-11-27)
 		# shortcut: wraps by the size set before _ready (fine while parents size cards first), re-measure on resize when a container sizes them
-		name_box = _name_box(item, grid_mini, size.x - 2 * (border + side))
+		name_box = _name_box(item, grid_mini, size.x - 2 * (border + side) - (HAND_PIPS if opts.get("hand") and card.pips.size() > 1 else 0.0))
+		if opts.get("hand"):
+			name_box.size_flags_horizontal = SIZE_FILL
+			if card.pips.size() > 1:  # clear of the second suit
+				name_box.get_child(0).offset_right -= HAND_PIPS
 		if grid_mini and name_box.has_meta("two"):  # room for both lines
 			icon_px *= 0.7
 	var ic := art(card.emoji, icon_px, BIG_ART.get(item, 1.0))
 	ic.size_flags_horizontal = SIZE_SHRINK_CENTER
 	ic.set_meta("cmp", opts.get("tag", item) + ":icon")
-	if not mini and not opts.get("wide") and not shop:
+	if name_box and opts.get("hand"):
+		col.add_child(name_box)
+	elif not mini and not opts.get("wide") and not shop:
 		col.add_child(_gap(5.6))  # .mm-icon margin-top:3px, + 2.6px of line box above the inline image
 	if opts.get("wide") and not shop:
 		col.add_child(_gap(5))  # the HTML icon's line box sits ~5px above 66px art (inline image)
 	col.add_child(ic)
-	if name_box:
+	if name_box and not opts.get("hand"):
 		col.add_child(name_box)
 	# Points badge, bottom-left (placed in _place()).
 	var pts: int = int(card.points) * (2 if opts.get("complete") else 1)
@@ -165,7 +177,7 @@ func _ready() -> void:
 		$Pips.add_child(pip)
 		_pips.append(pip)
 	# Station badges: a row from the top-left corner (placed in _place()).
-	var ssz: float = opts.get("station_px", (18.0 if mini else 26.0) * big)  # station_px: a caller's own size (the shop's tier 1 cards)
+	var ssz: float = opts.get("station_px", (18.0 if mini else HAND_STATION if opts.get("hand") else 26.0) * big)  # station_px: a caller's own size (the shop's tier 1 cards)
 	for st in card.stations:
 		var b := station_badge(st, ssz, opts.get("lit_stations", []).has(st))
 		var k := "%s:st%d" % [opts.get("tag", item), _stations.get_child_count()]
@@ -182,17 +194,14 @@ func _ready() -> void:
 	if opts.get("star"):  # on the picture's top-right corner
 		var star := card_star(minf(16.0 if mini else 24.0, icon_px * 0.6))
 		star.name = "Star"
-		star.position = Vector2(icon_px - star.size.x * 0.6, -star.size.x * 0.3)
+		star.position = Vector2(icon_px - star.size.x * 0.6, icon_px * 0.35 if opts.get("hand") else -star.size.x * 0.3)  # in the hand: under the name
 		ic.add_child(star)
 	if opts.has("uses"):  # Hard Mode: the uses left, at the star's height, centred (the user, 2026-12-03)
 		var ut := Tok.uses_tag(int(opts.uses), 22.0 if mini else 26.0)  # the check fan's star size, whatever the picture
 		ut.position = Vector2((icon_px - ut.size.x) / 2, Tok.corner(icon_px, ut).y)
 		ic.add_child(ut)
 	if opts.get("up"):
-		var up := Tok.label("Upgrade", 12, Tok.CARD_INK, 900)
-		up.add_theme_stylebox_override("normal", Tok.box(LEVELS[level], 9, 2, Color("#5c4a20")))
-		up.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		up.size = Vector2(62, 18)
+		var up := up_tag(level)
 		up.position = Vector2((size.x - 62) / 2, -11)
 		up.set_meta("cmp", "up:" + item)
 		add_child(up)
@@ -200,6 +209,15 @@ func _ready() -> void:
 		modulate = Color(0.6, 0.6, 0.6)
 	resized.connect(_place)
 	_place()
+
+
+## "Upgrade", for a card's top edge.
+static func up_tag(level: int) -> Label:
+	var up := Tok.label("Upgrade", 12, Tok.CARD_INK, 900)
+	up.add_theme_stylebox_override("normal", Tok.box(LEVELS[level], 9, 2, Color("#5c4a20")))
+	up.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	up.size = Vector2(62, 18)
+	return up
 
 
 ## A station's icon on its colour, px wide; lit: a gold ring (a live combo).

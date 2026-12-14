@@ -263,7 +263,7 @@ static func _round(s: Dictionary) -> void:
 
 # ---- the board's reward nodes (MECHANICS.md "F4", the user 2026-12-12)
 
-const NODE_AT := [0.375, 0.75]  # of a leg: its 3rd and 6th peg holes (DraftBoard.HOLES)
+const NODE_AT := [1 / 3.0, 2 / 3.0]  # of a leg: evenly spread (the user, 2026-12-13)
 const GOLD_CARD := 0.5  # a single card: a gold tier 1 or 2 one this often, else a Tier IV one
 
 
@@ -341,12 +341,14 @@ static func prize(s: Dictionary) -> Dictionary:
 	return s.draft.get("prize", {}) if on(s) else {}
 
 
-## Keeps these of the prize's cards, any number; none: Skip and Gather's
-## elements, returned as skip() does. The next one waiting opens.
-static func take_prize(s: Dictionary, names: Array) -> Array:
+## The prize's cards, a gift: all of them into the deck (the user, 2026-12-13).
+## None it can take (all gold already): Skip and Gather's elements instead,
+## returned as skip() does. The next one waiting opens.
+static func take_prize(s: Dictionary) -> Array:
 	var p := prize(s)
-	if p.is_empty() or names.any(func(n): return not p.cards.has(n) or not can_take(s, n) or names.count(n) > 1):
+	if p.is_empty():
 		return []
+	var names: Array = p.cards.filter(func(n): return can_take(s, n))
 	for n in names:
 		_add(s, n, p)
 	var got := gather_suits(s, p.from).map(func(su): return _give(s, su)) if names.is_empty() else []

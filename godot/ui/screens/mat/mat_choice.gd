@@ -143,7 +143,9 @@ func _choice(page: Control) -> void:
 		page.add_child(big)
 		if Juice.on():
 			big.scale = Vector2.ONE * k * 0.7
-			big.create_tween().tween_property(big, "scale", Vector2.ONE * k, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			var grow := big.create_tween()
+			grow.tween_property(big, "scale", Vector2.ONE * k, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			big.set_meta("grow", grow)
 
 
 ## The picked one's ring, round something this big.
@@ -604,11 +606,20 @@ func _take() -> void:
 		mat.playing = false
 		return
 	mat.buttons.show_suits()  # paid
-	var fly := ItemCard.make(n, {"size": true})
-	fly.size = card.size
-	fly.position = card.global_position - mat.global_position
-	Juice._ignore_mouse(fly)
-	mat.add_child(fly)
+	var fly: Control = DisplayMatScreen._find_cmp(mat._page, "choice:big")  # the big card itself shrinks into the deck (the user, 2026-12-13)
+	if fly:
+		if fly.has_meta("grow"):
+			fly.get_meta("grow").kill()
+		var at := fly.get_global_rect().position - mat.global_position
+		fly.reparent(mat, false)
+		fly.pivot_offset = Vector2.ZERO
+		fly.position = at
+	else:  # a capstone, a Galactic card: none shown big
+		fly = ItemCard.make(n, {"size": true})
+		fly.size = card.size
+		fly.position = card.global_position - mat.global_position
+		Juice._ignore_mouse(fly)
+		mat.add_child(fly)
 	card.modulate.a = 0
 	var from := mat._scroll.scroll_vertical
 	_deck_list(mat._scroll.position.y)
@@ -629,12 +640,13 @@ func _take() -> void:
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(mat._scroll, "scroll_vertical", int(to), t)
 	tw.tween_property(fly, "position", mat._scroll.position + row.position - Vector2(0, to), t)
-	tw.tween_property(fly, "scale", Vector2.ONE * row.size.y / fly.size.y, t)
+	tw.tween_property(fly, "scale", Vector2.ONE * row.size.y / fly.size.y, t)  # onto the row's picture
+	tw.tween_property(fly, "modulate:a", 0.0, t * 0.3).set_delay(t * 0.7)  # turning into its small card as it lands
+	tw.tween_property(row, "modulate:a", 1.0, t * 0.25).set_delay(t * 0.65)
 	var spot := DisplayMatScreen._find_cmp(mat._body, "choice:spot")
 	if spot:
 		tw.tween_property(spot, "modulate:a", 0.0, t * 0.6)
 	tw.chain().tween_callback(func():
 		fly.queue_free()
 		if is_instance_valid(row):
-			row.modulate.a = 1
-			Juice.pop_in(row))
+			row.modulate.a = 1)

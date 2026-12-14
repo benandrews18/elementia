@@ -836,7 +836,7 @@ func _ready() -> void:
 	dn.erase("ended")
 	dn.draft = {"phase": "check", "n": 4, "opts": [], "stop": 0, "leg": {"from": 0.0, "to": 1000.0},
 		"nodes": [{"k": "elements", "suit": "metal", "n": 2}, {"k": "unknown", "n": 1}, {"k": "pack", "tier": 1}, {"k": "card"}]}
-	dn.checkLog = [{"v": Draft.round_of(4), "q": 374.0}]
+	dn.checkLog = [{"v": Draft.round_of(4), "q": 333.0}]
 	dn.elements = {}
 	dn.emptyElements = 0
 	Draft._pay_nodes(dn)
@@ -850,15 +850,15 @@ func _ready() -> void:
 	dn = JSON.parse_string(JSON.stringify(dn))  # the app closed before they're taken
 	var d_prize := Draft.prize(dn)
 	check(d_prize.node == 2 and d_prize.cards.size() == 3 and dn.draft.queue.size() == 1, "nodes: a pack's 3 cards wait through a save, the next node's after it")
-	check(Draft.take_prize(dn, ["Nope"]) == [] and Draft.prize(dn) == d_prize, "nodes: only what's in it")
 	var d_keep: Array = d_prize.cards.filter(func(n): return Draft.can_take(dn, n))
 	var d_lv: Array = d_keep.map(func(n): return Draft.next_level(dn, n, d_prize))
-	Draft.take_prize(dn, d_keep)
-	check(d_keep.all(func(n): return dn.items.has(n)) and d_keep.map(func(n): return Mat.level(dn, n)) == d_lv, "nodes: all of its cards kept, silver ones silver")
+	check(Draft.take_prize(dn).is_empty() and d_keep.all(func(n): return dn.items.has(n)) and d_keep.map(func(n): return Mat.level(dn, n)) == d_lv, "nodes: all of its cards kept, silver ones silver")
 	var d_single := Draft.prize(dn)
 	check(int(d_single.node) == 3 and d_single.cards.size() == 1 and (Draft.next_level(dn, d_single.cards[0], d_single) == Draft.GOLD or Draft.top_cards().has(d_single.cards[0])), "nodes: then the single card, gold or Tier IV")
-	var d_left := Draft.take_prize(dn, [])
-	check(d_left.size() == Draft.gather_count(dn) and dn.items.has(d_single.cards[0]) == (d_keep.has(d_single.cards[0]) or ds.items.has(d_single.cards[0])) and Draft.prize(dn).is_empty(), "nodes: skipped, Skip and Gather's elements")
+	dn.ups[d_single.cards[0]] = Draft.GOLD
+	if not dn.items.has(d_single.cards[0]):
+		dn.items.append(d_single.cards[0])
+	check(Draft.take_prize(dn).size() == Draft.gather_count(dn) and Draft.prize(dn).is_empty(), "nodes: gold already, elements instead")
 	var d_v4 := {"mode": "draft", "saveVersion": 4, "visits": Draft.round_of(4), "items": [], "elements": {"metal": 1.0}, "checkLog": [{"v": Draft.round_of(3), "q": 500.0}],
 		"draft": {"phase": "ready", "n": 4, "opts": [], "stop": 1, "leg": {"from": 0.0, "to": 1000.0}}}
 	d_v4 = Progress.upgrade(d_v4)

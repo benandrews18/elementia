@@ -6,7 +6,7 @@
 ## who chose it over the stations and points showing). A tap picks a card, another tap puts it back
 ## (lift(name): the screen keeps the picks, DisplayMatScreen). Picks sit
 ## raised and ticked in the fan; the last one tapped is over the others, just
-## big enough for its name (the user, 2026-12-03; its components are in the
+## big enough to read its name (the user, 2026-12-03; its components are in the
 ## row above the hand). A ⭐ marks cards of a known collection the hand can
 ## finish. A tap on the hand's blank space: lift("") (let go of them all).
 class_name HandView
@@ -25,7 +25,8 @@ signal lift(name: String)  # a card tapped (pick or put back); "": a blank tap, 
 @export var deal_stagger := 0.09  # entering a check: one card after another,
 @export var deal_time := 0.32  # each flying up from below into its place
 
-const NAME_ROOM := 80.0  # a card's height over its picture's, its name clear of the badges
+const NAME_W := 96.0  # the last pick at least this wide: its name easy to read
+const SMALL := 72.0  # narrower: no name
 
 var one_row := false  # a tablet: the whole hand in one row (the user, 2026-12-04)
 var foot_side := 0.0  # kept clear at each end of the front row
@@ -122,14 +123,10 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 	var mid := (n - 1) / 2.0
 	for i in range(n - 1, -1, -1):  # right to left: each card drawn over the one to its right
 		var nm: String = names[i]
-		var no_name := cw < 96  # too small for a name clear of the badges: as on the mat
-		var o := {"size": true, "star": starred.get(nm, ""), "no_name": no_name}
 		var sz := Vector2(cw, ch)
 		if nm == top:
-			o.no_name = false
-			o.icon_px = maxf(44.0, cw * 0.666) * (0.8 if ItemCard.WRAP_NAMES.has(nm) and not no_name else 1.0)  # its picture as in the fan (ItemCard._ready)
-			sz.y = maxf(ch, o.icon_px + NAME_ROOM + (10 if nm.contains(" ") else 0))
-			sz.x = sz.y / 1.4
+			sz *= maxf(1, NAME_W / cw)
+		var o := {"size": true, "star": starred.get(nm, ""), "hand": true, "no_name": sz.x < SMALL}
 		var card := _kept_node("fan|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top], func():
 			var made := ItemCard.make(nm, o)
 			made.size = sz

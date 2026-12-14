@@ -15,6 +15,7 @@ const SCENE := "res://ui/components/hub_bar.tscn"
 const H := 65.0  # the bar itself; buttons rise above it
 const SIDE_H := 75.2
 const HOME := 96.0  # bigger than its room: over its neighbours, past the screen's bottom (the user, 2026-11-26)
+const BACK_IN := 7.0  # BACKS inside the brass frame
 const HOME_ROOM := 76.0  # the gap the side buttons leave it
 const SIDES := [["jobs", "Jobs"], ["inv", "Inv"], ["market", "Market"], ["codex", "Codex"]]  # id, node
 ## In a check with cards (hand): Inventory is Discard, Market is Draw (the
@@ -24,6 +25,9 @@ const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market"
 ## Draft & Craft always: Map, Discard, Home, Draw, Items (the user, 2026-12-13);
 ## between challenges Discard is the Inventory, Draw greyed.
 const BOARD := {"jobs": ["icon_map.webp", "Map", "draft:map"], "market": HAND.market}
+
+## The colour behind a side button's icon, by its cmp (the user, 2026-12-13).
+const BACKS := {"hand:draw": Color("#2668d8"), "hand:discard": Color("#c93434")}
 
 ## A side button's own sound, a little like what it opens (the user,
 ## 2026-12-13), by its cmp; the rest (Discard, a greyed one): a plain button's.
@@ -170,6 +174,18 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 		b.set_meta("quiet", true)  # not a plain button's too (Juice)
 	else:
 		b.remove_meta("quiet")
+	var back := b.get_node_or_null("Back") as Panel
+	if back == null:
+		back = Panel.new()
+		back.name = "Back"
+		back.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(back)
+		b.move_child(back, 0)
+	back.visible = BACKS.has(b.get_meta("cmp"))
+	if back.visible:
+		back.add_theme_stylebox_override("panel", Tok.box(BACKS[b.get_meta("cmp")], 5))
+		back.position = Vector2.ONE * BACK_IN
+		back.size = r.size - Vector2.ONE * 2 * BACK_IN
 	var plus := ic.get_node_or_null("Plus")
 	if plus:
 		plus.free()

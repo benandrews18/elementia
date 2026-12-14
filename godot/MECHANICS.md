@@ -350,15 +350,15 @@ player was saving. The lit "?" ring is the only warning before Play.
 | Decision | Choice | By |
 |---|---|---|
 | Reward window | Nice turns the dice into the elements in the same window, the meter still on top; Gather as usual; then the board. A beaten station's window (its icon and name, "Challenge Complete!") too | The user (the station's: **assumed**) |
-| Nodes | 2 smaller nodes between stations, 16 in all, on the 3rd and 6th peg holes of each stretch | The user (the holes: **assumed**) |
+| Nodes | 2 smaller nodes between stations, 16 in all, evenly spread, a third of the way each (2026-12-13); the stations in the middle of the track's turns, left and right level | The user |
 | Rewards | Elements, "?", a single card (rare, gold or top tier), a pack (mostly tier 1, now and then tier 2) | The user |
-| Pack node | Its 3 cards are shown; keep any of them, up to all 3 | The user |
-| Single card | Take it or skip it | The user |
+| Pack node | A gift: its 3 cards are shown, Nice, all 3 fly into the deck. Nothing to choose, no gathering instead (2026-12-13; was: keep any of them) | The user |
+| Single card | A gift too (2026-12-13) | The user |
 | Seen ahead | Nothing: every node is a plain circle, gold once passed (2026-12-13; was its kind of reward) | The user |
-| Collected | At once, no tap (2026-12-13): elements and "?" pop out of the circle as the Quarks pass; cards open over the board once the score is in | The user |
+| Collected | Once the score is in, one after another (2026-12-13): "You Found This!", elements and "?" in a little window, cards fanned out as a starting pack's; Nice and they fly into the Inventory | The user |
 | The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 4 tier 1 packs, 1 tier 2 pack (second half), 2 single cards (one in each half) | **assumed** |
 | Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`Draft.top_cards`) | **assumed** |
-| Nothing kept | A card skipped, or no card of a pack kept: Skip and Gather's 2 or 3 elements | **assumed** |
+| Nothing it can give | Every card gold already: Skip and Gather's 2 or 3 elements instead | **assumed** |
 | Selling | After a station challenge, once every reward and choice is taken, sell any number of cards to the station just beaten; replaces "no selling" (F2, 2026-12-04) | The user |
 | After a beaten station | Its elements, its badge, 1 of 3 of its cards, selling to it, and only then the map: the score pours in, the nodes passed are collected, then the next challenge (2026-12-12). After any other challenge the map still comes right after gathering | The user (the badge right after the elements: as it was) |
 | Sale price | (Tier 1: changed by F6.) 1 element of the card's suit, tier 1 too. Silver pays 2, gold 3. Double for a card that belongs to the station buying | The user, 2026-12-12 (several suits on a card: each element one of them at random: **assumed**) |

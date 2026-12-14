@@ -149,7 +149,15 @@ func _meter(w: float) -> void:
 	qm.hide_numbers()
 	bar.add_child(qm)
 	if not sc.is_empty():
-		var h := _chip_row(bar, w - 24, bar.size.y - 6)
+		var chips := MatChips.combo_chips(sc)
+		if not chips.is_empty() and chips[0].get_meta("combo", "") == "order":  # the challenge left of the meter, as on the mat (the user, 2026-12-13)
+			var c := MatChips._bigger(chips.pop_front(), DisplayMatScreen.ORDER_SCALE)
+			c.position = qm.position + Vector2(-5, -6)
+			c.set_meta("cmp", "reward:order")
+			Juice._ignore_mouse(c)
+			bar.add_child(c)
+			qm.show_icon(false)
+		var h := _chip_row(bar, chips, w - 24, bar.size.y - 6)
 		bar.size.y += h
 	add_child(bar)
 	move_child(bar, $Window.get_index())  # behind the frame: its corner knobs stay on top
@@ -157,8 +165,7 @@ func _meter(w: float) -> void:
 
 ## The mat's combo icons as they show at the top of the screen, one centred
 ## row on the meter's strip (only to look at: no taps). Returns its height.
-func _chip_row(bar: Control, w: float, y: float) -> float:
-	var chips := MatChips.combo_chips(sc)
+func _chip_row(bar: Control, chips: Array, w: float, y: float) -> float:
 	if chips.is_empty():
 		return 0.0
 	var sum := 0.0

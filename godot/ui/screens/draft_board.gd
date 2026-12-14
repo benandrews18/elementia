@@ -1,13 +1,16 @@
 ## Draft & Craft's board (the user, 2026-12-11): the run's total Quarks round
 ## the map like a crib board: up the left side, across the top, down the
 ## right, then back along the bottom and up the middle. A station stands at
-## each stop (Draft.STATIONS), empty till it's beaten; Draft.board_at() says
+## each stop (Draft.STATIONS), empty till it's beaten: one in the middle of
+## every turn, the left's and the right's at the same heights (the user,
+## 2026-12-13); Draft.board_at() says
 ## how far along the run is. After a challenge its score pours out of the
 ## Quark Meter at the top into the track (_pour()), a station just beaten first
 ## flipping over to its icon; then it closes by itself (the user,
 ## 2026-12-12). Between the stops are the reward nodes (Draft._nodes()): each
-## a plain circle that lights as the Quarks pass, its elements or "?" popping
-## out of it; cards open in CardPrize once the score is in (the user, 2026-12-13). The hub's Map only shows it.
+## a plain circle that lights as the Quarks pass; what it gave is shown once the
+## score is in (CardPrize). The hub's Map only shows it. Its bottom bar is
+## Draft & Craft's own (the user, 2026-12-13).
 ## The layout is ui/screens/draft_board.tscn (the map, the plaque); the track
 ## and its stations are laid out here for the screen's size.
 class_name DraftBoard
@@ -18,11 +21,10 @@ const RIM := preload("res://assets/ui/clock_rim.webp")
 const STOP := 54.0  # a station on the track
 const END := 72.0  # the Grand Exhibition's
 const NODE := 24.0  # a reward between two stations: a circle, not what it gives (the user, 2026-12-13)
-const GIFT := 46.0  # what it gave, popping out of it
-const HOLES := 8  # peg holes from a stop to the next
+const HOLES := 9  # peg holes from a stop to the next: the nodes on the 3rd and 6th
 const DROPS := 16  # Quarks flying from the meter
 const HOLD := 0.7  # once it's all in, before it closes
-const HOLD_DUE := 1.1  # a station reached: its firework seen, then the stations to choose from; a reward passed: seen too
+const HOLD_DUE := 1.1  # a station reached: its firework seen, then the stations to choose from
 const FLIP := 0.44
 
 ## The track: the brass, the groove in it, the Quarks filling it.
@@ -38,6 +40,8 @@ var score := {}  # a challenge's to pour in: {from, to: along the board, was: th
 var done: Callable
 var _pts := PackedVector2Array()
 var _len := PackedFloat32Array()  # how far along each point is
+var _legs := PackedFloat32Array()  # how far along each stop is
+var _hub: HubBar
 var _tween: Tween
 var _meter: QuarkMeter
 var _stops: Array[Control] = []
@@ -73,11 +77,14 @@ func _ready() -> void:
 	_face_down = score.get("beat", Draft.beaten_stations(Game.state).size() - 1 if Draft.stop_unmapped(Game.state) else -1)
 	_new = score.get("nodes", [])
 	gui_input.connect(func(ev): if Tap.tap(ev): _tap())
-	var b := RoundButton.make("Next" if not score.is_empty() else "Close", Color("#1f7a45"))
-	b.name = "Close"  # Android's Back presses it
-	b.set_meta("cmp", "board:next")
-	b.pressed.connect(_tap)
-	add_child(b)
+	_hub = HubBar.make()
+	_hub.name = "Close"  # Android's Back taps it
+	_hub.gui_input.connect(func(ev): if Tap.tap(ev): _tap())
+	_hub.board = true
+	_hub.pressed.connect(_on_hub)
+	add_child(_hub)
+	_hub.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_show_hub()
 	resized.connect(_layout)
 	_layout()
 	if score.is_empty():
@@ -92,11 +99,9 @@ func _ready() -> void:
 
 func _layout() -> void:
 	$Art.texture = MapScreen.art(size)
-	var b: Control = get_node("Close")
-	b.position = Vector2((size.x - b.size.x) / 2, size.y - b.size.y - 12)
 	var side := 42.0 * _k
 	var top := 62.0 + 40 * _k
-	var low := size.y - b.size.y - 24 - 34 * _k
+	var low := size.y - HubBar.H - 36 - STOP / 2 * _k  # clear of Home's circle
 	var mid := size.x / 2
 	var plaque: Control = $Total
 	plaque.size = Vector2(minf(190 * _k, size.x - 2 * side - 70 * _k), 74)
@@ -105,25 +110,37 @@ func _layout() -> void:
 		Vector2(mid, plaque.position.y + plaque.size.y + 24 + END * _k / 2)]
 	var r := 34.0 * _k
 	_pts = PackedVector2Array([corners[0]])
+	var turns := []  # the middle point of each turn
 	for i in range(1, corners.size() - 1):  # each turn rounded
 		var c: Vector2 = corners[i]
 		var a: Vector2 = c.move_toward(corners[i - 1], r)
 		var z: Vector2 = c.move_toward(corners[i + 1], r)
 		for j in 13:
 			_pts.append(a.bezier_interpolate(a.lerp(c, 0.55), z.lerp(c, 0.55), z, j / 12.0))
+		turns.append(_pts.size() - 7)
 	_pts.append(corners[-1])
+	_pts[0].y = _pts[turns[2]].y  # the start level with the turn across from it
 	_len = PackedFloat32Array([0.0])
 	for i in range(1, _pts.size()):
 		_len.append(_len[i - 1] + _pts[i].distance_to(_pts[i - 1]))
+	var at_turn := turns.map(func(i): return _len[i])
+	# The stations: the start, halfway up, the two top turns, halfway down, the two bottom turns, halfway up the middle, the finish.
+	_legs = PackedFloat32Array([0.0, at_turn[0] / 2, at_turn[0], at_turn[1], (at_turn[1] + at_turn[2]) / 2, at_turn[2], at_turn[3], (at_turn[3] + _len[-1]) / 2, _len[-1]])
 	$Track.queue_redraw()
 	_place_stops()
 	_place_nodes()
 	_show(at, total)
 
 
+## How far along the track this is on the board: even from each stop to the next.
+func _dist(x: float) -> float:
+	var i := clampi(int(x), 0, Draft.STATIONS - 1)
+	return lerpf(_legs[i], _legs[i + 1], clampf(x - i, 0, 1))
+
+
 ## The point this far along the board.
 func point(x: float) -> Vector2:
-	var d := clampf(x / Draft.STATIONS, 0, 1) * _len[-1]
+	var d := _dist(x)
 	var i := clampi(_len.bsearch(d), 1, _len.size() - 1)
 	return _pts[i - 1].lerp(_pts[i], (d - _len[i - 1]) / maxf(0.001, _len[i] - _len[i - 1]))
 
@@ -138,7 +155,7 @@ func _draw_track() -> void:
 
 func _draw_fill() -> void:
 	var t: Control = $Fill
-	var d := clampf(at / Draft.STATIONS, 0, 1) * _len[-1]
+	var d := _dist(at)
 	var n := _len.bsearch(d)
 	var full := _pts.slice(0, n)
 	var head := point(at)
@@ -246,7 +263,7 @@ static func element_disc(suit: String, count: int, px: float) -> Control:
 	return n
 
 
-## The Quarks reach a node: it lights and bounces, what it gave popping out.
+## The Quarks reach a node: it lights and bounces.
 func _pop(i: int) -> void:
 	_popped[i] = true
 	var n := _nodes[i]
@@ -258,37 +275,6 @@ func _pop(i: int) -> void:
 	var tw := n.create_tween()
 	tw.tween_property(n, "scale", Vector2.ONE * 1.8, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(n, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE)
-	_gift(i)
-
-
-## Its elements or "?" (paid already) rise out of it, stay a moment and fade; cards wait for CardPrize.
-func _gift(i: int) -> void:
-	var d: Dictionary = Game.state.draft.nodes[i]
-	if not d.k in ["elements", "unknown"]:
-		return
-	var px := GIFT * _k
-	var many := int(d.n)
-	var row := Control.new()
-	row.size = Vector2(px + (many - 1) * px * 0.7, px)
-	row.pivot_offset = row.size / 2
-	row.mouse_filter = MOUSE_FILTER_IGNORE
-	row.set_meta("cmp", "board:gift%d" % i)
-	for j in many:
-		var c: Control = LockInReward.unknown_square(px) if d.k == "unknown" else Tok.icon("suitdisc:" + d.suit, px)
-		c.position.x = j * px * 0.7
-		row.add_child(c)
-	Juice._ignore_mouse(row)
-	var from := point(Draft.node_at(i)) - row.size / 2
-	var to := Vector2(clampf(from.x, 6, size.x - row.size.x - 6), from.y + px * (1.05 if from.y < px * 2 else -1.05))  # under the top lane: the score bar is over it
-	row.position = from
-	row.scale = Vector2.ONE * 0.3
-	add_child(row)
-	var tw := row.create_tween()
-	tw.tween_property(row, "position", to, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(row, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.7)
-	tw.tween_property(row, "modulate:a", 0.0, 0.2)
-	tw.tween_callback(row.queue_free)
 
 
 # ---- what it says
@@ -339,7 +325,6 @@ func _pour() -> void:
 	_meter.hide_numbers()
 	bar.add_child(_meter)
 	add_child(bar)
-	get_node("Close").visible = false
 	if not Juice.on():
 		_finish()
 		return
@@ -408,12 +393,9 @@ func _finish() -> void:
 	if _face_down >= 0:  # tapped before it flipped
 		_face_down = -1
 		_place_stops()
-	if score.get("wait", false):
-		var b: RoundButton = get_node("Close")
-		b.visible = true
-		Juice.pop_in(b)
-	else:
-		create_tween().tween_callback(_tap).set_delay(HOLD_DUE if score.get("due", false) or not _new.is_empty() else HOLD)
+	_show_hub()
+	if not score.get("wait", false):
+		create_tween().tween_callback(_tap).set_delay(HOLD_DUE if score.get("due", false) else HOLD)
 	if not score.get("due", false):
 		return
 	var s := _stops[roundi(score.to)]  # a station reached
@@ -458,7 +440,6 @@ func _tap() -> void:
 ## A station reached: 1 of 3 to face next, over the map; then on (the user, 2026-12-12).
 func _offer() -> void:
 	_choosing = true
-	get_node("Close").visible = false
 	var over := ColorRect.new()
 	over.color = Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.72)
 	over.size = size
@@ -484,10 +465,34 @@ func _offer() -> void:
 		_tap())
 
 
-## The nodes passed: their cards to take, one node after another; then the board closes.
+## The nodes passed: what each gave, one after another; then the board closes.
 func _collect() -> void:
-	_collecting = true
-	_new = []
-	CardPrize.run(App.current, func():
-		_collecting = false
-		_tap())
+	_collecting = not _new.is_empty()
+	if not _collecting:
+		_tap()
+		return
+	var d: Dictionary = Game.state.draft.nodes[_new.pop_front()]
+	if d.k in ["elements", "unknown"]:
+		CardPrize.found(App.current, d, _collect)
+	else:
+		CardPrize.run(App.current, _collect)
+
+
+# ---- its bottom bar
+
+## Map lit; Close, or Next once the score is in.
+func _show_hub() -> void:
+	var look := score.is_empty()
+	var check := look and App.current.hub.hand
+	_hub.muted = not look and not _ended
+	_hub.show_state("close" if look else "next", {"jobs": true}, {}, false, check, {"market": true, "inv": check or not look, "codex": not look})
+
+
+## Map again or the middle: closed; Inventory and Items: closed, then theirs.
+func _on_hub(id: String) -> void:
+	if _hub.off.get(id) and score.is_empty():
+		return
+	_tap()
+	var app := App.current
+	if id in ["inv", "codex"] and is_queued_for_deletion() and app.panel != ("drawer" if id == "inv" else "codex"):
+		app._on_hub(id)

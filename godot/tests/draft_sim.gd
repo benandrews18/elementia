@@ -98,7 +98,7 @@ func _settle() -> void:
 		Draft.gather(s, Draft.gathering(s).opts[0])
 	while not s.ended and (Draft.phase(s) != "ready" or not Draft.prize(s).is_empty()):
 		if not Draft.prize(s).is_empty():  # the board's nodes: every card
-			Draft.take_prize(s, Draft.prize(s).cards.filter(func(n): return Draft.can_take(s, n)))
+			Draft.take_prize(s)
 			continue
 		match Draft.phase(s):
 			"pick": Draft.choose_pack(s, s.draft.opts[0].name)

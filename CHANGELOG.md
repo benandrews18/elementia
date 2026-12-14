@@ -8,6 +8,11 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-13
+- Draft & Craft: the map's rewards are finds now. "You Found This!" shows the elements or cards you came across, and they all fly into your Inventory. Every card in a pack is yours to keep!
+- Draft & Craft: the map's stations line up left and right and sit in the bends of the track, with the small stops evenly spread between them. The buttons at the bottom stay on screen.
+- Draft & Craft: take a card and the big card itself shrinks into your deck.
+- Cards in your hand show their name at the top, so you can read the back row too. Their station icons are bigger.
+- Draw is blue and Discard is red.
 - Draft & Craft: elements buy cards now. When you choose a card after a challenge, it costs the elements shown on it. Playing cards from your hand is free!
 - Draft & Craft: your elements are always in view just under the Display Mat, all four kinds and the "?". They light up to show what a card will cost. Tap them to see your elements.
 - Draft & Craft: beat a station and its name and icon lead the way: "Challenge Complete!" Then choose an activity to gather your elements.
