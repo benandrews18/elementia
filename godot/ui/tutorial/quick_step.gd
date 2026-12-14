@@ -24,7 +24,7 @@ extends Resource
 ## above or under that spot, e.g. "above:map:The Ocean", "below:bench"),
 ## or "over:<spot>" (its foot resting on that spot's top edge).
 @export var place := "middle"
-## What the step does as it starts, in order (QuickRules._act), e.g.
+## What the step does as it starts, in order (QuickRulesActs), e.g.
 ## "station:Old Growth Forest" (it bounces onto the map), "hub:home" (the
 ## hub, only its middle button), "slide:inv" (a side button rises in),
 ## "market" (the Market tray), "card:Ecosystem" (its big card).

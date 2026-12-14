@@ -144,55 +144,20 @@ func _draw_mat() -> void:
 	_drawer.size = Vector2(size.x, size.y - _hub_h)
 	var w := size.x - 2 * side
 	var y := maxf(top, App.LAB_TOP) if lab and not Game.ctx.get("labFromRun") else top  # [data-combo-lab] #drawerTop: padding-top 52px
-	# Quark Meter line.
-	if not keep(_qm):
-		_qm = QuarkMeter.new()
-		_body.add_child(_qm)
-	var qm := _qm
-	qm.position = Vector2(side, y)
-	qm.size = Vector2(size.x - side - StationScreen.GEAR_ROOM - 4, qm.custom_minimum_size.y)
-	if Game.ctx.get("qr") == null:  # Quick Rules: the App's own gear is there (over everything)
-		var gear := StationScreen.gear_button(size.x)
-		gear.position.y += y - top  # the lab's exit bar is over it
-		_body.add_child(gear)
-	var lc = null if lab else Orders.frozen(s)  # between checks: the check's own score (Game.meter(), without scoring the mat again)
-	var m := [float(lc.total), Orders.tiers(int(lc.v))] if lc != null else [sc.total, Orders.tiers(Orders.check_round(s))]
-	var goal := float(Missions.of(s).get("score", 0))
-	if goal > 0:  # a score mission: the meter full is its goal
-		m = [sc.total, {"one": goal * 0.25, "two": goal * 0.5, "three": goal * 0.75, "four": goal}]
-	qm.show_score(m[0] if rival.is_empty() else 0.0, m[1])
-	y += qm.size.y + 4
+	_draw_meter(sc, y, lab)
+	y += _qm.size.y + 4
 	# Combo chips (min height 40, one row closing up).
 	var choosing := draft._draft_cards()
 	if choosing:
 		view = "mat"
 		_cap_chips = []  # the title's there instead (_spotlight)
 	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w)
-	qm.show_icon(not _chip_nodes.has("order"))
+	_qm.show_icon(not _chip_nodes.has("order"))
 	var edge := CAP_EDGE if not (_cap_chips.is_empty() and _edge_badges(choosing).is_empty()) else 0.0  # the capstones and badges ride the page's top edge
 	y += chips_h + 6 + edge
-	# The mat page: as many columns as are open, and one row, a row and a
-	# half-height strip, or two, as the mat has grown.
-	var st := _stage()
-	var L := Mat.layout(cards, st, _mods())
+	var L := Mat.layout(cards, _stage(), _mods())
 	var open: int = L.kinds.slice(0, L.cols).filter(func(k): return k != "locked").size()
-	var row_h := ((size.x - 14 - (open - 1) * cols_gap) / open) * card_ratio
-	var rows_k: float = 1.0 if st < 2 else (1.5 if st == 2 else 2.0)
-	var rows_b: float = 0.0 if st < 2 else (4.0 if st == 2 else cols_gap)
-	var mat_h: float = row_h * rows_k + rows_b
-	var pw := size.x  # edge to edge (the user, 2026-12-03): it sets the cards' height
-	if choosing:  # the 3 cards span the mat (the user, 2026-12-03)
-		mat_h = minf((size.x - 4 * CHOICE_GAP) / 3 * card_ratio, size.y * 0.4) + 2 * CHOICE_GAP - 14
-	if Game.check_hand() != null:
-		# The mat spans the screen, the hand takes what's left (the user,
-		# 2026-12-03); the combo icons keep to their one row.
-		# A tablet: the hand is one row at the foot, the mat takes all above it, still edge
-		# to edge, its cards a little squarer if need be (the user, 2026-12-04). The deck's
-		# list gets the lower half.
-		if Tok.wide():
-			mat_h = minf(mat_h, size.y * 0.5 - UNDER - 14 - y if browsing else size.y - _hub_h - 18 - WIDE_HAND - PICKS - hand.block_h() - 12 - 14 - y)
-		row_h = (mat_h - rows_b) / rows_k
-		pw = minf(size.x, row_h / (WIDE_RATIO if Tok.wide() else card_ratio) * open + 14 + (open - 1) * cols_gap)
+	var room := _page_room(open, choosing, y)
 	if _folded() and not choosing:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
 	else:
@@ -200,8 +165,8 @@ func _draw_mat() -> void:
 		var page := _page
 		var elements := view == "elements"
 		page.add_theme_stylebox_override("panel", elements_page if elements else mat_page)
-		put(page, Vector2((size.x - pw) / 2, y))
-		page.size = Vector2(pw, mat_h + 14)
+		put(page, Vector2((size.x - room.width) / 2, y))
+		page.size = Vector2(room.width, room.height + 14)
 		page.clip_contents = elements
 		if elements:
 			_elements(page)
@@ -212,21 +177,12 @@ func _draw_mat() -> void:
 		elif choosing:
 			draft._choice(page)
 		else:
-			_slots(cards, sc, page, row_h, open)
+			_slots(cards, sc, page, room.row, open)
 		_place_caps(page)
 		_place_badges(page, _edge_badges(choosing))
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
-			_scroll.visible = true
-			draft._deck_list(y + MatChoice.under())
-			draft._spotlight(page)
-			var head := MatChoice.station_head(qm.get_rect())  # over the dark
-			if head:
-				_body.add_child(head)
-			buttons.show_suits(y)  # what there is to spend, over the dark
-			if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) in ["cards", "badges"]:
-				buttons.light_suits(DraftPay.payment(s, DraftPay.price([choice])))
-			buttons._show_collections()  # what to choose for
+			_draw_choosing(y)
 			return
 	if not rival.is_empty():
 		count._rival_head()
@@ -249,7 +205,53 @@ func _draw_mat() -> void:
 	if not _plain_list():
 		y = hand._add_viewer(row_y + ROW + 6 + buttons.cap_room())
 		y = maxf(y, _viewer.position.y + _viewer.get_child(0).size.y) + 4  # Planet's row is taller
-	# The item list: search bar, then the owned cards by tier.
+	_draw_list(y)
+	_ring_selected()
+	buttons._show_collections()
+	if h != null:  # the deck view: the deck button, as Hand, back to the hand (the user, 2026-12-10)
+		buttons._show_deck(h.deck.size())
+	inventory._filter_button()
+
+
+## The Quark Meter along the top, with the gear.
+func _draw_meter(sc: Dictionary, y: float, lab: bool) -> void:
+	var s := Game.state
+	if not keep(_qm):
+		_qm = QuarkMeter.new()
+		_body.add_child(_qm)
+	var qm := _qm
+	qm.position = Vector2(side, y)
+	qm.size = Vector2(size.x - side - StationScreen.GEAR_ROOM - 4, qm.custom_minimum_size.y)
+	if Game.ctx.get("qr") == null:  # Quick Rules: the App's own gear is there (over everything)
+		var gear := StationScreen.gear_button(size.x)
+		gear.position.y += y - top  # the lab's exit bar is over it
+		_body.add_child(gear)
+	var lc = null if lab else Orders.frozen(s)  # between checks: the check's own score (Game.meter(), without scoring the mat again)
+	var m := [float(lc.total), Orders.tiers(int(lc.v))] if lc != null else [sc.total, Orders.tiers(Orders.check_round(s))]
+	var goal := float(Missions.of(s).get("score", 0))
+	if goal > 0:  # a score mission: the meter full is its goal
+		m = [sc.total, {"one": goal * 0.25, "two": goal * 0.5, "three": goal * 0.75, "four": goal}]
+	qm.show_score(m[0] if rival.is_empty() else 0.0, m[1])
+
+
+## Draft & Craft's choice under the mat page: the deck's list, and over the dark what there is to spend.
+func _draw_choosing(y: float) -> void:
+	var s := Game.state
+	_scroll.visible = true
+	draft._deck_list(y + MatChoice.under())
+	draft._spotlight(_page)
+	var head := MatChoice.station_head(_qm.get_rect())  # over the dark
+	if head:
+		_body.add_child(head)
+	buttons.show_suits(y)  # what there is to spend, over the dark
+	if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) in ["cards", "badges"]:
+		buttons.light_suits(DraftPay.payment(s, DraftPay.price([choice])))
+	buttons._show_collections()  # what to choose for
+
+
+## The item list: search bar, then the owned cards by tier; built anew only when what it shows changed.
+func _draw_list(y: float) -> void:
+	var s := Game.state
 	_scroll.position = Vector2(0, y)
 	_scroll.size = Vector2(size.x, size.y - _hub_h - y)
 	var key := "%d%s|%d|%s|%s|%s" % [s.items.size(), s.get("ups", ""), int(size.x), _list_on(), filt_st.keys(), filt_su.keys()]
@@ -262,11 +264,30 @@ func _draw_mat() -> void:
 	else:
 		for n in _inv_cards:
 			_inv_cards[n].modulate = Color(0.6, 0.6, 0.6) if _spent(n) else Color.WHITE
-	_ring_selected()
-	buttons._show_collections()
-	if h != null:  # the deck view: the deck button, as Hand, back to the hand (the user, 2026-12-10)
-		buttons._show_deck(h.deck.size())
-	inventory._filter_button()
+
+
+## The mat page's size: as many columns as are open, and one row, a row and a
+## half-height strip, or two, as the mat has grown. {width, height: its cards', row: a row's height}
+func _page_room(open: int, choosing: bool, y: float) -> Dictionary:
+	var st := _stage()
+	var row_h := ((size.x - 14 - (open - 1) * cols_gap) / open) * card_ratio
+	var rows_k: float = 1.0 if st < 2 else (1.5 if st == 2 else 2.0)
+	var rows_b: float = 0.0 if st < 2 else (4.0 if st == 2 else cols_gap)
+	var mat_h: float = row_h * rows_k + rows_b
+	var pw := size.x  # edge to edge (the user, 2026-12-03): it sets the cards' height
+	if choosing:  # the 3 cards span the mat (the user, 2026-12-03)
+		mat_h = minf((size.x - 4 * CHOICE_GAP) / 3 * card_ratio, size.y * 0.4) + 2 * CHOICE_GAP - 14
+	if Game.check_hand() != null:
+		# The mat spans the screen, the hand takes what's left (the user,
+		# 2026-12-03); the combo icons keep to their one row.
+		# A tablet: the hand is one row at the foot, the mat takes all above it, still edge
+		# to edge, its cards a little squarer if need be (the user, 2026-12-04). The deck's
+		# list gets the lower half.
+		if Tok.wide():
+			mat_h = minf(mat_h, size.y * 0.5 - UNDER - 14 - y if browsing else size.y - _hub_h - 18 - WIDE_HAND - PICKS - hand.block_h() - 12 - 14 - y)
+		row_h = (mat_h - rows_b) / rows_k
+		pw = minf(size.x, row_h / (WIDE_RATIO if Tok.wide() else card_ratio) * open + 14 + (open - 1) * cols_gap)
+	return {"width": pw, "height": mat_h, "row": row_h}
 
 
 ## The selection's green ring, moved onto its card (no list rebuild).

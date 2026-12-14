@@ -8,7 +8,7 @@
 ## their steps come: paths, track (the 🔍 Track buttons), floats (the 🔍
 ## tracker button and the tracked pill), convert (its button), clock.
 ## The steps are QuickStep resources on ui/tutorial/quick_rules.tscn; what a
-## step's `act` and `spot` words do is below (_act, _spots).
+## step's `act` and `spot` words do: QuickRulesActs, _spots() below.
 class_name QuickRules
 extends Control
 
@@ -50,6 +50,7 @@ var _card: QuickCard
 var _mouse: TextureRect  # Professor Mouse (the user, 2026-11-27): on the hub, or on top of the words' card
 var _mouse_side := -1  # -1 left, 1 right
 var _mouse_glide: Tween
+var _acts := QuickRulesActs.new(self)
 var _pop: CardPop  # a big card the steps show
 var _trio: PackedStringArray = []  # the step's three cards side by side (act trio)
 var _holes: Array = []  # the spotlit rects last drawn (local)
@@ -137,7 +138,7 @@ func _ready() -> void:
 	for k in _first:  # a section: the hub as the steps before it left it
 		for a in steps[k].act:
 			if a.get_slice(":", 0) in ["hub", "slide"]:
-				_act(a)
+				_acts.act(a)
 	_go(_first)
 
 
@@ -160,7 +161,7 @@ func _go(n: int) -> void:
 			c.queue_free()
 	_trio = []
 	for a in st.act:
-		_act(a)
+		_acts.act(a)
 	_wait = st.wait
 	_since = 0.0
 	_card.visible = _wait == ""
@@ -256,211 +257,6 @@ func finish() -> void:
 	get_parent().queue_free()
 	if then.is_valid():
 		then.call()
-
-
-## A step's `act` words.
-func _act(a: String) -> void:
-	var arg := a.get_slice(":", 1) if a.contains(":") else ""
-	var hub := _app.hub
-	match a.get_slice(":", 0):
-		"station":  # it bounces onto the bare map
-			Game.ctx.qr.stations.append(arg)
-			Game.state_changed.emit()
-			var map := _map()
-			if map:
-				map.bounce_in(arg)
-		"mapcard":  # the map's station card, down to its elements ("": none)
-			Game.ctx.qr.card = arg
-			Game.state_changed.emit()
-		"hub":  # the hub rises in, only its middle button
-			for id in SIDES:
-				hub.button(id).visible = false
-			hub.visible = true
-			var strip := get_node_or_null("Floor")
-			if strip:
-				strip.queue_free()
-			if Juice.on():
-				hub.position.y = HubBar.H + 40
-				hub.create_tween().tween_property(hub, "position:y", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		"slide":  # a side button rises into place
-			var b := hub.button(arg)
-			b.visible = true
-			if Juice.on():
-				var y := b.position.y
-				b.position.y = y + HubBar.SIDE_H + 20
-				b.create_tween().tween_property(b, "position:y", y, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		"market":
-			_app.open_panel("market")
-		"card":  # an item's big card (no pin, Info or ✕ in Quick Rules)
-			if not is_instance_valid(_pop):
-				_pop = CardPop.open(_app, arg)
-				for n in ["Actions", "Close"]:
-					_pop.get_node(n).visible = false
-			else:
-				_pop.show_item(arg)
-		"trio":  # three cards side by side, shown with the words (_show_trio)
-			_trio = arg.split(",")
-		"nocard":
-			if is_instance_valid(_pop):
-				_pop.queue_free()
-		"inventory":  # the Inventory (the Display Mat drawer)
-			_app.open_panel("drawer")
-		"items":  # they fly up into the Inventory, one after another
-			Game.state.items = Array(items)
-			Game._changed()
-			_rise_items.call_deferred()
-		"deal":  # a challenge: the hand dealt in
-			var s := Game.state
-			s.visits = check_round
-			s.checkRound = check_round
-			s.demoStage = mat_stage
-			s.elements = elements.duplicate()
-			s.mat = []
-			s.matPlays = []
-			s.hand = {"deck": Array(deck_cards), "hand": Array(hand_cards), "discards": [], "fresh": [], "tosses": int(Data.t("HAND_DISCARDS"))}
-			Game.ctx.challengeTest = check_round
-			HandView.deal(0.2)
-			_app.open_panel("drawer")
-		"pick":  # cards raised in the hand
-			var mat := _app.hand_mat()
-			if mat:
-				mat.picks = Array(arg.split(","))
-				mat._redraw()
-		"play":  # cards picked and played onto the mat
-			var mat := _app.hand_mat()
-			if mat:
-				mat.picks = Array(arg.split(","))
-				mat.hand.hand_play()
-		"discard":  # cards picked, then discarded
-			var mat := _app.hand_mat()
-			if mat:
-				mat.picks = Array(arg.split(","))
-				mat._redraw()
-				await get_tree().create_timer(0.8).timeout
-				if is_instance_valid(mat) and running():
-					mat.hand.hand_discard()
-		"demomat":  # demomat:Wire,Battery: these on the mat for a look at its combos ("": cleared)
-			Game.state.mat = Array(arg.split(",", false))
-			Game._changed()
-		"view":  # the mat's page: "elements" (Draw's) or "mat"
-			var mat := _app.hand_mat()
-			if mat:
-				mat.view = arg
-				mat._redraw()
-		"draw":  # draw:O:Egg: an element spent on a card of its suit
-			var h = Game.check_hand()
-			var mat := _app.hand_mat()
-			if h != null and mat:
-				Hand.suit_draw(h, Game.state, arg, a.get_slice(":", 2))
-				mat.view = "mat"
-				Game._changed()
-		"scroll":  # the Market tray's list to a spot
-			var t := _find(arg)
-			var tray := _app.panel_node as MarketTray
-			if t and tray:
-				tray.get_node("Bg/Scroll").ensure_control_visible(t)
-		"visit":  # the first station, fresh: nothing held or crafted (its whole shop to try)
-			for c in _app.get_children():
-				if c is LockInReward:
-					c.queue_free()
-			_app.close_panel(false)
-			var s := Game.state
-			s.items = []
-			s.elements = {}
-			s.mat = []
-			s.matPlays = []
-			s.erase("hand")
-			s.erase("demoStage")
-			s.visits = 0
-			Game.ctx.erase("challengeTest")
-			Game.ctx.qr.face = ""
-			_visit(arg)
-		"travel":
-			_visit(arg)
-		"roll":  # roll:Si,O,C: these come up (the steps craft from them)
-			var s := Game.state
-			var dice := Catalog.sorted_dice(Catalog.station(Game.ctx.current))
-			var out := []
-			for sym in arg.split(","):
-				s.elements[sym] = Catalog.count(s, sym) + 1
-				out.append({"face": maxi(1, dice.find(sym) + 1), "sym": sym})
-			s.rolledHere = true
-			s.lastRoll = out
-			var pop := RollPopup.make()
-			pop.roll = out
-			pop.size = _app.size
-			_app.add_child(pop)
-			_app.sync_hub()  # Home reads Gather
-			pop.tree_exited.connect(func(): if App.current and App.current.is_inside_tree(): App.current.sync_hub())
-		"gather":
-			for c in _app.get_children():
-				if c is RollPopup:
-					c.collect()
-		"bench":  # a shop card's row on the Crafting Bench
-			_app.open_card(arg)
-		"craft":
-			Game.craft(arg, Game.suggest_suit_picks(arg))
-		"pin":
-			Game.toggle_pin(arg)
-		"todo":
-			_app.open_panel("todo")
-		"detail":  # the To-Do List's details panel
-			TodoTray.detail = arg
-			if _app.panel_node is TodoTray:
-				_app.panel_node._redraw()
-		"close":
-			_app.close_panel(false)
-		"map":
-			_app.close_panel(false)
-			Game.go_map()
-		"reveal":  # what leaving the station found bounces in, its paths growing out to them
-			var qr: Dictionary = Game.ctx.qr
-			var fresh: Array = Catalog.found_stations(Game.state).keys().filter(func(st): return not qr.stations.has(st))
-			qr.stations.append_array(fresh)
-			qr.paths = true
-			var map := _map()
-			if map:
-				for st in fresh:
-					map._pending[st] = true
-				map._redraw()
-				map._reveal(fresh)
-		"floats":  # the 🔍 tracker button slides in from the left
-			Game.ctx.qr.floats = true
-			_app._sync_floats()
-			_slide_in(_app._floats.get_children(), Vector2(-120, 0))
-		"pins":  # the tracker's tray
-			_app.open_panel("pins")
-		"track":  # tracked from the tracker's tray: it flies to the pill
-			var chip := _find("pins:chip:" + arg)
-			var from := chip.get_global_rect() if chip else Rect2()
-			Game.ctx.qr.track = true
-			Game.track(arg)
-			_app.close_panel(false)
-			if from.has_area():
-				_app.fly_to_tracker(arg, from)
-		"select":  # a station tapped on the map: its full card
-			Game.ctx.selectedMapStation = arg
-			Game.state_changed.emit()
-		"convert":  # the Convert button slides in from the right
-			Game.ctx.qr.convert = true
-			Game.state_changed.emit()
-			_slide_in(Tutorial.find_all("convert") + Tutorial.find_all("suits") + [_lift("convert")], Vector2(160, 0))
-		"cvopen":  # cvopen:Ca:Limestone: the Convert tray on Ca, the card's bench on top
-			_app.open_convert(arg, a.get_slice(":", 2))
-		"cvload":  # cvload:C:Ca: what's converted, into what
-			var tray := _app.panel_node as ConvertTray
-			if tray:
-				tray.from = arg
-				tray.to = a.get_slice(":", 2)
-				tray._redraw()
-		"cvgo":
-			var tray := _app.panel_node as ConvertTray
-			if tray:
-				tray.do_convert()
-		"clock":  # the turn clock drops into its corner
-			Game.ctx.qr.clock = true
-			Game.state_changed.emit()
-			_slide_in(Tutorial.find_all("clock"), Vector2(0, -160))
 
 
 ## Professor Mouse: standing on the hub (its side buttons' tops) at the
@@ -724,96 +520,116 @@ func _corner(what: String) -> Control:
 ## A step's picture under its words.
 func _extra(name: String) -> Control:
 	match name:
-		"meter":  # a Quark Meter on its way to the second breakpoint
-			var m := QuarkMeter.new()
-			m.custom_minimum_size.x = _card.content_width()
-			m.mouse_filter = MOUSE_FILTER_IGNORE
-			var t := Orders.tiers(check_round)
-			m.show_score.call_deferred(lerpf(float(t.one), float(t.two), 0.5), t)
-			return m
-		"pool":  # the station's six elements, named: 2 rows of 3 (six 11px names don't fit one row in the card)
-			var w := _card.content_width()
-			var dice := Catalog.sorted_dice(Catalog.station(Game.ctx.current))
-			var cell := w / 3
-			var cw := 40.0
-			var box := Control.new()
-			box.mouse_filter = MOUSE_FILTER_IGNORE
-			box.custom_minimum_size = Vector2(w, 2 * (cw + 18) + 6)
-			for k in dice.size():
-				var chip := StationScreen.element_chip(dice[k], cw)
-				chip.get_node("Num").visible = false
-				chip.get_node("Badge").visible = false
-				chip.position = Vector2(k % 3 * cell + (cell - cw) / 2, k / 3 * (cw + 24))
-				var nm: Label = chip.get_node("Name")
-				nm.add_theme_color_override("font_color", Tok.PARCH_TEXT)
-				nm.position = Vector2(-(cell - cw) / 2, cw + 3)
-				nm.size = Vector2(cell, 12)
-				box.add_child(chip)
-			return box
-		"cardtools":  # the challenge's buttons: Discard, Pass, Deck, Draw
-			var w := _card.content_width()
-			var cell := w / 4
-			var d := 44.0
-			var box := Control.new()
-			box.mouse_filter = MOUSE_FILTER_IGNORE
-			box.custom_minimum_size = Vector2(w, d + 18)
-			var ids := ["discard", "pass", "deck", "draw"]
-			var names := ["Discard", "Pass", "Deck", "Draw"]
-			for k in 4:
-				var b := TextureRect.new()
-				b.texture = load("res://assets/icons/v2/card_%s.png" % ids[k])  # the mat's own tiles
-				b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				b.size = Vector2(d, d)
-				b.position = Vector2(k * cell + (cell - d) / 2, 0)
-				b.mouse_filter = MOUSE_FILTER_IGNORE
-				box.add_child(b)
-				var nm := Tok.label(names[k], 11, Tok.PARCH_TEXT, 800)
-				nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				nm.position = Vector2(k * cell, d + 3)
-				nm.size = Vector2(cell, 14)
-				box.add_child(nm)
-			return box
-		"suits":  # the four suits' discs, named
-			var w := _card.content_width()
-			var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
-			var cell := w / suits.size()
-			var d := 34.0
-			var box := Control.new()
-			box.mouse_filter = MOUSE_FILTER_IGNORE
-			box.custom_minimum_size = Vector2(w, d + 18)
-			for k in suits.size():
-				var su: String = suits[k]
-				var disc := Tok.icon("suitdisc:" + su, d)  # as on the cards
-				disc.position = Vector2(k * cell + (cell - d) / 2, 0)
-				box.add_child(disc)
-				var nm := Tok.label(Data.t("ELEMENT_SUIT_LABEL")[su], 11, Tok.suit_color(su).darkened(0.25), 800)
-				nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				nm.position = Vector2(k * cell, d + 3)
-				nm.size = Vector2(cell, 14)
-				box.add_child(nm)
-			return box
-		"elements":  # the 16, by suit then atomic number: 2 rows of 8
-			var w := _card.content_width()
-			var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
-			var num: Dictionary = Data.t("ATOMIC_NUMBER")
-			var syms: Array = Data.t("CORE_ELEMENT_SYMS").duplicate()
-			var rank := func(s): return suits.find(Data.t("ELEMENT_SUIT")[s]) * 1000 + int(num[s])
-			syms.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
-			var cw := floorf((w - 7 * 4) / 8)
-			var box := Control.new()
-			box.mouse_filter = MOUSE_FILTER_IGNORE
-			box.custom_minimum_size = Vector2(w, 2 * cw + 8)
-			var x0 := (w - (8 * cw + 7 * 4)) / 2
-			for k in syms.size():
-				var chip := StationScreen.element_chip(syms[k], cw)
-				chip.get_node("Name").visible = false
-				chip.get_node("Num").visible = false
-				chip.get_node("Badge").visible = false  # too small to clear the symbol; the border is the suit's colour
-				chip.position = Vector2(x0 + k % 8 * (cw + 4), k / 8 * (cw + 8))
-				box.add_child(chip)
-			return box
+		"meter": return _meter_picture()
+		"pool": return _pool_picture()
+		"cardtools": return _cardtools_picture()
+		"suits": return _suits_picture()
+		"elements": return _elements_picture()
 	return null
+
+
+## A Quark Meter on its way to the second breakpoint.
+func _meter_picture() -> Control:
+	var m := QuarkMeter.new()
+	m.custom_minimum_size.x = _card.content_width()
+	m.mouse_filter = MOUSE_FILTER_IGNORE
+	var t := Orders.tiers(check_round)
+	m.show_score.call_deferred(lerpf(float(t.one), float(t.two), 0.5), t)
+	return m
+
+
+## The station's six elements, named: 2 rows of 3 (six 11px names don't fit one row in the card).
+func _pool_picture() -> Control:
+	var w := _card.content_width()
+	var dice := Catalog.sorted_dice(Catalog.station(Game.ctx.current))
+	var cell := w / 3
+	var cw := 40.0
+	var box := Control.new()
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	box.custom_minimum_size = Vector2(w, 2 * (cw + 18) + 6)
+	for k in dice.size():
+		var chip := StationScreen.element_chip(dice[k], cw)
+		chip.get_node("Num").visible = false
+		chip.get_node("Badge").visible = false
+		chip.position = Vector2(k % 3 * cell + (cell - cw) / 2, k / 3 * (cw + 24))
+		var nm: Label = chip.get_node("Name")
+		nm.add_theme_color_override("font_color", Tok.PARCH_TEXT)
+		nm.position = Vector2(-(cell - cw) / 2, cw + 3)
+		nm.size = Vector2(cell, 12)
+		box.add_child(chip)
+	return box
+
+
+## The challenge's buttons: Discard, Pass, Deck, Draw.
+func _cardtools_picture() -> Control:
+	var w := _card.content_width()
+	var cell := w / 4
+	var d := 44.0
+	var box := Control.new()
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	box.custom_minimum_size = Vector2(w, d + 18)
+	var ids := ["discard", "pass", "deck", "draw"]
+	var names := ["Discard", "Pass", "Deck", "Draw"]
+	for k in 4:
+		var b := TextureRect.new()
+		b.texture = load("res://assets/icons/v2/card_%s.png" % ids[k])  # the mat's own tiles
+		b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		b.size = Vector2(d, d)
+		b.position = Vector2(k * cell + (cell - d) / 2, 0)
+		b.mouse_filter = MOUSE_FILTER_IGNORE
+		box.add_child(b)
+		var nm := Tok.label(names[k], 11, Tok.PARCH_TEXT, 800)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.position = Vector2(k * cell, d + 3)
+		nm.size = Vector2(cell, 14)
+		box.add_child(nm)
+	return box
+
+
+## The four suits' discs, named.
+func _suits_picture() -> Control:
+	var w := _card.content_width()
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
+	var cell := w / suits.size()
+	var d := 34.0
+	var box := Control.new()
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	box.custom_minimum_size = Vector2(w, d + 18)
+	for k in suits.size():
+		var su: String = suits[k]
+		var disc := Tok.icon("suitdisc:" + su, d)  # as on the cards
+		disc.position = Vector2(k * cell + (cell - d) / 2, 0)
+		box.add_child(disc)
+		var nm := Tok.label(Data.t("ELEMENT_SUIT_LABEL")[su], 11, Tok.suit_color(su).darkened(0.25), 800)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.position = Vector2(k * cell, d + 3)
+		nm.size = Vector2(cell, 14)
+		box.add_child(nm)
+	return box
+
+
+## The 16, by suit then atomic number: 2 rows of 8.
+func _elements_picture() -> Control:
+	var w := _card.content_width()
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
+	var num: Dictionary = Data.t("ATOMIC_NUMBER")
+	var syms: Array = Data.t("CORE_ELEMENT_SYMS").duplicate()
+	var rank := func(s): return suits.find(Data.t("ELEMENT_SUIT")[s]) * 1000 + int(num[s])
+	syms.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
+	var cw := floorf((w - 7 * 4) / 8)
+	var box := Control.new()
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	box.custom_minimum_size = Vector2(w, 2 * cw + 8)
+	var x0 := (w - (8 * cw + 7 * 4)) / 2
+	for k in syms.size():
+		var chip := StationScreen.element_chip(syms[k], cw)
+		chip.get_node("Name").visible = false
+		chip.get_node("Num").visible = false
+		chip.get_node("Badge").visible = false  # too small to clear the symbol; the border is the suit's colour
+		chip.position = Vector2(x0 + k % 8 * (cw + 4), k / 8 * (cw + 8))
+		box.add_child(chip)
+	return box
 
 
 ## Where each spot word is (the App's coordinates: this node's).

@@ -67,82 +67,127 @@ static func make(name: String, o := {}) -> ItemCard:
 	return c
 
 
+var _mini := false
+var _grid_mini := false  # a mini one that shows its name
+var _shop := false  # a station shop card: one icon, name and circle size on every tier (the user, 2026-11-23)
+var _big := 1.0  # its badges' size
+
+
 func _ready() -> void:
 	var card: Dictionary = Mat.card(Game.state, item, opts.get("level", -1))  # its points at that level, its marks
 	if opts.has("tag"):
 		set_meta("cmp", opts.tag)
-	var mini: bool = opts.get("mini", false)
-	var grid_mini: bool = mini and opts.get("in_grid", true)
-	var shop: bool = opts.get("shop", false)  # a station shop card: one icon, name and circle size on every tier (the user, 2026-11-23)
-	var border := 3 if mini else 4
-	# Face: parchment, black border, rounded, soft shadow.
-	var fs: StyleBox = face_mini if mini else face
+	_mini = opts.get("mini", false)
+	_grid_mini = _mini and opts.get("in_grid", true)
+	_shop = opts.get("shop", false)
+	_big = opts.get("k", 1.0)
+	var level: int = opts.get("level", Mat.level(Game.state, item))
+	_show_face(level)
+	_show_picture(card)
+	_show_points(card)
+	_show_pips(card)
+	_show_stations(card)
+	if opts.get("size"):  # the bottom-right corner circle, the pips' size
+		var sb := SizeBadge.make(item, _pip_px(), 1.5)
+		sb.name = "Size"
+		add_child(sb)
+	if opts.get("up"):
+		var up := up_tag(level)
+		up.position = Vector2((size.x - 62) / 2, -11)
+		up.set_meta("cmp", "up:" + item)
+		add_child(up)
+	if opts.get("on"):
+		modulate = Color(0.6, 0.6, 0.6)
+	resized.connect(_place)
+	_place()
+
+
+func _border() -> int:
+	return 3 if _mini else 4
+
+
+## Face: parchment, black border, rounded, soft shadow.
+func _show_face(level: int) -> void:
+	var fs: StyleBox = face_mini if _mini else face
 	if opts.get("combo"):
 		fs = fs.duplicate()
 		fs.border_color = Tok.GOLD
-	var level: int = opts.get("level", Mat.level(Game.state, item))
 	if level > 0:
 		fs = fs.duplicate()
 		fs.bg_color = LEVELS[level]
 	$Face.add_theme_stylebox_override("panel", fs)
-	# Icon over name, centred (a grid mini card starts from the top).
+
+
+## Icon over name, centred (a grid mini card starts from the top).
+func _show_picture(card: Dictionary) -> void:
 	var col: VBoxContainer = $Col
 	# CSS padding: 5px 3px 3px (mini 2px; 3px on top in a grid).
-	var side := 2 if mini else 3
-	col.offset_left = border + side
-	col.offset_right = -(border + side)
-	col.offset_top = border + (3 if grid_mini else 2 if mini else 5)
-	if opts.get("wide") and not shop:
+	var side := 2 if _mini else 3
+	col.offset_left = _border() + side
+	col.offset_right = -(_border() + side)
+	col.offset_top = _border() + (3 if _grid_mini else 2 if _mini else 5)
+	if opts.get("wide") and not _shop:
 		col.offset_top -= 19  # capstone art rides up into the free top centre (margin-top:-19px)
-	col.offset_bottom = -(border + side)
-	if not mini and not shop and not opts.get("wide") and not opts.get("no_name", false) and size.y < 140:  # a small card (the Inventory's): its name over the points, not behind them
+	col.offset_bottom = -(_border() + side)
+	if not _mini and not _shop and not opts.get("wide") and not opts.get("no_name", false) and size.y < 140:  # a small card (the Inventory's): its name over the points, not behind them
 		col.offset_bottom -= 22
 	if opts.get("hand"):  # under its corner icons
 		col.offset_top = HAND_TOP
-	col.alignment = BoxContainer.ALIGNMENT_BEGIN if opts.get("hand") or grid_mini and not shop and not opts.get("no_name", false) else BoxContainer.ALIGNMENT_CENTER
-	var icon_px := (17.0 if opts.get("wrap") else 26.0) if grid_mini else 32.0 if mini else 66.0 if opts.get("wide") else 44.0
-	if shop:
+	col.alignment = BoxContainer.ALIGNMENT_BEGIN if opts.get("hand") or _grid_mini and not _shop and not opts.get("no_name", false) else BoxContainer.ALIGNMENT_CENTER
+	var icon_px := (17.0 if opts.get("wrap") else 26.0) if _grid_mini else 32.0 if _mini else 66.0 if opts.get("wide") else 44.0
+	if _shop:
 		icon_px = SHOP_ICON * (0.75 if opts.get("wrap") else 1.0)
-	if not shop and not opts.get("wide") and size.x > 0:  # the Inventory's and the mat's cards: the picture fills the card, short of its badges (the user, 2026-11-27)
-		icon_px = maxf(icon_px, 0.9 * minf(size.x * 0.74, size.y * (0.69 if opts.get("no_name", false) else 0.56 if not mini else 0.56)))  # 0.9: dialled back a touch (the user, 2026-11-27)
-	if opts.get("wrap") and not mini and not shop and not opts.get("no_name", false):  # two lines of name, clear of the badges
+	if not _shop and not opts.get("wide") and size.x > 0:  # the Inventory's and the mat's cards: the picture fills the card, short of its badges (the user, 2026-11-27)
+		icon_px = maxf(icon_px, 0.9 * minf(size.x * 0.74, size.y * (0.69 if opts.get("no_name", false) else 0.56 if not _mini else 0.56)))  # 0.9: dialled back a touch (the user, 2026-11-27)
+	if opts.get("wrap") and not _mini and not _shop and not opts.get("no_name", false):  # two lines of name, clear of the badges
 		icon_px *= 0.8
 	icon_px = opts.get("icon_px", icon_px)  # a caller's own size (the craft's poke-up cards)
 	var name_box: Control = null
-	if (not mini or grid_mini) and not opts.get("no_name", false):  # no_name: the Display Mat's cards (the user, 2026-11-27)
+	if (not _mini or _grid_mini) and not opts.get("no_name", false):  # no_name: the Display Mat's cards (the user, 2026-11-27)
 		# shortcut: wraps by the size set before _ready (fine while parents size cards first), re-measure on resize when a container sizes them
-		name_box = _name_box(item, grid_mini, size.x - 2 * (border + side) - (HAND_PIPS if opts.get("hand") and card.pips.size() > 1 else 0.0))
+		name_box = _name_box(item, _grid_mini, size.x - 2 * (_border() + side) - (HAND_PIPS if opts.get("hand") and card.pips.size() > 1 else 0.0))
 		if opts.get("hand"):
 			name_box.size_flags_horizontal = SIZE_FILL
 			if card.pips.size() > 1:  # clear of the second suit
 				name_box.get_child(0).offset_right -= HAND_PIPS
-		if grid_mini and name_box.has_meta("two"):  # room for both lines
+		if _grid_mini and name_box.has_meta("two"):  # room for both lines
 			icon_px *= 0.7
 	var ic := art(card.emoji, icon_px, BIG_ART.get(item, 1.0))
 	ic.size_flags_horizontal = SIZE_SHRINK_CENTER
 	ic.set_meta("cmp", opts.get("tag", item) + ":icon")
 	if name_box and opts.get("hand"):
 		col.add_child(name_box)
-	elif not mini and not opts.get("wide") and not shop:
+	elif not _mini and not opts.get("wide") and not _shop:
 		col.add_child(_gap(5.6))  # .mm-icon margin-top:3px, + 2.6px of line box above the inline image
-	if opts.get("wide") and not shop:
+	if opts.get("wide") and not _shop:
 		col.add_child(_gap(5))  # the HTML icon's line box sits ~5px above 66px art (inline image)
 	col.add_child(ic)
 	if name_box and not opts.get("hand"):
 		col.add_child(name_box)
-	# Points badge, bottom-left (placed in _place()).
+	if opts.get("star"):  # on the picture's top-right corner
+		var star := card_star(minf(16.0 if _mini else 24.0, icon_px * 0.6))
+		star.name = "Star"
+		star.position = Vector2(icon_px - star.size.x * 0.6, icon_px * 0.35 if opts.get("hand") else -star.size.x * 0.3)  # in the hand: under the name
+		ic.add_child(star)
+	if opts.has("uses"):  # Hard Mode: the uses left, at the star's height, centred (the user, 2026-12-03)
+		var ut := Tok.uses_tag(int(opts.uses), 22.0 if _mini else 26.0)  # the check fan's star size, whatever the picture
+		ut.position = Vector2((icon_px - ut.size.x) / 2, Tok.corner(icon_px, ut).y)
+		ic.add_child(ut)
+
+
+## Points badge, bottom-left (placed in _place()).
+func _show_points(card: Dictionary) -> void:
 	var pts: int = 0 if opts.get("zero") else int(card.points) * (2 if opts.get("complete") else 1)
-	var big: float = opts.get("k", 1.0)
-	var bsz := (SHOP_CIRCLE if shop else 22.0 if mini else 28.0) * big
+	var bsz := (SHOP_CIRCLE if _shop else 22.0 if _mini else 28.0) * _big
 	var num: Label = $Badge/Num
 	num.text = str(pts)
-	if mini or shop:
-		num.add_theme_font_size_override("font_size", 13 if shop else 11)
-	if big != 1.0:
-		num.add_theme_font_size_override("font_size", roundi(num.get_theme_font_size("font_size") * big))
+	if _mini or _shop:
+		num.add_theme_font_size_override("font_size", 13 if _shop else 11)
+	if _big != 1.0:
+		num.add_theme_font_size_override("font_size", roundi(num.get_theme_font_size("font_size") * _big))
 	var b_panel: Panel = $Badge
-	var bs: StyleBox = badge_mini if mini else badge
-	if big != 1.0:
+	var bs: StyleBox = badge_mini if _mini else badge
+	if _big != 1.0:
 		bs = bs.duplicate()
 		bs.set_corner_radius_all(ceili(bsz / 2))
 	b_panel.add_theme_stylebox_override("panel", bs)
@@ -159,7 +204,10 @@ func _ready() -> void:
 		add_child(glow)
 		move_child(glow, b_panel.get_index())  # behind the badge
 	b_panel.set_meta("cmp", opts.get("tag", item) + ":pts")
-	# Suit pips: a column down the top-right corner (placed in _place()).
+
+
+## Suit pips: a column down the top-right corner (placed in _place()).
+func _show_pips(card: Dictionary) -> void:
 	var psz := _pip_px()
 	for i in card.pips.size():
 		var su: String = card.pips[i]
@@ -176,8 +224,11 @@ func _ready() -> void:
 		pip.set_meta("su", su)
 		$Pips.add_child(pip)
 		_pips.append(pip)
-	# Station badges: a row from the top-left corner (placed in _place()).
-	var ssz: float = opts.get("station_px", (18.0 if mini else HAND_STATION if opts.get("hand") else 26.0) * big)  # station_px: a caller's own size (the shop's tier 1 cards)
+
+
+## Station badges: a row from the top-left corner (placed in _place()).
+func _show_stations(card: Dictionary) -> void:
+	var ssz: float = opts.get("station_px", (18.0 if _mini else HAND_STATION if opts.get("hand") else 26.0) * _big)  # station_px: a caller's own size (the _shop's tier 1 cards)
 	for st in card.stations:
 		var b := station_badge(st, ssz, opts.get("lit_stations", []).has(st))
 		var k := "%s:st%d" % [opts.get("tag", item), _stations.get_child_count()]
@@ -187,28 +238,6 @@ func _ready() -> void:
 		_stations.add_child(b)
 	_stations.set_meta("cmp", opts.get("tag", item) + ":stations")
 	_stations.visible = not opts.get("no_stations", false)
-	if opts.get("size"):  # the bottom-right corner circle, the pips' size
-		var sb := SizeBadge.make(item, psz, 1.5)
-		sb.name = "Size"
-		add_child(sb)
-	if opts.get("star"):  # on the picture's top-right corner
-		var star := card_star(minf(16.0 if mini else 24.0, icon_px * 0.6))
-		star.name = "Star"
-		star.position = Vector2(icon_px - star.size.x * 0.6, icon_px * 0.35 if opts.get("hand") else -star.size.x * 0.3)  # in the hand: under the name
-		ic.add_child(star)
-	if opts.has("uses"):  # Hard Mode: the uses left, at the star's height, centred (the user, 2026-12-03)
-		var ut := Tok.uses_tag(int(opts.uses), 22.0 if mini else 26.0)  # the check fan's star size, whatever the picture
-		ut.position = Vector2((icon_px - ut.size.x) / 2, Tok.corner(icon_px, ut).y)
-		ic.add_child(ut)
-	if opts.get("up"):
-		var up := up_tag(level)
-		up.position = Vector2((size.x - 62) / 2, -11)
-		up.set_meta("cmp", "up:" + item)
-		add_child(up)
-	if opts.get("on"):
-		modulate = Color(0.6, 0.6, 0.6)
-	resized.connect(_place)
-	_place()
 
 
 ## "Upgrade", for a card's top edge.

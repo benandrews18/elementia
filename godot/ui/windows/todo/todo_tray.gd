@@ -442,6 +442,19 @@ func _details() -> void:
 	var body := Control.new()
 	body.mouse_filter = MOUSE_FILTER_PASS
 	scroll.add_child(body)
+	var dy := _details_head(body, e, dw)
+	if Game.ctx.get("tracked") == null and not QuickRules.no_track():  # a nudge, not a pick
+		body.add_child(_track_tip(Vector2(62, 103 + dy)))
+	var tree := RefTree.new(RefTree.FLAT, _toggle)
+	tree.hint_name = _hint_name if hint_open else focus
+	var y := tree.nodes(body, RefTree.components(e), "ref/" + e.name, {e.name: true}, Vector2(8, 122 + dy), dw - 16)
+	body.custom_minimum_size = Vector2(dw, y + 24)
+	scroll.set_deferred("scroll_vertical", _detail_keep)
+
+
+## The details panel's top: ✕, the item, its parts bar and where it's made. How far
+## more stations than one push the rest down.
+func _details_head(body: Control, e: Dictionary, dw: float) -> float:
 	var close := TextureRect.new()
 	close.texture = load("res://assets/ui/btn_close.webp")
 	close.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -495,21 +508,20 @@ func _details() -> void:
 	var head := Tok.label("PARTS", 11, Color("#8fa3b5"), 800)
 	head.position = Vector2(14, 104 + dy)
 	body.add_child(head)
-	if Game.ctx.get("tracked") == null and not QuickRules.no_track():  # a nudge, not a pick
-		var tip := Control.new()  # 🔍 as its image: an emoji in text draws differently per device
-		tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tip.position = Vector2(62, 103 + dy)
-		tip.set_meta("cmp", "todo:tip")
-		var x := 0.0
-		for part in ["Tap", "🔍", "on a part to track it"]:
-			var n: Control = Tok.icon(part, 14) if part == "🔍" else Tok.label(part, 12, Tok.GOLD, 700)
-			n.position = Vector2(x, 1 if part == "🔍" else 0)
-			tip.add_child(n)
-			x += 14.0 if part == "🔍" else Tok.font(700).get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			x += 4
-		body.add_child(tip)
-	var tree := RefTree.new(RefTree.FLAT, _toggle)
-	tree.hint_name = _hint_name if hint_open else focus
-	var y := tree.nodes(body, RefTree.components(e), "ref/" + e.name, {e.name: true}, Vector2(8, 122 + dy), dw - 16)
-	body.custom_minimum_size = Vector2(dw, y + 24)
-	scroll.set_deferred("scroll_vertical", _detail_keep)
+	return dy
+
+
+## "Tap 🔍 on a part to track it", the 🔍 as its image: an emoji in text draws differently per device.
+func _track_tip(at: Vector2) -> Control:
+	var tip := Control.new()
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tip.position = at
+	tip.set_meta("cmp", "todo:tip")
+	var x := 0.0
+	for part in ["Tap", "🔍", "on a part to track it"]:
+		var n: Control = Tok.icon(part, 14) if part == "🔍" else Tok.label(part, 12, Tok.GOLD, 700)
+		n.position = Vector2(x, 1 if part == "🔍" else 0)
+		tip.add_child(n)
+		x += 14.0 if part == "🔍" else Tok.font(700).get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		x += 4
+	return tip

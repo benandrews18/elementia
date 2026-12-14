@@ -119,36 +119,22 @@ func _inventory(width: float) -> Control:
 	search.size = Vector2(w - 2 * (38 + 8), 38)
 	search.set_meta("cmp", "inv:search")
 	list.add_child(search)
-	var b := Panel.new()  # 📋: the list view and back (Collections moved above, the user 2026-11-28)
-	b.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 2.5 if DisplayMatScreen.list_mode else 1.5, Tok.GOLD if DisplayMatScreen.list_mode else Color("#4a3a75")))
-	var ic := Tok.icon("📋", 20)
+	var ic := Tok.icon("📋", 20)  # the list view and back (Collections moved above, the user 2026-11-28)
 	ic.position = Vector2(9, 9)
-	b.add_child(ic)
-	b.position = Vector2(pad + w - 38, y)
-	b.size = Vector2(38, 38)
-	b.set_meta("cmp", "inv:listview")
-	b.gui_input.connect(func(ev): if Tap.tap(ev):
-		DisplayMatScreen.list_mode = not DisplayMatScreen.list_mode
-		mat._redraw())
-	list.add_child(b)
-	var f := Panel.new()  # the filter, beside 📋 (the user, 2026-12-10; was in the bottom-right corner); gold while a filter is on
-	var on := not (DisplayMatScreen.filt_st.is_empty() and DisplayMatScreen.filt_su.is_empty())
-	f.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 2.5 if on else 1.5, Tok.GOLD if on else Color("#4a3a75")))
-	var fi := TextureRect.new()
+	var listed := _search_button("inv:listview", ic, DisplayMatScreen.list_mode, func(): DisplayMatScreen.list_mode = not DisplayMatScreen.list_mode)
+	listed.position = Vector2(pad + w - 38, y)
+	list.add_child(listed)
+	var fi := TextureRect.new()  # the filter, beside 📋 (the user, 2026-12-10; was in the bottom-right corner); gold while a filter is on
 	fi.texture = load("res://assets/ui/btn_filter.webp")
 	fi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	fi.size = Vector2(34, 34)
 	fi.position = Vector2(2, 2)
 	fi.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	f.add_child(fi)
-	f.position = Vector2(pad + w - 2 * 38 - 8, y)
-	f.size = Vector2(38, 38)
-	f.set_meta("cmp", "inv:filter")
-	f.gui_input.connect(func(ev): if Tap.tap(ev):
-		DisplayMatScreen.filter_open = not DisplayMatScreen.filter_open
-		mat._redraw())
-	list.add_child(f)
+	var on := not (DisplayMatScreen.filt_st.is_empty() and DisplayMatScreen.filt_su.is_empty())
+	var filter := _search_button("inv:filter", fi, on, func(): DisplayMatScreen.filter_open = not DisplayMatScreen.filter_open)
+	filter.position = Vector2(pad + w - 2 * 38 - 8, y)
+	list.add_child(filter)
 	y += 38 + 10
 	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null)
 	var all_n := inv.size()
@@ -172,18 +158,7 @@ func _inventory(width: float) -> Control:
 		var items := inv.filter(func(c): return c.tier == band.tier)
 		if items.is_empty():
 			continue
-		# Heading: a label between two lines (.mat-tier-heading, 6px padding, 10px below).
-		var head := Tok.label(band.label, 13, Tok.INK2, 800)
-		var hw := Tok.font(800).get_string_size(band.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		head.position = Vector2(pad + (w - hw) / 2, y + 6)
-		head.set_meta("cmp", "inv:head:" + band.key)
-		list.add_child(head)
-		for k in 2:
-			var ln := ColorRect.new()
-			ln.color = Tok.LINE2
-			ln.size = Vector2((w - hw) / 2 - 8, 2)
-			ln.position = Vector2(pad + k * ((w + hw) / 2 + 8), y + 6 + 9)
-			list.add_child(ln)
+		_tier_heading(list, band, pad, w, y)
 		y += 6 + 18 + 6 + 10
 		var t1: bool = band.tier == "MATERIAL"
 		var h := (row_h - 2) / 2 if t1 else row_h
@@ -213,6 +188,34 @@ func _inventory(width: float) -> Control:
 	list.move_child(mat._inv_ring, 0)
 	list.custom_minimum_size = Vector2(width, y + 150)  # room to scroll clear of the hub
 	return list
+
+
+## A button beside the search bar, gold-edged while it's on.
+func _search_button(cmp: String, pic: Control, on: bool, flip: Callable) -> Panel:
+	var b := Panel.new()
+	b.add_theme_stylebox_override("panel", Tok.box(Color("#241c3a"), 8, 2.5 if on else 1.5, Tok.GOLD if on else Color("#4a3a75")))
+	b.add_child(pic)
+	b.size = Vector2(38, 38)
+	b.set_meta("cmp", cmp)
+	b.gui_input.connect(func(ev): if Tap.tap(ev):
+		flip.call()
+		mat._redraw())
+	return b
+
+
+## A tier's heading: a label between two lines (.mat-tier-heading, 6px padding, 10px below).
+func _tier_heading(list: Control, band: Dictionary, pad: float, w: float, y: float) -> void:
+	var head := Tok.label(band.label, 13, Tok.INK2, 800)
+	var hw := Tok.font(800).get_string_size(band.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	head.position = Vector2(pad + (w - hw) / 2, y + 6)
+	head.set_meta("cmp", "inv:head:" + band.key)
+	list.add_child(head)
+	for k in 2:
+		var ln := ColorRect.new()
+		ln.color = Tok.LINE2
+		ln.size = Vector2((w - hw) / 2 - 8, 2)
+		ln.position = Vector2(pad + k * ((w + hw) / 2 + 8), y + 6 + 9)
+		list.add_child(ln)
 
 
 ## kept: {look(): its row} already in the list: they stay, each moved to its place.

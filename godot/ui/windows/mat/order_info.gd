@@ -195,8 +195,31 @@ func _build() -> void:
 	var h := by + 26 + RoundButton.D / 2  # the pill where the buttons were; they ride the bottom edge
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, maxf(40, (size.y - HubBar.H - h) / 2))
-	# The multiplier's atom, after the text (a Noto image: not in Nunito),
-	# when it all fits on one line.
+	_place_atom(text, grand, inner, dh)
+	if is_instance_valid(_pill):
+		_pill.queue_free()
+	if o != null and not grand:
+		_pill = _make_pill(o)
+		_pill.position = Vector2((w - _pill.size.x) / 2, by)
+		win.add_child(_pill)
+	var clock: Control = $Window/Clock
+	for c in clock.get_children():
+		c.queue_free()
+	clock.visible = rival == null or o == null  # a station's: the challenge's icon in its place
+	clock.add_child(_clock(Draft.number(int(Game.state.visits)) if Draft.on(Game.state) else int(o.round)))
+	if has_node("Window/Badge"):
+		$Window/Badge.free()
+	if rival != null and o != null:  # the challenge's round icon on the banner's left end
+		_put_badge(o)
+	_place_buttons(o, o != null and not grand and rival == null)  # a station's challenge is its own
+
+
+## The multiplier's atom, after the text (a Noto image: not in Nunito),
+## when it all fits on one line.
+func _place_atom(text: String, grand: bool, inner: float, dh: float) -> void:
+	var d: Label = $Window/Desc
+	var f := d.get_theme_font("font")
+	var px := d.get_theme_font_size("font_size")
 	var atom: Control = $Window/Atom
 	var rest: Label = $Window/Rest
 	var tw := f.get_string_size(d.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -217,42 +240,37 @@ func _build() -> void:
 			rest.position = Vector2(x0 + mx + 18, d.position.y)
 			rest.size = Vector2(after + 4, dh)
 		d.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	if is_instance_valid(_pill):
-		_pill.queue_free()
-	if o != null and not grand:
-		_pill = _make_pill(o)
-		_pill.position = Vector2((w - _pill.size.x) / 2, by)
-		win.add_child(_pill)
-	var clock: Control = $Window/Clock
-	for c in clock.get_children():
-		c.queue_free()
-	clock.visible = rival == null or o == null  # a station's: the challenge's icon in its place
-	clock.add_child(_clock(Draft.number(int(Game.state.visits)) if Draft.on(Game.state) else int(o.round)))
-	if has_node("Window/Badge"):
-		$Window/Badge.free()
-	if rival != null and o != null:  # the challenge's round icon on the banner's left end
-		win._fit()
-		var bn: Control = win.get_node("Banner")
-		var key := MatChips.glyph_of(o)
-		var badge := Panel.new()
-		badge.name = "Badge"
-		badge.mouse_filter = MOUSE_FILTER_IGNORE
-		const BD := 62.0
-		badge.add_theme_stylebox_override("panel", Tok.box(Tok.CREAM, BD / 2, 3, Tok.GOLD, 0, 2, Color(0, 0, 0, 0.4)))
-		badge.size = Vector2(BD, BD)
-		badge.position = Vector2(bn.position.x - BD * 0.55, bn.position.y + (bn.size.y - BD) / 2)
-		var gi := Tok.icon("suitdisc:" + o.p if key.begins_with("suit:") else key, BD * 0.7)
-		gi.position = Vector2(BD * 0.15, BD * 0.15)
-		badge.add_child(gi)
-		win.add_child(badge)
-	# OK on the middle of the bottom edge, Reroll beside it (not for the Grand Exhibition or a station).
+
+
+## The challenge's round icon on the banner's left end.
+func _put_badge(o: Dictionary) -> void:
+	var win: ParchmentWindow = $Window
+	win._fit()
+	var bn: Control = win.get_node("Banner")
+	var key := MatChips.glyph_of(o)
+	var badge := Panel.new()
+	badge.name = "Badge"
+	badge.mouse_filter = MOUSE_FILTER_IGNORE
+	const BD := 62.0
+	badge.add_theme_stylebox_override("panel", Tok.box(Tok.CREAM, BD / 2, 3, Tok.GOLD, 0, 2, Color(0, 0, 0, 0.4)))
+	badge.size = Vector2(BD, BD)
+	badge.position = Vector2(bn.position.x - BD * 0.55, bn.position.y + (bn.size.y - BD) / 2)
+	var gi := Tok.icon("suitdisc:" + o.p if key.begins_with("suit:") else key, BD * 0.7)
+	gi.position = Vector2(BD * 0.15, BD * 0.15)
+	badge.add_child(gi)
+	win.add_child(badge)
+
+
+## OK on the middle of the bottom edge, Reroll beside it (not for the Grand Exhibition or a station).
+func _place_buttons(o, swaps: bool) -> void:
+	var win: ParchmentWindow = $Window
 	var ok: Control = $Window/RoundOK
 	ok.position = Vector2((win.size.x - ok.size.x) / 2, win.size.y - ok.size.y / 2 - 10)
 	if has_node("Window/RoundBack"):
 		var back: Control = $Window/RoundBack
 		back.position = Vector2(ok.position.x - back.size.x - 8, ok.position.y + ok.size.y - back.size.y)
 	var sw: RoundButton = $Window/RoundSwap
-	sw.visible = o != null and not grand and rival == null  # a station's challenge is its own
+	sw.visible = swaps
 	_can_swap = sw.visible and Util.get_or(Game.state, "emptyElements", 0) > 0 and not Game.ctx.lockInCommitted \
 		and Orders.draw(Game.state, int(o.round), o) != null
 	sw.disabled = not _can_swap

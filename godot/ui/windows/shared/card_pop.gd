@@ -203,6 +203,7 @@ func land_on(to: Control) -> void:
 	tw.tween_callback(go)
 
 
+## The item on the card, all of it.
 func show_item(name: String, keep_back := false) -> void:
 	if not keep_back:
 		_back.clear()
@@ -211,7 +212,23 @@ func show_item(name: String, keep_back := false) -> void:
 	var card: Panel = $Card
 	var w := minf(landscape_max, size.x - 40) if cap else portrait.x
 	card.size = Vector2(w, w * 5 / 7) if cap else portrait
-	# The corners: points, suit costs, the station it's made at.
+	_show_costs(name)
+	_show_stations(name)
+	for old in ["Size", "Uses"]:  # a drilled-in card replaces this one's
+		if card.get_node_or_null(old):
+			card.get_node(old).free()
+	_lay_out(name, cap)
+	# The size badge: the bottom-right corner circle, the points across from it.
+	var sb := SizeBadge.make(name, 60, 4)
+	sb.name = "Size"
+	sb.position = card.size - Vector2(60, 60)
+	$Card/Pts.position = Vector2(0, card.size.y - 60)
+	card.add_child(sb)
+	_place(card)
+
+
+## The points, and what it costs: a suit icon each.
+func _show_costs(name: String) -> void:
 	var mine = Mat.card(Game.state, name)
 	$Card/Pts/Num.text = str(int(mine.points if mine else entry.points))
 	for c in $Card/Costs.get_children():
@@ -225,6 +242,11 @@ func show_item(name: String, keep_back := false) -> void:
 		cb.set_meta("cmp", "cp:cost%d" % $Card/Costs.get_child_count())
 		cb.set_meta("suit", su)
 		$Card/Costs.add_child(cb)
+
+
+## The station it's made at, or all a tier 1 item is sold at.
+func _show_stations(name: String) -> void:
+	var card: Panel = $Card
 	$Card/Station/Icon.texture = Data.icon(Catalog.station(entry.station).emoji)
 	for c in card.get_children():
 		if c.has_meta("extra_station"):
@@ -241,10 +263,11 @@ func show_item(name: String, keep_back := false) -> void:
 			var stn: String = others[i]
 			Explain.on_tap(b, func(): return "Made at " + stn)
 			card.add_child(b)
-	for old in ["Size", "Uses"]:  # a drilled-in card replaces this one's
-		if card.get_node_or_null(old):
-			card.get_node(old).free()
-	# The middle: art, name, divider, "Components:", the parts, the rule.
+
+
+## The middle: art, name, divider, "Components:", the parts, the rule.
+func _lay_out(name: String, cap: bool) -> void:
+	var card: Panel = $Card
 	var pad_top := 30.0 if cap else 36.0  # the 16px frame + 14 / 20px padding
 	var bottom := card.size.y - (50.0 if cap else 32.0)  # a capstone's content clears the size badge's corner
 	var inner_x := 36.0
@@ -261,19 +284,8 @@ func show_item(name: String, keep_back := false) -> void:
 	var parts_w := inner_w - (32.0 if cap else 0.0)  # a capstone's clear of the suit-cost column
 	var parts_h := _parts(parts_w, cap)
 	var sig: Label = $Card/Sig
-	sig.visible = Data.t("CAPSTONE_SIGNATURES").has(name)  # Cruise Ship too (a tier 3 card with one)
 	var sig_in := 28.0 if cap else 0.0  # a capstone's rule: clear of the points
-	var sig_h := 0.0
-	if sig.visible:
-		sig.text = Data.t("CAPSTONE_SIGNATURES")[name]
-		if Draft.on(Game.state):  # the ones that work differently there
-			sig.text = Data.t("DRAFT_SIGNATURES").get(name, sig.text)
-		sig.size.x = parts_w - sig_in
-		var sf := sig.get_theme_font("font")
-		var spx := sig.get_theme_font_size("font_size")
-		var line := spx * 1.3  # CSS line-height 1.3 (Godot's own line is the font's height)
-		sig.add_theme_constant_override("line_spacing", int(round(line - sf.get_height(spx))))
-		sig_h = roundf(sf.get_multiline_string_size(sig.text, HORIZONTAL_ALIGNMENT_LEFT, parts_w - sig_in - 16, spx).y / sf.get_height(spx)) * line + 12 + 3
+	var sig_h := _show_rule(name, parts_w - sig_in)
 	var icon_px := 100.0
 	var k: float = ItemCard.BIG_ART.get(name, 1.0)
 	var art_h := 0.0  # a BIG_ART picture's own height
@@ -309,12 +321,7 @@ func show_item(name: String, keep_back := false) -> void:
 	icon.size = isz
 	icon.material = Tok.outline(isz.x / 2)  # a bold dark edge, like the icon sheet's art (the user, 2026-11-28: the telescope's)
 	icon.position = Vector2((card.size.x - isz.x) / 2, pad_top + (icon_h - isz.y) / 2 + (0.0 if cap else 3.0))
-	var left := -1 if plain else Game.uses_left(name)  # Hard Mode: uses left on the art's top right (never the hand's card)
-	if left >= 0:
-		var ut := Tok.uses_tag(left, 52)  # twice the mat's (the user, 2026-11-29: the full card)
-		ut.position = icon.position + Tok.corner(isz.x, ut)
-		ut.name = "Uses"
-		card.add_child(ut)
+	_show_uses(name, icon.position, isz.x)
 	var y := pad_top + icon_h + (2.0 if cap else 6.0)
 	name_l.size = Vector2(name_w, 0)  # grows to its text: centred on the CSS line boxes
 	name_l.position = Vector2(inner_x + (36.0 if cap else 0.0), y + (name_h - name_l.size.y) / 2)
@@ -331,13 +338,38 @@ func show_item(name: String, keep_back := false) -> void:
 	if sig.visible:
 		sig.position = Vector2(inner_x + sig_in, y + 8)
 		sig.size = Vector2(parts_w - sig_in, sig_h)
-	# The size badge: the bottom-right corner circle, the points across from it.
-	var sb := SizeBadge.make(name, 60, 4)
-	sb.name = "Size"
-	sb.position = card.size - Vector2(60, 60)
-	$Card/Pts.position = Vector2(0, card.size.y - 60)
-	card.add_child(sb)
-	# Centred in the screen above the hub (and the bench); the buttons 12px under the card.
+
+
+## A capstone's rule (Cruise Ship's too), w wide. Its height, 0 without one.
+func _show_rule(name: String, w: float) -> float:
+	var sig: Label = $Card/Sig
+	sig.visible = Data.t("CAPSTONE_SIGNATURES").has(name)  # Cruise Ship too (a tier 3 card with one)
+	if not sig.visible:
+		return 0.0
+	sig.text = Data.t("CAPSTONE_SIGNATURES")[name]
+	if Draft.on(Game.state):  # the ones that work differently there
+		sig.text = Data.t("DRAFT_SIGNATURES").get(name, sig.text)
+	sig.size.x = w
+	var sf := sig.get_theme_font("font")
+	var spx := sig.get_theme_font_size("font_size")
+	var line := spx * 1.3  # CSS line-height 1.3 (Godot's own line is the font's height)
+	sig.add_theme_constant_override("line_spacing", int(round(line - sf.get_height(spx))))
+	return roundf(sf.get_multiline_string_size(sig.text, HORIZONTAL_ALIGNMENT_LEFT, w - 16, spx).y / sf.get_height(spx)) * line + 12 + 3
+
+
+## Hard Mode: the uses left, on the art's top right (never the hand's card).
+func _show_uses(name: String, at: Vector2, art_w: float) -> void:
+	var left := -1 if plain else Game.uses_left(name)
+	if left < 0:
+		return
+	var ut := Tok.uses_tag(left, 52)  # twice the mat's (the user, 2026-11-29: the full card)
+	ut.position = at + Tok.corner(art_w, ut)
+	ut.name = "Uses"
+	$Card.add_child(ut)
+
+
+## Centred in the screen above the hub (and the bench); the buttons 12px under the card.
+func _place(card: Panel) -> void:
 	var sold := not side and _sold_here()
 	var acts_h := 34.9 if side or _back.is_empty() else _show_prev(card.size.x - (0 if sold else 34 + 10))
 	var total := card.size.y + (0.0 if sold and _back.is_empty() else 12 + acts_h)

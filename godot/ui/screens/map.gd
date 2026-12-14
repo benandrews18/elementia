@@ -408,16 +408,52 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	y += (cw if k > 1 else cw + 13.8) + 11
 	if elements_only:  # Quick Rules: the card down to its elements
 		card.size = Vector2(w, y + 3)
-		card.draw.connect(func():
-			var sb := Tok.box(Color("#4a2b13"), 16, 3, Tok.WOOD_EDGE, 10, 6, Color(0, 0, 0, 0.45))
-			sb.border_width_top = 0
-			sb.corner_radius_top_left = 0
-			sb.corner_radius_top_right = 0
-			card.draw_style_box(sb, Rect2(Vector2.ZERO, card.size)))
+		card.draw.connect(_card_wood.bind(card, true))
 		return card
-	# Every item sold here, icon only, a thin dark edge round each picture (owned: a tick; no
-	# square behind it, the user 2026-11-26);
-	# bigger than before (36 px), rows of 5, each row centred (the user, 2026-11-26).
+	y += _card_items(card, name, w, y, job) + 18 + 11
+	if boxed:
+		y -= 11
+	# The capstone, under a dashed rule.
+	var rule := Control.new()  # the dashed rule (a child: drawn over the card's wood)
+	rule.visible = not boxed
+	rule.position = Vector2(19, y)
+	rule.size = Vector2(w - 38, 1)
+	rule.mouse_filter = MOUSE_FILTER_IGNORE
+	rule.draw.connect(func(): rule.draw_dashed_line(Vector2.ZERO, Vector2(rule.size.x, 0), Tok.LINE, 1, 4))
+	card.add_child(rule)
+	var cap: Array = st.capstone
+	var done := Catalog.owns(Game.state, cap[1])
+	var cem := Tok.icon(cap[0], 28.5)
+	cem.visible = not boxed
+	cem.position = Vector2(19, y + 10 + 1.4)
+	card.add_child(cem)
+	_opens(cem, cap[1])
+	var cn := Tok.label(cap[1], 20, Tok.OK if done else Tok.IVORY, 700)
+	_opens(cn, cap[1])
+	cn.visible = not boxed
+	cn.position = Vector2(19 + 28.5 + 12, y + 10 + 2)
+	card.add_child(cn)
+	y += 0.0 if boxed else 41.3 + 14
+	card.size = Vector2(w, y)
+	card.draw.connect(_card_wood.bind(card, not boxed or flat_top))
+	return card
+
+
+## The card's wood; hung: at the screen's top edge, its top corners square.
+static func _card_wood(card: Control, hung: bool) -> void:
+	var sb := Tok.box(Color("#4a2b13"), 16, 3, Tok.WOOD_EDGE, 10, 6, Color(0, 0, 0, 0.45))
+	if hung:
+		sb.border_width_top = 0
+		sb.corner_radius_top_left = 0
+		sb.corner_radius_top_right = 0
+	card.draw_style_box(sb, Rect2(Vector2.ZERO, card.size))
+
+
+## Every item sold here, icon only, a thin dark edge round each picture (owned: a tick; no
+## square behind it, the user 2026-11-26), rows of 5, each row centred. job: the names
+## ringed in gold. Returns the rows' height.
+static func _card_items(card: Control, name: String, w: float, y: float, job: Dictionary) -> float:
+	var k := Tok.up(2.0)
 	var items := StationScreen.shop_entries(name).filter(func(e): return e.tier != "CAPSTONE")
 	var PER := maxi(1, items.size()) if k > 1 else 5
 	const GAP := 8.0
@@ -444,39 +480,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 			t.position = Vector2(slot - 10, -6)
 			box.add_child(t)
 		card.add_child(box)
-	y += rows * (slot + GAP) - GAP + 18 + 11
-	if boxed:
-		y -= 11
-	# The capstone, under a dashed rule.
-	var rule := Control.new()  # the dashed rule (a child: drawn over the card's wood)
-	rule.visible = not boxed
-	rule.position = Vector2(19, y)
-	rule.size = Vector2(w - 38, 1)
-	rule.mouse_filter = MOUSE_FILTER_IGNORE
-	rule.draw.connect(func(): rule.draw_dashed_line(Vector2.ZERO, Vector2(rule.size.x, 0), Tok.LINE, 1, 4))
-	card.add_child(rule)
-	var cap: Array = st.capstone
-	var done := Catalog.owns(Game.state, cap[1])
-	var cem := Tok.icon(cap[0], 28.5)
-	cem.visible = not boxed
-	cem.position = Vector2(19, y + 10 + 1.4)
-	card.add_child(cem)
-	_opens(cem, cap[1])
-	var cn := Tok.label(cap[1], 20, Tok.OK if done else Tok.IVORY, 700)
-	_opens(cn, cap[1])
-	cn.visible = not boxed
-	cn.position = Vector2(19 + 28.5 + 12, y + 10 + 2)
-	card.add_child(cn)
-	y += 0.0 if boxed else 41.3 + 14
-	card.size = Vector2(w, y)
-	card.draw.connect(func():
-		var sb := Tok.box(Color("#4a2b13"), 16, 3, Tok.WOOD_EDGE, 10, 6, Color(0, 0, 0, 0.45))
-		if not boxed or flat_top:  # at the screen's top edge
-			sb.border_width_top = 0
-			sb.corner_radius_top_left = 0
-			sb.corner_radius_top_right = 0
-		card.draw_style_box(sb, Rect2(Vector2.ZERO, card.size)))
-	return card
+	return rows * (slot + GAP) - GAP
 
 
 ## A tap on c opens an item's card (or an element's).
