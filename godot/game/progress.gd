@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 10  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 11  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -176,6 +176,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v9(s)
 	if v < 10 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v10(s)
+	if v < 11 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v11(s)
 	s.erase("saveVersion")
 	return s
 
@@ -270,6 +272,11 @@ static func _draft_v9(s: Dictionary) -> void:
 static func _draft_v10(s: Dictionary) -> void:
 	if int(s.draft.get("n", 1)) >= 24 and s.draft.get("phase") in ["ready", "check"] or s.draft.get("phase") == "ready" and Draft.finish_due(s):
 		s.draft.grand = true
+
+
+## Draft & Craft's tighter run (MECHANICS.md "F9", 2026-12-14): no late reveal of a mat it has played on.
+static func _draft_v11(s: Dictionary) -> void:
+	s.matExpandSeen = Mat.stage(s)
 
 
 func has_save() -> bool:

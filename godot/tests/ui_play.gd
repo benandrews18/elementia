@@ -645,11 +645,17 @@ func _draft(app: App) -> void:
 	Game.state.draft.erase("rival")
 	Draft._round(Game.state)
 	app.open_panel("drawer")
+	check(app.panel_node._stage() == 0 and Mat.stage(Game.state) == 3, "finale: the mat drawn as last seen till it's shown growing")
 	app.draft_flow._draft_next()
 	var last: DraftBoard = _find_meta(app, "draft:board")
 	check(last != null and last.score.from < Draft.STATIONS and last.score.to == Draft.STATIONS and last.score.due, "finale: the score fills the path to its end")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and app.hand_mat() != null and not _busy(app)) and Draft.grand(Game.state)
 		and Orders.current(Game.state).id == "grand", "finale: then the Grand Exhibition, at challenge 20")
+	var grew := func(): return app.get_children().filter(func(c): return c is MatExpand and not c.is_queued_for_deletion())
+	check(await _until(func(): return not grew.call().is_empty()) and not app.has_node("OrderInfo") and app.panel_node._stage() == 3, "finale: the bigger mat's reveal first")
+	for c in grew.call():
+		c.queue_free()
+		c.on_done.call()
 	if app.has_node("OrderInfo"):
 		app.get_node("OrderInfo").queue_free()
 	app.panel_node.playing = false

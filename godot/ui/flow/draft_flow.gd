@@ -21,19 +21,29 @@ func _draft_home() -> void:
 			var line := OrderInfo.shutter_line(Orders.current(Game.state))
 			if foe != null:
 				line = "Beat %s's display!" % Draft.short(foe.station)
+			var grew := MatExpand.due(Game.state)  # the bigger mat shown first, empty
 			var sh := Shutter.play(app, "Station Challenge!" if foe != null else "Display Mat Challenge!", line, func():
 				HandView.hold()
 				app.open_panel("drawer")
 				if foe == null:
-					app.check_flow._challenge()
+					app.check_flow._check_intro()
+				elif grew:
+					app.check_flow._check_intro(func():
+						_set_rival(foe)
+						_station_display())
 				else:
-					app.panel_node.rival = foe
-					app.panel_node._redraw(), "THE FINALE" if final else "")
-			if foe != null:
+					_set_rival(foe), "THE FINALE" if final else "")
+			if foe != null and not grew:
 				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
 		"check", "pick", "badges", "galactic", "cards", "stations", "sell", "map":  # back to it (the app was closed in between)
 			app.open_panel("drawer")
 			_catch_up()
+
+
+func _set_rival(foe: Dictionary) -> void:
+	if app.panel_node is DisplayMatScreen:
+		app.panel_node.rival = foe
+		app.panel_node._redraw()
 
 
 ## A station's challenge (the user, 2026-12-10): its window first; then a

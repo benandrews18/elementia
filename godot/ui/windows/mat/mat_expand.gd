@@ -18,19 +18,26 @@ var on_done: Callable
 var _ready_at := 0
 
 
+## The mat grew and it hasn't been shown yet: Classic's growth turns, or Draft & Craft's next challenge.
+static func due(s: Dictionary) -> bool:
+	var st := Mat.stage(s)
+	if st <= int(Util.get_or(s, "matExpandSeen", 0)):
+		return false
+	return Draft.on(s) or int(Data.t("MAT_GROW_ROUNDS")[st - 1]) == int(s.visits)
+
+
 ## The new slots' rect on the open drawer if this check grew the mat and
 ## hasn't shown it yet (marks it shown), else an empty Rect2.
 static func fresh_rect(mat: DisplayMatScreen) -> Rect2:
 	var s := Game.state
 	var st := Mat.stage(s)
-	var grow: Array = Data.t("MAT_GROW_ROUNDS")
-	if st == 0 or int(grow[st - 1]) != int(s.visits) or int(Util.get_or(s, "matExpandSeen", 0)) >= st:
+	if not due(s):
 		return Rect2()
 	s.matExpandSeen = st
 	Game._changed()
 	var cards := Mat.on_mat(s)
-	var now: Array = Mat.layout(cards, st).kinds
-	var before: Array = Mat.layout(cards, st - 1).kinds
+	var now: Array = Mat.layout(cards, st, Mat.mods(s)).kinds
+	var before: Array = Mat.layout(cards, st - 1, Mat.mods(s)).kinds
 	var r := Rect2()
 	for i in now.size():
 		if now[i] != before[i] and mat.slot_rects.has(i):

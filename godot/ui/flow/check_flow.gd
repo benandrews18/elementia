@@ -121,12 +121,12 @@ Are you sure?", func():
 
 
 ## Under the shutter: the mat-expansion reveal on a growth turn, then this
-## check's challenge.
-func _check_intro() -> void:
+## check's challenge (or `then`).
+func _check_intro(then := _challenge) -> void:
 	var mat := app.panel_node as DisplayMatScreen
 	var r := MatExpand.fresh_rect(mat) if mat else Rect2()
 	if r.size == Vector2.ZERO:
-		_challenge()
+		then.call()
 		return
 	var grows := mat.view == "mat"  # the growing shows on the mat page, not the elements page
 	if grows:
@@ -136,7 +136,7 @@ func _check_intro() -> void:
 	if grows and is_instance_valid(mat):
 		mx.pages = mat.grow(MatExpand.GROW)
 	mx.hole = r
-	mx.on_done = _challenge
+	mx.on_done = then
 	mx.size = app.size
 	app.add_child(mx)
 

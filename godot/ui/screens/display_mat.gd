@@ -935,7 +935,12 @@ func _mat_card(n: String, o: Dictionary, r: Rect2) -> void:
 
 
 func _stage() -> int:
-	return stage_override if stage_override >= 0 else Mat.stage(Game.state)
+	if stage_override >= 0:
+		return stage_override
+	var s := Game.state
+	if Draft.on(s) and Draft.phase(s) != "check" and MatExpand.due(s):  # bigger only once the reveal has shown it (the user, 2026-12-14)
+		return int(Util.get_or(s, "matExpandSeen", 0))
+	return Mat.stage(s)
 
 
 ## The mat as it was before this check grew it (under the shutter, before
