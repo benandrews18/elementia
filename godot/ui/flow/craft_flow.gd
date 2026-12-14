@@ -88,12 +88,12 @@ func _celebrate(name: String) -> CardPop:
 	return p
 
 
-## queueUnlockReveal(): "New Items Unlocked!" once the screen is clear.
+## queueUnlockReveal(): "New Items Unlocked!" once the screen is clear; not in Draft & Craft (the user, 2026-12-13).
 func _unlock_reveal(cap: String) -> void:
 	var unlocked: Dictionary = Data.t("UNLOCKED_BY")
 	var names: Array = unlocked.keys().filter(func(n): return unlocked[n] == cap)
 	names = names.filter(func(n): return not Catalog.hidden(Game.state, n))
-	if names.is_empty() or Game.state.get("ended"):
+	if names.is_empty() or Game.state.get("ended") or Draft.on(Game.state):
 		return
 	while app.window_open() or app.market_playing or (app.panel_node is DisplayMatScreen and app.panel_node.playing):
 		await get_tree().create_timer(0.4).timeout

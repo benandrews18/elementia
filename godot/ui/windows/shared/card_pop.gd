@@ -33,12 +33,15 @@ var keep_ratio := false  # a capstone: 7:5 whatever its art (the art shrinks to 
 var pic_px := 0.0  # > 0: the picture this wide in the card's own units (the hand's full card: its fan card's size)
 
 
-## The side card for name, scaled to width w (its top-left at 0, 0).
-static func side_card(name: String, w: float, plain := false, pic := 0.0) -> CardPop:
+## The side card for name, scaled to width w (its top-left at 0, 0). lying: a capstone's in true landscape.
+static func side_card(name: String, w: float, plain := false, pic := 0.0, lying := false) -> CardPop:
 	var p: CardPop = Tok.make(SCENE)
 	p.side = true
 	p.plain = plain
 	p.size = Vector2(p.portrait.x, p.portrait.y)
+	if lying:
+		p.size.x = p.portrait.y + 40  # show_item's margin
+		p.keep_ratio = true
 	p.pic_px = pic * p.portrait.x / w  # on screen: pic px wide
 	p.show_item(name)
 	p.scale = Vector2.ONE * w / p.size.x

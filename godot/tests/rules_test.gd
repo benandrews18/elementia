@@ -1289,3 +1289,7 @@ func _badge_tests() -> void:
 	Draft.choose_pack(cs, "earth")
 	Rng.feed([])
 	check(Data.t("ITEM_TIER")[cs.draft.opts[0]] == "CAPSTONE" and cs.draft.opts.size() == 2, "packs: in the second half a capstone may take 2 of a choice's 3 places")
+	var won_cap: String = Data.t("CAPSTONES").filter(func(c): return Draft.can_take(cs, c))[0]
+	cs.draft.rival = {"station": "The City", "cards": Draft.pool(cs, ["MATERIAL"]).slice(0, 4) + [won_cap]}
+	Draft._display_cards(cs)
+	check(cs.draft.opts.size() == 2 and cs.draft.opts[0] == won_cap, "station: its capstone takes 2 of the 3 places too")

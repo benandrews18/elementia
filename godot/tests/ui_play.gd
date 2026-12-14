@@ -329,6 +329,7 @@ func _draft_takes(app: App) -> void:
 				c.queue_free()
 		check(await _until(func(): return Draft.phase(s) == t[2] and (t[2] == "check" or app.panel_node is DisplayMatScreen and not app.panel_node.playing)),
 			"draft: %s, %s taken: on to %s" % [t[0], "a card" if t[1] == "" else t[1], t[2]])
+		check(not app.get_children().any(func(c): return c is UnlockReveal), "draft: no New Items Unlocked")
 		if t[2] == "sell":
 			await _draft_sells(app)
 	await _until(func(): return not app.get_children().any(func(c): return c is Shutter) and app.hand_mat() != null and not _busy(app))

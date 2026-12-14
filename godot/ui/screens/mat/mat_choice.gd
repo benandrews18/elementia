@@ -86,24 +86,34 @@ func take_choice() -> void:
 	_take()
 
 
+## A capstone takes 2 of the places, 2 cards wide as everywhere (the user, 2026-12-13).
+static func _places(opt: Variant) -> int:
+	return 2 if opt is String and Data.t("ITEM_TIER").get(opt) == "CAPSTONE" else 1
+
+
 func _choice(page: Control) -> void:
 	if selling():
 		_sell_page(page)
 		return
 	var opts: Array = Game.state.draft.opts
+	var places := 0
+	for n in opts:
+		places += _places(n)
 	var cw := minf((page.size.y - 2 * DisplayMatScreen.CHOICE_GAP) / mat.card_ratio,  # 4 with Seed Tray: narrower
-		(page.size.x - (opts.size() + 1) * DisplayMatScreen.CHOICE_GAP) / maxf(1, opts.size()))
+		(page.size.x - (places + 1) * DisplayMatScreen.CHOICE_GAP) / maxf(1, places))
+	var x := (page.size.x - places * cw - (places - 1) * DisplayMatScreen.CHOICE_GAP) / 2
 	if _jumped != opts:
 		_jumped = opts.duplicate()
 		_jumped_at = Time.get_ticks_msec()
 	var phase := Draft.phase(Game.state)
 	for i in opts.size():
 		var n: String = opts[i].name if phase == "pick" else opts[i]
-		var sz := Vector2(cw, cw * mat.card_ratio)
+		var sz := Vector2(cw * _places(n) + (_places(n) - 1) * DisplayMatScreen.CHOICE_GAP, cw * mat.card_ratio)
 		var up: bool = phase == "cards" and Game.state.items.has(n)  # in the deck already: taken again, it's upgraded (the user, 2026-12-04)
-		var card: Control = ItemCard.make(n, {"size": true, "level": Draft.next_level(Game.state, n), "dim_suits": Draft.short_suits(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
+		var card: Control = ItemCard.make(n, {"size": true, "wide": _places(n) == 2, "level": Draft.next_level(Game.state, n), "dim_suits": Draft.short_suits(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, int(Game.state.draft.get("tier", 1)))
 		card.size = sz
-		card.position = Vector2((page.size.x - opts.size() * cw - (opts.size() - 1) * DisplayMatScreen.CHOICE_GAP) / 2 + i * (cw + DisplayMatScreen.CHOICE_GAP), (page.size.y - card.size.y) / 2)
+		card.position = Vector2(x, (page.size.y - card.size.y) / 2)
+		x += sz.x + DisplayMatScreen.CHOICE_GAP
 		Juice._ignore_mouse(card)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.set_meta("cmp", "choice:" + n)
@@ -126,14 +136,15 @@ func _choice(page: Control) -> void:
 		_jump(card, i)
 	if phase == "cards" and opts.has(mat.choice):  # the picked card big, its components shown (the user, 2026-12-10)
 		var at := DisplayMatScreen._find_cmp(page, "choice:" + mat.choice)
-		var w := minf(page.size.x * 0.5, 200.0)
+		var cap := _places(mat.choice) == 2
+		var w := maxf(320, at.size.x * 1.1) if cap else minf(page.size.x * 0.5, 200.0)
 		var slot: Vector2 = at.get_meta("slot")  # it may still be flying in
-		var big := CardPop.side_card(mat.choice, w)
-		if Game.state.draft.has("buyer"):  # under the beaten station's header
-			var fit := (page.position.y + slot.y + at.size.y + 6 - _head_rect(mat._qm.get_rect()).end.y - 10) / (big.size.y * big.scale.y)
-			if fit < 1:
-				big.scale *= fit
-				w *= fit
+		var big := CardPop.side_card(mat.choice, w, false, 0.0, cap)
+		var over := _head_rect(mat._qm.get_rect()).end.y + 10 if Game.state.draft.has("buyer") else 14.0  # under the beaten station's header, else on the screen
+		var fit := (page.position.y + slot.y + at.size.y + 6 - over) / (big.size.y * big.scale.y)
+		if fit < 1:
+			big.scale *= fit
+			w *= fit
 		var h := big.size.y * big.scale.y
 		var k := big.scale.x
 		big.pivot_offset = Vector2(big.size.x / 2, big.size.y)  # grows from its foot
