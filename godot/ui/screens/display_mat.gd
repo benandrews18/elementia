@@ -220,6 +220,9 @@ func _draw_mat() -> void:
 			_scroll.visible = true
 			draft._deck_list(y + MatChoice.under())
 			draft._spotlight(page)
+			var head := MatChoice.station_head(qm.get_rect())  # over the dark
+			if head:
+				_body.add_child(head)
 			buttons.show_suits(y)  # what there is to spend, over the dark
 			if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) == "cards":
 				buttons.light_suits(Draft.payment(s, Draft.price([choice])))

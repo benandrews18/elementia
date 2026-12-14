@@ -31,6 +31,26 @@ func _short() -> bool:
 	return Draft.phase(Game.state) == "cards" and Game.state.draft.opts.has(mat.choice) and not Draft.short_suits(Game.state, mat.choice).is_empty()
 
 
+static func _head_rect(r: Rect2) -> Rect2:
+	return r.grow_individual(0, 5 * Tok.up(1.35), 0, 5 * Tok.up(1.35))  # a little taller than the meter
+
+
+## The station just beaten, over the Quark Meter (r: its place) through all it gives: the
+## elements, a badge, a card of its display, cards sold to it (the user, 2026-12-13). null: none.
+static func station_head(r: Rect2) -> Control:
+	if not Draft.on(Game.state) or not Game.state.draft.has("buyer"):
+		return null
+	r = _head_rect(r)
+	var bar := RollPopup.station_pill(Game.state.draft.buyer, roundi(20 * r.size.y / 42), r.size.x)
+	var room := (r.size.x - bar.size.x) / 2
+	for c: Control in bar.get_children():
+		c.position.x += room
+	bar.position = r.position
+	bar.size.x = r.size.x
+	bar.set_meta("cmp", "draft:beaten")
+	return bar
+
+
 func selling() -> bool:
 	return Draft.phase(Game.state) == "sell" and _draft_cards()
 
@@ -107,11 +127,16 @@ func _choice(page: Control) -> void:
 	if phase == "cards" and opts.has(mat.choice):  # the picked card big, its components shown (the user, 2026-12-10)
 		var at := DisplayMatScreen._find_cmp(page, "choice:" + mat.choice)
 		var w := minf(page.size.x * 0.5, 200.0)
+		var slot: Vector2 = at.get_meta("slot")  # it may still be flying in
 		var big := CardPop.side_card(mat.choice, w)
+		if Game.state.draft.has("buyer"):  # under the beaten station's header
+			var fit := (page.position.y + slot.y + at.size.y + 6 - _head_rect(mat._qm.get_rect()).end.y - 10) / (big.size.y * big.scale.y)
+			if fit < 1:
+				big.scale *= fit
+				w *= fit
 		var h := big.size.y * big.scale.y
 		var k := big.scale.x
 		big.pivot_offset = Vector2(big.size.x / 2, big.size.y)  # grows from its foot
-		var slot: Vector2 = at.get_meta("slot")  # it may still be flying in
 		big.position = Vector2(clampf(slot.x + at.size.x / 2 - w / 2, 4, page.size.x - w - 4), slot.y + at.size.y - h + 6) - big.pivot_offset * (1 - k)
 		big.set_meta("cmp", "choice:big")
 		Juice._ignore_mouse(big)

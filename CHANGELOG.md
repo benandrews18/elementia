@@ -11,6 +11,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: elements buy cards now. When you choose a card after a challenge, it costs the elements shown on it. Playing cards from your hand is free!
 - Draft & Craft: your elements are always in view just under the Display Mat, all four kinds and the "?". They light up to show what a card will cost. Tap them to see your elements.
 - Draft & Craft: beat a station and its name and icon lead the way: "Challenge Complete!" Then choose an activity to gather your elements.
+- Draft & Craft: the cards you can take from a station you beat are the very cards it just played against you. Its name stays at the top of the screen while you collect everything you won from it.
 - Pass and Play are one button: pick cards to Play, pick none to Pass.
 - Draft & Craft: your hand of cards sits lower, closer to your thumbs, and Gather is on the left of Take.
 - Draft & Craft: stations are a real challenge now. Their score to beat is close to the round's 2nd breakpoint, where it used to be barely past the 1st (80 or less early on). The opening station can score up to 120, up from 30.

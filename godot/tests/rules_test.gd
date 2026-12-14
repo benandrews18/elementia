@@ -814,7 +814,7 @@ func _ready() -> void:
 	d_had = ds.elements.duplicate()
 	var d_badge: String = ds.draft.opts[0]
 	check(not Draft.choose_badge(ds, "nothing") and Draft.choose_badge(ds, d_badge) and Badges.has(ds, d_badge) and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
-		and ds.draft.opts.all(func(n): return Draft.shows(n, ds.draft.from)) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 cards of its own pack")
+		and (ds.draft.opts.all(func(n): return d_shown.has(n)) or d_shown.filter(func(n): return Draft.can_take(ds, n)).size() < 3) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 of the cards it played")
 	check(int(ds.draft.stop) == 1 and Draft.beaten_stations(ds).size() == 2, "board: a station beaten, one stop further")
 	check(Mat.stage(ds) == 0 and Data.t("DRAFT_TIERS").size() == Draft.FINAL, "draft: the mat as it was")
 	ds.draft.n = 7

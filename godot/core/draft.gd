@@ -706,19 +706,22 @@ static func choose_badge(s: Dictionary, id: String) -> bool:
 	return true
 
 
-## A beaten station's pack: tier I in the first 6 challenges, II in the next 6, III after.
+## A beaten station's pack, for what its display can't fill: tier I in the first 6 challenges, II in the next 6, III after.
 static func station_tier(s: Dictionary) -> int:
 	return clampi(1 + (int(s.draft.n) - 2) / 6, 1, 3)
 
 
-## 1 of 3 cards of a pack of the beaten station's (the user, 2026-12-10; its
-## display's cards before); from LATE its capstone always among them.
+## 1 of 3 of the cards the beaten station played (the user, 2026-12-13; from 2026-12-10
+## its pack's); from LATE its capstone always among them.
 static func _display_cards(s: Dictionary) -> void:
 	var foe: Dictionary = s.draft.rival
 	var offer: Array = foe.cards.filter(func(c): return can_take(s, c))
 	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE") if int(s.draft.n) - 1 >= LATE else []
-	var pack := {"kind": "station", "name": foe.station}  # its own pack, of the run's stage (the user, 2026-12-10)
-	s.draft.opts = cap + _draw(s, pack, station_tier(s), choice_size(s) - cap.size())
+	var pack := {"kind": "station", "name": foe.station}  # Skip and Gather's colours, and cards if too few are left to take
+	var most := choice_size(s)
+	s.draft.opts = (cap + _take(offer.filter(func(c): return Data.t("ITEM_TIER")[c] != "CAPSTONE"), most)).slice(0, most)
+	if s.draft.opts.size() < most:
+		s.draft.opts += _draw(s, pack, station_tier(s), most + s.draft.opts.size()).filter(func(c): return not s.draft.opts.has(c)).slice(0, most - s.draft.opts.size())
 	s.draft.from = pack
 	s.draft.shine = _shine(s, s.draft.opts.filter(func(c): return not cap.has(c)))
 	s.draft.phase = "cards"

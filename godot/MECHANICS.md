@@ -468,7 +468,7 @@ and F6 ("the next station: before the packs").
 | After | Order |
 |---|---|
 | A normal challenge | Gather, 1 of 3 packs, 1 of its cards, the map (the score, the nodes passed, the next station if its stop's reached), the next challenge |
-| A station beaten | Gather, badge, 1 of its cards, selling, the map, the next challenge (as before) |
+| A station beaten | Gather, badge, 1 of 3 of the cards on its display (the user, 2026-12-13; its pack's before, which now only fills in if fewer are left to take), selling, the map, the next challenge. From gathering to selling its name and icon stand over the Quark Meter: all of it is the reward for beating it |
 
 **How.** `Draft.finish` sets `s.draft.unmapped` after every challenge; `Draft.advance()` pays the nodes
 and offers the stations. Saves v9: a run choosing its station gets its packs first.

@@ -95,6 +95,14 @@ func _ready() -> void:
 			_tumble(slots, bw, top + (row_h - dice_h) / 2, frame_gap, pick.burst_at))
 	else:
 		_tumble(slots, bw, top, frame_gap)
+	if not offer.is_empty() and App.current and App.current.panel_node is DisplayMatScreen:
+		var head := MatChoice.station_head(App.current.panel_node._qm.get_rect())  # where the choices after it have it
+		if head:
+			add_child(head)
+			if Juice.on():
+				var to := head.position.y
+				head.position.y = -head.size.y - 10
+				create_tween().tween_property(head, "position:y", to, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if reward == null:
 		modulate.a = 0
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.22)

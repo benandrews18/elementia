@@ -510,17 +510,19 @@ func _draft(app: App) -> void:
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(10)
 		app._on_hub("home")
-		if n == 0:  # the station beaten: its elements, 1 of 3 of its badges, then its own pack's cards on the mat, then Skip and Gather; only then the map
+		if n == 0:  # the station beaten: its elements, 1 of 3 of its badges, then its display's cards on the mat, then Skip and Gather; only then the map
 			check(await _until(func(): return Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()) and _find_meta(app, "draft:board") == null and not Game.state.draft.nodes[0].has("got"), "draft 1: no map yet")
 			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 1: the station's badges to choose from")
 			var badge: String = Game.state.draft.opts[0]
-			check(_find_meta(app.panel_node, "choice:" + badge) != null, "draft 1: its badges on the mat")
+			check(_find_meta(app.panel_node, "choice:" + badge) != null and _find_meta(app.panel_node, "draft:beaten") != null, "draft 1: its badges on the mat, under its header")
 			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
 			await get_tree().process_frame
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
 			check(Badges.has(Game.state, badge), "draft 1: the badge taken")
 			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:gather") != null), "draft 1: the station's cards to choose from")
-			check(Game.state.draft.opts.all(func(x): return Draft.shows(x, Game.state.draft.from)), "draft 1: from its own pack")
+			var played: Array = Game.state.draft.rival.cards
+			check(Game.state.draft.opts.all(func(x): return played.has(x)) or played.filter(func(x): return Draft.can_take(Game.state, x)).size() < 3, "draft 1: from the display it played")
+			check(_find_meta(app.panel_node, "draft:beaten") != null, "draft 1: the station's header over them")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
 			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 1: nothing picked, nothing to take")
 			_find_meta(app.panel_node, "choice:gather").gui_input.emit(_release())  # its elements picked like a card
