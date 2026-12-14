@@ -472,7 +472,7 @@ func _spotlight(page: Control) -> void:
 	t.position = Vector2(0, r.position.y - 46)
 	t.size = Vector2(mat.size.x, 36)
 	if phase == "pick":
-		TierNumeral.in_title(t, "Choose a Tier", int(Game.state.draft.get("tier", 1)), "Pack!")
+		TierNumeral.in_title(t, "Choose a Tier", Draft.stage(Game.state), "Pack!")
 	spot.add_child(t)
 	mat._body.add_child(spot)
 	mat._body.move_child(spot, page.get_index())  # behind the mat

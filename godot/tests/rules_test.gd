@@ -634,15 +634,27 @@ func _ready() -> void:
 			d_suit_n[su] = d_suit_n.get(su, 0) + 1
 	check(d_suit_n.size() == 4 and d_suit_n.values().min() >= 5, "gather: no suit is rare over all the stations")
 	check(rolled.size() == 5 and Draft.dice(1) == 4 and Draft.dice(4) == 6 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == 3, "draft: 3 elements and the breakpoint's 2, as Classic's dice; then 3 packs")
-	for pack_tier in [1, 4]:
+	for pack_n in [5, 12, 13]:  # the last choice of a stage, and the late one's first (n - 1 is the challenge just played)
+		var pack_tier := Draft.stage_at(pack_n)
 		for t in 30:
 			for p in Draft.packs(ds, pack_tier):
-				ds.draft.merge({"phase": "pick", "tier": pack_tier, "opts": [p]}, true)
+				ds.draft.merge({"phase": "pick", "n": pack_n + 1, "opts": [p]}, true)
 				Draft.choose_pack(ds, p.name)
 				var o: Array = ds.draft.opts
+				if o.any(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE"):  # late: 2 of the places (tested below)
+					continue
 				if o.size() != 3 or o[0] == o[1] or o[1] == o[2] or o[0] == o[2] or not o.any(func(n): return Draft.can_take(ds, n)) or o.any(func(n): return not Draft.shows(n, p) \
-						or pack_tier == 1 and Data.t("ITEM_TIER")[n] != "MATERIAL" and (Data.t("ITEM_TIER")[n] != "COMPONENT" or Catalog.mat_card(n).points > 10)):
+						or not Draft.open_at(n, pack_tier)):
 					check(false, "draft: a tier %d pack %s holds %s" % [pack_tier, p, o])
+	ds.draft.n = 2
+	check([1, 5, 6, 12, 13].map(Draft.stage_at) == [1, 1, 2, 2, 3] and not Draft.open_at("Computer", 1) and Draft.open_at("Computer", 2) and not Draft.open_at("Rocket", 2) and Draft.open_at("Rocket", 3)
+		and Draft.open_at("Clock", 1) and not Draft.open_at("Sailboat", 1) and Draft.open_at("Sailboat", 2) and Draft.open_at("Water", 1), "stages: which cards come when (the user, 2026-12-14)")
+	var d_mid: Dictionary = ds.duplicate(true)
+	d_mid.draft.n = 8
+	var d_t3 := 0
+	for t in 600:
+		d_t3 += Draft._draw(d_mid, {"kind": "suit", "name": "metal"}, 2, 3).filter(func(n): return Data.t("ITEM_TIER")[n] == "CREATION").size()
+	check(d_t3 > 100 and d_t3 < 270, "stages: a tier 3 card now and then in the middle (%d of 1800)" % d_t3)
 	# Buying (the user, 2026-12-13): a tier 2 or 3 card costs an element per
 	# colour icon on it at the choice; tier 1 is free, and so is playing any.
 	var d_t2: String = Draft.pool(ds, ["COMPONENT"]).filter(func(n): return Catalog.mat_card(n).pips.size() == 1)[0]
@@ -826,7 +838,7 @@ func _ready() -> void:
 	d_had = ds.elements.duplicate()
 	var d_badge: String = ds.draft.opts[0]
 	check(not Draft.choose_badge(ds, "nothing") and Draft.choose_badge(ds, d_badge) and Badges.has(ds, d_badge) and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
-		and (ds.draft.opts.all(func(n): return d_shown.has(n)) or d_shown.filter(func(n): return Draft.can_take(ds, n)).size() < 3) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 of the cards it played")
+		and (ds.draft.opts.all(func(n): return d_shown.has(n)) or d_shown.filter(func(n): return Draft.can_take(ds, n) and Draft.open_at(n, Draft.stage(ds))).size() < 3) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 of the cards it played")
 	check(int(ds.draft.stop) == 1 and Draft.beaten_stations(ds).size() == 2, "board: a station beaten, one stop further")
 	check(Mat.stage(ds) == 0 and Data.t("DRAFT_TIERS").size() == Draft.LAST + 1, "draft: the mat as it was")
 	ds.draft.n = 7
@@ -928,7 +940,7 @@ func _ready() -> void:
 	Draft._round(ds)
 	Draft.finish(ds, 4)
 	Draft.choose_badge(ds, ds.draft.opts[0])
-	check(not ds.ended and Draft.phase(ds) == "cards" and ds.draft.from.name == "The City" and Draft.station_tier(ds) == 3, "draft: the last station beaten: a tier III pack of its own")
+	check(not ds.ended and Draft.phase(ds) == "cards" and ds.draft.from.name == "The City" and Draft.stage(ds) == 3, "draft: the last station beaten: a tier III pack of its own")
 	Draft.skip(ds)
 	Draft.sell(ds, [])
 	Draft.advance(ds)

@@ -522,7 +522,7 @@ func _draft(app: App) -> void:
 			check(Badges.has(Game.state, badge), "draft 1: the badge taken")
 			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:gather") != null), "draft 1: the station's cards to choose from")
 			var played: Array = Game.state.draft.rival.cards
-			check(Game.state.draft.opts.all(func(x): return played.has(x)) or played.filter(func(x): return Draft.can_take(Game.state, x)).size() < 3, "draft 1: from the display it played")
+			check(Game.state.draft.opts.all(func(x): return played.has(x)) or played.filter(func(x): return Draft.can_take(Game.state, x) and Draft.open_at(x, 1)).size() < 3, "draft 1: from the display it played")
 			check(_find_meta(app.panel_node, "draft:beaten") != null, "draft 1: the station's header over them")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
 			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 1: nothing picked, nothing to take")
