@@ -766,6 +766,14 @@ func _ready() -> void:
 			var more: Array = Draft.pool(ds, Draft.PLAIN, "", true).filter(func(x): return Catalog.mat_card(x).stations.has(st) and not b.cards.has(x) and Mat.fits(full + [Catalog.mat_card(x)], Mat.stage(ds), Mat.mods({"visits": ds.visits, "order": b.order})))
 			r_ok = r_ok and b.cards.size() >= 3 and b.score > 0 and (more.is_empty() or n == 0)
 	check(r_ok, "draft: every station's display is a full board (one card short at the first stop)")
+	ds.draft.stop = 1
+	for n in [4, 10]:
+		ds.draft.n = n
+		Draft._round(ds)
+		for st in Data.t("STATION_BY_NAME"):
+			var r_sc: float = Draft._display(ds, st, 1.4, Draft.station_most(ds)).score
+			var r_two: float = Data.t("DRAFT_TIERS")[n - 1][1]
+			check(r_sc <= r_two and r_sc >= r_two / 2, "draft: %s's score at %d is near the 2nd breakpoint, not over it (%d of %d)" % [st, n, r_sc, r_two])
 	ds.draft.n = 4
 	ds.draft.stop = 0
 	Draft._round(ds)

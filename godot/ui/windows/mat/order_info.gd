@@ -176,8 +176,6 @@ func _build() -> void:
 	var h := by + 26 + RoundButton.D / 2  # the pill where the buttons were; they ride the bottom edge
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, maxf(40, (size.y - HubBar.H - h) / 2))
-	if rival != null:
-		_goal(win)
 	# The multiplier's atom, after the text (a Noto image: not in Nunito),
 	# when it all fits on one line.
 	var atom: Control = $Window/Atom
@@ -238,25 +236,6 @@ func _build() -> void:
 	sw.disabled = not _can_swap
 	sw.modulate.a = 1.0 if _can_swap else 0.55
 	sw.position = Vector2(ok.position.x + ok.size.x + 8, ok.position.y + ok.size.y - sw.size.y)
-
-
-## The station's score, on a meter over the window.
-func _goal(win: Control) -> void:
-	if has_node("Goal"):
-		return
-	var bar := Panel.new()
-	bar.name = "Goal"
-	bar.add_theme_stylebox_override("panel", Tok.box(Tok.BG_SOFT, 14, 2, Color(0, 0, 0, 0.5)))
-	bar.mouse_filter = MOUSE_FILTER_IGNORE
-	bar.size = Vector2(win.size.x, QuarkMeter.H + 20)
-	bar.position = win.position - Vector2(0, bar.size.y + 22)
-	var qm := QuarkMeter.new()
-	qm.position = Vector2(12, 10)
-	qm.size = Vector2(win.size.x - 24, QuarkMeter.H)
-	qm.show_score(0, Orders.tiers(int(Game.state.visits)))
-	Juice._ignore_mouse(qm)
-	bar.add_child(qm)
-	add_child(bar)
 
 
 ## The pill on the window's bottom edge: green for a request, red for a

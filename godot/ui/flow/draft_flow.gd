@@ -72,13 +72,13 @@ func _turn_banner(station: String, done: Callable) -> void:
 	var l := Tok.label(turn, Tok.fit_px(turn, Tok.font(900), 26, bar.size.x - 74), Tok.GLOW, 900)  # Old Growth Forest is long
 	l.add_theme_color_override("font_shadow_color", Color.BLACK)
 	l.add_theme_constant_override("shadow_offset_y", 2)
+	bar.add_child(ic)
+	bar.add_child(l)
+	app.add_child(bar)  # first: a label measured out of the tree comes out too wide, and off the middle
 	l.size = l.get_minimum_size()
 	var x := (bar.size.x - 40 - 10 - l.size.x) / 2
 	ic.position = Vector2(x, 8)
 	l.position = Vector2(x + 50, (bar.size.y - l.size.y) / 2)
-	bar.add_child(ic)
-	bar.add_child(l)
-	app.add_child(bar)
 	var at := Vector2(8, y)
 	if not Juice.on():
 		bar.position = at

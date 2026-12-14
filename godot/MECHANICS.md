@@ -187,8 +187,9 @@ Decided:
 
 - A station challenge (the user, 2026-12-04): the station's cards come onto the mat and
   are counted as the player's are; then they're swept off and that score is the only
-  breakpoint. The stations' scores are near the challenge's DRAFT_TIERS figure
-  (Draft._display), nearer what a 2nd breakpoint would be (the user, 2026-12-04).
+  breakpoint. The stations' scores are 75% to 100% of the challenge's 2nd breakpoint (Draft._display, MOST, NEAR),
+  the opening one's up to 120 (OPENING; **assumed**: 6 cards, and losing ends the run) (the user, 2026-12-13).
+  Its score isn't shown before its turn: only counted (the user, 2026-12-13).
 - Elements after every challenge: only the breakpoint's, 1 to 3 (the top one adds
   an Unknown Element), with the usual Gather button and window.
 - Then a pack (the user, 2026-12-03): choose 1 of 3, then 1 of the 3 cards in it, on
@@ -240,7 +241,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | Shops | Gone: no station shop, roll, selling or shop packs | Streamlines the mode | |
 | After a regular challenge | Elements, then 1 of 3 packs, then 1 of its 3 cards | Kept | |
 | After a station | 1 of 3 badges, then 1 of 3 cards from its display | The user | |
-| Rival difficulty | Easy / Medium / Hard kept; a harder display has stronger cards to take afterwards; every station offers 3 badges | The user: good players will go for it | |
+| Rival difficulty | (2026-12-13: all aim at the 2nd breakpoint) Easy / Medium / Hard kept; a harder display has stronger cards to take afterwards; every station offers 3 badges | The user: good players will go for it | |
 | Run and board (the user, 2026-12-11; replaces 12 challenges with a station every 3rd) | 24 challenges, the last the Grand Exhibition. Opening: the 6 elements of the starting capstone's station, then its station challenge at once. After it 7 stops on a crib-board track of the run's total Quarks: a station challenge comes only when the total reaches the next stop, set when a station is beaten (0.8 x the next two challenges' second breakpoints x the square root of the recent form: `Draft._next_leg`). Never two in a row; after a single mat challenge only with its top breakpoint | The user: 2-3 challenges between stations, 2 when doing well, 1 rare. Simulated runs: 1: 10%, 2: 62%, 3: 21%, 4+: 7% | playtests |
 | Station challenges | In the first half (to 12): a request that suits the station's own cards; from 13: the station's rule; the display gets the same request or rule | The user | |
 | Station rules | Ocean Flood (only ingredient combos count); Power Plant High Voltage (Reactive cards +5); Greenhouse Crop Rotation (no colour combos; +1 multiplier per colour); Deep Mine Cave-In (2 slots blocked); Forest Low Branches (tier 3 cards score half); Bakery Oven Timer (2 plays); City Keep Off the Grass (Organic and Reactive cards score half); Observatory Eclipse (tier 1 cards score 0) | Each station's cards dodge its own rule | |

@@ -1004,7 +1004,9 @@ static func _display(s: Dictionary, station: String, hard := 1.0, most := INF) -
 	var cap: String = Catalog.station(station).capstone[1]
 	var with_cap: Array = [Catalog.mat_card(cap)] if int(s.draft.n) >= LATE else []  # played to make the most of it (the user, 2026-12-10)
 	var best := {}
-	for i in TRIES:
+	for i in TRIES if most == INF else TRIES * 10:
+		if i >= TRIES and best.score >= most * NEAR:
+			break
 		var cards := with_cap.duplicate()
 		for n in Hand._shuffled(all):
 			var c: Dictionary = Catalog.mat_card(n)
@@ -1021,7 +1023,7 @@ static func _display(s: Dictionary, station: String, hard := 1.0, most := INF) -
 	return best
 
 
-const MOST := 0.3  # a station's display scores at most this far from the first breakpoint to the second
+const MOST := 1.0  # a station's display scores at most this far from the first breakpoint to the second: up to it (the user, 2026-12-13; was 0.3)
 
 
 static func station_most(s: Dictionary) -> float:
@@ -1029,8 +1031,9 @@ static func station_most(s: Dictionary) -> float:
 	return lerpf(t[0], t[1], MOST)
 
 
-const TRIES := 4  # full boards tried, the best kept
-const OPENING := 30.0  # the opening station's display: at most this, for a deck of 6 cards
+const TRIES := 4  # full boards tried, the best kept; under a limit, up to 10 times as many till one is NEAR it
+const NEAR := 0.75  # of the limit: a station's score is a challenge, never a gimme (the user, 2026-12-13)
+const OPENING := 120.0  # the opening station's display: at most this, half way to the 2nd breakpoint: a deck is 6 cards then, and losing ends the run (was 30)
 
 
 ## The station to face next; then its challenge.
