@@ -403,7 +403,7 @@ func _draft(app: App) -> void:
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(10)
 		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") == null), "draft: tapped, they fly into the deck's list")
-	check(Game.state.items.size() == 7 and Mat.caps_owned(Game.state) == [cap] and Draft.caps(Game.state).is_empty(), "draft: 6 cards and the capstone owned, then straight to the first challenge")
+	check(Game.state.items.size() == 7 and Mat.caps_owned(Game.state) == [cap], "draft: 6 cards and the capstone owned, then straight to the first challenge")
 	check(await _until(func(): return app.home_face() == "gather"), "draft: first its station's elements")
 	check(_find_meta(app, "roll:station") != null and Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) >= 6, "draft: 6 of them, under the station's name")
 	for t in get_tree().get_processed_tweens():

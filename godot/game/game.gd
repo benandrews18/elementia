@@ -289,6 +289,8 @@ func _check_crafted_everything() -> void:
 
 # ---- Market
 
+## The run's Market card gets its centre. Only the rules lock calls it
+## (tests/parity.gd replays recorded runs): a new game does it in start_run().
 func set_bingo_center(name: String) -> void:
 	Market.set_center(state, name)
 	_changed()
@@ -843,18 +845,6 @@ func place_mat_cards(names: Array) -> void:
 			kept.append(n)
 	state.mat = kept
 	_changed()
-
-
-## The mat's "Last" button: back to the last locked-in mat, quick-saving
-## this one; tapped again, the quick-saved mat comes back.
-func mat_last_tap() -> void:
-	if state.get("quickSavedMat") != null:
-		var back: Array = state.quickSavedMat
-		state.quickSavedMat = null
-		place_mat_cards(back)
-		return
-	state.quickSavedMat = state.mat.duplicate()
-	place_mat_cards(Util.get_or(state, "lastCheckedMat", []))
 
 
 func clear_mat() -> void:

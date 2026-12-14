@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 11  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 12  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -178,6 +178,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v10(s)
 	if v < 11 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v11(s)
+	if v < 12 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v12(s)
 	s.erase("saveVersion")
 	return s
 
@@ -288,6 +290,12 @@ static func _draft_v11(s: Dictionary) -> void:
 		o.id = {"highVoltage": "shortCircuit", "ovenTimer": "dayOld"}.get(o.id, o.id)  # its station's new rule
 		if o.id == "eclipse":
 			o.of = Draft.main_suit(s)
+
+
+## Capstones aren't built any more (2026-12-10): one still waiting for it is owned, as a new one is.
+static func _draft_v12(s: Dictionary) -> void:
+	s.items = Util.get_or(s, "items", []) + Util.get_or(s.draft, "caps", [])
+	s.draft.erase("caps")
 
 
 func has_save() -> bool:

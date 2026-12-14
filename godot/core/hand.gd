@@ -67,11 +67,6 @@ static func draw(h: Dictionary, n: int) -> int:
 	return k
 
 
-## How many fresh cards are still in the deck.
-static func fresh_left(h: Dictionary) -> int:
-	return h.deck.filter(func(n): return h.fresh.has(n)).size()
-
-
 ## The mat with `names` added, or why they don't fit.
 static func _after(s: Dictionary, names: Array) -> Variant:
 	var mat: Array = s.mat + names

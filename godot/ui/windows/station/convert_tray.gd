@@ -11,7 +11,6 @@ extends Control
 ## arrow's two looks, "3:1"); this lays out the elements held.
 const SCENE := "res://ui/windows/station/convert_tray.tscn"
 const TOP_PAD := 14.0
-const NAVY := Color("#1b3446")
 
 @export var arrow_on: StyleBox  # FROM and TO are set: tap to convert
 @export var arrow_off: StyleBox

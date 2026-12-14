@@ -19,7 +19,6 @@ extends Resource
 @export var parchment := Color("#f2e6cc")  ## item card faces
 @export var line := Color("#2a5a72")  ## borders
 @export var line2 := Color("#1c4257")
-@export var shadow := Color(0, 0, 0, 0.45)
 
 @export_group("Accents")
 @export var ok := Color("#3fb46c")  ## green: owned, can do
@@ -42,7 +41,6 @@ extends Resource
 @export var star_deep := Color("#f5b400")  ## stars on parchment
 @export var gold_bright := Color("#ffd35a")  ## the brightest gold: glows, upgraded points
 @export var bronze := Color("#a8730f")  ## dark gold edges on parchment
-@export var brown_ink := Color("#2a1f14")  ## the darkest text on parchment
 @export var need_ink := Color("#a3311d")  ## dark red: a part you lack, on parchment
 @export var ivory := Color("#fff7e0")  ## titles on dark wood
 @export var wood_dark := Color("#2b1d0e")  ## dark wood boxes

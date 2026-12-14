@@ -177,12 +177,6 @@ func _ready() -> void:
 	s.items = t2 + [cap]
 	s.erase("capsOn")
 	check(Game.toggle_mat_card(t2[0]) == "" and Game.toggle_mat_card(t2[1]) == "", "cards come off")
-	s.lastCheckedMat = [t2[0]]
-	var before: Array = s.mat.duplicate()
-	Game.mat_last_tap()
-	check(s.mat == [t2[0]] and s.quickSavedMat == before, "Last: back to the locked-in mat, this one quick-saved")
-	Game.mat_last_tap()
-	check(s.mat == before and s.quickSavedMat == null, "Last again: the quick-saved mat is back")
 
 	# Starting a run
 	var capstone: String = Data.t("CAPSTONES")[2]
@@ -441,7 +435,7 @@ func _ready() -> void:
 	Rng.feed(range(20).map(func(i): return 0.37))
 	hd = Hand.deal(s)
 	check(hd.fresh == [big[10], big[11], big[0]] and hd.hand.slice(0, 3).all(func(n): return hd.fresh.has(n)) and not hd.fresh.has(big[2]), "hand: the fresh side deck (crafted since the last check) is dealt first")
-	check(Hand.fresh_left(hd) == 0 and hd.hand.size() + hd.deck.size() == 12, "hand: then the rest, one deck")
+	check(hd.deck.all(func(n): return not hd.fresh.has(n)) and hd.hand.size() + hd.deck.size() == 12, "hand: then the rest, one deck")
 	# Plays: 1-5 hand cards, packed automatically, refilled 1 for 1, nothing comes back.
 	hd = {"deck": big.slice(6, 8), "hand": big.slice(1, 5), "discards": [], "fresh": [], "tosses": 1}
 	s.visits = 2
@@ -579,7 +573,7 @@ func _ready() -> void:
 			if sp.size() != 2 or sp.any(func(p): return p.cards.size() != 3 or p.cards.any(func(n): return not Draft.shows(n, p)) or p.kind == "item" and not p.cards.has(p.name)):
 				check(false, "draft: %s's starting packs: %s" % [st, sp])
 	ds.draft.opts = ["Coral Reef", "Robot", "Homestead"]
-	check(not Draft.begin(ds, "Fruit Cake") and Draft.begin(ds, "Coral Reef") and ds.items == ["Coral Reef"] and Draft.caps(ds).is_empty()
+	check(not Draft.begin(ds, "Fruit Cake") and Draft.begin(ds, "Coral Reef") and ds.items == ["Coral Reef"]
 		and Mat.caps_owned(ds) == ["Coral Reef"] and Mat.caps_on(ds).is_empty(), "draft: the capstone chosen is owned (off the board till activated); its station's packs to open")
 	check(ds.draft.opts.all(func(p): return p.kind != "station" or p.name == "The Ocean"), "draft: the packs are its station's")
 	var first: Array = Game.draft_do(Draft.open_start_pack) + Game.draft_do(Draft.open_start_pack)
@@ -732,35 +726,20 @@ func _ready() -> void:
 	ds.draft.n = 2
 	ds.draft.merge({"phase": "cards", "opts": ["Robot"], "shine": {}}, true)
 	var d_ups: Dictionary = Util.get_or(ds, "ups", {}).duplicate()
-	check(Draft.choose_card(ds, "Robot") and Draft.caps(ds).is_empty() and ds.items.has("Robot")
+	check(Draft.choose_card(ds, "Robot") and ds.items.has("Robot")
 		and not Draft.can_take(ds, "Robot"), "draft: a capstone found is taken free and owned")
 	ds.ups = d_ups  # Robot's upgrades undone: the run below goes on as before
-	# An older save's unbuilt capstone (2026-12-04): built at its usual suit cost, outside a challenge's plays.
-	ds.draft.phase = "ready"
-	ds.draft.caps = ["Coral Reef"]
-	ds.items.erase("Coral Reef")
-	ds.elements = {"organic": 2.0}
-	check(Draft.build_price("Coral Reef") == {"organic": 3} and not Draft.build(ds, "Coral Reef"), "draft: not built 1 element short")
-	ds.elements = {"organic": 3.0}
-	check(Draft.can_build(ds, "Coral Reef") and Draft.build(ds, "Coral Reef") and ds.items.has("Coral Reef") and Draft.caps(ds).is_empty() and ds.elements.is_empty()
-		and Mat.caps_owned(ds) == ["Robot", "Coral Reef"], "draft: an old save's capstone built with 3 elements of its colours")
 	# Activating (the user, 2026-12-10): in a challenge, its colours paid, onto the capstone side, 2 at most.
 	ds.draft.phase = "check"
 	ds.elements = {"organic": 4.0}
 	check(Draft.activate(ds, "Coral Reef") and Mat.caps_on(ds) == ["Coral Reef"] and ds.elements == {"organic": 1.0} and not Draft.can_activate(ds, "Coral Reef"), "draft: a capstone activated with its colours, once a challenge")
 	check(not Draft.can_activate(ds, "Robot"), "draft: not without the elements")
-	check(Draft.button_cap(ds) == "Robot" and Draft.lacks(ds, Draft.build_price("Robot")) == ["metal", "reactive"], "draft: the mat's button: the next capstone, the suits it lacks")
+	check(Draft.button_cap(ds) == "Robot" and Draft.lacks(ds, Draft.cap_price("Robot")) == ["metal", "reactive"], "draft: the mat's button: the next capstone, the suits it lacks")
 	check(not Draft.activate(ds, "Robot") and ds.elements == {"organic": 1.0}, "draft: the button spends nothing when short")
 	ds.elements = {"metal": 3.0, "reactive": 1.0}
 	check(Draft.activate(ds, "Robot") and ds.elements == {"metal": 1.0} and Draft.button_cap(ds) == "Coral Reef", "draft: the button pays by itself; both active, it shows the first")
 	ds.capsOn = []
 	ds.draft.phase = "ready"
-	ds.draft.caps = ["Homestead"]
-	ds.elements = {"metal": 3.0, "reactive": 1.0, "organic": 3.0, "earth": 3.0}
-	ds.draft.phase = "check"
-	ds.mat = [d_t1]
-	check(not Draft.can_build(ds, "Homestead"), "draft: not once a challenge's first play is made")
-	ds.draft.caps = []
 	ds.elements = {"metal": 3.0, "reactive": 1.0}
 	ds.mat = []
 	ds.draft.phase = "ready"
@@ -947,7 +926,9 @@ func _ready() -> void:
 	# Saves of the first version (SAVE_VERSION 2): no shops.
 	var d_old := {"mode": "draft", "saveVersion": 1, "items": ["Water"], "draft": {"phase": "shop", "n": 4, "opts": [], "shop": {"station": "The Ocean", "cards": ["Coral Reef"]}}}
 	var d_up_old := Progress.upgrade(d_old.duplicate(true))
-	check(d_up_old.draft.phase == "ready" and not d_up_old.draft.has("shop") and d_up_old.draft.caps == [], "save: a run in a shop goes on to the next challenge")
+	check(d_up_old.draft.phase == "ready" and not d_up_old.draft.has("shop") and not d_up_old.draft.has("caps"), "save: a run in a shop goes on to the next challenge")
+	d_old.draft = {"phase": "ready", "n": 4, "opts": [], "caps": ["Robot"]}
+	check(Progress.upgrade(d_old.duplicate(true)).items == ["Water", "Robot"], "save: a capstone not built yet is owned")
 	d_old.draft = {"phase": "cards", "n": 4, "opts": ["Egg"], "shop": {"station": "The Ocean"}}
 	check(Progress.upgrade(d_old.duplicate(true)).draft.phase == "ready", "save: a shop pack's card choice too")
 	d_old.draft = {"phase": "start", "n": 1, "opts": Data.t("STATION_BY_NAME").keys(), "shop": {}}
@@ -1291,7 +1272,7 @@ func _badge_tests() -> void:
 		"badges: Corner Lot, one more slot")
 	# The run badges.
 	var rs: Dictionary = hs.call(["seed_tray", "star_chart", "fertilizer", "ore_cart"])
-	rs.draft.merge({"phase": "check", "opts": [], "caps": []}, true)
+	rs.draft.merge({"phase": "check", "opts": []}, true)
 	rs.mat = deck.slice(0, 3)
 	var low: String = rs.mat.duplicate().reduce(func(a, n): return n if Mat.card(rs, n).points < Mat.card(rs, a).points else a)
 	var low_pts: float = Mat.card(rs, low).points
@@ -1318,7 +1299,7 @@ func _badge_tests() -> void:
 	check(not offer.any(func(p): return p.kind == "top"), "packs: Tier IV once a run")
 	var gal := func(id: String) -> Dictionary:
 		var g: Dictionary = hs.call([])
-		g.draft.merge({"phase": "galactic", "opts": [id], "caps": []}, true)
+		g.draft.merge({"phase": "galactic", "opts": [id]}, true)
 		g.elements = {"organic": 2.0, "metal": 1.0}
 		check(Draft.choose_galactic(g, id), "galactic: %s chosen" % id)
 		return g
@@ -1368,7 +1349,7 @@ func _badge_tests() -> void:
 	var sun: Dictionary = gal.call("solar_flare")
 	check(sun.elements.values().reduce(func(a, n): return a + n, 0.0) == 6.0, "galactic: Solar Flare, the elements doubled")
 	var cs: Dictionary = hs.call([])
-	cs.draft.merge({"phase": "pick", "n": 14, "tier": 2, "opts": [{"kind": "suit", "name": "earth"}], "caps": []}, true)
+	cs.draft.merge({"phase": "pick", "n": 14, "tier": 2, "opts": [{"kind": "suit", "name": "earth"}]}, true)
 	Rng.feed(range(80).map(func(_i): return 0.01))
 	Draft.choose_pack(cs, "earth")
 	Rng.feed([])

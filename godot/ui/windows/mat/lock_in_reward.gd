@@ -271,13 +271,6 @@ func _layout() -> void:
 		bar.position = Vector2(win.position.x, win.position.y - over + 10)  # the frame draws 10px inside its box
 
 
-static func _center(l: Label, w: float, h: float) -> Label:
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.size = Vector2(w, h)
-	return l
-
-
 ## emptyElSquareHTML(): an element square with a "?" (white face, 3px black
 ## border) and a solid black suit badge in its corner.
 static func unknown_square(px: float) -> Control:

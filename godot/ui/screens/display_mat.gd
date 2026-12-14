@@ -483,11 +483,9 @@ static func _find_cmp(n: Node, tag: String) -> Control:
 
 ## The Capstones tab: every capstone owned, two to a row,
 ## scrolling; a tap puts it on the mat or takes it off (2 at most: the user,
-## 2026-12-03). Draft & Craft's drafted ones after them, greyed, each with
-## Build and its price (the user, 2026-12-04).
+## 2026-12-03). Draft & Craft's are greyed till they're activated.
 func _caps(page: Control) -> void:
-	var built := Mat.caps_owned(Game.state)
-	var owned := built + Draft.caps(Game.state)
+	var owned := Mat.caps_owned(Game.state)
 	var on := Mat.caps_on(Game.state)
 	var most := int(Data.t("MAT_CAPSTONE_SLOTS"))
 	var head := "Pick up to %d capstones (%d of %d)" % [most, on.size(), most]
@@ -521,11 +519,6 @@ func _caps(page: Control) -> void:
 		card.position = Vector2(4 + (k % 2) * (cell.x + gap), 5 + floorf(k / 2.0) * (cell.y + gap))
 		card.set_meta("cmp", "caps:" + nm)
 		card.mouse_filter = MOUSE_FILTER_PASS
-		if not built.has(nm):
-			card.modulate = Color(0.72, 0.72, 0.72)
-			list.add_child(card)
-			_build_button(card, nm, cell)
-			continue
 		card.gui_input.connect(func(ev): if Tap.tap(ev):
 			last_tap = nm
 			_caps_at = scroll.scroll_vertical
@@ -536,7 +529,7 @@ func _caps(page: Control) -> void:
 		list.add_child(card)
 		if Draft.on(Game.state) and not on.has(nm):
 			card.modulate = Color(0.72, 0.72, 0.72)
-			_build_button(card, nm, cell, true)
+			_activate_button(card, nm, cell)
 		if on.has(nm):
 			card.add_child(_selected_ring(-Vector2(2, 2), cell + Vector2(4, 4)))
 			var t := Tok.tick(Color.WHITE, 24, Tok.OK, Tok.CARD)
@@ -549,25 +542,17 @@ func _caps(page: Control) -> void:
 var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick's redraw
 
 
-## Build on a drafted capstone: its usual suit cost in elements, paid at
-## once; built, its card and confetti.
-## act: an owned one's Activate, for this challenge (Draft.activate).
-func _build_button(card: Control, nm: String, cell: Vector2, act := false) -> void:
+## Activate on a capstone, for this challenge (Draft.activate).
+func _activate_button(card: Control, nm: String, cell: Vector2) -> void:
 	var b := Button.new()
 	b.theme_type_variation = &"ReadyButton"
 	b.add_theme_font_size_override("font_size", 14)
-	b.text = "Activate" if act else "Build"
-	b.size = Vector2(84 if act else 70, 30)
+	b.text = "Activate"
+	b.size = Vector2(84, 30)
 	b.position = Vector2((cell.x - b.size.x) / 2, cell.y - b.size.y - 4)
-	b.disabled = not (Draft.can_activate(Game.state, nm) if act else Draft.can_build(Game.state, nm))
-	b.set_meta("cmp", ("caps:act:" if act else "caps:build:") + nm)
-	b.pressed.connect(func():
-		if App.current == null:
-			return
-		if act:
-			activate(nm)
-		elif Game.draft_do(Draft.build, [nm]):
-			App.current.draft_flow.draft_got(nm))
+	b.disabled = not Draft.can_activate(Game.state, nm)
+	b.set_meta("cmp", "caps:act:" + nm)
+	b.pressed.connect(func(): if App.current: activate(nm))
 	card.add_child(b)
 
 

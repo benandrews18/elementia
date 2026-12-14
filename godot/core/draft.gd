@@ -241,7 +241,7 @@ static func tiers(round: int) -> Dictionary:
 
 
 static func start(s: Dictionary) -> void:
-	s.draft = {"phase": "start", "n": 1, "opts": _take(Data.t("CAPSTONES"), 3), "caps": [], "stop": 0}
+	s.draft = {"phase": "start", "n": 1, "opts": _take(Data.t("CAPSTONES"), 3), "stop": 0}
 	s.draft.nodes = _nodes()
 	s.capsOn = []  # none beside the mat till activated in a challenge (activate())
 	_round(s)
@@ -253,7 +253,6 @@ static func begin(s: Dictionary, cap: String) -> bool:
 	if phase(s) != "start" or not s.draft.opts.has(cap):
 		return false
 	note(s, "capstone", cap, s.draft.opts)
-	s.draft.caps = []
 	s.draft.opts = _start_packs(s, Catalog.entry(cap).station)
 	s.items.append(cap)
 	s.draft.phase = "packs"
@@ -612,10 +611,10 @@ static func welcome(s: Dictionary) -> Array:
 
 
 ## A card not in the deck, or one there still to upgrade (the user,
-## 2026-12-04); a capstone not had yet, built or not.
+## 2026-12-04); a capstone not had yet.
 static func can_take(s: Dictionary, name: String) -> bool:
 	if Data.t("ITEM_TIER")[name] == "CAPSTONE":
-		return not s.items.has(name) and not caps(s).has(name)
+		return not s.items.has(name)
 	return not s.items.has(name) or Mat.level(s, name) < GOLD
 
 
@@ -636,11 +635,6 @@ static func _add(s: Dictionary, name: String, offer := {}) -> void:
 	if lv > 0:
 		s.ups = Util.get_or(s, "ups", {})
 		s.ups[name] = lv
-
-
-## The capstones drafted, not built yet.
-static func caps(s: Dictionary) -> Array:
-	return Util.get_or(s.draft, "caps", []) if on(s) else []
 
 
 ## Buys a card on offer for price() (the user, 2026-12-13, as before 2026-12-10); playing it is free.
@@ -1209,8 +1203,8 @@ static func _spend(s: Dictionary, need: Dictionary) -> void:
 		s.emptyElements = int(s.emptyElements) - p.unknown
 
 
-## What a capstone costs to build or activate, {suit: n}: its usual suit cost (the user, 2026-12-04).
-static func build_price(name: String) -> Dictionary:
+## What a capstone costs to activate, {suit: n}: its usual suit cost (the user, 2026-12-04).
+static func cap_price(name: String) -> Dictionary:
 	var need := {}
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
 		need[su] = need.get(su, 0) + 1
@@ -1228,13 +1222,13 @@ static func short(station: String) -> String:
 static func can_activate(s: Dictionary, name: String) -> bool:
 	var on: Array = Util.get_or(s, "capsOn", [])
 	return phase(s) == "check" and Mat.caps_owned(s).has(name) and not on.has(name) \
-		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and lacks(s, build_price(name)).is_empty()
+		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and lacks(s, cap_price(name)).is_empty()
 
 
 static func activate(s: Dictionary, name: String) -> bool:
 	if not can_activate(s, name):
 		return false
-	_spend(s, build_price(name))
+	_spend(s, cap_price(name))
 	note(s, "activate", name)
 	s.capsOn = Util.get_or(s, "capsOn", []) + [name]
 	return true
@@ -1248,19 +1242,3 @@ static func button_cap(s: Dictionary) -> String:
 	if not left.is_empty() and active.size() < int(Data.t("MAT_CAPSTONE_SLOTS")):
 		return left[0]
 	return "" if active.is_empty() else active[0]
-
-
-## A drafted capstone can be built now: outside a challenge's plays, and paid for.
-static func can_build(s: Dictionary, name: String) -> bool:
-	return caps(s).has(name) and (phase(s) != "check" or s.mat.is_empty()) and lacks(s, build_price(name)).is_empty()
-
-
-## Builds it (the user, 2026-12-04): from then on its power, points and icons count.
-static func build(s: Dictionary, name: String) -> bool:
-	if not can_build(s, name):
-		return false
-	_spend(s, build_price(name))
-	note(s, "build", name)
-	s.draft.caps.erase(name)
-	s.items.append(name)
-	return true

@@ -54,17 +54,6 @@ func _redraw() -> void:
 	StationScreen.corner_buttons($Corners, true, phase != "start")
 
 
-static func _pic(tex: Texture2D, px: float, at: Vector2) -> TextureRect:
-	var p := TextureRect.new()
-	p.texture = tex
-	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	p.size = Vector2(px, px)
-	p.position = at
-	p.mouse_filter = MOUSE_FILTER_IGNORE
-	return p
-
-
 var choice := ""  # the starting capstone picked
 
 
