@@ -282,6 +282,12 @@ static func _draft_v11(s: Dictionary) -> void:
 	for i in packs.size():
 		packs[i].k = "card" if i % 2 else "up"
 		packs[i].erase("tier")
+	for o in [s.get("order"), s.draft.get("rival", {}).get("order")] + s.draft.get("rivals", {}).values().map(func(r): return r.get("order")):
+		if o == null:
+			continue
+		o.id = {"highVoltage": "shortCircuit", "ovenTimer": "dayOld"}.get(o.id, o.id)  # its station's new rule
+		if o.id == "eclipse":
+			o.of = Draft.main_suit(s)
 
 
 func has_save() -> bool:

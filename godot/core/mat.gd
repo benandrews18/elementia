@@ -211,13 +211,22 @@ static func _ruled(g: Dictionary, rule: String) -> Dictionary:
 
 
 ## A card's points under a station rule (MECHANICS.md "F2").
-static func _ruled_points(c: Dictionary, p: float, rule: String) -> float:
+static func _ruled_points(c: Dictionary, p: float, rule: String, s: Dictionary) -> float:
 	match rule:
-		"highVoltage": return p + (5 if c.pips.has("reactive") else 0)
+		"dayOld": return 0.0 if Util.get_or(s, "lastCheckedMat", []).has(c.name) else p
+		"eclipse": return 0.0 if c.pips.has(s.order.get("of")) else p  # the deck's main colour when the station was offered
 		"lowBranches": return p * (0.5 if c.tier == "CREATION" else 1.0)
 		"keepOffGrass": return p * (0.5 if c.pips.has("organic") or c.pips.has("reactive") else 1.0)
-		"eclipse": return 0.0 if is_tier1(c) else p
 	return p
+
+
+## The cards among these that score 0 under the station's rule: their points show it.
+static func zeroes(s: Dictionary, cards: Array) -> Array:
+	var rule := Draft.rule(s)
+	if not rule in ["dayOld", "eclipse"]:
+		return []
+	var permit := Badges.permit(s, cards, rule)
+	return cards.filter(func(c): return c.name != permit and _ruled_points(c, 1.0, rule, s) == 0).map(func(c): return c.name)
 
 
 static func combo_tier(k: int) -> int:
@@ -300,7 +309,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
 		if is_complete(c, cards, spare):
 			p *= (3 if homestead else 2) + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
-		base += _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule)
+		base += _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule, s)
 	var g := Badges.groups(_ruled(groups(cards), rule), s)
 	var combo: int = combo_bonus(g.st) + combo_bonus(g.su) + combo_bonus(g.cp) + tg.combo
 	var col_bonus := 0.0

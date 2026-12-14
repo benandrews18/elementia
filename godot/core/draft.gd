@@ -180,9 +180,35 @@ static func advance(s: Dictionary) -> void:
 ## faces it too.
 static func station_order(s: Dictionary, station: String) -> Dictionary:
 	var ch: Dictionary = Data.t("STATION_CHALLENGES")[station]
-	if int(s.draft.n) >= LATE:
-		return {"id": ch.rule, "p": station, "round": int(s.visits)}
+	if stage_at(int(s.draft.n)) > 1:  # its rule from the middle stage on (the user, 2026-12-14)
+		var o := {"id": ch.rule, "p": station, "round": int(s.visits)}
+		if ch.rule == "eclipse":
+			o.of = main_suit(s)
+		return o
 	return {"id": ch.request[0], "p": ch.request[1], "round": int(s.visits)}
+
+
+## The colour most of the deck's cards have, the one with more points on a tie.
+static func main_suit(s: Dictionary) -> String:
+	var n := {}
+	for c in s.items.map(func(i): return Mat.card(s, i)).filter(func(c): return c != null and not Mat.is_capstone(c)):
+		for su in Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(x): return c.pips.has(x)):
+			n[su] = n.get(su, 0.0) + 1 + c.points / 10000.0
+	return "metal" if n.is_empty() else n.keys().reduce(func(a, b): return b if n[b] > n[a] else a)
+
+
+## How much of the last mat's score this station's rule would have taken, 0 to 1 (_offer_stations()).
+static func bite(s: Dictionary, station: String) -> float:
+	var o := station_order(s, station)
+	if o.id in ["dayOld", "shortCircuit"]:  # it can't be read off a mat
+		return 1.0
+	var t := s.merged({"order": o}, true)
+	var cards: Array = Mat.on_mat(s)
+	var was: float = Mat.score(cards, s.merged({"order": null}, true), {}).total
+	cards.sort_custom(func(a, b): return a.points > b.points)
+	while not cards.is_empty() and not Mat.fits(cards, Mat.stage(s), Mat.mods(t)):  # Cave-In: the least off
+		cards.pop_back()
+	return 1 - Mat.score(cards, t, {}).total / was if was > 0 else 0.0
 
 
 ## The station rule in force ("" if none).
@@ -191,9 +217,10 @@ static func rule(s: Dictionary) -> String:
 	return o.id if Orders.is_rule(o) else ""
 
 
-## A display's score, with the station's challenge on it.
+## A display's score, with the station's request on it. Its own rule never holds it back: under Flood
+## or Cave-In it would be a quarter of the score to beat meant.
 static func rival_score(s: Dictionary, cards: Array, order) -> Dictionary:
-	return Mat.score(cards, {"visits": s.visits, "order": order}, {})
+	return Mat.score(cards, {"visits": s.visits, "order": null if Orders.is_rule(order) else order}, {})
 
 
 ## Challenges beaten so far (History).
@@ -967,10 +994,20 @@ static func _after_cards(s: Dictionary) -> void:
 	_now_ready(s)
 
 
+const BITING := 5  # the stations offered are of these many whose rules would have cost the last mat the most
+
+
 ## The next stop reached: 1 of 3 stations to face.
 static func _offer_stations(s: Dictionary) -> void:
 	s.draft.phase = "stations"
-	s.draft.opts = _take(Data.t("STATION_BY_NAME").keys(), HARD.size())
+	var of: Array = Hand._shuffled(Data.t("STATION_BY_NAME").keys())
+	if stage_at(int(s.draft.n)) > 1:
+		var bites := {}
+		for st in of:
+			bites[st] = bite(s, st)
+		of.sort_custom(func(a, b): return bites[a] > bites[b])
+		of = of.slice(0, BITING)
+	s.draft.opts = _take(of, HARD.size())
 	s.draft.rivals = {}
 	for i in HARD.size():
 		s.draft.rivals[s.draft.opts[i]] = _display(s, s.draft.opts[i], HARD[i], station_most(s))
@@ -1078,7 +1115,6 @@ static func rival(s: Dictionary, round: int) -> Variant:
 ## most: a score it stays under (the opening's), by fewer cards.
 static func _display(s: Dictionary, station: String, hard := 1.0, most := INF) -> Dictionary:
 	var order := station_order(s, station)
-	var mods := Mat.mods({"visits": s.visits, "order": order})
 	var all := pool(s, PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station))  # its cards are the reward once beaten
 	if hard > 1.0:  # a hard one's from the better two thirds of its cards
 		all.sort_custom(func(a, b): return Catalog.mat_card(a).points < Catalog.mat_card(b).points)
@@ -1092,7 +1128,7 @@ static func _display(s: Dictionary, station: String, hard := 1.0, most := INF) -
 		var cards := with_cap.duplicate()
 		for n in Hand._shuffled(all):
 			var c: Dictionary = Catalog.mat_card(n)
-			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s), mods) \
+			if not cards.has(c) and Mat.fits(cards + [c], Mat.stage(s)) \
 					and (most == INF or rival_score(s, cards + [c], order).total <= most):
 				cards.append(c)
 		if int(s.draft.get("stop", 0)) == 0 and most == INF:  # the board's first station: one tier 1 card short of full
@@ -1123,7 +1159,7 @@ static func choose_station(s: Dictionary, station: String) -> bool:
 	if phase(s) != "stations" or not s.draft.opts.has(station):
 		return false
 	note(s, "station", station, s.draft.opts.map(func(st): return "%s %d" % [st, s.draft.rivals[st].score]))
-	s.draft.rival = s.draft.rivals[station].merged({"station": station, "round": int(s.visits)})
+	s.draft.rival = s.draft.rivals[station].merged({"station": station, "round": int(s.visits), "read": true})  # its challenge read as it was chosen
 	s.draft.rivals = {}
 	s.draft.phase = "ready"
 	return true

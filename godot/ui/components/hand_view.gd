@@ -34,6 +34,7 @@ var front_clear := false  # cards small enough that the front row hides none of 
 var top := ""  # the pick over the others
 var picks: Array = []  # picked: raised (two or more: ticked)
 var starred := {}  # card name -> its collection's id: its ⭐
+var zero: Array = []  # the cards a station's rule makes score 0
 var _cw := 0.0  # the fan's card width (show_hand)
 ## The fan cards built so far, reused by the next show_hand
 ## (review 10: building ~10 cards was most of a tap's time): key -> node.
@@ -75,6 +76,9 @@ func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") ->
 	top = last_tap if picked.has(last_tap) else ""
 	picks = picked
 	starred = stars
+	zero = []
+	if Draft.rule(Game.state) != "":
+		zero = names.filter(func(n): return Mat.zeroes(Game.state, Mat.on_mat(Game.state) + [Mat.card(Game.state, n)]).has(n))
 	set_meta("quiet", true)  # a blank tap: no button's sound
 	set_meta("cmp", "hand")  # the tutorial points at the fan
 	if not gui_input.is_connected(_blank):
@@ -126,8 +130,8 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 		var sz := Vector2(cw, ch)
 		if nm == top:
 			sz *= maxf(1, NAME_W / cw)
-		var o := {"size": true, "star": starred.get(nm, ""), "hand": true, "no_name": sz.x < SMALL}
-		var card := _kept_node("fan|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top], func():
+		var o := {"size": true, "star": starred.get(nm, ""), "hand": true, "no_name": sz.x < SMALL, "zero": zero.has(nm)}
+		var card := _kept_node("fan|%s|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top, zero.has(nm)], func():
 			var made := ItemCard.make(nm, o)
 			made.size = sz
 			made.set_meta("quiet", true)  # its own pick sound, not a button's too

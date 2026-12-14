@@ -72,13 +72,8 @@ static func fresh_left(h: Dictionary) -> int:
 	return h.deck.filter(func(n): return h.fresh.has(n)).size()
 
 
-const OVEN_TIMER := 2  # The Bakery's rule: plays in a challenge
-
-
 ## The mat with `names` added, or why they don't fit.
 static func _after(s: Dictionary, names: Array) -> Variant:
-	if Draft.rule(s) == "ovenTimer" and Util.get_or(s, "matPlays", []).size() >= OVEN_TIMER:
-		return "Oven Timer: only %d plays this challenge." % OVEN_TIMER
 	var mat: Array = s.mat + names
 	if Mat.fits(Mat.on_mat(s.merged({"mat": mat}, true)), Mat.stage(s), Mat.mods(s)):  # the whole state: upgrades, the picked capstones
 		return mat
@@ -97,8 +92,25 @@ static func play(h: Dictionary, s: Dictionary, names: Array) -> String:
 	s.matPlays = Util.get_or(s, "matPlays", []) + [names.duplicate()]
 	for n in names:
 		h.hand.erase(n)
-	draw(h, names.size())
+	var lost := _shuffled(h.hand).slice(0, SHORT_CIRCUIT) if Draft.rule(s) == "shortCircuit" else []  # of the cards held, never a new one unseen
+	_toss(h, lost, s)
+	draw(h, names.size() + lost.size())
 	return ""
+
+
+const SHORT_CIRCUIT := 2  # The Power Plant's rule: cards each play discards
+
+
+static func _toss(h: Dictionary, names: Array, s: Dictionary) -> void:
+	var under := Badges.has(s, "wormhole")
+	for n in names:
+		h.hand.erase(n)
+		if under:
+			h.deck.append(n)
+		else:
+			h.discards.append(n)
+	if not Badges.held(s).is_empty():  # Treasure Chest counts every card discarded
+		h.thrown = int(h.get("thrown", 0)) + names.size()
 
 
 ## Do these cards fit on the mat now?
@@ -141,15 +153,7 @@ static func discard(h: Dictionary, names: Array, s := {}) -> String:
 		return "That card isn't in your hand."
 	if h.tosses <= 0:
 		return "No discards left this check."
-	var under := Badges.has(s, "wormhole")
-	for n in names:
-		h.hand.erase(n)
-		if under:
-			h.deck.append(n)
-		else:
-			h.discards.append(n)
-	if not Badges.held(s).is_empty():  # Treasure Chest counts every card discarded
-		h.thrown = int(h.get("thrown", 0)) + names.size()
+	_toss(h, names, s)
 	h.tosses -= 1
 	draw(h, names.size())
 	return ""

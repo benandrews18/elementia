@@ -131,7 +131,7 @@ func _ready() -> void:
 	if name_box and not opts.get("hand"):
 		col.add_child(name_box)
 	# Points badge, bottom-left (placed in _place()).
-	var pts: int = int(card.points) * (2 if opts.get("complete") else 1)
+	var pts: int = 0 if opts.get("zero") else int(card.points) * (2 if opts.get("complete") else 1)
 	var big: float = opts.get("k", 1.0)
 	var bsz := (SHOP_CIRCLE if shop else 22.0 if mini else 28.0) * big
 	var num: Label = $Badge/Num

@@ -9,6 +9,8 @@ extends Control
 
 signal picked(station: String)
 
+var ask := Callable()  # (station, go): a tap asks first, go.call() pops it (the next station; the user, 2026-12-14)
+
 const GAP := 10.0
 const MOST := 118.0  # an icon's width, on a phone
 const LONE := 1.5  # a lone one is this much bigger (the user, 2026-12-13)
@@ -59,7 +61,11 @@ static func make(stations: Array, w: float, ink: Color, actions: Array = []) -> 
 		Juice._ignore_mouse(c)
 		c.mouse_filter = MOUSE_FILTER_STOP
 		c.set_meta("cmp", "station:" + st)
-		c.gui_input.connect(func(ev): if Tap.tap(ev): p._pop(c, st))
+		c.gui_input.connect(func(ev): if Tap.tap(ev):
+			if p.ask.is_valid() and not p._popped:
+				p.ask.call(st, p._pop.bind(c, st))
+			else:
+				p._pop(c, st))
 		p.add_child(c)
 	return p
 

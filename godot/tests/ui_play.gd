@@ -478,6 +478,22 @@ func _draft(app: App) -> void:
 			Game.state.elements = held
 			app.panel_node._redraw()
 		var h: Dictionary = Game.check_hand()
+		if n == 1:  # two station rules on the hand
+			var real_order = Game.state.get("order")
+			var first: String = h.hand[0]
+			Game.state.lastCheckedMat = [first]
+			Game.state.order = {"id": "dayOld", "p": "The Bakery", "round": int(Game.state.visits)}
+			app.panel_node._redraw()
+			var of := func(): return app.panel_node._hand_view.get_children().filter(func(c): return c.get_meta("hand", "") == first and not c.is_queued_for_deletion())[0]
+			check(of.call().get_node("Badge/Num").text == "0", "draft 2: Day-Old, a card from the last challenge shows 0")
+			Game.state.order.id = "shortCircuit"
+			app.panel_node._redraw()
+			check(of.call().get_node("Badge/Num").text != "0", "draft 2: its points again")
+			var left: int = h.deck.size()
+			app.panel_node.picks = [first]
+			await app.panel_node.hand.hand_play()
+			check(Game.state.mat == [first] and h.discards.size() == 2 and h.deck.size() == maxi(0, left - 3), "draft 2: Short Circuit, played, 2 more cards gone")
+			Game.state.order = real_order
 		for i in 20:
 			for card in h.hand.duplicate():
 				Hand.play(h, Game.state, [card])
@@ -629,10 +645,17 @@ func _draft(app: App) -> void:
 			board._tap()
 			check(is_instance_valid(board) and not board.has_meta("fx"), "draft 3: a tap beside them does nothing")
 			var pick: String = Game.state.draft.opts[0]
+			var ask := func(): return app.get_children().filter(func(c): return c is OrderInfo and not c.is_queued_for_deletion())
 			_find_meta(board, "station:" + pick).gui_input.emit(_release())
-			check(await _until(func(): return Draft.phase(Game.state) in ["ready", "check"]) and Game.state.draft.rival.station == pick, "draft 3: tapped, it's the next challenge's rival")
+			check(ask.call().size() == 1 and Draft.phase(Game.state) == "stations", "draft 3: tapped, its challenge first")
+			_find_meta(ask.call()[0], "order:back").pressed.emit()
+			check(ask.call().is_empty() and Draft.phase(Game.state) == "stations" and _find_meta(board, "station:" + pick) != null, "draft 3: Back, the 3 still there")
+			_find_meta(board, "station:" + pick).gui_input.emit(_release())
+			_find_meta(ask.call()[0], "order:ok").pressed.emit()
+			check(await _until(func(): return Draft.phase(Game.state) in ["ready", "check"]) and Game.state.draft.rival.station == pick, "draft 3: Go, it's the next challenge's rival")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	check(await _until(func(): return app.hand_mat() != null and not _busy(app) and not app.panel_node.rival.is_empty()), "draft 4: the station's display")
+	check(not app.get_children().any(func(c): return c is OrderInfo), "draft 4: its challenge, read already, not shown again")
 	check(await _until(their_turn), "draft 4: the hand")
 	Game.state.draft.rival.score = 1000000.0
 	app.draft_flow._draft_lock_in(true)

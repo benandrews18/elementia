@@ -174,7 +174,7 @@ func _draw_mat() -> void:
 	# The mat page: as many columns as are open, and one row, a row and a
 	# half-height strip, or two, as the mat has grown.
 	var st := _stage()
-	var L := Mat.layout(cards, st, Mat.mods(Game.state))
+	var L := Mat.layout(cards, st, _mods())
 	var open: int = L.kinds.slice(0, L.cols).filter(func(k): return k != "locked").size()
 	var row_h := ((size.x - 14 - (open - 1) * cols_gap) / open) * card_ratio
 	var rows_k: float = 1.0 if st < 2 else (1.5 if st == 2 else 2.0)
@@ -874,7 +874,7 @@ func _place_chips(chips: Array, at: Vector2, w: float) -> float:
 ## shows a dashed square where another fits.
 func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int) -> void:
 	var st := _stage()
-	var pack := Mat.pack(cards, st, Mat.mods(Game.state))
+	var pack := Mat.pack(cards, st, _mods())
 	var L: Dictionary = pack.L
 	var cols: int = L.cols
 	var inner := page.size.x - 2 * (page_pad + 2)
@@ -883,9 +883,10 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 	var lit_st: Array = sc.combos.station.map(func(g): return g.name)
 	var in_combo := MatChips.combo_members(cards, sc)
 	var stars := MatChips.starred(Game.check_hand()) if Game.check_hand() != null else {}
+	var zero := Mat.zeroes(Game.state, cards) if rival.is_empty() else []
 	var card_opts := func(c: Dictionary, mini: bool) -> Dictionary:
 		return {"mini": mini, "in_grid": false, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
-			"combo": in_combo.has(c.name), "star": stars.get(c.name, ""), "no_name": true,
+			"combo": in_combo.has(c.name), "zero": zero.has(c.name), "star": stars.get(c.name, ""), "no_name": true,
 			"level": Mat.level(Game.state, c.name) if rival.is_empty() else 0, "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
 	for i in pack.slot.size():
 		var sl: Dictionary = pack.slot[i]
@@ -932,6 +933,11 @@ func _mat_card(n: String, o: Dictionary, r: Rect2) -> void:
 	card.position = r.position
 	card.size = r.size
 	_mat_nodes[n] = card
+
+
+## What changes the mat's slots: the rule and badges are the player's, not a station's display's.
+func _mods() -> Dictionary:
+	return Mat.mods(Game.state) if rival.is_empty() else {}
 
 
 func _stage() -> int:

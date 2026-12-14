@@ -436,6 +436,8 @@ func hand_play() -> void:
 		for c in mat._hand_view.get_children():
 			if c.has_meta("hand") and played.has(c.get_meta("hand")) and not c.is_queued_for_deletion():
 				from[c.get_meta("hand")] = c.get_global_rect()
+	var held: Array = h.hand.filter(func(n): return not played.has(n))
+	var at := _hand_rects(held)
 	var msg := Hand.play(h, Game.state, played)
 	if msg != "":
 		mat._show_toast(msg)
@@ -450,6 +452,12 @@ func hand_play() -> void:
 		var to := mat._mat_nodes.get(n) as ItemCard
 		if to and from.has(n):  # its look there: a small card stays small
 			Juice.fly(ItemCard.make(n, to.opts.duplicate()), from[n], to)
+	var lost: Array = held.filter(func(n): return not h.hand.has(n))  # Short Circuit's
+	if not lost.is_empty():
+		mat._show_toast("Short Circuit!")
+	for i in lost.size():
+		if at.has(lost[i]):
+			Juice.toss(ItemCard.make(lost[i], {"size": true}), at[lost[i]][0], at[lost[i]][1], i)
 
 
 ## The window a play's own combos show in, in the middle of the screen: each

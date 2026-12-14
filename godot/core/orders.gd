@@ -13,8 +13,8 @@ const KINDS := {
 	"shortTable": ["restriction", "hard"], "thinStock": ["restriction", "hard"], "trendShift": ["restriction", "hard"],
 	"doubleDrought": ["restriction", "hard"], "spreadOut": ["restriction", "hard"],
 	# Draft & Craft's station rules (MECHANICS.md "F2"): set by the station chosen, never drawn; p: the station.
-	"flood": ["rule", "station"], "highVoltage": ["rule", "station"], "cropRotation": ["rule", "station"],
-	"caveIn": ["rule", "station"], "lowBranches": ["rule", "station"], "ovenTimer": ["rule", "station"],
+	"flood": ["rule", "station"], "shortCircuit": ["rule", "station"], "cropRotation": ["rule", "station"],
+	"caveIn": ["rule", "station"], "lowBranches": ["rule", "station"], "dayOld": ["rule", "station"],
 	"keepOffGrass": ["rule", "station"], "eclipse": ["rule", "station"],
 }
 

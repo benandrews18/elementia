@@ -822,8 +822,20 @@ func _ready() -> void:
 	var r_t1: Dictionary = Catalog.mat_card(Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" and Catalog.mat_card(n) != null)[0])
 	var r_is_react := func(n): return Catalog.mat_card(n) != null and not Mat.is_tier1(Catalog.mat_card(n)) and Catalog.mat_card(n).pips == ["reactive"]
 	var r_react: Dictionary = Catalog.mat_card(Data.t("ITEM_TIER").keys().filter(r_is_react)[0])
-	check(Mat.score([r_t1], r_of.call("eclipse"), {}).total == 0 and Mat.score([r_t1], {"visits": r_round}, {}).total > 0, "station rule: Eclipse, tier 1 cards score 0")
-	check(Mat.score([r_react], r_of.call("highVoltage"), {}).base == r_react.points + 5, "station rule: High Voltage, Reactive cards +5")
+	var r_ecl: Dictionary = r_of.call("eclipse")
+	r_ecl.order.of = "reactive"
+	var r_dark := Mat.score([r_t1, r_react, r_react, r_react], r_ecl, {})
+	check(r_dark.base == r_t1.points and r_dark.combos.suit.size() == 1 and Mat.zeroes(r_ecl, [r_t1, r_react]) == [r_react.name], "station rule: Eclipse, the main colour scores 0, its combo counts")
+	var r_old: Dictionary = r_of.call("dayOld")
+	r_old.lastCheckedMat = [r_react.name]
+	check(Mat.score([r_t1, r_react], r_old, {}).base == r_t1.points and Mat.zeroes(r_old, [r_t1, r_react]) == [r_react.name], "station rule: Day-Old, the last challenge's cards score 0")
+	var r_short: Dictionary = r_of.call("shortCircuit")
+	r_short.merge({"draft": {}, "demoStage": 3})
+	var r_hand := {"hand": ["Water", "Sand", "Wire", "Glass"], "deck": ["Clay", "Brass", "Steel", "Wood"], "discards": [], "fresh": [], "tosses": 1}
+	check(Hand.play(r_hand, r_short, ["Water"]) == "" and r_hand.discards.size() == 2 and r_hand.discards.all(func(n): return n in ["Sand", "Wire", "Glass"]) and r_hand.hand.size() == 4 and r_hand.tosses == 1 and r_hand.deck.size() == 1,
+		"station rule: Short Circuit, a play discards 2 of the cards held, the hand refills")
+	var r_deck := {"items": ["Water", "Robot"] + Data.t("ITEM_TIER").keys().filter(r_is_react).slice(0, 3)}
+	check(Draft.main_suit(r_deck) == "reactive" and Draft.rival_score(ds, [r_react], {"id": "eclipse", "p": "The City", "of": "reactive", "round": int(ds.visits)}).total > 0, "station rule: Eclipse takes the deck's main colour, never the station's own")
 	check(Mat.score([r_react], r_of.call("keepOffGrass"), {}).base == r_react.points * 0.5, "station rule: Keep Off the Grass, Reactive cards half")
 	var r_three := [r_react, r_react, r_react]
 	check(Mat.score(r_three, {"visits": r_round}, {}).combos.suit.size() == 1 and Mat.score(r_three, r_of.call("flood"), {}).combos.suit.is_empty()
@@ -832,21 +844,25 @@ func _ready() -> void:
 	check(r_crop.combos.suit.is_empty() and r_crop.mult == Mat.score(r_three, r_of.call("flood"), {}).mult + 1 + Mat.combo_bonus(Mat.groups(r_three).st),
 		"station rule: Crop Rotation, no colour combos, +1 per colour")
 	check(Mat.layout([], 3, Mat.mods(r_of.call("caveIn"))).kinds.count("locked") == Mat.layout([], 3).kinds.count("locked") + 2, "station rule: Cave-In, 2 slots blocked")
-	var r_oven: Dictionary = r_of.call("ovenTimer")
-	r_oven.matPlays = [["a"], ["b"]]
-	check(Hand._after(r_oven, ["x"]) is String and Hand._after(r_of.call("ovenTimer"), [r_t1.name]) is Array, "station rule: Oven Timer, 2 plays")
 	var r_ds: Dictionary = ds.duplicate(true)
 	r_ds.draft.n = 17
 	var r_bakery := Draft._display(r_ds, "The Bakery")
-	check(Draft.station_order(r_ds, "The Power Plant").id == "highVoltage" and r_bakery.order.id == "ovenTimer", "draft: its rule in the second half, on its display too")
+	check(Draft.station_order(r_ds, "The Power Plant").id == "shortCircuit" and r_bakery.order.id == "dayOld" and ["reactive", "metal", "organic", "earth"].has(Draft.station_order(r_ds, "The Observatory").of), "draft: its rule in the second half, on its display too")
 	check(r_bakery.cards.has("Fruit Cake"), "draft: in the second half a display holds its station's capstone")
 	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(17)})}, true)
 	Draft.finish(r_ds, 4)
 	Draft.choose_badge(r_ds, r_ds.draft.opts[0])
 	check(r_ds.draft.opts.has("Fruit Cake") and Draft.choose_card(r_ds, "Fruit Cake") and r_ds.items.has("Fruit Cake"),
 		"draft: its capstone always offered once beaten, taken free")
-	r_ds.draft.n = 12
-	check(Draft.station_order(r_ds, "The Power Plant").p == "reactive", "draft: a request that suits it in the first half")
+	r_ds.draft.n = 5
+	check(Draft.station_order(r_ds, "The Power Plant").p == "reactive", "draft: a request that suits it early on")
+	r_ds.draft.n = 6
+	check(Draft.station_order(r_ds, "The Power Plant").id == "shortCircuit", "draft: its rule from challenge 6 on")
+	r_ds.mat = Data.t("ITEM_TIER").keys().filter(r_is_react).slice(0, 3)  # no tier 3 among them
+	r_ds.matPlays = []
+	check(Draft.bite(r_ds, "Old Growth Forest") == 0 and Draft.bite(r_ds, "The City") > 0.4, "draft: how much a rule would have cost the last mat")
+	Draft._offer_stations(r_ds)
+	check(r_ds.draft.opts.size() == 3 and not r_ds.draft.opts.has("Old Growth Forest"), "draft: the stations offered are ones whose rules bite")
 	var d_shown: Array = ds.draft.rival.cards
 	Draft.finish(ds, 4)
 	check(Draft.gathering(ds).opts == ["The Ocean"] and Draft.gather(ds, "The Ocean").size() == 3 and Draft.phase(ds) == "badges" and ds.draft.opts.size() == 3
@@ -909,6 +925,9 @@ func _ready() -> void:
 	check(d_v4.draft.nodes.map(func(d): return d.has("got")).count(true) == 3 and d_v4.draft.nodes[2].get("got") and d_v4.elements == {"metal": 1.0}, "save: a run under way gets its nodes, the passed ones unpaid")
 	var d_v10 := Progress.upgrade({"mode": "draft", "saveVersion": 10, "visits": Draft.round_of(8), "demoStage": 1, "items": ["Water"], "elements": {}, "draft": {"phase": "ready", "n": 8, "opts": [],
 		"nodes": [{"k": "pack", "tier": 1}, {"k": "pack", "tier": 2}, {"k": "card"}], "prize": {"node": 0, "cards": ["Glass", "Wire"], "from": {}, "shine": {}}}})
+	var d_rules := Progress.upgrade({"mode": "draft", "saveVersion": 10, "visits": Draft.round_of(14), "demoStage": 2, "items": ["Water"], "elements": {}, "order": {"id": "ovenTimer", "p": "The Bakery", "round": Draft.round_of(14)},
+		"draft": {"phase": "check", "n": 14, "opts": [], "rival": {"station": "The Bakery", "round": Draft.round_of(14), "cards": [], "score": 900.0, "order": {"id": "ovenTimer", "p": "The Bakery", "round": Draft.round_of(14)}}}})
+	check(Draft.rule(d_rules) == "dayOld" and d_rules.draft.rival.order.id == "dayOld" and d_rules.draft.rival.score == 900, "save: a station chosen keeps its score, with its new rule")
 	check(d_v10.draft.nodes == [{"k": "up"}, {"k": "card"}, {"k": "card"}] and d_v10.draft.prize.cards.size() == 2 and int(d_v10.matExpandSeen) == 1, "save: the board's packs are single finds, the open one kept, no late reveal")
 	var d_grown := {"mode": "draft", "visits": Draft.round_of(7), "demoStage": 1, "draft": {"phase": "check"}}
 	check(MatExpand.due(d_grown) and not MatExpand.due(d_grown.merged({"matExpandSeen": 1})) and not MatExpand.due({"visits": 7}) and MatExpand.due({"visits": 6, "checkRound": 6}), "expansion: once, in Draft & Craft too; Classic's on its turns")

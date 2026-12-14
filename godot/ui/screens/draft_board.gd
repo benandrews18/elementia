@@ -459,6 +459,8 @@ func _offer() -> void:
 	if Juice.on():
 		over.modulate.a = 0
 		over.create_tween().tween_property(over, "modulate:a", 1.0, 0.2)
+	pick.ask = func(st: String, go: Callable):  # its challenge first; Back, and the 3 are still there (the user, 2026-12-14)
+		OrderInfo.open(App.current, {"station": st, "order": Game.state.draft.rivals[st].order}).go.connect(go)
 	pick.picked.connect(func(st: String):
 		Game.draft_do(Draft.choose_station, [st])
 		_choosing = false

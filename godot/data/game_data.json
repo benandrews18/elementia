@@ -2108,23 +2108,23 @@
  "ZEN_DICE": 6,
  "STATION_CHALLENGES": {
   "The Ocean": {"request": ["commonThread", null], "rule": "flood"},
-  "The Power Plant": {"request": ["suitSet", "reactive"], "rule": "highVoltage"},
+  "The Power Plant": {"request": ["suitSet", "reactive"], "rule": "shortCircuit"},
   "Greenhouse": {"request": ["rainbow", null], "rule": "cropRotation"},
   "Deep Mine": {"request": ["fullRecipe", null], "rule": "caveIn"},
   "Old Growth Forest": {"request": ["commonThread", null], "rule": "lowBranches"},
-  "The Bakery": {"request": ["fullRecipe", null], "rule": "ovenTimer"},
+  "The Bakery": {"request": ["fullRecipe", null], "rule": "dayOld"},
   "The City": {"request": ["suitSet", "metal"], "rule": "keepOffGrass"},
   "The Observatory": {"request": ["suitSet", "metal"], "rule": "eclipse"}
  },
  "STATION_RULES": {
   "flood": {"name": "Flood", "text": "Only combos of a shared part count."},
-  "highVoltage": {"name": "High Voltage", "text": "Reactive cards score +5."},
+  "shortCircuit": {"name": "Short Circuit", "text": "Each play discards 2 random cards from your hand."},
   "cropRotation": {"name": "Crop Rotation", "text": "No color combos. +1 multiplier for each color on the mat."},
   "caveIn": {"name": "Cave-In", "text": "2 slots are blocked."},
   "lowBranches": {"name": "Low Branches", "text": "Tier 3 cards score half."},
-  "ovenTimer": {"name": "Oven Timer", "text": "Only 2 plays."},
+  "dayOld": {"name": "Day-Old", "text": "Cards from your last challenge score 0."},
   "keepOffGrass": {"name": "Keep Off the Grass", "text": "Organic and Reactive cards score half."},
-  "eclipse": {"name": "Eclipse", "text": "Tier 1 cards score 0."}
+  "eclipse": {"name": "Eclipse", "text": "%s cards score 0."}
  },
  "GALACTIC": [
   {"id": "black_hole", "name": "Black Hole", "emoji": "🕳️", "cards": 2, "text": "Take up to 2 cards out of your deck."},

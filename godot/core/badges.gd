@@ -137,7 +137,7 @@ static func permit(s: Dictionary, cards: Array, rule: String) -> String:
 	var best := ""
 	var most := 0.0
 	for c in cards:
-		var loss: float = c.points - Mat._ruled_points(c, c.points, rule)
+		var loss: float = c.points - Mat._ruled_points(c, c.points, rule, s)
 		if loss > most:
 			most = loss
 			best = c.name

@@ -47,7 +47,8 @@ static func _suit_word(su: String) -> String:
 
 ## What a station's rule does, in words.
 static func rule_text(o: Dictionary) -> String:
-	return "%s: %s" % [title_of(o), Data.t("STATION_RULES")[o.id].text]
+	var t: String = Data.t("STATION_RULES")[o.id].text
+	return "%s: %s" % [title_of(o), t % _suit_word(o.of) if t.contains("%s") else t]
 
 
 ## The pill's words: "REQUEST ×2", "RESTRICTION −25%", "STATION RULE".
@@ -81,13 +82,18 @@ static func shutter_line(o) -> String:
 const SCENE := "res://ui/windows/mat/order_info.tscn"
 
 
-static func open(on: Control) -> OrderInfo:
+## ask: {station, order} of one to face next, not chosen yet: Back, or Go (the user, 2026-12-14).
+static func open(on: Control, ask := {}) -> OrderInfo:
 	var w: OrderInfo = Tok.make(SCENE)
+	w._ask = ask
 	w.size = on.size
 	on.add_child(w)
 	return w
 
 
+signal go
+
+var _ask := {}
 var _can_swap := false
 var _pill: Control
 
@@ -102,11 +108,19 @@ func _ready() -> void:
 	# it: ↻ round the "?" square it costs, its word under (the user, 2026-12-10).
 	$Window/OK.visible = false
 	$Window/Swap.visible = false
-	var ok := RoundButton.make("OK", Color("#1f7a45"), RoundButton.D)
+	var ok := RoundButton.make("OK" if _ask.is_empty() else "Go", Color("#1f7a45"), RoundButton.D)
 	ok.name = "RoundOK"
 	ok.set_meta("cmp", "order:ok")
-	ok.pressed.connect(queue_free)
+	ok.pressed.connect(func():
+		queue_free()
+		go.emit())
 	$Window.add_child(ok)
+	if not _ask.is_empty():
+		var back := RoundButton.make("Back", Color("#8a5ce0"), SWAP_D)
+		back.name = "RoundBack"
+		back.set_meta("cmp", "order:back")
+		back.pressed.connect(queue_free)
+		$Window.add_child(back)
 	var sw := reroll_button(LockInReward.unknown_square(SWAP_D * 0.3))
 	sw.name = "RoundSwap"
 	sw.set_meta("cmp", "order:reroll")
@@ -139,8 +153,8 @@ static func reroll_button(sq: Control) -> RoundButton:
 
 
 func _build() -> void:
-	var o = Orders.current(Game.state)
-	var rival = Draft.rival(Game.state, int(Game.state.visits))
+	var o = Orders.current(Game.state) if _ask.is_empty() else _ask.order
+	var rival = Draft.rival(Game.state, int(Game.state.visits)) if _ask.is_empty() else _ask
 	if o == null and rival == null:
 		queue_free()
 		return
@@ -150,7 +164,7 @@ func _build() -> void:
 	var inner := w - 2 * 38
 	win.size.x = w  # first: the title fits this width
 	win.fit_title = true
-	win.title = "Station Challenge" if rival != null else title_of(o)
+	win.title = Draft.short(_ask.station) if not _ask.is_empty() else "Station Challenge" if rival != null else title_of(o)
 	var text := "Win a medal at the final check"  # the Grand Exhibition's (the user, 2026-11-29); a challenge's: its pill
 	var d: Label = $Window/Desc
 	d.remove_theme_font_size_override("font_size")
@@ -234,6 +248,9 @@ func _build() -> void:
 	# OK on the middle of the bottom edge, Reroll beside it (not for the Grand Exhibition or a station).
 	var ok: Control = $Window/RoundOK
 	ok.position = Vector2((win.size.x - ok.size.x) / 2, win.size.y - ok.size.y / 2 - 10)
+	if has_node("Window/RoundBack"):
+		var back: Control = $Window/RoundBack
+		back.position = Vector2(ok.position.x - back.size.x - 8, ok.position.y + ok.size.y - back.size.y)
 	var sw: RoundButton = $Window/RoundSwap
 	sw.visible = o != null and not grand and rival == null  # a station's challenge is its own
 	_can_swap = sw.visible and Util.get_or(Game.state, "emptyElements", 0) > 0 and not Game.ctx.lockInCommitted \
@@ -275,6 +292,7 @@ func _rule(o: Dictionary, row: Control) -> void:
 		parts = [st.call()]  # the station whose rule it is
 	match o.id:
 		"grand": parts = [_medals()]
+		"eclipse": parts.append(no.call(_suit(o.of)))
 		"stationWeek": parts = [txt.call("3+"), st.call()]
 		"collector": parts = [Tok.star(Tok.GOLD, I), Tok.tick(Tok.OK, I * 0.9)]
 		"fullRecipe": parts = [Tok.icon("🧩", I), txt.call("×2")]

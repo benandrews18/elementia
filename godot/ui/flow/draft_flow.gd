@@ -53,14 +53,18 @@ func _station_display() -> void:
 	if not (is_inside_tree() and app.panel_node is DisplayMatScreen and not app.panel_node.rival.is_empty()):
 		return
 	var station: String = app.panel_node.rival.station
-	OrderInfo.open(app).tree_exiting.connect(func():
+	var turn := func():
 		_turn_banner(station, func():
 			if is_inside_tree() and app.panel_node is DisplayMatScreen:
 				app.check_flow._count_then(func():
 					if is_inside_tree() and app.panel_node is DisplayMatScreen:
 						app.panel_node.count.rival_out(func():
 							app.check_flow._deal_hand()
-							app.sync_hub()))), CONNECT_DEFERRED)  # not while the app removes the window
+							app.sync_hub())))
+	if app.panel_node.rival.get("read"):  # chosen on the board, its challenge with it
+		turn.call()
+	else:
+		OrderInfo.open(app).tree_exiting.connect(turn, CONNECT_DEFERRED)  # not while the app removes the window
 	app.sync_hub()  # grey till the player's turn
 
 
