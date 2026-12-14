@@ -873,13 +873,12 @@ func _ready() -> void:
 	var d_kinds := {}
 	var d_nodes := Draft._nodes()
 	for d in d_nodes:
-		d_kinds[d.k + str(d.get("tier", ""))] = d_kinds.get(d.k + str(d.get("tier", "")), 0) + 1
-	check(d_nodes.size() == 2 * Draft.STATIONS and d_kinds == {"elements": 6, "unknown": 3, "pack1": 4, "pack2": 1, "card": 2}
-		and d_nodes.slice(8).any(func(d): return d.get("tier") == 2), "nodes: 16 in their mix, the tier II pack in the second half")
+		d_kinds[d.k] = d_kinds.get(d.k, 0) + 1
+	check(d_nodes.size() == 2 * Draft.STATIONS and d_kinds == {"elements": 6, "unknown": 3, "up": 3, "card": 4}, "nodes: 16 in their mix")
 	var dn: Dictionary = ds.duplicate(true)
 	dn.erase("ended")
 	dn.draft = {"phase": "check", "n": 4, "opts": [], "stop": 0, "leg": {"from": 0.0, "to": 1000.0},
-		"nodes": [{"k": "elements", "suit": "metal", "n": 2}, {"k": "unknown", "n": 1}, {"k": "pack", "tier": 1}, {"k": "card"}]}
+		"nodes": [{"k": "elements", "suit": "metal", "n": 2}, {"k": "unknown", "n": 1}, {"k": "up"}, {"k": "card"}]}
 	dn.checkLog = [{"v": Draft.round_of(4), "q": 333.0}]
 	dn.elements = {}
 	dn.emptyElements = 0
@@ -893,10 +892,11 @@ func _ready() -> void:
 	Draft._pay_nodes(dn)
 	dn = JSON.parse_string(JSON.stringify(dn))  # the app closed before they're taken
 	var d_prize := Draft.prize(dn)
-	check(d_prize.node == 2 and d_prize.cards.size() == 3 and dn.draft.queue.size() == 1, "nodes: a pack's 3 cards wait through a save, the next node's after it")
+	check(d_prize.node == 2 and d_prize.cards.size() == 1 and dn.items.has(d_prize.cards[0]) and dn.draft.queue.size() == 1, "nodes: a card of the deck waits through a save, the next node's after it")
 	var d_keep: Array = d_prize.cards.filter(func(n): return Draft.can_take(dn, n))
 	var d_lv: Array = d_keep.map(func(n): return Draft.next_level(dn, n, d_prize))
-	check(Draft.take_prize(dn).is_empty() and d_keep.all(func(n): return dn.items.has(n)) and d_keep.map(func(n): return Mat.level(dn, n)) == d_lv, "nodes: all of its cards kept, silver ones silver")
+	check(Draft.take_prize(dn).is_empty() and d_keep.all(func(n): return dn.items.has(n)) and d_keep.map(func(n): return Mat.level(dn, n)) == d_lv, "nodes: it's a level up")
+	check(d_lv[0] == 1, "nodes: silver from plain")
 	var d_single := Draft.prize(dn)
 	check(int(d_single.node) == 3 and d_single.cards.size() == 1 and (Draft.next_level(dn, d_single.cards[0], d_single) == Draft.GOLD or Draft.top_cards().has(d_single.cards[0])), "nodes: then the single card, gold or Tier IV")
 	dn.ups[d_single.cards[0]] = Draft.GOLD
@@ -907,6 +907,9 @@ func _ready() -> void:
 		"draft": {"phase": "ready", "n": 4, "opts": [], "stop": 1, "leg": {"from": 0.0, "to": 1000.0}}}
 	d_v4 = Progress.upgrade(d_v4)
 	check(d_v4.draft.nodes.map(func(d): return d.has("got")).count(true) == 3 and d_v4.draft.nodes[2].get("got") and d_v4.elements == {"metal": 1.0}, "save: a run under way gets its nodes, the passed ones unpaid")
+	var d_v10 := Progress.upgrade({"mode": "draft", "saveVersion": 10, "visits": Draft.round_of(8), "demoStage": 1, "items": ["Water"], "elements": {}, "draft": {"phase": "ready", "n": 8, "opts": [],
+		"nodes": [{"k": "pack", "tier": 1}, {"k": "pack", "tier": 2}, {"k": "card"}], "prize": {"node": 0, "cards": ["Glass", "Wire"], "from": {}, "shine": {}}}})
+	check(d_v10.draft.nodes == [{"k": "up"}, {"k": "card"}, {"k": "card"}] and d_v10.draft.prize.cards.size() == 2 and int(d_v10.matExpandSeen) == 1, "save: the board's packs are single finds, the open one kept, no late reveal")
 	var d_grown := {"mode": "draft", "visits": Draft.round_of(7), "demoStage": 1, "draft": {"phase": "check"}}
 	check(MatExpand.due(d_grown) and not MatExpand.due(d_grown.merged({"matExpandSeen": 1})) and not MatExpand.due({"visits": 7}) and MatExpand.due({"visits": 6, "checkRound": 6}), "expansion: once, in Draft & Craft too; Classic's on its turns")
 	var d_three := ["Wire", "Steel", "Brass"]

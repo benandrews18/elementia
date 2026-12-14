@@ -485,7 +485,7 @@ func _ready() -> void:
 					ds.checkLog.append({"v": 336, "q": 840.0}); ds.draft.merge({"phase": "stations", "opts": ["The City", "Greenhouse", "The Bakery"]}, true)  # then the stations to choose from
 				ds.draft.nodes = []  # every kind, the same each time
 				for k in 4:
-					ds.draft.nodes += [{"k": "elements", "suit": ["metal", "organic", "earth", "reactive"][k], "n": 2 + k / 2}, {"k": "pack", "tier": 1 + k / 3}, {"k": "unknown", "n": 1}, {"k": "card"}]
+					ds.draft.nodes += [{"k": "elements", "suit": ["metal", "organic", "earth", "reactive"][k], "n": 2 + k / 2}, {"k": "up"}, {"k": "unknown", "n": 1}, {"k": "card"}]
 				for k in 7:
 					ds.draft.nodes[k].got = true
 				if state == "draft_nodes":  # two just passed
@@ -494,10 +494,10 @@ func _ready() -> void:
 				DraftBoard.show_on(app, {} if state == "draft_board" else pour)
 				if state in ["draft_reached", "draft_finish", "draft_nodes"]:
 					app.get_children().filter(func(c): return c is DraftBoard)[0]._finish()
-			elif state in ["draft_prize", "draft_prize_one"]:  # a node's cards: a pack's; a single one
+			elif state in ["draft_prize", "draft_prize_one"]:  # a node's cards: an older save's pack; a single one
 				app.open_panel("drawer")
 				var one: bool = state == "draft_prize_one"
-				Game.state.draft.nodes = [{"k": "card", "got": true} if one else {"k": "pack", "tier": 1, "got": true}]
+				Game.state.draft.nodes = [{"k": "card", "got": true}]
 				var of := ["Solar Panel"] if one else ["Glass", "Battery", "Wire"]
 				Game.state.draft.prize = {"node": 0, "cards": of, "from": {"kind": "suit", "name": "earth"}, "shine": {of[0]: 2}}
 				CardPrize.run(app)

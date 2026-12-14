@@ -484,9 +484,9 @@ func _draft(app: App) -> void:
 		Game.state_changed.emit()
 		if n == 2:  # the next stop within reach
 			Game.state.draft.leg.to = Draft.quarks(Game.state) + 1
-		if n == 0:  # the first score passes two reward nodes (the user, 2026-12-12): elements, then a pack
+		if n == 0:  # the first score passes two reward nodes (the user, 2026-12-12): elements, then one of the deck's cards a level up
 			Game.state.draft.nodes[0] = {"k": "elements", "suit": "metal", "n": 2}
-			Game.state.draft.nodes[1] = {"k": "pack", "tier": 1}
+			Game.state.draft.nodes[1] = {"k": "up"}
 		app.check_flow.hand_lock_in()
 		for c in app.get_children().filter(func(c): return c is ConfirmDialog):  # a card left that still fits
 			c.queue_free()
@@ -613,14 +613,15 @@ func _draft(app: App) -> void:
 			check(await _until(func(): return _find_meta(app, "prize:found") != null), "draft 1: no tap, the elements it found")
 			_find_meta(app, "prize:nice").pressed.emit()
 			check(await _until(func(): return _find_meta(app, "prize:found") == null), "draft 1: Nice, and they're gone")
-			check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 1: no tap, the pack's cards")
+			check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 1: no tap, then its card")
 			check(is_instance_valid(board) and not app.panel_node.draft._draft_cards() and not _find_meta(app, "draft:board").has_meta("fx"), "draft 1: the board still open under them")
 			var prize: CardPrize = _find_meta(app, "draft:prize")
 			var of: Array = prize.cards
-			check(of.size() == 3 and _find_meta(prize, "prize:gather") == null, "draft 1: 3 cards, nothing to choose")
+			check(of.size() == 1 and Game.state.items.has(of[0]), "draft 1: one of the deck's")
+			var lv := Mat.level(Game.state, of[0])
 			var deck: int = Game.state.items.size()
 			_find_meta(prize, "prize:nice").pressed.emit()
-			check(of.all(func(c): return Game.state.items.has(c)) and Draft.prize(Game.state).is_empty(), "draft 1: all in the deck")
+			check(Mat.level(Game.state, of[0]) == lv + 1 and Draft.prize(Game.state).is_empty(), "draft 1: a level up")
 			kept = Game.state.items.size() - deck
 		# no tap: it closes by itself, then the next challenge
 		if n == 2:  # the station's reached: the next one chosen on the board (the user, 2026-12-12)

@@ -286,18 +286,18 @@ const GOLD_CARD := 0.5  # a single card: a gold tier 1 or 2 one this often, else
 
 
 ## Two between every two stops, in order along the board. Each is {k, ...}:
-## "elements" (suit, n), "unknown" (n), "card", "pack" (tier); got: passed, and paid.
+## "elements" (suit, n), "unknown" (n), "card" (a new one), "up" (one of the deck's, a level up; both the user,
+## 2026-12-14: no more packs here); got: passed, and paid.
 static func _nodes() -> Array:
-	var others := Hand._shuffled(["unknown", "unknown", "unknown", "pack", "pack", "pack", "pack"])
+	var others := Hand._shuffled(["unknown", "unknown", "unknown", "up", "up", "up", "card", "card"])
 	var out := []
 	for half in 2:
-		var kinds: Array = ["elements", "elements", "elements", "card"] + (others.slice(0, 4) if half == 0 else others.slice(4) + ["pack2"])
+		var kinds: Array = ["elements", "elements", "elements", "card"] + others.slice(4 * half, 4 * half + 4)
 		for k in Hand._shuffled(kinds):
 			match k:
 				"elements": out.append({"k": k, "suit": _any_suit(), "n": 2 + half})
 				"unknown": out.append({"k": k, "n": 1})
-				"card": out.append({"k": k})
-				_: out.append({"k": "pack", "tier": 2 if k == "pack2" else 1})
+				_: out.append({"k": k})
 	return out
 
 
@@ -335,12 +335,10 @@ static func _open_prize(s: Dictionary) -> void:
 	var i := int(s.draft.queue.pop_front())
 	var d: Dictionary = s.draft.nodes[i]
 	var p := {"node": i, "cards": [], "from": {}, "shine": {}}
-	if d.k == "pack":
-		var of := packs(s, int(d.tier))
-		if not of.is_empty():
-			p.from = of[0]
-			p.cards = _draw(s, of[0], int(d.tier), PACK)
-			p.shine = _shine(s, p.cards)
+	var own: Array = s.items.filter(func(n): return PLAIN.has(Data.t("ITEM_TIER")[n]) and can_take(s, n)) if d.k == "up" else []
+	if not own.is_empty():  # taken again, it's upgraded (_add())
+		p.cards = [Rng.pick(own)]
+		p.from = {"kind": "station", "name": Catalog.mat_card(p.cards[0]).stations[0]}
 	else:
 		var gold := pool(s, ["MATERIAL", "COMPONENT"], "", true).filter(func(n): return can_take(s, n) and open_at(n, stage(s)))
 		var top := top_cards().filter(func(n): return can_take(s, n) and open_at(n, stage(s)))

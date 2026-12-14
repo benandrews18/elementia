@@ -274,9 +274,14 @@ static func _draft_v10(s: Dictionary) -> void:
 		s.draft.grand = true
 
 
-## Draft & Craft's tighter run (MECHANICS.md "F9", 2026-12-14): no late reveal of a mat it has played on.
+## Draft & Craft's tighter run (MECHANICS.md "F9", 2026-12-14): no late reveal of a mat it has played on;
+## the board's packs are single cards and upgrades (an open one stays as it is).
 static func _draft_v11(s: Dictionary) -> void:
 	s.matExpandSeen = Mat.stage(s)
+	var packs: Array = s.draft.get("nodes", []).filter(func(d): return d.k == "pack")
+	for i in packs.size():
+		packs[i].k = "card" if i % 2 else "up"
+		packs[i].erase("tier")
 
 
 func has_save() -> bool:
