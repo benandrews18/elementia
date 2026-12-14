@@ -355,7 +355,7 @@ player was saving. The lit "?" ring is the only warning before Play.
 | Pack node | A gift: its 3 cards are shown, Nice, all 3 fly into the deck. Nothing to choose, no gathering instead (2026-12-13; was: keep any of them) | The user |
 | Single card | A gift too (2026-12-13) | The user |
 | Seen ahead | Nothing: every node is a plain circle, gold once passed (2026-12-13; was its kind of reward) | The user |
-| Collected | Once the score is in, one after another (2026-12-13): "You Found This!", elements and "?" in a little window, cards fanned out as a starting pack's; Nice and they fly into the Inventory | The user |
+| Collected | Once the score is in, one after another (2026-12-13): "You Found:", elements and "?" in a little window, cards fanned out as a starting pack's; Nice and they fly into the Inventory | The user |
 | The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 4 tier 1 packs, 1 tier 2 pack (second half), 2 single cards (one in each half) | **assumed** |
 | Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`DraftPacks.top_cards`) | **assumed** |
 | Nothing it can give | Every card gold already: Skip and Gather's 2 or 3 elements instead | **assumed** |

@@ -423,6 +423,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-14 (2), the user: opened cards land on the hub's top edge at the lowest (`DraftScreen._land`); a badge's cost at
+  its top right; Draft & Craft's element counters 10% bigger, no strip behind (`StationScreen.suit_pill`); "You Found:".
 - 2026-12-14: the review of the last updates, all 15 findings fixed. Draft & Craft's rules are one file per job in
   `core/draft/`; functions over 100 lines split (Quick Rules' `act` words: `QuickRulesActs`); older saves' waiting
   capstones are owned now (saves v12). Lag, desktop: the board opening with a station 266 to 33 ms (its displays are

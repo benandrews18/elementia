@@ -727,7 +727,8 @@ static func corner_buttons(on: Control, settings: bool, convert := true, suits :
 ## are held in a bubble on the ring's top right (what suit costs are paid
 ## from). A tap opens Convert too. Hidden over the Convert tray.
 ## on_tap: what any tap on it does instead: Draft & Craft's, under the mat (the user,
-## 2026-12-13), on its own: conv_at the middle of its right end, "?" always in it.
+## 2026-12-13), on its own: conv_at the middle of its right end, "?" always in it, no pill
+## behind (the user, 2026-12-14).
 static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	var k := Tok.up(1.5)
 	var D := SUIT_D * k  # a ring (four fit right of the screen's middle, clear of the tracked pill)
@@ -741,19 +742,20 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	if own:  # "?" pays for any suit there
 		suits = suits + ["?"]
 		held["?"] = int(Util.get_or(Game.state, "emptyElements", 0))
-		D *= 0.82  # five in the room of four, clear of the hub's middle button
+		D *= 0.9  # five in the room of four, clear of the hub's middle button
 		GAP = 3.0 * k
 	var strip := Control.new()
 	var row_w := suits.size() * D + (suits.size() - 1) * GAP
 	strip.size = Vector2(4 + row_w + 4 + (0 if own else 29), 58)  # the pill's right end hides under the button's middle
 	strip.position = Vector2(conv_at.x - strip.size.x, conv_at.y - 29) if own else Vector2(conv_at.x + 29 - strip.size.x, conv_at.y)
 	strip.set_meta("cmp", "suits")
-	var pill: Control = Tok.make("res://ui/pieces/tracked_pill.tscn")
-	pill.get_node("Row").visible = false
-	pill.size = Vector2(strip.size.x, 18)
-	pill.position = Vector2(0, (58 - 18) / 2)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.add_child(pill)
+	if not own:
+		var pill: Control = Tok.make("res://ui/pieces/tracked_pill.tscn")
+		pill.get_node("Row").visible = false
+		pill.size = Vector2(strip.size.x, 18)
+		pill.position = Vector2(0, (58 - 18) / 2)
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.add_child(pill)
 	for i in suits.size():
 		var su: String = suits[i]
 		var ring := unknown_ring(D) if su == "?" else suit_ring(su, D)

@@ -296,7 +296,7 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 	var short := DraftPay.short_suits(Game.state, id)
 	for i in row.cost.size():  # what it costs, as on a card: those short faded
 		var su := Tok.icon("suitdisc:" + row.cost[i], COST)
-		su.position = Vector2(-5, -5 + i * (COST - 2))
+		su.position = Vector2(sz.x + 5 - COST, -5 + i * (COST - 2))
 		su.modulate.a = 0.35 if short.has(row.cost[i]) else 1.0
 		su.set_meta("cmp", "badge:cost%d" % i)
 		p.add_child(su)

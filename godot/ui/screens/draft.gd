@@ -240,6 +240,7 @@ func _land(layer: Control, cards: Array, got: Array, done: Callable) -> void:
 	if first and is_instance_valid(first):  # the latest list's (an old one may still wait to be freed)
 		(first.get_parent().get_parent() as ScrollContainer).ensure_control_visible(first)
 	await get_tree().process_frame
+	var floor_y := global_position.y + size.y - HubBar.H  # a row further down the list: they land on the hub's top edge, never behind it (the user, 2026-12-14)
 	var t := 0.5 if Juice.on() else 0.0
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(layer.get_child(0), "modulate:a", 0.0, t * 0.6)
@@ -249,6 +250,7 @@ func _land(layer: Control, cards: Array, got: Array, done: Callable) -> void:
 		if row == null or not is_instance_valid(row):
 			continue
 		var r := row.get_global_rect()
+		r.position.y = minf(r.position.y, floor_y - r.size.y)
 		var k := r.size.y / c.size.y
 		tw.tween_property(c, "position", r.position - global_position - c.pivot_offset * (1 - k), t).set_delay(i * 0.08)
 		tw.tween_property(c, "scale", Vector2.ONE * k, t).set_delay(i * 0.08)

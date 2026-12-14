@@ -89,7 +89,7 @@ func _build() -> void:
 func _window() -> float:
 	var px := DISC * Tok.up(1.35)
 	var win: ParchmentWindow = Tok.make("res://ui/pieces/parchment_window.tscn")
-	win.title = "You Found This!"
+	win.title = "You Found:"
 	win.size = Vector2(minf(340 * Tok.up(1.2), size.x - 40), 72 + px + 22 + RoundButton.D / 2 + 22)
 	win.position = ((size - Vector2(0, HubBar.H) - win.size) / 2).round()
 	win.set_meta("cmp", "prize:found")
@@ -133,7 +133,7 @@ func _fan() -> float:
 			hold.add_child(up)
 		add_child(hold)
 		_things.append(hold)
-	var t := Tok.label("You Found This!" if n == 1 else "You Found These!", 30, Tok.GLOW, 900)
+	var t := Tok.label("You Found:", 30, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

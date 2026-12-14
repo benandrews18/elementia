@@ -400,9 +400,16 @@ func _draft(app: App) -> void:
 		for f in 4:  # its cards are built one a frame
 			await get_tree().process_frame
 		_find_meta(app._screen, "draft:reveal").gui_input.emit(_release())
-		for t in get_tree().get_processed_tweens():
-			t.custom_step(10)
+		for f in 2:  # they set off
+			await get_tree().process_frame
+		var low := 0.0  # the furthest down a card's bottom edge gets
+		for f in 60:
+			for t in get_tree().get_processed_tweens():
+				t.custom_step(0.02)
+			for c in app._screen.find_children("*", "CardPop", true, false):
+				low = maxf(low, (c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).end.y)
 		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") == null), "draft: tapped, they fly into the deck's list")
+		check(low > 0 and low <= app.size.y - HubBar.H + 1, "draft: they never go below the hub's top (%d of %d)" % [low, app.size.y - HubBar.H])
 	check(Game.state.items.size() == 7 and Mat.caps_owned(Game.state) == [cap], "draft: 6 cards and the capstone owned, then straight to the first challenge")
 	check(await _until(func(): return app.home_face() == "gather"), "draft: first its station's elements")
 	check(_find_meta(app, "roll:station") != null and Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) >= 6, "draft: 6 of them, under the station's name")
@@ -549,7 +556,7 @@ func _draft(app: App) -> void:
 			check(Badges.has(Game.state, badge), "draft 1: the badge bought")
 			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:reroll") != null), "draft 1: the station's cards to choose from")
 			var played: Array = Game.state.draft.rival.cards
-			check(Game.state.draft.opts.all(func(x): return played.has(x)) or played.filter(func(x): return Draft.can_take(Game.state, x) and DraftPacks.open_at(x, 1)).size() < 3, "draft 1: from the display it played")
+			check(Game.state.draft.opts.all(func(x): return played.has(x)) or played.filter(func(x): return Draft.can_take(Game.state, x) and DraftPacks.open_at(x, 1)).size() < DraftPacks.choice_size(Game.state), "draft 1: from the display it played")
 			check(_find_meta(app.panel_node, "draft:beaten") != null, "draft 1: the station's header over them")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
 			var shown: Array = Game.state.draft.opts.duplicate()
