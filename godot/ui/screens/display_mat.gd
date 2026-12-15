@@ -574,7 +574,7 @@ var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick'
 
 
 ## Draft & Craft's Capstones tab: the run's one capstone, its full card as big as fits (the user,
-## 2026-12-14), and its Activate button under it till activated.
+## 2026-12-14); the card alone, activated from the mat's button (the user, 2026-12-15).
 func _run_cap(page: Control) -> void:
 	var nm := DraftCaps.cap(Game.state)
 	var room := page.size - Vector2(16, 20)
@@ -587,14 +587,9 @@ func _run_cap(page: Control) -> void:
 	big.position = Vector2((page.size.x - w) / 2, (page.size.y - big.size.y * big.scale.y) / 2)
 	big.set_meta("cmp", "caps:" + nm)
 	Juice._ignore_mouse(big)
+	big.mouse_filter = MOUSE_FILTER_STOP  # a tap: its full card, both abilities spelled out
+	big.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(nm))
 	page.add_child(big)
-	if not Mat.caps_on(Game.state).has(nm):
-		var holder := Control.new()
-		holder.position = big.position
-		holder.size = Vector2(w, big.size.y * big.scale.y)
-		holder.mouse_filter = MOUSE_FILTER_IGNORE
-		page.add_child(holder)
-		_activate_button(holder, nm, holder.size)
 
 
 ## Activate on a capstone, for this challenge (DraftPay.activate).

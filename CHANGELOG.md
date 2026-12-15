@@ -11,6 +11,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 - Draft & Craft: each capstone's two abilities now have a name and an icon on its card: the always-on one shows its station's icon, the button one shows the capstone. Tap either to see what it does. The full card and the choose-your-capstone screen spell out both.
 - Draft & Craft: the capstone button opens a window first, with what it does, Activate, and the elements it costs. Activate works only when you have them all.
 - Draft & Craft: your capstone's always-on ability sits at the mat's top left. Tap it to see what it does.
+- Draft & Craft: the mat's Capstones tab shows just your capstone's card, with no Activate button (use the capstone button). Tap the card to see it full size.
 
 ## 2026-12-14
 - Draft & Craft: once a capstone's button is paid, its card choice stays open until you take one, and comes back if the app closed.
