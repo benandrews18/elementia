@@ -433,6 +433,10 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), 45)
 	ic.position = Vector2(6, (WIDE_ROW_H - 45) / 2)
 	ic.set_meta("glow", "component:" + name)  # MatHand._show_glow
+	ic.mouse_filter = MOUSE_FILTER_PASS  # its picture: the full card, over any screen (the user, 2026-12-14); the row's own tap otherwise
+	ic.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:
+		ic.accept_event()
+		App.current.show_card(name))
 	row.add_child(ic)
 	if uses and Game.uses_left(name) >= 0:  # Hard Mode, in lists of what's owned
 		var ut := Tok.uses_tag(Game.uses_left(name), 22)

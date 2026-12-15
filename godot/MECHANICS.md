@@ -737,7 +737,7 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
    - Homestead's growth: `s.grow` {card: points}, added last in `Mat.card()`; `drop_card` clears it.
    - The icon at the top left shows what it gives now ("+3"), dim when nothing.
    - Choosing at the start: both effects under each capstone, short; Metropolis' 7 pictures.
-   - No more capstones: `CAP_CHOICE`, `offer_display_cards`' `cap` and the 2-wide places go; `can_take` refuses them. The mat's Capstones tab goes in this mode: the icon's tap shows the card (**proposed**).
+   - No more capstones: `CAP_CHOICE`, `offer_display_cards`' `cap` and the 2-wide places go; `can_take` refuses them. The mat's Capstones tab stays: it shows the capstone's card as big as fits in the mat, at the full card's proportions (the user).
    - Packs: the capstone's station 3 times as likely in `DraftPacks.packs()`.
    - Saves: an older run keeps its first capstone, the others go.
    - Until step 3 the button gives the capstone's points and icons only.
@@ -756,6 +756,9 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
 5. **The collections' sign** (the user is thinking about it: **ask before building**). The star on cards goes; a sign on the Collections button,
    bottom left, shows when the cards in hand can finish a collection. The user said "!", but the combo row's "!" already means a collection not
    found yet: proposed, the star itself on the button. Open: this mode only, or everywhere?
+
+0. **Done first, everywhere (the user, 2026-12-14):** tapping an item's picture in a list row (the viewer under the mat,
+   the inventory's list, a station's rows) opens its full card over the screen (`StationScreen.wide_row`).
 
 **Nothing else moves.** The rules lock (`tests/goldens`) must pass **without** re-recording. No new autoload. F9's Galactic Events come after this; its prices
 then count with Rent.

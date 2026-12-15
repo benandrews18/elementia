@@ -101,6 +101,8 @@ func _show_viewer() -> void:
 		row.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.04), 10, 1.5, Color(1, 1, 1, 0.12)))
 		row.size = mat._viewer.size
 	Juice._ignore_mouse(row)
+	if ok:
+		row.get_child(0).mouse_filter = Control.MOUSE_FILTER_PASS  # its picture opens the full card (wide_row)
 	mat._viewer.add_child(row)
 
 
