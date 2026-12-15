@@ -1462,3 +1462,13 @@ func _badge_tests() -> void:
 	check(DraftPay.activate(ss, "Space Station") and DraftCaps.press_cards(ss).size() == 3, "capstone button: Space Station, 3 cards to choose")
 	var vis: String = DraftCaps.press_cards(ss)[0]
 	check(DraftCaps.press_pick(ss, vis) and ss.mat == [vis] and not ss.items.has(vis) and Mat.on_mat(ss).any(func(c): return c.name == vis), "capstone button: Space Station, played at once, never the deck's")
+	# Step 4: late-game cards once seen in Classic or Hard, whatever the capstone; element draws at random, no tier 1.
+	var late_c: Array = Data.t("UNLOCKED_BY").keys().filter(func(n): return Data.t("UNLOCKED_BY")[n] == "Coral Reef")
+	var lt: Dictionary = cp.call("Robot")
+	check(not late_c.is_empty() and Catalog.item_open(lt, late_c[0]), "draft: a late-game card in the pool without its capstone")
+	lt.unseen = ["Coral Reef"]
+	check(not Catalog.item_open(lt, late_c[0]) and not DraftPacks.pool(lt, DraftPacks.PLAIN).has(late_c[0]), "draft: never seen in Classic or Hard: left out")
+	var dr: Dictionary = cp.call("")
+	dr.hand = Hand.deal(dr)
+	dr.hand.deck.append(t1.name)
+	check(Hand.suit_cards(dr.hand, "metal", dr).all(func(n): return not Mat.is_tier1(Mat.card(dr, n))), "draft: an element never draws a tier 1 card")

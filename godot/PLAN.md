@@ -20,8 +20,8 @@ steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
 trimmed", 2026-12-14).
 
 1. **Draft & Craft: 4 badges, one capstone with a playstyle** (MECHANICS.md "F10", written 2026-12-14).
-   Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges), step 2 (one capstone, always on, packs lean), step 3 (its button).** Next: the user plays; then
-   4 late-game cards and random element draws; 5 the collections' sign (ask first).
+   Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges), step 2 (one capstone, always on, packs lean), step 3 (its button), step 4 (late-game cards once seen, random element draws).** Next: the user plays;
+   5 the collections' sign (ask first).
    To judge while playing, from F9 too: are runs too easy or too hard (`DRAFT_TIERS`), which suits run
    short (`DRAFT_STATION_SUITS`), Convert's rate (any 3 of a suit), the lone station icon's pop (`StationPick.LONE`).
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
@@ -423,6 +423,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-14 (7): F10 step 4: `Catalog.item_open` in Draft & Craft asks only `s.unseen` (set in `Game.start_draft`, empty in the editor);
+  `Hand.suit_card` random and no tier 1 there, the element tap draws at once.
 - 2026-12-14 (6): F10 step 3, the capstones' buttons (`DraftCaps.press`), texts in `DRAFT_CAPS[..].button`, shown on the card.
   The redraw budget fails on this machine today for the last release too (the machine was loaded): not this change.
 - 2026-12-14 (5): badge pictures under the frame's border (`rim_<suit>.png`); F10 step 2: `DraftCaps` (always-on effects),

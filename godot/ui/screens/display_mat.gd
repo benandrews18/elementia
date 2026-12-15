@@ -685,6 +685,10 @@ func _element_draw(hand: Dictionary, sym: String) -> void:
 	if Hand.suit_card(hand, sym, Game.state) == "" or hand.hand.size() >= Hand.most():
 		_show_toast(Hand.suit_draw(hand, Game.state, sym))  # why not (spends nothing)
 		return
+	if Draft.on(Game.state):  # a random card of its colour, at once (the user, 2026-12-14)
+		Hand.suit_draw(hand, Game.state, sym)
+		Game._changed()
+		return
 	CardPick.show_on(App.current if App.current else self, sym)
 
 

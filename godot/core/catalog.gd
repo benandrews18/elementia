@@ -82,6 +82,8 @@ static func still_needed(s: Dictionary, name: String) -> Array:
 ## itemOpen(): not locked behind another item (UNLOCKED_BY), or that's owned.
 static func item_open(s: Dictionary, name: String) -> bool:
 	var by = Data.t("UNLOCKED_BY").get(name)
+	if by != null and s.get("mode") == "draft":  # whatever the capstone, once seen in Classic or Hard (the user, 2026-12-14)
+		return not hidden(s, name)
 	return by == null or (owns(s, by) and not hidden(s, name))
 
 

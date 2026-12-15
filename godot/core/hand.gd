@@ -174,7 +174,7 @@ static func draws_left(h: Dictionary, s: Dictionary) -> int:
 	var opts := []  # per deck card: the suits that can draw it
 	for n in h.deck:
 		var c = Mat.card(s, n)
-		opts.append([] if c == null else held.keys() if Mat.is_tier1(c) else c.pips.filter(func(su): return held.has(su)))
+		opts.append([] if c == null else held.keys() if Mat.is_tier1(c) and not Draft.on(s) else c.pips.filter(func(su): return held.has(su)))
 	var by := {}  # suit -> the cards it's matched to
 	var matched := 0
 	for i in opts.size():
@@ -217,7 +217,7 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 	if card == "":
 		card = suit_card(h, sym, s)
 	if card == "":
-		return "No %s or tier 1 cards left in the deck." % Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)
+		return ("No %s cards left in the deck." if Draft.on(s) else "No %s or tier 1 cards left in the deck.") % Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)
 	s.elements[sym] = Catalog.count(s, sym) - 1
 	if s.elements[sym] <= 0:
 		s.elements.erase(sym)
@@ -227,8 +227,11 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 
 
 ## The deck's first card with this element's suit pip, else its first tier 1
-## card ("" if neither).
+## card ("" if neither). Draft & Craft: one of its suit's at random, never a tier 1 (the user, 2026-12-14).
 static func suit_card(h: Dictionary, sym: String, s := {}) -> String:
+	if Draft.on(s):
+		var some := suit_cards(h, sym, s)
+		return "" if some.is_empty() else Rng.pick(some)
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
 	for n in h.deck:
 		var c = Mat.card(s, n)  # gained icons count
@@ -245,7 +248,8 @@ static func suit_card(h: Dictionary, sym: String, s := {}) -> String:
 ## every tier 1 card whatever its suit (the user, 2026-11-28).
 static func suit_cards(h: Dictionary, sym: String, s := {}) -> Array:
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
-	return h.deck.filter(func(n): return Mat.card(s, n) != null and (Mat.card(s, n).pips.has(suit) or Mat.is_tier1(Mat.card(s, n))))
+	var t1 := not Draft.on(s)  # Draft & Craft: tier 1 cards only by "?" or a capstone's button
+	return h.deck.filter(func(n): return Mat.card(s, n) != null and (Mat.card(s, n).pips.has(suit) or t1 and Mat.is_tier1(Mat.card(s, n))))
 
 
 ## Hibernation: the best card left in the hand waits for the next challenge's.

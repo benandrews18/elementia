@@ -748,7 +748,7 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
    - Space Station's card is in `s.mat`, never in `s.items`: what changes cards for good (Fertilizer, growth, Crystal) skips it.
    - Robot counts cards played after the press too.
    - Then **the user plays**: goals (`DRAFT_TIERS`), Rent, Fruit Cake's early strength, Homestead's monster card.
-4. **Cards and draws.**
+4. **Cards and draws** (built 2026-12-14; an older run without `s.unseen` sees them all).
    - `s.unseen` set at the start as in Zen; in this mode `Catalog.item_open` asks only that. Empty with `OS.has_feature("editor")`; the checks set their own.
      An older run gets it from what's been made. A station's display can play them too: watch the late goals.
    - `Hand.suit_draw` picks at random here; `draws_left` and `suit_cards` without tier 1. A tap on an element draws at once, no `CardPick`; "?" as now.

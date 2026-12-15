@@ -8,6 +8,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-14
+- Draft & Craft: the late-game cards can turn up whatever your capstone, once you've seen them by making their capstone in Classic or Hard.
+- Draft & Craft: tap an element to draw a random card of its color at once. Tier 1 cards come only from "?" or a capstone's button.
 - Draft & Craft: your capstone's button does something of its own, once a challenge: Coral Reef draws a fresh hand of 10, Robot powers up your silver and gold cards, Homestead grows a card on your mat by 5 for good, Maglev Train draws 3 tier 1 cards, Ecosystem takes back up to 3 discards, Fruit Cake fetches a card's ingredients, Metropolis opens an extra slot, and Space Station lets you play 1 of 3 surprise cards. Its card says what it does.
 - Badges: their pictures sit inside the border now, never over it.
 - Draft & Craft: one capstone a run, the one you choose at the start. Its power is always on: Coral Reef loves Water, Robot plates Power Plant cards silver, Homestead's Greenhouse cards grow, Maglev Train stacks tier 1 cards, Ecosystem rewards Forest discards, Fruit Cake's kitchen is fully stocked, Metropolis collects rent from its buildings, and Space Station pulls Metal cards first.

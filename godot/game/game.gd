@@ -491,6 +491,9 @@ func confirm_final_lock_in() -> float:
 func start_draft() -> void:
 	state = fresh_state()
 	state.mode = "draft"
+	if not OS.has_feature("editor"):  # the late-game cards whose capstone was never made (Zen's rule); the editor: all seen
+		var seen := Progress.seen_capstones()
+		state.unseen = Data.t("CAPSTONES").filter(func(n): return not seen.has(n))
 	Progress.prefs.pinnedItems = []
 	Progress.prefs.atStation = null  # the last run's: resume() would go there
 	ctx = fresh_ctx()
