@@ -97,7 +97,8 @@ func _say() -> void:
 	var msg: Label = $Window/Content/Message
 	if deck == "press":
 		var p: Dictionary = Game.state.draft.get("press", {})
-		msg.text = "%s: %s%s" % [p.get("id", ""), Data.t("DRAFT_CAPS").get(p.get("id", ""), {}).get("button", ""), " (%d left)" % int(p.left) if int(p.get("left", 0)) > 1 else ""]
+		var ab := DraftCaps.ability(p.get("id", ""), "button")
+		msg.text = "%s: %s%s" % [ab[0] if ab else "", ab[1] if ab else "", " (%d left)" % int(p.left) if int(p.get("left", 0)) > 1 else ""]
 		return
 	var c: Dictionary = Game.state.draft.get("cosmic", {})
 	var g: Dictionary = Data.t("GALACTIC_BY_ID").get(c.get("id", ""), {})

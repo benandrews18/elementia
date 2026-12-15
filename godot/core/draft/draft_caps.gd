@@ -18,6 +18,13 @@ static func cap(s: Dictionary) -> String:
 	return owned[0] if not owned.is_empty() else ""
 
 
+## A capstone's ability, kind "always" or "button": [its name, what it does] ([] without one).
+static func ability(name: String, kind: String) -> Array:
+	var t: String = Data.t("DRAFT_CAPS").get(name, {}).get(kind, "")
+	var at := t.find(": ")
+	return [] if t == "" else [t.left(at), t.substr(at + 2)]
+
+
 static func is_cap(s: Dictionary, name: String) -> bool:
 	return cap(s) == name
 

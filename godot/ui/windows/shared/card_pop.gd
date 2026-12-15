@@ -155,6 +155,8 @@ const LAND_TIME := 0.5
 ## mat, hidden till then.
 func land_on(to: Control) -> void:
 	$Actions.visible = false
+	if has_node("Abilities"):  # the card alone flies
+		$Abilities.visible = false
 	$Close.visible = false
 	var card: Control = $Card
 	var ref: WeakRef = weakref(to)  # a redraw frees it
@@ -346,11 +348,20 @@ func _show_rule(name: String, w: float) -> float:
 	sig.visible = Data.t("CAPSTONE_SIGNATURES").has(name)  # Cruise Ship too (a tier 3 card with one)
 	if not sig.visible:
 		return 0.0
+	for c in sig.get_children():  # a drilled-in card's
+		c.free()
+	if not sig.has_meta("box"):  # the scene's box round a rule (the abilities go without)
+		sig.set_meta("box", sig.get_theme_stylebox("normal"))
+	sig.add_theme_stylebox_override("normal", sig.get_meta("box"))
+	if Ability.has(name):  # Draft & Craft: its two abilities, a row each, no sentence (the user, 2026-12-15)
+		sig.text = ""
+		sig.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		var rows := Ability.rows(name, w, 34, sig.get_theme_color("font_color"))
+		sig.add_child(rows)
+		return rows.size.y
 	sig.text = Data.t("CAPSTONE_SIGNATURES")[name]
-	if Draft.on(Game.state):  # the ones that work differently there: a capstone's always-on effect (DraftCaps)
-		sig.text = Data.t("DRAFT_CAPS").get(name, {}).get("always", Data.t("DRAFT_SIGNATURES").get(name, sig.text))
-		if Data.t("DRAFT_CAPS").has(name):  # its button's action under it
-			sig.text += "\nButton: " + Data.t("DRAFT_CAPS")[name].button
+	if Draft.on(Game.state):  # the ones that work differently there (Cruise Ship)
+		sig.text = Data.t("DRAFT_SIGNATURES").get(name, sig.text)
 	sig.size.x = w
 	var sf := sig.get_theme_font("font")
 	var spx := sig.get_theme_font_size("font_size")
@@ -374,14 +385,22 @@ func _show_uses(name: String, at: Vector2, art_w: float) -> void:
 func _place(card: Panel) -> void:
 	var sold := not side and _sold_here()
 	var acts_h := 34.9 if side or _back.is_empty() else _show_prev(card.size.x - (0 if sold else 34 + 10))
-	var total := card.size.y + (0.0 if sold and _back.is_empty() else 12 + acts_h)
+	if get_node_or_null("Abilities"):
+		get_node("Abilities").free()
+	var abil: Panel = Ability.box(entry.name, card.size.x) if not side and Ability.has(entry.name) else null  # under the card, what both do (the user, 2026-12-15)
+	var abil_h := abil.size.y + 12 if abil else 0.0
+	var total := card.size.y + abil_h + (0.0 if sold and _back.is_empty() else 12 + acts_h)
 	card.position = Vector2((size.x - card.size.x) / 2, maxf(8, (size.y - HubBar.H - (StationScreen.DRAWER + 14 if sold else 0) - total) / 2))
 	if side:
 		card.position = Vector2.ZERO
 		size = card.size
 		return
+	if abil:
+		abil.name = "Abilities"
+		abil.position = card.position + Vector2(0, card.size.y + 12)
+		add_child(abil)
 	var acts: Control = $Actions
-	acts.position = Vector2(0, card.position.y + card.size.y + 12)
+	acts.position = Vector2(0, card.position.y + card.size.y + abil_h + 12)
 	$Actions/Back.visible = not _back.is_empty()
 	acts.size = Vector2(size.x, acts_h)
 	_show_pin()

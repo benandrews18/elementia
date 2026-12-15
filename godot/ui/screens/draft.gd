@@ -129,6 +129,10 @@ func _capstones() -> void:
 		rings.draw_arc(home, HubBar.HOME / 2 + 6, 0, TAU, 64, Tok.GLOW, 4, true))
 	tiles.add_child(dim)
 	tiles.add_child(rings)
+	var abil := Ability.box(choice, minf(260, size.x * 0.64))  # what both abilities do, on top to the card's right (the user, 2026-12-15)
+	abil.position = Vector2(size.x - abil.size.x - 6, clampf(r.get_center().y, TOP, size.y - HubBar.H - 40 - abil.size.y))
+	abil.z_index = 11
+	tiles.add_child(abil)
 
 
 ## The picked capstone's station's two packs (the hub's Go).

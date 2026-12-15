@@ -2076,35 +2076,35 @@
  "DRAFT_CAPS": {
   "Coral Reef": {
    "always": "Reef: each card made with Water gives +1 multiplier.",
-   "button": "Your hand goes back into your deck, then draw 10."
+   "button": "The Tide Turns: Your hand goes back into your deck, then draw 10."
   },
   "Robot": {
    "always": "Assembly Line: Power Plant cards join your deck silver.",
-   "button": "This challenge: each silver card on your mat +1 multiplier, each gold +2."
+   "button": "Overdrive: This challenge: each silver card on your mat +1 multiplier, each gold +2."
   },
   "Homestead": {
    "always": "Love and Care: Greenhouse cards you play gain +1 point for good.",
-   "button": "One card on your mat gains +5 points for good."
+   "button": "Prize Crop: One card on your mat gains +5 points for good."
   },
   "Maglev Train": {
    "always": "Freight: tier 1 cards stack 3 to a slot and score +2 each.",
-   "button": "Draw 3 tier 1 cards from your deck."
+   "button": "Express: Draw 3 tier 1 cards from your deck."
   },
   "Ecosystem": {
    "always": "Old Growth: each Forest card you discard gives +1 multiplier.",
-   "button": "Take back up to 3 cards you discarded."
+   "button": "Regrowth: Take back up to 3 cards you discarded."
   },
   "Fruit Cake": {
    "always": "Fully Stocked: Water, Sugar and Furnace are always included in recipes.",
-   "button": "Fetch a hand card's ingredients from your deck."
+   "button": "Shopping List: Fetch a hand card's ingredients from your deck."
   },
   "Metropolis": {
    "always": "Rent: each building on your mat pays 1 element after the challenge.",
-   "button": "1 extra slot this challenge."
+   "button": "Expansion: 1 extra slot this challenge."
   },
   "Space Station": {
    "always": "Magnetic: after your first hand, Metal cards are drawn first.",
-   "button": "Choose 1 of 3 random cards to play right away."
+   "button": "Supply Drop: Choose 1 of 3 random cards to play right away."
   }
  },
  "DRAFT_BUILDINGS": ["Log Cabin", "Building", "Lighthouse", "Skyscraper", "Library", "Museum", "University"],

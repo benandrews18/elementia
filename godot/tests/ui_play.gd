@@ -465,7 +465,11 @@ func _draft(app: App) -> void:
 			check(_find_meta(app.panel_node, "mat:suits").z_index == 0, "draft: the element counter never shows through a window or the title screen")
 			check(_find_meta(app.panel_node, "mat:capstone:suit2").modulate.a == 1.0 and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a < 1.0, "draft: the capstone button's suits, those short faded")
 			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
-			check(Mat.caps_on(Game.state).is_empty() and is_instance_valid(app.panel_node._toast), "draft: short of elements, it says so")
+			var conf: CapConfirm = app.get_children().filter(func(c): return c is CapConfirm)[-1]
+			check(conf.get_node("Window/Content/ActRow/Activate").modulate.a < 1.0 and conf.get_node("Window/Content/Suits").get_child(0).modulate.a < 1.0, "draft: its window, Activate and the short suits faded")
+			conf.get_node("Window/Content/ActRow/Activate").gui_input.emit(_release())
+			check(Mat.caps_on(Game.state).is_empty(), "draft: short of elements, Activate does nothing")
+			conf.free()
 			Game.state.elements = {"metal": 1.0, "organic": 1.0, "earth": 1.0}
 			Game.state.emptyElements = 1  # here too
 			var hh: Dictionary = Game.state.hand
@@ -474,6 +478,8 @@ func _draft(app: App) -> void:
 				Game.state.mat.append(hh.hand.filter(func(n): return Hand.fits(Game.state, [n]))[0])
 				hh.hand.erase(Game.state.mat[0])
 			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
+			check(Mat.caps_on(Game.state).is_empty(), "draft: a tap only opens its window")
+			app.get_children().filter(func(c): return c is CapConfirm)[-1].get_node("Window/Content/ActRow/Activate").gui_input.emit(_release())
 			check(Mat.caps_on(Game.state) == [cap] and Game.state.elements.is_empty(), "draft: the capstone activated, its elements paid (%s)" % cap)
 			for c in app.get_children().filter(func(c): return c is CardPick):  # its button's choice, not made
 				c.free()

@@ -23,7 +23,7 @@ trimmed", 2026-12-14).
    Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges), step 2 (one capstone, always on, packs lean), step 3 (its button), step 4 (late-game cards once seen, random element draws), step 5 (a "!" on the star button).** Next: the user plays.
    To judge while playing, from F9 too: are runs too easy or too hard (`DRAFT_TIERS`), which suits run
    short (`DRAFT_STATION_SUITS`), Convert's rate (any 3 of a suit), the lone station icon's pop (`StationPick.LONE`).
-   **Capstone abilities, clearer** (the user, 2026-12-15; waits for the go and the 2 choices under "Open"):
+   **Capstone abilities, clearer** (the user, 2026-12-15): **built, a to e** (`ui/pieces/ability.gd`, `CapConfirm`). Next: the user plays.
    a. Data: each button gets a name, written like the always-on ones ("Name: what it does").
    b. An ability row: the icon in a gold ring on dark blue (always-on: the capstone's station icon; button: the
       capstone's own picture), the name, a "?" (a tap shows what it does). Two rows under the card's parts,
@@ -34,7 +34,7 @@ trimmed", 2026-12-14).
       "Activate", the elements it costs under it (those missing faded; Activate off without them). Activate:
       the card flies to the corner as now. Already active: the same window, no Activate.
    e. The always-on ability on the mat: see "Open".
-   Open: names for the 8 buttons; where the always-on icon sits on the mat.
+   Decided (the user, 2026-12-15): button names as proposed (in DRAFT_CAPS: "Name: text"); the always-on icon first on the mat page's top edge, left.
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
    balance, `tools/make_sounds.py` makes the files; the style is written there).
@@ -434,6 +434,9 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-15: capstone abilities, clearer (a-e): `Ability.rows` in a card's Sig (Draft only; Classic keeps its rule and its box),
+  `Ability.box` beside the picked capstone and under the full card, `CapConfirm` from the mat's button (Activate faded and dead when short),
+  `DisplayMatScreen._place_ability` on the page's top edge before the capstone chips. The Capstones tab's own Activate is unchanged.
 - 2026-12-14 (9): F10 review, the user: 1 (Space Station's unseen cards) fine as is; 3 fixed: a paid button's CardPick can't close
   till one is taken (`DraftCaps.must_pick`), reopened by the mat after a restart. 2 fixed too: `drop_card` clears Homestead's `grow`.
 - 2026-12-14 (8): F10 step 5, the user: a "!" on the star (Collections) button when a known collection is on screen, every mode;

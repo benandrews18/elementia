@@ -155,7 +155,7 @@ func _draw_mat() -> void:
 		_cap_chips = []  # the title's there instead (_spotlight)
 	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w)
 	_qm.show_icon(not _chip_nodes.has("order"))
-	var edge := CAP_EDGE if not (_cap_chips.is_empty() and _edge_badges(choosing).is_empty()) else 0.0  # the capstones and badges ride the page's top edge
+	var edge := CAP_EDGE if not (_cap_chips.is_empty() and _edge_badges(choosing).is_empty() and _edge_ability(choosing) == "") else 0.0  # the capstones and badges ride the page's top edge
 	y += chips_h + 6 + edge
 	var L := Mat.layout(cards, _stage(), _mods())
 	var open: int = L.kinds.slice(0, L.cols).filter(func(k): return k != "locked").size()
@@ -180,6 +180,7 @@ func _draw_mat() -> void:
 			draft._choice(page)
 		else:
 			_slots(cards, sc, page, room.row, open)
+		_place_ability(page, _edge_ability(choosing))
 		_place_caps(page)
 		_place_badges(page, _edge_badges(choosing))
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
@@ -777,7 +778,7 @@ func _add_chip(id: String, c: Control) -> void:
 ## (the user, 2026-12-03).
 func _place_caps(page: Control) -> void:
 	var k := CAP_PX / 27.0
-	var x := page.position.x + 10 - 3 * k
+	var x := page.position.x + 10 - 3 * k + _ability_w
 	for c: Control in _cap_chips:
 		c.size = c.custom_minimum_size
 		c.position = Vector2(x, page.position.y - CAP_PX * 0.75 - 6 * k)
@@ -787,6 +788,36 @@ func _place_caps(page: Control) -> void:
 		_body.move_child(c, page.get_index())
 		_chip_nodes["cap:" + c.get_meta("cap")] = c
 		x += CAP_PX
+
+
+## Draft & Craft's capstone, for its always-on ability on the page's top edge ("" for none).
+func _edge_ability(choosing: bool) -> String:
+	return "" if choosing or _folded() or not rival.is_empty() else DraftCaps.cap(Game.state)
+
+
+var _ability_chip: Control  # kept between redraws
+var _ability_w := 0.0  # the room it takes, the capstones after it
+
+
+## The always-on ability first on the page's top edge, peeking out as the
+## capstones do (the user, 2026-12-15): its station's icon in the gold ring; a
+## tap says what it does.
+func _place_ability(page: Control, cap: String) -> void:
+	_ability_w = 0.0
+	if cap == "":
+		return
+	if not is_instance_valid(_ability_chip) or _ability_chip.is_queued_for_deletion() or _ability_chip.get_meta("cap") != cap:
+		_ability_chip = Control.new()  # a holder: keep() resets a node's own scale
+		_ability_chip.size = Vector2.ONE * CAP_PX
+		_ability_chip.add_child(Ability.disc(cap, "always", CAP_PX))
+		_ability_chip.set_meta("cap", cap)
+		_ability_chip.set_meta("cmp", "mat:ability")
+		Explain.on_tap(_ability_chip, func(): return "%s: %s" % DraftCaps.ability(cap, "always"))
+	_ability_chip.position = Vector2(page.position.x + 10, page.position.y - CAP_PX * 0.75)
+	if not keep(_ability_chip):
+		_body.add_child(_ability_chip)
+	_body.move_child(_ability_chip, page.get_index())
+	_ability_w = CAP_PX + 4
 
 
 ## The badges on the page's top edge: Draft & Craft's, on the player's own mat, open.
@@ -802,7 +833,7 @@ func _place_badges(page: Control, held: Array) -> void:
 		return
 	var k := CAP_PX / 27.0
 	var right := page.position.x + page.size.x - 10 + 3 * k
-	var left := page.position.x + 10 + _cap_chips.size() * CAP_PX + 6
+	var left := page.position.x + 10 + _ability_w + _cap_chips.size() * CAP_PX + 6
 	var step := minf(CAP_PX, (right - left - CAP_PX) / maxf(1, held.size() - 1))
 	for i in held.size():
 		var id: String = held[i]

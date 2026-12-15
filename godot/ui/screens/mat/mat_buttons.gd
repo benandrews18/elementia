@@ -88,7 +88,7 @@ const CAP_STEP := deg_to_rad(46)  # between its suits, round it
 ## Draft & Craft's Capstone Activation button (the user, 2026-12-11), in the
 ## challenge's place in the middle, over the mat's bottom edge: the capstone's icon in
 ## the hub's brass rim, the suits it costs curved round its foot, a little over the rim, those not all held faded. Active: a tick, no
-## suits, a tap shows its card.
+## suits. A tap opens its window (CapConfirm): Activate there.
 func _capstone(y: float) -> void:
 	var nm := DraftPay.button_cap(Game.state)
 	var active := Mat.caps_on(Game.state).has(nm)
@@ -132,11 +132,11 @@ func cap_room() -> float:
 func _capstone_tap(nm: String) -> void:
 	if mat.playing or App.current == null:
 		return
-	if Mat.caps_on(Game.state).has(nm):
-		App.current.show_card(nm)
-	elif not mat.activate(nm):
-		mat._show_toast("Not enough elements to activate %s." % nm if not DraftPay.lacks(Game.state, DraftPay.cap_price(nm)).is_empty()
-			else "Nothing for %s to do right now." % nm)
+	var d := CapConfirm.show_for(App.current, nm)  # a look first, Activate to confirm (the user, 2026-12-15)
+	d.pressed.connect(func(b): if b == "Activate" and d.short.is_empty() and not Mat.caps_on(Game.state).has(nm):
+		d.close()
+		if not mat.activate(nm):
+			mat._show_toast("Nothing for %s to do right now." % nm))
 
 
 ## Between checks, in the row under the mat: the fold in the middle, the Combo
