@@ -8,6 +8,10 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-14
+- Badges: their pictures sit inside the border now, never over it.
+- Draft & Craft: one capstone a run, the one you choose at the start. Its power is always on: Coral Reef loves Water, Robot plates Power Plant cards silver, Homestead's Greenhouse cards grow, Maglev Train stacks tier 1 cards, Ecosystem rewards Forest discards, Fruit Cake's kitchen is fully stocked, Metropolis collects rent from its buildings, and Space Station pulls Metal cards first.
+- Draft & Craft: packs and stations no longer offer capstones, and packs lean a little toward your capstone's station.
+- Draft & Craft: the Capstones tab shows your capstone's card, as big as fits.
 - Tap an item's picture in a list (under the Display Mat, in your Inventory, at a station) to see its full card.
 - Draft & Craft: you can hold 4 badges. A 5th takes the place of one you pick, and a Comet's badge can too, or you can say no.
 - Draft & Craft: no more badges to tap: Message in a Bottle, Dig Deeper, Wishing Star, Second Helping and Telescope now work all by themselves, with new effects.

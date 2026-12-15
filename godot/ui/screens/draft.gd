@@ -55,6 +55,7 @@ func _redraw() -> void:
 
 
 var choice := ""  # the starting capstone picked
+const BLD := 22.0  # Metropolis' building pictures
 
 
 ## The starting capstone: 1 of 3, the capstone cards themselves stacked
@@ -75,13 +76,14 @@ func _capstones() -> void:
 		c.size = Vector2(600, 600)
 		c.show_item(n)
 		var card: Control = c.get_node("Card")
-		var k := minf((size.x - 2 * PAD) / card.size.x, (cell_h - 10) / card.size.y)
+		var city := n == "Metropolis"  # its buildings pay rent: their pictures under it (the user, 2026-12-14)
+		var k := minf((size.x - 2 * PAD) / card.size.x, (cell_h - 10 - (BLD + 4 if city else 0)) / card.size.y)
 		c.scale = Vector2.ONE * k
 		Tok.floor_text(c, k)
 		c.position = Vector2((size.x - card.size.x * k) / 2, TOP + i * cell_h + (cell_h - card.size.y * k) / 2)
 		var hit := Control.new()  # the card takes no taps of its own (a side card)
 		hit.position = c.position
-		hit.size = card.size * k
+		hit.size = card.size * k + Vector2(0, BLD + 4 if city else 0)  # Metropolis: its buildings lit with it
 		hit.set_meta("cmp", "start:" + n)
 		hit.gui_input.connect(func(ev): if Tap.tap(ev):
 			choice = n
@@ -90,6 +92,15 @@ func _capstones() -> void:
 				App.current.sync_hub())
 		tiles.add_child(c)
 		tiles.add_child(hit)
+		if city:
+			var blds: Array = Data.t("DRAFT_BUILDINGS")
+			var x := (size.x - blds.size() * (BLD + 4)) / 2
+			for b in blds:
+				var ic := Tok.icon(Data.t("ITEM_EMOJI")[b], BLD)
+				ic.position = Vector2(x, c.position.y + card.size.y * k + 3)
+				ic.mouse_filter = MOUSE_FILTER_IGNORE
+				tiles.add_child(ic)
+				x += BLD + 4
 		if n == choice:
 			picked = [c, hit]
 	if picked.is_empty():

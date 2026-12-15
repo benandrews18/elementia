@@ -724,20 +724,13 @@ func _ready() -> void:
 		d_shone += DraftPacks.roll_shine(ds, ["a"]).get("a", 0)
 	check(d_shone > 20 and d_shone < 100, "draft: silver and gold now and then (%d)" % d_shone)  # 56 on average, sd 8
 	ds.draft.n = 2
-	ds.draft.merge({"phase": "cards", "opts": ["Robot"], "shine": {}}, true)
-	var d_ups: Dictionary = Util.get_or(ds, "ups", {}).duplicate()
-	check(DraftPacks.choose_card(ds, "Robot") and ds.items.has("Robot")
-		and not Draft.can_take(ds, "Robot"), "draft: a capstone found is taken free and owned")
-	ds.ups = d_ups  # Robot's upgrades undone: the run below goes on as before
+	check(not Draft.can_take(ds, "Robot") and DraftCaps.cap(ds) == "Coral Reef", "draft: one capstone a run, the one chosen at the start")
 	# Activating (the user, 2026-12-10): in a challenge, its colours paid, onto the capstone side, 2 at most.
 	ds.draft.phase = "check"
 	ds.elements = {"organic": 4.0}
 	check(DraftPay.activate(ds, "Coral Reef") and Mat.caps_on(ds) == ["Coral Reef"] and ds.elements == {"organic": 1.0} and not DraftPay.can_activate(ds, "Coral Reef"), "draft: a capstone activated with its colours, once a challenge")
 	check(not DraftPay.can_activate(ds, "Robot"), "draft: not without the elements")
-	check(DraftPay.button_cap(ds) == "Robot" and DraftPay.lacks(ds, DraftPay.cap_price("Robot")) == ["metal", "reactive"], "draft: the mat's button: the next capstone, the suits it lacks")
 	check(not DraftPay.activate(ds, "Robot") and ds.elements == {"organic": 1.0}, "draft: the button spends nothing when short")
-	ds.elements = {"metal": 3.0, "reactive": 1.0}
-	check(DraftPay.activate(ds, "Robot") and ds.elements == {"metal": 1.0} and DraftPay.button_cap(ds) == "Coral Reef", "draft: the button pays by itself; both active, it shows the first")
 	ds.capsOn = []
 	ds.draft.phase = "ready"
 	ds.elements = {"metal": 3.0, "reactive": 1.0}
@@ -831,8 +824,7 @@ func _ready() -> void:
 	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(17)})}, true)
 	Draft.finish(r_ds, 4)
 	DraftStations.choose_badge(r_ds, "")
-	check(r_ds.draft.opts.has("Fruit Cake") and DraftPacks.choose_card(r_ds, "Fruit Cake") and r_ds.items.has("Fruit Cake"),
-		"draft: its capstone always offered once beaten, taken free")
+	check(not r_ds.draft.opts.has("Fruit Cake") and not r_ds.draft.opts.is_empty(), "draft: a beaten station's capstone never offered (one a run)")
 	r_ds.draft.n = 5
 	check(DraftStations.station_order(r_ds, "The Power Plant").p == "reactive", "draft: a request that suits it early on")
 	r_ds.draft.n = 6
@@ -874,7 +866,7 @@ func _ready() -> void:
 	check(Mat.stage(ds) == 1, "draft: the mat grows every 6 challenges")
 	DraftPacks.skip(ds)
 	ds = JSON.parse_string(JSON.stringify(ds))  # a save and load
-	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 7 and ds.items.has("Robot"), "draft: the same after a save and load")
+	check(Draft.on(ds) and Mat.stage(ds) == 1 and Draft.number(int(ds.visits)) == 7 and DraftCaps.cap(ds) == "Coral Reef", "draft: the same after a save and load")
 	# The board's reward nodes (the user, 2026-12-12): 2 a leg, paid once as the Quarks pass them.
 	var d_kinds := {}
 	var d_nodes := DraftPath.new_nodes()
@@ -1350,7 +1342,7 @@ func _badge_tests() -> void:
 	check(Mat.card(met, c0).points == row.call(c0).points + 25 and Mat.card(met, c0).pips.is_empty(), "galactic: Meteorite, +25 and no icons")
 	var qua: Dictionary = gal.call("quasar")
 	DraftGalactic.cosmic_card(qua, c0)
-	check(Mat.score([Mat.card(qua, c0)], qua, {}).mult == Mat.score([row.call(c0)], {"visits": 0}, {}).mult + 1, "galactic: Quasar, +1 multiplier on the mat")
+	check(Mat.score([Mat.card(qua, c0)], qua, {}).mult == Mat.score([row.call(c0)], hs.call([]), {}).mult + 1, "galactic: Quasar, +1 multiplier on the mat")
 	var com: Dictionary = gal.call("comet")
 	check(Badges.held(com).size() == 1 and Draft.phase(com) != "galactic", "galactic: Comet, a random badge")
 	var com4: Dictionary = hs.call(["sprout", "bedrock", "live_wire", "layers"])
@@ -1369,8 +1361,61 @@ func _badge_tests() -> void:
 	Rng.feed(range(80).map(func(_i): return 0.01))
 	DraftPacks.choose_pack(cs, "earth")
 	Rng.feed([])
-	check(Data.t("ITEM_TIER")[cs.draft.opts[0]] == "CAPSTONE" and cs.draft.opts.size() == 2, "packs: in the second half a capstone may take 2 of a choice's 3 places")
-	var won_cap: String = Data.t("CAPSTONES").filter(func(c): return Draft.can_take(cs, c))[0]
-	cs.draft.rival = {"station": "The City", "cards": DraftPacks.pool(cs, ["MATERIAL"]).slice(0, 4) + [won_cap]}
+	check(not cs.draft.opts.is_empty() and cs.draft.opts.all(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE"), "packs: never a capstone")
+	cs.draft.rival = {"station": "The City", "cards": DraftPacks.pool(cs, ["MATERIAL"]).slice(0, 4) + ["Metropolis"]}
 	DraftStations.offer_display_cards(cs)
-	check(cs.draft.opts.size() == 2 and cs.draft.opts[0] == won_cap, "station: its capstone takes 2 of the 3 places too")
+	check(cs.draft.opts.size() == 3 and not cs.draft.opts.has("Metropolis"), "station: never its capstone")
+	# The capstone's always-on effect (DraftCaps, the user 2026-12-14): Draft & Craft's, never Classic's.
+	var cp := func(cap: String) -> Dictionary:
+		var c: Dictionary = hs.call([])
+		c.items = c.items.filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE") + ([cap] if cap != "" else [])  # the test deck's own capstones out
+		return c
+	var plain_cards: Array = cards.filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE")
+	var water: Array = plain_cards.filter(func(n): return Mat.direct_items(row.call(n)).has("Water")).slice(0, 2)
+	var dry: Array = plain_cards.filter(func(n): return not Mat.direct_items(row.call(n)).has("Water")).slice(0, 2)
+	var reef: Dictionary = cp.call("Coral Reef")
+	check(Mat.score(water.map(row), reef, {}).mult == Mat.score(water.map(row), cp.call(""), {}).mult + 2
+		and Mat.score(dry.map(row), reef, {}).mult == Mat.score(dry.map(row), cp.call(""), {}).mult, "capstone: Coral Reef, +1 multiplier a Water card")
+	var maglev: Dictionary = cp.call("Maglev Train")
+	var t1: Dictionary = Catalog.mat_card(Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n)))[0])
+	check(Mat.score([t1], maglev, {}).base == Mat.score([t1], cp.call(""), {}).base + 2 and Mat.mods(maglev).stack == 3, "capstone: Maglev Train, tier 1 +2, 3 to a slot")
+	var robo: Dictionary = cp.call("Robot")
+	var pp: String = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and Catalog.mat_card(n).stations.has("The Power Plant") and not robo.items.has(n) and Data.t("ITEM_TIER")[n] != "CAPSTONE")[0]
+	check(Draft.next_level(robo, pp) == 1 and Draft.next_level(cp.call(""), pp) == 0, "capstone: Robot, Power Plant cards join silver")
+	var home: Dictionary = cp.call("Homestead")
+	var gh: String = plain_cards.filter(func(n): return row.call(n).stations.has("Greenhouse"))[0]
+	home.items.append(gh)
+	home.mat = [gh]
+	var gh_pts: float = Mat.card(home, gh).points
+	DraftCaps.after(home)
+	home.ups = {gh: 1}
+	check(Mat.card(home, gh).points == row.call(gh).points * 2 + 1 and gh_pts == row.call(gh).points, "capstone: Homestead, +1 for good after a challenge, never doubled by silver")
+	var eco: Dictionary = cp.call("Ecosystem")
+	var forest: Array = plain_cards.filter(func(n): return row.call(n).stations.has("Old Growth Forest"))
+	eco.hand = {"tossed": forest.slice(0, 2)}
+	check(DraftCaps.mult(eco, []) == mini(2, forest.size()), "capstone: Ecosystem, +1 a Forest card discarded")
+	var cake: Dictionary = cp.call("Fruit Cake")
+	var needs_pantry: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and Mat.direct_items(Catalog.mat_card(n)).size() >= 2 and Mat.direct_items(Catalog.mat_card(n)).all(func(i): return DraftCaps.PANTRY.has(i)))
+	if not needs_pantry.is_empty():
+		var pc: Dictionary = Catalog.mat_card(needs_pantry[0])
+		check(Mat.is_complete(pc, [pc], 0, DraftCaps.pantry(cake)) and not Mat.is_complete(pc, [pc]), "capstone: Fruit Cake, Water, Sugar and Furnace always in recipes")
+	var city: Dictionary = cp.call("Metropolis")
+	var bld: String = Data.t("DRAFT_BUILDINGS")[0]
+	city.items.append(bld)
+	city.mat = [bld]
+	city.elements = {}
+	check(DraftCaps.after(city).size() == 1 and Catalog.count(city, Rng.pick(Mat.card(city, bld).pips)) >= 0 and city.elements.values().reduce(func(a, n): return a + n, 0.0) == 1.0, "capstone: Metropolis, rent: an element a building")
+	var mag: Dictionary = cp.call("Space Station")
+	var mh := Hand.deal(mag)
+	var metal_left: Array = mh.deck.filter(func(n): return Mat.card(mag, n).pips.has("metal"))
+	Hand.draw(mh, 1)
+	check(metal_left.is_empty() or Mat.card(mag, mh.hand[-1]).pips.has("metal"), "capstone: Space Station, Metal cards drawn first after the first hand")
+	var lean := {}
+	for i in 300:
+		var ls: Dictionary = cp.call("Fruit Cake")
+		ls.draft.merge({"phase": "packs", "n": 4}, true)
+		DraftPacks.offer_packs(ls)
+		for o in ls.draft.opts:
+			if o.kind == "station":
+				lean[o.name] = lean.get(o.name, 0) + 1
+	check(lean.get("The Bakery", 0) > lean.values().max() * 0.8, "packs: lean to the capstone's station (%s)" % lean)

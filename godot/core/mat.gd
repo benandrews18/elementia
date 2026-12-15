@@ -32,13 +32,14 @@ static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	var bonus := int(Util.get_or(s, "cardBonus", {}).get(name, 0))
 	var mark: String = Util.get_or(s, "marks", {}).get(name, "")
 	var gains: Array = Util.get_or(s, "gains", {}).get(name, [])
-	if lv == 0 and bonus == 0 and mark == "" and gains.is_empty():
+	var grow := int(Util.get_or(s, "grow", {}).get(name, 0))  # Homestead's: added last, never doubled by silver or gold
+	if lv == 0 and bonus == 0 and mark == "" and gains.is_empty() and grow == 0:
 		return c
 	var pts: float = (c.points + bonus + (METEORITE if mark == "meteorite" else 0)) * (2 if mark == "crystal" else 1)
 	var pips: Array = [] if mark == "meteorite" else Data.t("ELEMENT_SUIT_LABEL").keys() if mark == "prism" \
 		else c.pips + gains.filter(func(su): return not c.pips.has(su))
 	var prize := 1 if lv > 0 and Badges.has(s, "prize_crop") else 0  # silver x3, gold x4
-	return c.merged({"points": pts * (1 + lv + prize), "pips": pips, "mark": mark}, true)
+	return c.merged({"points": pts * (1 + lv + prize) + grow, "pips": pips, "mark": mark}, true)
 
 
 const METEORITE := 25  # a Meteorite mark's points (a galactic pack)
@@ -95,12 +96,18 @@ static func mods(s: Dictionary) -> Dictionary:
 		out.caved = CAVE_IN
 	if Badges.has(s, "corner_lot"):
 		out.corner = true
+	if Draft.on(s):  # the capstone's Classic effects aren't the player's here (DraftCaps)
+		out.draft = true
+		if DraftCaps.is_cap(s, "Maglev Train"):
+			out.stack = 3
 	return out
 
 
-## `mods` (mods()): the last open slots blocked; an extra column, its top slot only.
+## `mods` (mods()): the last open slots blocked; an extra column, its top slot only; draft: no
+## capstone's Classic effect, stack: tier 1 cards to a slot.
 static func layout(cards: Array, st: int, mods := {}) -> Dictionary:
-	var extra := 1 if has(cards, "Metropolis") else 0
+	var classic: bool = not mods.has("draft")
+	var extra := 1 if classic and has(cards, "Metropolis") else 0
 	var corner: bool = mods.get("corner", false)
 	var cols := int(Data.t("MAT_SLOTS_COLS")) + extra + (1 if corner else 0)
 	var kinds := []
@@ -117,7 +124,7 @@ static func layout(cards: Array, st: int, mods := {}) -> Dictionary:
 		if caved > 0 and kinds[i] != "locked":
 			kinds[i] = "locked"
 			caved -= 1
-	var per_slot := 3 if has(cards, "Maglev Train") else int(Data.t("MAT_TIER1_PER_SLOT"))
+	var per_slot: int = mods.get("stack", 3 if classic and has(cards, "Maglev Train") else int(Data.t("MAT_TIER1_PER_SLOT")))
 	return {"cols": cols, "kinds": kinds, "perSlot": per_slot, "stage": st}
 
 
@@ -249,9 +256,10 @@ static func combo_bonus(counts: Dictionary) -> int:
 
 ## matIsComplete(): the card's whole direct recipe is on the mat too.
 ## `spare`: ingredients that may be missing (Secret Recipe), one at least there.
-static func is_complete(c: Dictionary, cards: Array, spare := 0) -> bool:
+## `pantry`: ingredients always there (Fruit Cake's, DraftCaps.pantry()).
+static func is_complete(c: Dictionary, cards: Array, spare := 0, pantry := []) -> bool:
 	var need := direct_items(c)
-	var missing := need.filter(func(n): return not has(cards, n)).size()
+	var missing := need.filter(func(n): return not has(cards, n) and not pantry.has(n)).size()
 	return not need.is_empty() and missing <= mini(spare, need.size() - 1)
 
 
@@ -296,7 +304,7 @@ static func together(cards: Array, s: Dictionary) -> Dictionary:
 			for x in all_groups(kind[1]):
 				out.combos.append({"kind": kind[0], "name": x.name, "k": x.k, "bonus": x.bonus})
 		for c in pc:
-			if is_complete(c, pc, Badges.spare(s)) and not out.complete.has(c.name):
+			if is_complete(c, pc, Badges.spare(s), DraftCaps.pantry(s)) and direct_items(c).any(func(i): return has(pc, i)) and not out.complete.has(c.name):  # one real ingredient at least in the play
 				out.complete.append(c.name)
 		out.cols += completed_in(pc)
 	return out
@@ -306,9 +314,11 @@ static func together(cards: Array, s: Dictionary) -> Dictionary:
 ## capstone signature rules (and Cruise Ship's, the one non-capstone) and the challenge in force; what a play made by
 ## itself counts once more (together()).
 static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
-	var maglev := has(cards, "Maglev Train")
-	var robot := has(cards, "Robot")
-	var homestead := has(cards, "Homestead")
+	var classic := not Draft.on(s)  # Draft & Craft: the run's capstone's effects instead (DraftCaps)
+	var maglev := classic and has(cards, "Maglev Train")
+	var robot := classic and has(cards, "Robot")
+	var homestead := classic and has(cards, "Homestead")
+	var pantry: Array = DraftCaps.pantry(s)
 	var tg := together(cards, s)
 	var rule := DraftStations.rule(s)
 	var k := Badges.context(s, cards)
@@ -317,8 +327,8 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var base := Badges.flat(s)
 	var each := []  # every card's points, for Telescope
 	for c in cards:
-		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
-		if is_complete(c, cards, spare):
+		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0) + DraftCaps.points(s, c)
+		if is_complete(c, cards, spare, pantry):
 			p *= (3 if homestead else 2) + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
 		var v := _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule, s)
 		base += v
@@ -336,22 +346,26 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	for c in cards:
 		for x in c.stations:
 			stations_on[x] = true
-	var coral := stations_on.size() if has(cards, "Coral Reef") else 0
-	var eco := int(s.get("ecoStreak", 0)) + 1 if has(cards, "Ecosystem") else 0
+	var coral := stations_on.size() if classic and has(cards, "Coral Reef") else 0
+	var eco := int(s.get("ecoStreak", 0)) + 1 if classic and has(cards, "Ecosystem") else 0
 	# Cruise Ship's Grand Voyage (the user, 2026-11-26; a tier 3 card, not a capstone): +1 per capstone crafted this run.
 	var voyage: int = (Badges.held(s).size() if Draft.on(s) else Data.t("CAPSTONES").filter(func(n): return Util.get_or(s, "items", []).has(n)).size()) if has(cards, "Cruise Ship") else 0  # Draft & Craft: +1 a badge (one capstone a run)
 	# Space Station's Mission Control (the user, 2026-12-04; was Orbit): +1 per tier 3 card.
-	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if has(cards, "Space Station") else 0
+	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if classic and has(cards, "Space Station") else 0
 	var crops: int = groups(cards).su.size() if rule == "cropRotation" else 0  # Crop Rotation: +1 per colour
 	crops += cards.filter(func(c): return c.get("mark") == "quasar").size()  # a galactic pack's Quasar: +1 each
-	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size())
-	var layered: bool = (has(cards, "Fruit Cake") or Badges.has(s, "layers")) and Data.t("ELEMENT_SUIT_LABEL").keys().all(
+	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size()) + DraftCaps.mult(s, cards)
+	var layered: bool = (classic and has(cards, "Fruit Cake") or Badges.has(s, "layers")) and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult
 	var order_mult := Orders.mult_for(cards, s)
-	var complete := cards.filter(func(c): return is_complete(c, cards, spare)).map(func(c): return c.name)
-	# What each capstone on the mat is doing right now (the combo-row chips).
+	var complete := cards.filter(func(c): return is_complete(c, cards, spare, pantry)).map(func(c): return c.name)
+	# What each capstone on the mat is doing right now (the combo-row chips); Draft & Craft: the run's, always.
 	var sigs := []
+	if not classic and DraftCaps.cap(s) != "":
+		sigs.append(DraftCaps.sig(s, cards, complete))
+	if not classic:  # the chips below are Classic's capstones' and Cruise Ship's: only its here
+		cards = cards.filter(func(c): return c.name == "Cruise Ship")
 	if has(cards, "Coral Reef"): sigs.append({"name": "Coral Reef", "label": "+%d" % coral, "on": true})
 	if robot: sigs.append({"name": "Robot", "label": "+%d" % (5 * cards.size()), "on": true})
 	if homestead: sigs.append({"name": "Homestead", "label": "×3", "on": not complete.is_empty()})

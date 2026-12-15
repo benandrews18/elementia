@@ -510,6 +510,9 @@ static func _find_cmp(n: Node, tag: String) -> Control:
 ## scrolling; a tap puts it on the mat or takes it off (2 at most: the user,
 ## 2026-12-03). Draft & Craft's are greyed till they're activated.
 func _caps(page: Control) -> void:
+	if DraftCaps.cap(Game.state) != "":
+		_run_cap(page)
+		return
 	var owned := Mat.caps_owned(Game.state)
 	var on := Mat.caps_on(Game.state)
 	var most := int(Data.t("MAT_CAPSTONE_SLOTS"))
@@ -565,6 +568,30 @@ func _caps(page: Control) -> void:
 
 
 var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick's redraw
+
+
+## Draft & Craft's Capstones tab: the run's one capstone, its full card as big as fits (the user,
+## 2026-12-14), and its Activate button under it till activated.
+func _run_cap(page: Control) -> void:
+	var nm := DraftCaps.cap(Game.state)
+	var room := page.size - Vector2(16, 20)
+	var w := room.x
+	var big := CardPop.side_card(nm, w, false, 0.0, true)  # a capstone lies, as in its full view
+	var fit := room.y / (big.size.y * big.scale.y)
+	if fit < 1:
+		big.scale *= fit
+		w *= fit
+	big.position = Vector2((page.size.x - w) / 2, (page.size.y - big.size.y * big.scale.y) / 2)
+	big.set_meta("cmp", "caps:" + nm)
+	Juice._ignore_mouse(big)
+	page.add_child(big)
+	if not Mat.caps_on(Game.state).has(nm):
+		var holder := Control.new()
+		holder.position = big.position
+		holder.size = Vector2(w, big.size.y * big.scale.y)
+		holder.mouse_filter = MOUSE_FILTER_IGNORE
+		page.add_child(holder)
+		_activate_button(holder, nm, holder.size)
 
 
 ## Activate on a capstone, for this challenge (DraftPay.activate).

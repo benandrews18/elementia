@@ -46,6 +46,7 @@ static func deal(s: Dictionary) -> Dictionary:
 		h.hand.append(kept)
 		s.draft.erase("kept")
 	draw(h, start() + (2 if Badges.has(s, "high_tide") else 0) - h.hand.size())  # never past the most (draw())
+	DraftCaps.magnet(s, h)  # Space Station: from now on Metal cards first
 	if Badges.has(s, "savings_bank"):  # the elements held as it starts
 		h.bank = s.get("elements", {}).values().reduce(func(a, n): return a + int(n), 0)
 	if Badges.has(s, "shooting_star") and not (h.hand + h.deck).is_empty():  # its x3 card, this challenge
@@ -67,7 +68,9 @@ static func _shuffled(a: Array) -> Array:
 static func draw(h: Dictionary, n: int) -> int:
 	var k := mini(n, mini(most() - h.hand.size(), h.deck.size()))
 	for i in k:
-		h.hand.append(h.deck.pop_front())
+		var metal: Array = h.get("metal", [])  # Space Station's magnet (DraftCaps.magnet)
+		var at: int = h.deck.find(h.deck.filter(func(x): return metal.has(x))[0]) if h.deck.any(func(x): return metal.has(x)) else 0
+		h.hand.append(h.deck.pop_at(at))
 	return k
 
 
@@ -108,9 +111,8 @@ static func _toss(h: Dictionary, names: Array, s: Dictionary) -> void:
 			h.deck.append(n)
 		else:
 			h.discards.append(n)
-	if not Badges.held(s).is_empty():  # Treasure Chest counts every card discarded, Message in a Bottle looks at them
-		h.thrown = int(h.get("thrown", 0)) + names.size()
-		h.tossed = h.get("tossed", []) + names
+	h.thrown = int(h.get("thrown", 0)) + names.size()  # Treasure Chest counts every card discarded
+	h.tossed = h.get("tossed", []) + names  # Message in a Bottle and Ecosystem look at them
 
 
 ## Do these cards fit on the mat now?

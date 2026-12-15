@@ -291,7 +291,7 @@ func _new_card(but := "") -> String:
 ## starting capstone brings: the run goes on (the user, 2026-12-12: it hung on
 ## cards to sell, a capstone taken).
 func _draft_takes(app: App) -> void:
-	for t in [["Coral Reef", "", "sell"], ["Homestead", "Robot", "check"]]:
+	for t in [["Coral Reef", "", "sell"], ["Homestead", "a card offered", "check"]]:  # never a capstone: one a run (2026-12-14)
 		await _until(func(): return not _busy(app))  # the last run's curtain would open the mat anew
 		app.end_run()
 		for c in app.get_children().filter(func(c): return c is EndGame or c is CardPop or c is OrderInfo or c is ParchDialog):
@@ -310,9 +310,7 @@ func _draft_takes(app: App) -> void:
 		DraftPay.gather(s, DraftPay.gathering(s).opts[0])
 		s.erase("hand")
 		DraftStations.choose_badge(s, "")
-		if t[1] != "":
-			s.draft.opts[0] = t[1]
-		else:
+		if t[1] == "":
 			if not s.items.has("Wire"):  # a tier 1 card to sell, to its own station
 				s.items[-1] = "Wire"
 			s.draft.buyer = Catalog.mat_card("Wire").stations[0]
@@ -328,7 +326,7 @@ func _draft_takes(app: App) -> void:
 			for c in app.get_children().filter(func(c): return c is CardPop):
 				c.queue_free()
 		check(await _until(func(): return Draft.phase(s) == t[2] and (t[2] == "check" or app.panel_node is DisplayMatScreen and not app.panel_node.playing)),
-			"draft: %s, %s taken: on to %s" % [t[0], "a card" if t[1] == "" else t[1], t[2]])
+			"draft: %s, %s taken: on to %s (%s)" % [t[0], "a card" if t[1] == "" else t[1], t[2], Draft.phase(s)])
 		check(not app.get_children().any(func(c): return c is UnlockReveal), "draft: no New Items Unlocked")
 		if t[2] == "sell":
 			await _draft_sells(app)

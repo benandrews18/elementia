@@ -79,18 +79,17 @@ static func choose_badge(s: Dictionary, id: String, out := "") -> bool:
 
 
 ## 1 of 3 of the cards the beaten station played (the user, 2026-12-13; from 2026-12-10
-## its pack's); from Draft.LATE its capstone always among them, in 2 of the 3 places.
+## its pack's); never its capstone (one a run, the user 2026-12-14).
 static func offer_display_cards(s: Dictionary) -> void:
 	var foe: Dictionary = s.draft.rival
 	var offer := beaten_cards(s)
-	var cap: Array = offer.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE").slice(0, 1) if int(s.draft.n) - 1 >= Draft.LATE else []
 	var pack := {"kind": "station", "name": foe.station}  # cards of it if too few are left to take
-	var most := DraftPacks.choice_size(s) - cap.size()
-	s.draft.opts = (cap + Draft.pick_some(offer.filter(func(c): return Data.t("ITEM_TIER")[c] != "CAPSTONE"), most)).slice(0, most)
+	var most := DraftPacks.choice_size(s)
+	s.draft.opts = Draft.pick_some(offer, most)
 	if s.draft.opts.size() < most:
 		s.draft.opts += DraftPacks.draw_cards(s, pack, Draft.stage(s), most + s.draft.opts.size()).filter(func(c): return not s.draft.opts.has(c)).slice(0, most - s.draft.opts.size())
 	s.draft.from = pack
-	s.draft.shine = DraftPacks.roll_shine(s, s.draft.opts.filter(func(c): return not cap.has(c)))
+	s.draft.shine = DraftPacks.roll_shine(s, s.draft.opts)
 	s.draft.phase = "cards"
 	if s.draft.opts.is_empty():
 		DraftPacks.after_cards(s)

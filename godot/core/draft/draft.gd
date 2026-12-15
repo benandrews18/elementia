@@ -176,10 +176,10 @@ static func welcome(s: Dictionary) -> Array:
 
 
 ## A card not in the deck, or one there still to upgrade (the user,
-## 2026-12-04); a capstone not had yet.
+## 2026-12-04); never a capstone: one a run, chosen at the start (the user, 2026-12-14).
 static func can_take(s: Dictionary, name: String) -> bool:
 	if Data.t("ITEM_TIER")[name] == "CAPSTONE":
-		return not s.items.has(name)
+		return false
 	return not s.items.has(name) or Mat.level(s, name) < GOLD
 
 
@@ -187,7 +187,7 @@ static func can_take(s: Dictionary, name: String) -> bool:
 ## offer: what it's from, if not the choice on the mat (a DraftPath.prize()).
 static func next_level(s: Dictionary, name: String, offer := {}) -> int:
 	var shine := int(Util.get_or(s.draft if offer.is_empty() else offer, "shine", {}).get(name, 0)) if on(s) else 0
-	return mini(GOLD, (Mat.level(s, name) + 1 if s.items.has(name) else 0) + shine)
+	return mini(GOLD, DraftCaps.join_level(s, name, (Mat.level(s, name) + 1 if s.items.has(name) else 0) + shine))  # Robot: Power Plant cards silver
 
 
 ## Into the deck, or a level up there; offer: as next_level()'s.
@@ -263,9 +263,10 @@ static func _badges_after(s: Dictionary) -> Array:
 	for n in played:  # a galactic pack's Crystal: 1 in 4 it breaks
 		if Util.get_or(s, "marks", {}).get(n) == "crystal" and Rng.next() < 0.25:
 			drop_card(s, n)
-	if not Badges.has(s, "ore_cart"):
-		return []
-	return [give_element(s, "metal")]
+	var got := DraftCaps.after(s)  # Homestead's growth, Metropolis' rent
+	if Badges.has(s, "ore_cart"):
+		got.append(give_element(s, "metal"))
+	return got
 
 
 ## On to the next challenge; before it, cards to sell to a station just

@@ -726,7 +726,7 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
      (`display_mat.gd`); `CardPick.badge`; their tests and the shot state's badges.
    - Cruise Ship's count and its `DRAFT_SIGNATURES` text.
    - An older run with more than 4 keeps them; the next one taken replaces one.
-2. **One capstone, always on, and the packs.**
+2. **One capstone, always on, and the packs** (built 2026-12-14: `core/draft/draft_caps.gd`, `DRAFT_CAPS`, `DRAFT_BUILDINGS`; Classic effects off in Draft & Craft via `Mat.mods().draft`; no save step: an older run keeps its extra capstones as cards, the first one owned is the run's).
    - `core/draft/draft_caps.gd` (`DraftCaps`), as `Badges`: the run's capstone and its always-on effect. Texts: `DRAFT_CAPS` in the data, {always, button}, for
      `DRAFT_SIGNATURES`' capstones; `CardPop` shows both. `DRAFT_BUILDINGS`: the 7 names.
    - In a Draft & Craft run `Mat.score` and `Mat.layout` leave out Classic's capstone effects and ask `DraftCaps`. A station's display is scored

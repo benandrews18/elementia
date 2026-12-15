@@ -48,7 +48,6 @@ static func pool(s: Dictionary, tiers_in: Array, station := "", owned := false) 
 
 
 const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
-const CAP_CHOICE := 0.15  # from Draft.LATE a capstone comes in a pack's card choice this often
 
 
 ## Chances of a tier 1, 2 and 3 card, by the pack's tier: the run's stage
@@ -110,6 +109,13 @@ static func packs(s: Dictionary, tier: int, least := 3) -> Array:
 	var left := {"station": Data.t("STATION_BY_NAME").keys(), "suit": Data.t("ELEMENT_SUIT_LABEL").keys()}
 	for kind in left:
 		left[kind] = Hand._shuffled(left[kind])
+	var home: String = Catalog.entry(DraftCaps.cap(s)).station if DraftCaps.cap(s) != "" else ""
+	if home != "":  # the capstone's station 3 times as likely (the user, 2026-12-14): drawn from the back, the first of its 3 places counts
+		var lean: Array = Hand._shuffled(left.station + [home, home])
+		left.station = []
+		for st in lean:
+			if not left.station.has(st):
+				left.station.push_front(st)
 	var draw := func(kind: String) -> Dictionary:  # the next with enough cards to hold (checking them all was felt on a phone)
 		while not left[kind].is_empty():
 			var p := {"kind": kind, "name": left[kind].pop_back()}
@@ -139,9 +145,6 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 		return true
 	s.draft.opts = pack.cards if pack.has("cards") else draw_cards(s, pack, Draft.stage(s), choice_size(s))  # Star Chart: drawn when offered
 	pack.erase("cards")
-	var caps_left: Array = Data.t("CAPSTONES").filter(func(c): return Draft.can_take(s, c))
-	if int(s.draft.n) - 1 >= Draft.LATE and not caps_left.is_empty() and Rng.next() < CAP_CHOICE:  # a capstone takes 2 of the places
-		s.draft.opts = [Rng.pick(caps_left)] + s.draft.opts.slice(0, maxi(1, s.draft.opts.size() - 2))
 	s.draft.from = pack
 	s.draft.shine = roll_shine(s, s.draft.opts)
 	s.draft.phase = "cards"
@@ -210,6 +213,10 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 	if s.draft.opts.is_empty():  # a run saved before they had names
 		s.draft.opts = start_packs(s, Rng.pick(Data.t("STATION_BY_NAME").keys()))
 	var got: Array = s.draft.opts.pop_at(i).cards
+	for n in got:  # Robot's Power Plant cards come silver
+		if DraftCaps.join_level(s, n, 0) > 0:
+			s.ups = Util.get_or(s, "ups", {})
+			s.ups[n] = DraftCaps.join_level(s, n, 0)
 	s.items.append_array(got)
 	if s.draft.opts.is_empty():  # then its station's elements (Draft.welcome()) and its challenge, the first (the user, 2026-12-11)
 		var cap: Array = s.items.filter(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE")

@@ -347,8 +347,8 @@ func _show_rule(name: String, w: float) -> float:
 	if not sig.visible:
 		return 0.0
 	sig.text = Data.t("CAPSTONE_SIGNATURES")[name]
-	if Draft.on(Game.state):  # the ones that work differently there
-		sig.text = Data.t("DRAFT_SIGNATURES").get(name, sig.text)
+	if Draft.on(Game.state):  # the ones that work differently there: a capstone's always-on effect (DraftCaps)
+		sig.text = Data.t("DRAFT_CAPS").get(name, {}).get("always", Data.t("DRAFT_SIGNATURES").get(name, sig.text))
 	sig.size.x = w
 	var sf := sig.get_theme_font("font")
 	var spx := sig.get_theme_font_size("font_size")
