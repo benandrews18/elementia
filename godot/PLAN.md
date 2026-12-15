@@ -23,6 +23,18 @@ trimmed", 2026-12-14).
    Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges), step 2 (one capstone, always on, packs lean), step 3 (its button), step 4 (late-game cards once seen, random element draws), step 5 (a "!" on the star button).** Next: the user plays.
    To judge while playing, from F9 too: are runs too easy or too hard (`DRAFT_TIERS`), which suits run
    short (`DRAFT_STATION_SUITS`), Convert's rate (any 3 of a suit), the lone station icon's pop (`StationPick.LONE`).
+   **Capstone abilities, clearer** (the user, 2026-12-15; waits for the go and the 2 choices under "Open"):
+   a. Data: each button gets a name, written like the always-on ones ("Name: what it does").
+   b. An ability row: the icon in a gold ring on dark blue (always-on: the capstone's station icon; button: the
+      capstone's own picture), the name, a "?" (a tap shows what it does). Two rows under the card's parts,
+      in place of the sentence, wherever the card shows its parts. Classic/Hard/Zen keep their one rule.
+   c. An ability box (both: icon, name, what it does), one piece used twice: choose-your-capstone, the
+      tapped card's box to its right; the full card (faded background), the box under the card.
+   d. The mat's capstone button opens a window: the capstone's picture big, the button's name and text,
+      "Activate", the elements it costs under it (those missing faded; Activate off without them). Activate:
+      the card flies to the corner as now. Already active: the same window, no Activate.
+   e. The always-on ability on the mat: see "Open".
+   Open: names for the 8 buttons; where the always-on icon sits on the mat.
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
    balance, `tools/make_sounds.py` makes the files; the style is written there).
