@@ -854,6 +854,15 @@ func _ready() -> void:
 	d_poor.elements = {}
 	d_poor.emptyElements = 0
 	check(not DraftStations.choose_badge(d_poor, d_badge) and DraftStations.choose_badge(d_poor, "") and not Badges.has(d_poor, d_badge) and Draft.phase(d_poor) == "cards", "draft: a badge not paid for isn't had; Pass, its cards next")
+	var d_swap: Dictionary = ds.duplicate(true)
+	d_swap.draft.badges = ["sprout", "bedrock", "live_wire", "layers"]
+	d_swap.elements = {}
+	for su in d_bcost:
+		d_swap.elements[su] = float(d_bcost[su])
+	check(not DraftStations.choose_badge(d_swap, d_badge) and not DraftStations.choose_badge(d_swap, d_badge, "high_tide") and DraftStations.choose_badge(d_swap, d_badge, "bedrock")
+		and Badges.held(d_swap) == ["sprout", "live_wire", "layers", d_badge] and d_swap.elements.is_empty(), "badges: 4 at most; a 5th takes the place of one picked, for its price")
+	var sp := {"draft": {"badges": [], "stop": 3}}
+	check(Badges.add(sp, "sprout") and sp.draft.sprout == 3, "badges: Sprout grows from when it's taken")
 	for su in d_bcost:
 		ds.elements[su] = 2.0
 	check(not DraftStations.choose_badge(ds, "nothing") and DraftStations.choose_badge(ds, d_badge) and d_bcost.keys().all(func(su): return Catalog.count(ds, su) == 2 - d_bcost[su]) and Badges.has(ds, d_badge) and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
@@ -1198,7 +1207,7 @@ func _badge_tests() -> void:
 	var mat: Array = [t1s[0], react[0], of_pip.call("organic")[0], of_pip.call("metal")[0], of_pip.call("earth")[0], top, two_parts, part]
 	var base := {"mode": "draft", "visits": Draft.round_of(4), "demoStage": 3, "mat": mat, "items": mat.duplicate(), "elements": {"organic": 3},
 		"matPlays": [mat.slice(0, 5), mat.slice(5)], "lastCheckedMat": [mat[3]], "ups": {mat[4]: 1}, "draft": {"n": 4, "phase": "check", "badges": []},
-		"hand": {"deck": [], "hand": [], "discards": ["x"], "tosses": 1, "drawn": [mat[1]], "bank": 3, "star": mat[2]}}
+		"hand": {"deck": [], "hand": [], "discards": ["x"], "tosses": 1, "tossed": [cards.filter(func(n): return not mat.has(n))[0]], "bank": 3, "star": mat[2]}}
 	var more := func(id: String, s: Dictionary) -> bool:
 		var with: Dictionary = s.duplicate(true)
 		with.draft.badges = [id]
@@ -1206,7 +1215,8 @@ func _badge_tests() -> void:
 	var failed := []
 	for id in ["treasure_chest", "ripples", "chain_reaction", "power_surge", "spare_battery", "live_wire", "full_charge", "sprout",
 			"prize_crop", "green_thumb", "cross_pollination", "bedrock", "rough_diamond", "metal_detector", "deep_roots", "quiet_forest",
-			"food_chain", "tree_rings", "forest_floor", "bakers_dozen", "fresh_oven", "layers", "high_rise", "savings_bank", "shooting_star", "constellation"]:
+			"food_chain", "tree_rings", "forest_floor", "bakers_dozen", "fresh_oven", "layers", "high_rise", "savings_bank", "shooting_star", "constellation",
+			"message_bottle", "second_helping", "telescope"]:
 		if not more.call(id, base):
 			failed.append(id)
 	check(failed.is_empty(), "badges: each scores more on a mat that suits it (not: %s)" % [failed])
@@ -1248,20 +1258,17 @@ func _badge_tests() -> void:
 	var s1: Dictionary = hs.call(["high_tide", "low_tide"])
 	var h1 := Hand.deal(s1)
 	check(h1.hand.size() == plain.hand.size() + 2 and h1.tosses == plain.tosses + 2, "badges: High Tide 2 more cards, Low Tide 2 more discards")
-	var s2: Dictionary = hs.call(["wormhole", "message_bottle", "dig_deeper", "wishing_star", "second_helping"])
+	var s2: Dictionary = hs.call(["wormhole"])
 	var h2 := Hand.deal(s2)
 	var out: String = h2.hand[0]
 	check(Hand.discard(h2, [out], s2) == "" and h2.deck.back() == out and h2.discards.is_empty(), "badges: Wormhole, a discard under the deck")
-	h2.discards = [out]
-	h2.deck.erase(out)
-	check(Hand.use_badge(h2, s2, "message_bottle", out) == "" and h2.hand.has(out) and Hand.use_badge(h2, s2, "message_bottle", out) != "", "badges: Message in a Bottle, once a challenge")
-	var fifth: String = h2.deck[4]
-	check(Hand.use_badge(h2, s2, "dig_deeper", h2.deck[5]) != "" and Hand.use_badge(h2, s2, "dig_deeper", fifth) == "" and h2.hand.has(fifth), "badges: Dig Deeper, one of the next 5")
-	var last: String = h2.deck.back()
-	check(Hand.use_badge(h2, s2, "wishing_star", last) == "" and h2.hand.has(last), "badges: Wishing Star, any card")
-	var was: Array = h2.hand.duplicate()
-	check(Hand.use_badge(h2, s2, "second_helping") == "" and h2.hand.size() == was.size() and not h2.hand.any(func(n): return was.has(n)), "badges: Second Helping, a new hand")
-	check(Hand.use_badge(plain, hs.call([]), "wishing_star", plain.deck[0]) != "", "badges: none without the badge")
+	var sd: Dictionary = hs.call(["dig_deeper"])
+	var hd := Hand.deal(sd)
+	var n_hand: int = hd.hand.size()
+	check(Hand.discard(hd, hd.hand.slice(0, 2), sd) == "" and hd.hand.size() == n_hand + 1, "badges: Dig Deeper, a discard draws 1 more")
+	var sw: Dictionary = hs.call(["wishing_star"])
+	var best_pts: float = deck.map(func(n): return Mat.card(sw, n).points).max()
+	check(range(5).all(func(_i): return Hand.deal(sw).hand.any(func(n): return Mat.card(sw, n).points == best_pts)), "badges: Wishing Star, the highest card in the first hand")
 	var s3: Dictionary = hs.call(["hibernation"])
 	var h3 := Hand.deal(s3)
 	Hand.hibernate(h3, s3)
@@ -1346,6 +1353,15 @@ func _badge_tests() -> void:
 	check(Mat.score([Mat.card(qua, c0)], qua, {}).mult == Mat.score([row.call(c0)], {"visits": 0}, {}).mult + 1, "galactic: Quasar, +1 multiplier on the mat")
 	var com: Dictionary = gal.call("comet")
 	check(Badges.held(com).size() == 1 and Draft.phase(com) != "galactic", "galactic: Comet, a random badge")
+	var com4: Dictionary = hs.call(["sprout", "bedrock", "live_wire", "layers"])
+	com4.draft.merge({"phase": "galactic", "opts": ["comet"]}, true)
+	com4.elements = {}
+	DraftGalactic.choose_galactic(com4, "comet")
+	var com_b: String = com4.draft.opts[0]
+	var com5: Dictionary = com4.duplicate(true)
+	check(Draft.phase(com4) == "badges" and DraftStations.choose_badge(com4, com_b, "sprout") and Badges.has(com4, com_b) and not Badges.has(com4, "sprout")
+		and Draft.phase(com4) != "cards" and not com4.draft.has("freeBadge"), "galactic: Comet with 4 badges, free, in one's place; then on")
+	check(DraftStations.choose_badge(com5, "") and Badges.held(com5).size() == 4 and Draft.phase(com5) != "badges", "galactic: or refused")
 	var sun: Dictionary = gal.call("solar_flare")
 	check(sun.elements.values().reduce(func(a, n): return a + n, 0.0) == 6.0, "galactic: Solar Flare, the elements doubled")
 	var cs: Dictionary = hs.call([])

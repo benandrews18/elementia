@@ -714,7 +714,7 @@ Draft & Craft only. Until a step is built, the older rows above (F2 on) say what
 
 One commit each, the game playable after each; `check.py fast --only draft` as it's built, `full` at its end, a rules test with each rule, CHANGELOG, phone and website.
 
-1. **Badges.**
+1. **Badges** (built 2026-12-14). The swap's 4 show under the choice, in the deck list's place (`MatChoice._swap_row`, shot state `draft_swap`).
    - `Badges.MOST := 4`; `DraftStations.choose_badge(s, id, out := "")`: refused at 4 without an `out` that's held. `Draft.note` keeps `out`.
    - Swap on the mat (`MatChoice`, phase "badges"): with 4 held, a picked badge shows the 4 held to tap; Take lights once one is chosen.
    - Comet with 4 held: phase "badges" with that one, marked free; after it `DraftPacks.after_cards`, not the station's cards. Below 4: as now.

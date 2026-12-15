@@ -8,6 +8,11 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-14
+- Tap an item's picture in a list (under the Display Mat, in your Inventory, at a station) to see its full card.
+- Draft & Craft: you can hold 4 badges. A 5th takes the place of one you pick, and a Comet's badge can too, or you can say no.
+- Draft & Craft: no more badges to tap: Message in a Bottle, Dig Deeper, Wishing Star, Second Helping and Telescope now work all by themselves, with new effects.
+- Draft & Craft: Layers doubles your Quarks with all 4 colors on your mat. Constellation and High-Rise give +1 multiplier for each station or tier 3 card, and Full Charge gives every card +3.
+- Draft & Craft: Sprout grows from the moment you take it. Cruise Ship gives +1 multiplier for each badge you hold.
 - Draft & Craft runs smoother: the map, your choices and gathering come up without a hitch.
 - Draft & Craft: names, pictures and scores no longer overlap, and packs show the right tier.
 - Draft & Craft: a crystal card that breaks, or a card a Supernova changes, no longer leaves its upgrades behind for the next one.

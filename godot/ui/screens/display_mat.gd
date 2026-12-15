@@ -237,8 +237,11 @@ func _draw_meter(sc: Dictionary, y: float, lab: bool) -> void:
 ## Draft & Craft's choice under the mat page: the deck's list, and over the dark what there is to spend.
 func _draw_choosing(y: float) -> void:
 	var s := Game.state
-	_scroll.visible = true
-	draft._deck_list(y + MatChoice.under())
+	_scroll.visible = not draft.swapping()
+	if draft.swapping():  # the badges held instead of the deck: one to replace
+		draft._swap_row(y + MatChoice.under())
+	else:
+		draft._deck_list(y + MatChoice.under())
 	draft._spotlight(_page)
 	var head := MatChoice.station_head(_qm.get_rect())  # over the dark
 	if head:
@@ -345,6 +348,7 @@ func _score(cards: Array) -> Dictionary:
 
 const CHOICE_GAP := 10.0
 var choice := ""  # the card picked of the 3
+var swap_out := ""  # with 4 badges held: the one a new badge replaces (the user, 2026-12-14)
 ## The run's mat between checks (card playing, the user 2026-11-23): locked
 ## in, changed only by playing cards at a check; tried freely in the lab,
 ## and arranged freely in a score mission.
@@ -635,23 +639,12 @@ func _elements(page: Control) -> void:
 		q.position = at + Vector2(0, cw + 3)
 		q.size = Vector2(cw, 12)
 		page.add_child(q)
-	if hand != null:  # Draft & Craft: the badges used in a challenge, after the elements
-		var k := held.size() + (1 if unknown > 0 else 0)
-		for id in Badges.held(Game.state).filter(func(b): return Hand.ONCE.has(b) or b == "telescope"):
-			var b := BadgeView.make(id, cw)
-			b.position = Vector2(7 + (k % 8) * (cw + 5), row0 + (k / 8) * (cw + 3 + 12 + 6))
-			var why := "" if id == "telescope" else Hand.badge_why(hand, Game.state, id)
-			b.modulate.a = 0.4 if why != "" else 1.0
-			b.mouse_filter = MOUSE_FILTER_STOP
-			b.gui_input.connect(func(ev): if Tap.tap(ev): _use_badge(hand, id))
-			page.add_child(b)
-			k += 1
 	if hand != null:  # Convert at the page's lower right (the user, 2026-11-26)
 		var conv := StationScreen.convert_button(46)
 		if conv:
 			conv.position = page.size - Vector2(46 + 8, 46 + 8)
 			page.add_child(conv)
-	if held.is_empty() and not page.get_children().any(func(c): return c is BadgeView):
+	if held.is_empty():
 		var none := Tok.label("No loose elements — visit a station and roll.", 14, Tok.PARCH_NOTE, 400)
 		none.position = Vector2(12, 12)
 		page.add_child(none)
@@ -664,18 +657,6 @@ func _element_draw(hand: Dictionary, sym: String) -> void:
 		_show_toast(Hand.suit_draw(hand, Game.state, sym))  # why not (spends nothing)
 		return
 	CardPick.show_on(App.current if App.current else self, sym)
-
-
-## A badge tapped in a challenge: Second Helping at once, the others their cards to pick.
-func _use_badge(hand: Dictionary, id: String) -> void:
-	var why := "" if id == "telescope" else Hand.badge_why(hand, Game.state, id)
-	if why != "":
-		_show_toast(why)
-	elif id == "second_helping":
-		Hand.use_badge(hand, Game.state, id)
-		Game._changed()
-	elif App.current:
-		CardPick.show_on(App.current, "", id)
 
 
 ## The mat's red message pill (.mat-toast), for 2 seconds.
@@ -809,11 +790,9 @@ func _place_badges(page: Control, held: Array) -> void:
 var _badge_chips := {}  # id: its BadgeView on the page's edge, kept between redraws
 
 
-## The Badges tab: every badge won this run, its picture, name and what it
-## does, scrolling; in a challenge a tap uses one that can be used.
+## The Badges tab: the badges held, their pictures, names and what they do.
 func _badges(page: Control) -> void:
 	var held := Badges.held(Game.state)
-	var hand = Game.check_hand()
 	if held.is_empty():
 		var l := Tok.label("Badges you win at stations show here.", 13, Tok.CARD_INK, 800)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -846,10 +825,6 @@ func _badges(page: Control) -> void:
 		d.position = Vector2(62, i * row_h + 20)
 		d.size = Vector2(scroll.size.x - 70, row_h - 20)
 		list.add_child(d)
-		if hand != null and (Hand.ONCE.has(id) or id == "telescope"):  # usable now: a tap uses it, as on the Elements page
-			b.modulate.a = 1.0 if id == "telescope" or Hand.badge_why(hand, Game.state, id) == "" else 0.4
-			b.mouse_filter = MOUSE_FILTER_STOP
-			b.gui_input.connect(func(ev): if Tap.tap(ev): _use_badge(hand, id))
 	list.custom_minimum_size = Vector2(scroll.size.x, held.size() * row_h)
 
 

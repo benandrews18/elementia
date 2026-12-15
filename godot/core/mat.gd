@@ -315,11 +315,17 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var spare := Badges.spare(s)
 	var permit := Badges.permit(s, cards, rule)
 	var base := Badges.flat(s)
+	var each := []  # every card's points, for Telescope
 	for c in cards:
 		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
 		if is_complete(c, cards, spare):
 			p *= (3 if homestead else 2) + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
-		base += _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule, s)
+		var v := _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule, s)
+		base += v
+		if not is_capstone(c) and v > 0:  # a card a rule sets to 0 stays 0
+			each.append(v)
+	if Badges.has(s, "telescope") and each.size() >= 2:  # the lowest card scores as much as the highest
+		base += each.max() - each.min()
 	var g := Badges.groups(_ruled(groups(cards), rule), s)
 	var combo: int = combo_bonus(g.st) + combo_bonus(g.su) + combo_bonus(g.cp) + tg.combo
 	var cols := completed_in(cards)
@@ -333,13 +339,13 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var coral := stations_on.size() if has(cards, "Coral Reef") else 0
 	var eco := int(s.get("ecoStreak", 0)) + 1 if has(cards, "Ecosystem") else 0
 	# Cruise Ship's Grand Voyage (the user, 2026-11-26; a tier 3 card, not a capstone): +1 per capstone crafted this run.
-	var voyage: int = Data.t("CAPSTONES").filter(func(n): return Util.get_or(s, "items", []).has(n)).size() if has(cards, "Cruise Ship") else 0
+	var voyage: int = (Badges.held(s).size() if Draft.on(s) else Data.t("CAPSTONES").filter(func(n): return Util.get_or(s, "items", []).has(n)).size()) if has(cards, "Cruise Ship") else 0  # Draft & Craft: +1 a badge (one capstone a run)
 	# Space Station's Mission Control (the user, 2026-12-04; was Orbit): +1 per tier 3 card.
 	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if has(cards, "Space Station") else 0
 	var crops: int = groups(cards).su.size() if rule == "cropRotation" else 0  # Crop Rotation: +1 per colour
 	crops += cards.filter(func(c): return c.get("mark") == "quasar").size()  # a galactic pack's Quasar: +1 each
 	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size())
-	var layered: bool = has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
+	var layered: bool = (has(cards, "Fruit Cake") or Badges.has(s, "layers")) and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult
 	var order_mult := Orders.mult_for(cards, s)

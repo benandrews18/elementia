@@ -58,15 +58,23 @@ static func rival_score(s: Dictionary, cards: Array, order) -> Dictionary:
 	return Mat.score(cards, {"visits": s.visits, "order": null if Orders.is_rule(order) else order}, {})
 
 
-## The badge bought for its DraftPay.price() (the user, 2026-12-14) and held for the rest of the run (MECHANICS.md "F2"); "": none.
-static func choose_badge(s: Dictionary, id: String) -> bool:
-	if Draft.phase(s) != "badges" or id != "" and (not s.draft.opts.has(id) or not DraftPay.short_suits(s, id).is_empty()):
+## The badge bought for its DraftPay.price() (the user, 2026-12-14), in `out`'s place with Badges.MOST held; "": none.
+## A Comet's (s.draft.freeBadge) is free, and the cards on offer next are the pack's, not a station's.
+static func choose_badge(s: Dictionary, id: String, out := "") -> bool:
+	var free: bool = s.draft.get("freeBadge", false)
+	if Draft.phase(s) != "badges" or id != "" and (not s.draft.opts.has(id) or not free and not DraftPay.short_suits(s, id).is_empty()
+			or Badges.full(s) and not Badges.has(s, out)):
 		return false
-	Draft.note(s, "badge", id, s.draft.opts)
+	Draft.note(s, "badge", id, s.draft.opts, {"out": out} if id != "" and out != "" else {})
 	if id != "":
-		DraftPay.spend(s, DraftPay.price([id]))
-		s.draft.badges = Util.get_or(s.draft, "badges", []) + [id]
-	offer_display_cards(s)
+		if not free:
+			DraftPay.spend(s, DraftPay.price([id]))
+		Badges.add(s, id, out)
+	if free:
+		s.draft.erase("freeBadge")
+		DraftPacks.after_cards(s)
+	else:
+		offer_display_cards(s)
 	return true
 
 

@@ -23,7 +23,12 @@ func choosing() -> bool:
 
 
 func chosen() -> bool:
-	return (mat.choice != "" and not _short() or selling()) and not mat.playing
+	return (mat.choice != "" and not _short() and (not swapping() or Badges.has(Game.state, mat.swap_out)) or selling()) and not mat.playing
+
+
+## A badge on offer with 4 held: the one it replaces is tapped on the page's edge.
+func swapping() -> bool:
+	return Draft.phase(Game.state) == "badges" and Badges.full(Game.state) and _draft_cards()
 
 
 ## The card or badge picked costs more than the elements held.
@@ -68,6 +73,8 @@ func take_choice() -> void:
 	if not chosen():
 		if _short() and not mat.playing:
 			mat._show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": mat.choice}).name)
+		elif swapping() and mat.choice != "" and not mat.playing:
+			mat._show_toast("Tap a badge below to replace.")
 		return
 	if selling():
 		_sell()
@@ -323,9 +330,13 @@ func _chosen() -> void:
 	if Draft.phase(Game.state) == "galactic":  # done, or its cards to pick
 		Game.draft_do(DraftGalactic.choose_galactic, [n])
 		if Game.state.draft.has("cosmic") and App.current:
-			CardPick.show_on(App.current, "", "", "cosmic")
+			CardPick.show_on(App.current, "", "cosmic")
 		return
-	Game.draft_do(DraftStations.choose_badge, [n])  # then the display's cards, on the same mat
+	var out := mat.swap_out
+	mat.swap_out = ""
+	Game.draft_do(DraftStations.choose_badge, [n, out])  # then the display's cards, on the same mat; a Comet's: on
+	if Draft.phase(Game.state) in ["ready", "map"] and App.current:
+		App.current.draft_flow._draft_next()
 
 
 # ---- selling
@@ -496,10 +507,10 @@ func _action(r: Rect2) -> void:
 	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
 	var sells := phase == "sell"
 	var word: String = ("Done" if sale.is_empty() else "Sell") if sells else "Pass" if skip \
-		else {"pick": "Open", "badges": "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
+		else {"pick": "Open", "badges": "Swap" if swapping() else "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
 	var b := RoundButton.make(word, Color("#3fb46c") if skip or sells and sale.is_empty() else Color("#8a5ce0"))
 	b.add_theme_font_size_override("font_size", 13 if up else 16)
-	b.disabled = not picked and not skip and not sells or _short()
+	b.disabled = not picked and not skip and not sells or _short()  # with 4 badges and none tapped to go: it says so (take_choice)
 	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2 + (0.0 if sells else DROP))
 	b.set_meta("cmp", "choice:pass" if skip else "choice:take")
 	b.pressed.connect(func():
@@ -538,6 +549,42 @@ func _action(r: Rect2) -> void:
 		ic.modulate.a = re.modulate.a
 		ic.set_meta("cmp", "reroll:cost%d" % i)
 		mat._body.add_child(ic)
+
+
+const SWAP_PX := 64.0
+
+## With 4 badges held, under the choice: the 4, a tap marks the one the new badge replaces (red, an X).
+func _swap_row(y: float) -> void:
+	var held := Badges.held(Game.state)
+	var gap := 14.0
+	var x := (mat.size.x - held.size() * SWAP_PX - (held.size() - 1) * gap) / 2
+	for id: String in held:
+		var b := BadgeView.make(id, SWAP_PX)
+		b.position = Vector2(x, y + 6)
+		b.set_meta("cmp", "swap:" + id)
+		Juice._ignore_mouse(b)
+		b.mouse_filter = Control.MOUSE_FILTER_STOP
+		b.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing:
+			mat.swap_out = "" if mat.swap_out == id else id
+			mat._redraw()
+			if App.current:
+				App.current.sync_hub())
+		if mat.swap_out == id:
+			b.modulate = Color(1, 0.55, 0.55)
+			var out := TextureRect.new()
+			out.texture = MatButtons.CLOSE
+			out.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			out.size = Vector2.ONE * SWAP_PX * 0.45
+			out.position = Vector2(SWAP_PX * 0.6, -SWAP_PX * 0.05)
+			b.add_child(out)
+		mat._body.add_child(b)
+		var nm := Tok.label(Data.t("BADGE_BY_ID")[id].name, 11, Tok.GLOW, 800)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nm.position = Vector2(x - gap / 2, y + 6 + SWAP_PX + 2)
+		nm.size = Vector2(SWAP_PX + gap, 30)
+		mat._body.add_child(nm)
+		x += SWAP_PX + gap
 
 
 ## The deck under them, as rows by points, lowest first (the user, 2026-12-03).

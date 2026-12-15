@@ -230,7 +230,11 @@ func draft_got(name: String, flies := true) -> void:
 ## Pass: a badge passed on, its station's cards are next; else on.
 func draft_skip() -> void:
 	if Draft.phase(Game.state) == "badges":
+		if app.panel_node is DisplayMatScreen:
+			app.panel_node.swap_out = ""
 		Game.draft_do(DraftStations.choose_badge, [""])
+		if Draft.phase(Game.state) in ["ready", "map"]:  # a Comet's, refused
+			_draft_next()
 		return
 	Game.draft_do(DraftPacks.skip)
 	_draft_next()

@@ -20,7 +20,7 @@ steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
 trimmed", 2026-12-14).
 
 1. **Draft & Craft: 4 badges, one capstone with a playstyle** (MECHANICS.md "F10", written 2026-12-14).
-   **Waits for the user's go.** Steps: 1 badges, 2 the capstone's always-on effects and the packs, 3 its button,
+   Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges).** Next: 2 the capstone's always-on effects and the packs, 3 its button,
    then the user plays; 4 late-game cards and random element draws; 5 the collections' sign (ask first).
    To judge while playing, from F9 too: are runs too easy or too hard (`DRAFT_TIERS`), which suits run
    short (`DRAFT_STATION_SUITS`), Convert's rate (any 3 of a suit), the lone station icon's pop (`StationPick.LONE`).
@@ -423,6 +423,9 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-14 (4): F10 steps 0 and 1: an item's picture in a list row opens its full card (`StationScreen.wide_row`);
+  4 badges (`Badges.MOST`, `Badges.add`, `choose_badge(id, out)`, Comet's free swap: `s.draft.freeBadge`), no tapped
+  badges (`Hand.ONCE`/`use_badge` and `CardPick.badge` gone), the 9 new effects, Sprout from when it's taken (`s.draft.sprout`).
 - 2026-12-14 (3), the user: Draft & Craft's badges and capstones talked through and written as F10 (nothing built):
   4 badges with a swap, no tapped ones; one capstone a run, always on, its button an action; packs lean to its station;
   late-game cards once seen in Classic; an element draws a random card of its color, "?" any.

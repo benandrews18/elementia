@@ -174,7 +174,7 @@ static func all_beats(s: Dictionary, ctx: Dictionary) -> Array:
 	for i in ids.size():
 		var sc: Dictionary = score.call(i + 1).sc
 		var points: float = sc.base + sc.colBonus - was.base - was.colBonus
-		if points != 0 or sc.mult != was.mult:
+		if points != 0 or sc.mult != was.mult or sc.layered != was.layered:  # Layers: doubles the Quarks
 			var chips := []
 			for kind in sc.combos:
 				for g in sc.combos[kind]:

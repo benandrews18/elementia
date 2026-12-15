@@ -11,14 +11,12 @@ const SCENE := "res://ui/windows/mat/card_pick.tscn"
 
 
 var sym := ""  # the element spent; "": an Unknown Element
-var badge := ""  # or a badge used (Hand.use_badge); Telescope's only shows
 var deck := ""  # or the deck's cards to change: "cosmic" (a galactic pack's, DraftGalactic.cosmic_card)
 
 
-static func show_on(on: Control, element := "", badge_id := "", deck_mode := "") -> CardPick:
+static func show_on(on: Control, element := "", deck_mode := "") -> CardPick:
 	var d: CardPick = Tok.make(SCENE)
 	d.sym = element
-	d.badge = badge_id
 	d.deck = deck_mode
 	d.size = on.size
 	on.add_child(d)
@@ -31,9 +29,6 @@ func _ready() -> void:
 	if deck != "":
 		_say()
 		tree_exiting.connect(func(): if deck == "cosmic": Game.draft_do(DraftGalactic.cosmic_done))  # fewer picked: on
-	elif badge != "":
-		var row: Dictionary = Data.t("BADGE_BY_ID")[badge]
-		$Window/Content/Message.text = "%s: %s" % [row.name, row.text]
 	elif sym != "":
 		var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		$Window/Content/Message.text = "Spend 1 %s to take a %s card, or any tier 1 card, from your deck into your hand." % [
@@ -90,8 +85,6 @@ func _say() -> void:
 func _names(h: Variant) -> Array:
 	if deck == "cosmic":
 		return DraftGalactic.cosmic_cards(Game.state)
-	if h != null and badge != "":
-		return Hand.badge_cards(h, badge)
 	return [] if h == null else Hand.suit_cards(h, sym, Game.state) if sym != "" else h.deck
 
 
@@ -146,12 +139,7 @@ func _take(name: String) -> void:
 			_say()
 		return
 	var h: Dictionary = Game.state.hand
-	if badge == "telescope":  # only to see
-		return
-	if badge != "":
-		if Hand.use_badge(h, Game.state, badge, name) != "":
-			return
-	elif (Hand.suit_draw(h, Game.state, sym, name) if sym != "" else Hand.pick_draw(h, Game.state, name)) != "":
+	if (Hand.suit_draw(h, Game.state, sym, name) if sym != "" else Hand.pick_draw(h, Game.state, name)) != "":
 		return
 	close()
 	Game._changed()

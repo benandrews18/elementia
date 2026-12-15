@@ -21,8 +21,13 @@ static func choose_galactic(s: Dictionary, id: String) -> bool:
 	match id:
 		"comet":
 			var left: Array = Data.t("BADGES").map(func(b): return b.id).filter(func(b): return not Badges.has(s, b))
+			if Badges.full(s) and not left.is_empty():  # with 4: take it in one's place, or not (choose_badge)
+				s.draft.opts = [Rng.pick(left)]
+				s.draft.freeBadge = true
+				s.draft.phase = "badges"
+				return true
 			if not left.is_empty():
-				s.draft.badges = Util.get_or(s.draft, "badges", []) + [Rng.pick(left)]
+				Badges.add(s, Rng.pick(left))
 		"solar_flare":  # each element held once more, 5 at most
 			var more := 0
 			for sym in s.elements.keys():
