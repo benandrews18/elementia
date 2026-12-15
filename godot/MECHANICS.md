@@ -627,6 +627,141 @@ must pass **without** re-recording, `ui_play` still sees Classic's reveal, and g
 **Parked.** Tier 3 at a higher price; elements paying to change single cards (the first idea, 2026-12-14); badges you
 switch on; steeper late goals (after Release A's runs).
 
+### F10. Draft & Craft: 4 badges, one capstone with a playstyle (talked through with the user, 2026-12-14; not built, waits for the user's go)
+
+**Why.** A run takes about 8 badges and drops none, so there's little to decide. Badges you tap have no room in the UI and
+nothing says they can be tapped. A capstone's effect is the same at any station and only on when it's paid for. Now: 4 badges,
+all passive; one capstone a run, its own effect always on, and its button for something outside the rules.
+
+Draft & Craft only. Until a step is built, the older rows above (F2 on) say what the game does; the step replaces them.
+**Every number here is a first guess: the user's play decides.**
+
+#### Badges
+
+| Decision | Choice | By |
+|---|---|---|
+| How many | 4 at most | The user |
+| A 5th | It replaces one of the 4: pick the new one, tap the one that goes. Passing stays | The user |
+| Its price | The new badge's usual 2 elements, nothing back for the old one, which can be offered again | Agreed |
+| What a badge already did | Stays when it goes (Fertilizer's points, Ore Cart's elements) | **assumed** |
+| Comet (Galactic Pack) | A free badge; with 4 held it's offered with the same swap, and can be refused | Agreed |
+| Sprout | Grows from when it's taken, not from the run's start (taken late it was worth up to +8 at once) | Agreed |
+| Tapped badges | None left; same names and pictures | The user |
+| Cruise Ship (a tier 3 card) | +1 multiplier for each badge held (was: each capstone, now never more than 1) | Agreed |
+
+| Badge | New effect | Was |
+|---|---|---|
+| Message in a Bottle | Your best discarded card still scores its points. | tapped |
+| Dig Deeper | Each discard draws 1 extra card. | tapped |
+| Wishing Star | Your highest card is always in your first hand. | tapped |
+| Second Helping | Cards in your second play score double. | tapped |
+| Telescope | Your lowest card scores as much as your highest. | tapped |
+| Layers | All 4 colors on your mat: double your Quarks. | +1 a color (from Fruit Cake) |
+| Constellation | +1 multiplier for each different station on your mat. | +1 every 3 (from Coral Reef) |
+| High-Rise | +1 multiplier for each tier 3 card on your mat. | +8 points each (from Space Station) |
+| Full Charge | Every card scores +3. | cards drawn with an element +5 (from Robot) |
+
+#### Capstones
+
+| Decision | Choice | By |
+|---|---|---|
+| How many | One a run, the one chosen at the start; none in packs or from stations | The user |
+| Always on | Its effect, from the first challenge; its icon always at the mat's top left | The user |
+| The button | Its usual 3 elements, once a challenge | The user |
+| Its own points (34-39) and color icons | Count only once the button is pressed, that challenge | The user |
+| Packs | Lean to its station: in about 2 of 5 choices (1 in 5 now), nothing on screen says so | The user; the 2 in 5 agreed |
+| Classic, Hard, Zen, Missions | Keep today's capstone effects | The user |
+
+"A Forest card": any card showing that station's icon.
+
+| Capstone | Always on | Button |
+|---|---|---|
+| Coral Reef | Each card made with Water: +1 multiplier. | The tide turns: your hand goes back into the deck, then draw 10. |
+| Robot | Power Plant cards join your deck silver. | This challenge, each silver card on your mat: +1 multiplier, each gold one +2. |
+| Homestead, "Love and Care" | Greenhouse cards you play gain +1 for good. | One card on your mat gains +5 for good. |
+| Maglev Train | Tier 1 cards stack 3 to a slot and score +2 each (as today). | Draw 3 tier 1 cards from your deck. |
+| Ecosystem | Each Forest card you discard: +1 multiplier, this challenge. | Take back up to 3 discarded cards. |
+| Fruit Cake | [Water], [Sugar] and [Furnace] are always included in recipes (all recipes; the icons in the text). | Pick a card in your hand: its ingredients come from your deck. |
+| Metropolis, "Rent" | Each building on your mat pays 1 element after the challenge. | 1 extra slot this challenge. |
+| Space Station, "Magnetic" | After your first hand, Metal cards are always drawn first. | Choose 1 of 3 random cards to play immediately. |
+
+- **Homestead's growth** is added after silver or gold, never multiplied by them (a complete recipe still doubles it).
+- **Rent**: Log Cabin, Building, Lighthouse, Skyscraper, Library, Museum, University; no limit (the user: a board of buildings isn't
+  that strong). Not Farm or Bridge. It's a slow start on purpose: none come before challenge 6, and no Building is given at
+  the start (the user). Where the capstone is chosen, the 7 pictures show under Metropolis; no mark on the cards in the run (the user).
+- **Space Station's random cards**: any card but capstones, tier 3 from the first challenge too. Only ones that fit, not in your deck or on the
+  mat; it stays for that challenge, and is a play of its own. Late-game cards only if seen (**assumed**).
+- **Magnetic** leaves the first hand random: with 7 Metal cards every first hand would be the same. Eclipse (your main color scores 0) and
+  Day-Old (last challenge's cards score 0) are its weakness, on purpose.
+- **Fruit Cake** (**assumed**): recipes only, not ingredient combos. A card complete without any of its ingredients on the mat scores x2; the
+  bonus for a recipe made in one play still needs a real ingredient in that play.
+- **Telescope** (**assumed**): the capstone isn't counted, and a card a station's rule sets to 0 stays 0.
+- **Paying** (**assumed**): Homestead, Fruit Cake and Ecosystem let you pick first, closing costs nothing; Space Station pays first (the 3 cards are
+  saved, one must be taken), or it would be a free look. A button with nothing to do can still be pressed for the capstone's points.
+
+#### Cards and draws
+
+| Decision | Choice | By |
+|---|---|---|
+| Late-game cards | All 22 can come, in their own packs and card choices, whatever the capstone; the early, middle and late limits hold | The user |
+| Only if seen | The capstone that unlocks them was made in Classic or Hard (Zen's and Missions' rule). The run's own capstone doesn't open them by itself | The user ("must"); Hard counts: **assumed** |
+| Testing | Run from Godot on this machine: all seen. The phone and the website follow the real rule | The user |
+| An element's draw | A random card of its color from the deck, no choosing; none left: faded, nothing spent | The user |
+| "?" | Choose any card in the deck, as now | The user |
+| Tier 1 cards | No color icon, so only by normal draws, "?" and capstone buttons | The user |
+
+#### Steps
+
+One commit each, the game playable after each; `check.py fast --only draft` as it's built, `full` at its end, a rules test with each rule, CHANGELOG, phone and website.
+
+1. **Badges.**
+   - `Badges.MOST := 4`; `DraftStations.choose_badge(s, id, out := "")`: refused at 4 without an `out` that's held. `Draft.note` keeps `out`.
+   - Swap on the mat (`MatChoice`, phase "badges"): with 4 held, a picked badge shows the 4 held to tap; Take lights once one is chosen.
+   - Comet with 4 held: phase "badges" with that one, marked free; after it `DraftPacks.after_cards`, not the station's cards. Below 4: as now.
+   - Sprout: `s.draft.sprout`, the stations beaten when it's taken (missing in an older save: 0).
+   - New effects: `Badges.points` (Second Helping as Ripples with `matPlays[1]`, Full Charge), `mult` (Constellation, High-Rise),
+     `flat` (Message in a Bottle: the best of `h.tossed`, the names discarded, not on the mat), `Hand.discard` (Dig Deeper), `Hand.deal` (Wishing Star),
+     `Mat.score` (Layers through `layered`; Telescope once every card's points are known). Texts in `BADGES`.
+   - Goes: `Hand.ONCE`, `badge_cards`, `badge_why`, `use_badge`, `h.used`, `h.drawn`; `_use_badge` and the badges on the Elements page
+     (`display_mat.gd`); `CardPick.badge`; their tests and the shot state's badges.
+   - Cruise Ship's count and its `DRAFT_SIGNATURES` text.
+   - An older run with more than 4 keeps them; the next one taken replaces one.
+2. **One capstone, always on, and the packs.**
+   - `core/draft/draft_caps.gd` (`DraftCaps`), as `Badges`: the run's capstone and its always-on effect. Texts: `DRAFT_CAPS` in the data, {always, button}, for
+     `DRAFT_SIGNATURES`' capstones; `CardPop` shows both. `DRAFT_BUILDINGS`: the 7 names.
+   - In a Draft & Craft run `Mat.score` and `Mat.layout` leave out Classic's capstone effects and ask `DraftCaps`. A station's display is scored
+     on a bare state, so it keeps Classic's and its goals don't move.
+   - Where each one goes: Coral Reef, Ecosystem (`h.tossed`) in the multiplier; Maglev Train through `Mat.mods()`; Fruit Cake in `Mat.is_complete`;
+     Robot in `Draft.next_level` and the opening packs; Homestead and Rent after a challenge passed (beside Ore Cart, so the elements show in the same
+     throw; each of a random icon of its building); Space Station: `h.magnet`, set once the first hand is dealt, read by `Hand.draw`.
+   - Homestead's growth: `s.grow` {card: points}, added last in `Mat.card()`; `drop_card` clears it.
+   - The icon at the top left shows what it gives now ("+3"), dim when nothing.
+   - Choosing at the start: both effects under each capstone, short; Metropolis' 7 pictures.
+   - No more capstones: `CAP_CHOICE`, `offer_display_cards`' `cap` and the 2-wide places go; `can_take` refuses them. The mat's Capstones tab goes in this mode: the icon's tap shows the card (**proposed**).
+   - Packs: the capstone's station 3 times as likely in `DraftPacks.packs()`.
+   - Saves: an older run keeps its first capstone, the others go.
+   - Until step 3 the button gives the capstone's points and icons only.
+3. **The buttons.**
+   - `DraftPay.activate` stays the payment; the action in `DraftCaps`. `CardPick` for the choices (Homestead from the mat, Ecosystem from the discards, Fruit
+     Cake from the hand, Space Station from its 3).
+   - Never past 10 cards in the hand. Metropolis' slot: the top of an extra column, as Corner Lot's; with both, that column's 2 slots.
+   - Space Station's card is in `s.mat`, never in `s.items`: what changes cards for good (Fertilizer, growth, Crystal) skips it.
+   - Robot counts cards played after the press too.
+   - Then **the user plays**: goals (`DRAFT_TIERS`), Rent, Fruit Cake's early strength, Homestead's monster card.
+4. **Cards and draws.**
+   - `s.unseen` set at the start as in Zen; in this mode `Catalog.item_open` asks only that. Empty with `OS.has_feature("editor")`; the checks set their own.
+     An older run gets it from what's been made. A station's display can play them too: watch the late goals.
+   - `Hand.suit_draw` picks at random here; `draws_left` and `suit_cards` without tier 1. A tap on an element draws at once, no `CardPick`; "?" as now.
+     Classic, Hard, Zen and Quick Rules keep choosing. Help and hint texts that say you choose.
+5. **The collections' sign** (the user is thinking about it: **ask before building**). The star on cards goes; a sign on the Collections button,
+   bottom left, shows when the cards in hand can finish a collection. The user said "!", but the combo row's "!" already means a collection not
+   found yet: proposed, the star itself on the button. Open: this mode only, or everywhere?
+
+**Nothing else moves.** The rules lock (`tests/goldens`) must pass **without** re-recording. No new autoload. F9's Galactic Events come after this; its prices
+then count with Rent.
+
+**Parked.** "Skyline" (each City card +5 for every one played before it), a random Observatory card visiting the hand each challenge, a Building given at the start, a limit on Rent.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its

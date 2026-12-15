@@ -10,7 +10,7 @@ port lives in git (this file before commit "PLAN.md trimmed", 2026-11-27).
 The game is complete and playable: Classic, Hard, Zen, Missions and Draft &
 Craft, published to the user's Android phone and the website after every
 batch. Draft & Craft is what's being worked on; its design and every step
-built are in `MECHANICS.md` ("F" to "F9"). Reviews: `REVIEW.md` (2026-11-27)
+built are in `MECHANICS.md` ("F" to "F9"; "F10" is next). Reviews: `REVIEW.md` (2026-11-27)
 and the log (2026-12-14).
 
 ## Work queue
@@ -19,12 +19,12 @@ One step at a time, in this order unless the user says otherwise. Finished
 steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
 trimmed", 2026-12-14).
 
-1. **Draft & Craft: a tighter run** (MECHANICS.md "F9", go given 2026-12-14).
-   Steps 1-6 are built (Release A). **Next: the user plays it**, then step 7,
-   Galactic Events (Release B).
-   To judge while playing: are runs too easy or too hard (`DRAFT_TIERS`), which
-   suits run short (`DRAFT_STATION_SUITS`), Convert's rate (any 3 of a suit), the
-   lone station icon's pop (`StationPick.LONE`).
+1. **Draft & Craft: 4 badges, one capstone with a playstyle** (MECHANICS.md "F10", written 2026-12-14).
+   **Waits for the user's go.** Steps: 1 badges, 2 the capstone's always-on effects and the packs, 3 its button,
+   then the user plays; 4 late-game cards and random element draws; 5 the collections' sign (ask first).
+   To judge while playing, from F9 too: are runs too easy or too hard (`DRAFT_TIERS`), which suits run
+   short (`DRAFT_STATION_SUITS`), Convert's rate (any 3 of a suit), the lone station icon's pop (`StationPick.LONE`).
+   After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
    balance, `tools/make_sounds.py` makes the files; the style is written there).
    Music: the user brings their own later.
@@ -423,6 +423,9 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-14 (3), the user: Draft & Craft's badges and capstones talked through and written as F10 (nothing built):
+  4 badges with a swap, no tapped ones; one capstone a run, always on, its button an action; packs lean to its station;
+  late-game cards once seen in Classic; an element draws a random card of its color, "?" any.
 - 2026-12-14 (2), the user: opened cards land on the hub's top edge at the lowest (`DraftScreen._land`); a badge's cost at
   its top right; Draft & Craft's element counters 10% bigger, no strip behind (`StationScreen.suit_pill`); "You Found:".
 - 2026-12-14: the review of the last updates, all 15 findings fixed. Draft & Craft's rules are one file per job in
