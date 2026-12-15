@@ -175,6 +175,19 @@ func _flip_view() -> void:
 func _show_collections(y := -1.0) -> void:
 	mat.put(_collections, Vector2(3, corner_y()) if y < 0 else Vector2(mat.size.x - mat.side - ROW, y))  # a tablet: on the right, over the deck (the user, 2026-12-10)
 	_collections.scale = Vector2.ONE * (1.0 if y < 0 else ROW / DisplayMatScreen.CORNER)
+	var h = Game.check_hand()
+	var ready: bool = h != null and not MatChips.starred(h).is_empty()  # a known collection on screen, one card at least in the hand (the user, 2026-12-14)
+	if ready != _collections.has_node("Ready"):
+		if ready:
+			var mark := MatChips._text_circle("!", 22, Color.WHITE, Tok.BAD, Color.WHITE, 2)
+			mark.name = "Ready"
+			mark.scale = Vector2.ONE * 20 / mark.size.x
+			mark.position = Vector2(DisplayMatScreen.CORNER - 16, -4)
+			mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mark.set_meta("cmp", "mat:collections:ready")
+			_collections.add_child(mark)
+		else:
+			_collections.get_node("Ready").free()
 
 
 ## The deck and what's left in it, in the bottom-right corner or (a tablet) at y.

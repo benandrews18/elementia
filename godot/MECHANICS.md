@@ -753,7 +753,7 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
      An older run gets it from what's been made. A station's display can play them too: watch the late goals.
    - `Hand.suit_draw` picks at random here; `draws_left` and `suit_cards` without tier 1. A tap on an element draws at once, no `CardPick`; "?" as now.
      Classic, Hard, Zen and Quick Rules keep choosing. Help and hint texts that say you choose.
-5. **The collections' sign** (the user is thinking about it: **ask before building**). The star on cards goes; a sign on the Collections button,
+5. **The collections' sign** (decided and built 2026-12-14, every mode: a "!" on the star button when `MatChips.starred()` has a known collection on screen; every other "!" stays; the cards' ⭐ stays for now). The star on cards goes; a sign on the Collections button,
    bottom left, shows when the cards in hand can finish a collection. The user said "!", but the combo row's "!" already means a collection not
    found yet: proposed, the star itself on the button. Open: this mode only, or everywhere?
 
