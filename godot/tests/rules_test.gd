@@ -727,8 +727,12 @@ func _ready() -> void:
 	check(not Draft.can_take(ds, "Robot") and DraftCaps.cap(ds) == "Coral Reef", "draft: one capstone a run, the one chosen at the start")
 	# Activating (the user, 2026-12-10): in a challenge, its colours paid, onto the capstone side, 2 at most.
 	ds.draft.phase = "check"
+	ds.hand = Hand.deal(ds)  # Coral Reef's button: the hand back, 10 drawn
+	var d_cards: int = ds.hand.hand.size() + ds.hand.deck.size()
 	ds.elements = {"organic": 4.0}
 	check(DraftPay.activate(ds, "Coral Reef") and Mat.caps_on(ds) == ["Coral Reef"] and ds.elements == {"organic": 1.0} and not DraftPay.can_activate(ds, "Coral Reef"), "draft: a capstone activated with its colours, once a challenge")
+	check(ds.hand.hand.size() == mini(Hand.most(), d_cards) and ds.hand.hand.size() + ds.hand.deck.size() == d_cards, "capstone button: Coral Reef, the hand back into the deck, 10 drawn")
+	ds.erase("hand")
 	check(not DraftPay.can_activate(ds, "Robot"), "draft: not without the elements")
 	check(not DraftPay.activate(ds, "Robot") and ds.elements == {"organic": 1.0}, "draft: the button spends nothing when short")
 	ds.capsOn = []
@@ -1419,3 +1423,42 @@ func _badge_tests() -> void:
 			if o.kind == "station":
 				lean[o.name] = lean.get(o.name, 0) + 1
 	check(lean.get("The Bakery", 0) > lean.values().max() * 0.8, "packs: lean to the capstone's station (%s)" % lean)
+	# Its button (F10 step 3): paid as before, then its action.
+	var press := func(cap: String) -> Dictionary:
+		var c: Dictionary = cp.call(cap)
+		c.draft.phase = "check"
+		c.mat = []
+		c.capsOn = []  # none pressed yet this challenge
+		c.hand = Hand.deal(c)
+		c.elements = {}
+		for su in Data.t("ITEM_SUIT_COST_TABLE")[cap]:
+			c.elements[su] = c.elements.get(su, 0.0) + 1.0
+		return c
+	var rb: Dictionary = press.call("Robot")
+	var silver: String = rb.items[0]
+	rb.ups = {silver: 1}
+	var rb_before: int = Mat.score([Mat.card(rb, silver)], rb, {}).mult
+	check(DraftPay.activate(rb, "Robot") and Mat.score([Mat.card(rb, silver)], rb, {}).mult == rb_before + 1, "capstone button: Robot, +1 a silver card")
+	var hm: Dictionary = press.call("Homestead")
+	check(not DraftPay.can_activate(hm, "Homestead"), "capstone button: Homestead, nothing on the mat: not pressed")
+	hm.mat = [hm.items[0]]
+	var hm_pts: float = Mat.card(hm, hm.items[0]).points
+	check(DraftPay.activate(hm, "Homestead") and DraftCaps.press_cards(hm) == [hm.items[0]] and DraftCaps.press_pick(hm, hm.items[0])
+		and Mat.card(hm, hm.items[0]).points == hm_pts + 5 and not hm.draft.has("press"), "capstone button: Homestead, a mat card +5 for good")
+	var ec: Dictionary = press.call("Ecosystem")
+	Hand.discard(ec.hand, ec.hand.hand.slice(0, 2), ec)
+	var back: String = ec.hand.discards[0]
+	check(DraftPay.activate(ec, "Ecosystem") and DraftCaps.press_pick(ec, back) and ec.hand.hand.has(back) and ec.draft.press.left == 2, "capstone button: Ecosystem, a discard back, 2 more to take")
+	var mt: Dictionary = press.call("Maglev Train")
+	mt.items = mt.items + [t1.name]
+	mt.hand = Hand.deal(mt)
+	mt.hand.deck.append(t1.name)
+	mt.hand.hand = mt.hand.hand.slice(0, 5)
+	check(DraftPay.activate(mt, "Maglev Train") and mt.hand.hand.has(t1.name), "capstone button: Maglev Train, tier 1 cards drawn")
+	var me: Dictionary = press.call("Metropolis")
+	var me_slots: int = Mat.layout([], 0, Mat.mods(me)).kinds.count("full")
+	check(DraftPay.activate(me, "Metropolis") and Mat.layout([], 0, Mat.mods(me)).kinds.count("full") == me_slots + 1, "capstone button: Metropolis, 1 extra slot")
+	var ss: Dictionary = press.call("Space Station")
+	check(DraftPay.activate(ss, "Space Station") and DraftCaps.press_cards(ss).size() == 3, "capstone button: Space Station, 3 cards to choose")
+	var vis: String = DraftCaps.press_cards(ss)[0]
+	check(DraftCaps.press_pick(ss, vis) and ss.mat == [vis] and not ss.items.has(vis) and Mat.on_mat(ss).any(func(c): return c.name == vis), "capstone button: Space Station, played at once, never the deck's")

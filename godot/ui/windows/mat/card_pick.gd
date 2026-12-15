@@ -11,7 +11,7 @@ const SCENE := "res://ui/windows/mat/card_pick.tscn"
 
 
 var sym := ""  # the element spent; "": an Unknown Element
-var deck := ""  # or the deck's cards to change: "cosmic" (a galactic pack's, DraftGalactic.cosmic_card)
+var deck := ""  # or the deck's cards to change: "cosmic" (a galactic pack's, DraftGalactic.cosmic_card); "press": a capstone button's (DraftCaps.press_pick)
 
 
 static func show_on(on: Control, element := "", deck_mode := "") -> CardPick:
@@ -28,7 +28,11 @@ func _ready() -> void:
 	var grid: GridContainer = $Window/Content/Scroll/Cards
 	if deck != "":
 		_say()
-		tree_exiting.connect(func(): if deck == "cosmic": Game.draft_do(DraftGalactic.cosmic_done))  # fewer picked: on
+		tree_exiting.connect(func():  # fewer picked: on
+			if deck == "cosmic":
+				Game.draft_do(DraftGalactic.cosmic_done)
+			elif Game.state.draft.has("press"):
+				Game.draft_do(DraftCaps.press_done))
 	elif sym != "":
 		var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
 		$Window/Content/Message.text = "Spend 1 %s to take a %s card, or any tier 1 card, from your deck into your hand." % [
@@ -77,6 +81,10 @@ func _ready() -> void:
 ## What picking does, and how many are left.
 func _say() -> void:
 	var msg: Label = $Window/Content/Message
+	if deck == "press":
+		var p: Dictionary = Game.state.draft.get("press", {})
+		msg.text = "%s: %s%s" % [p.get("id", ""), Data.t("DRAFT_CAPS").get(p.get("id", ""), {}).get("button", ""), " (%d left)" % int(p.left) if int(p.get("left", 0)) > 1 else ""]
+		return
 	var c: Dictionary = Game.state.draft.get("cosmic", {})
 	var g: Dictionary = Data.t("GALACTIC_BY_ID").get(c.get("id", ""), {})
 	msg.text = "%s: %s (%d left)" % [g.get("name", ""), g.get("text", ""), int(c.get("left", 0))]
@@ -85,6 +93,8 @@ func _say() -> void:
 func _names(h: Variant) -> Array:
 	if deck == "cosmic":
 		return DraftGalactic.cosmic_cards(Game.state)
+	if deck == "press":
+		return DraftCaps.press_cards(Game.state)
 	return [] if h == null else Hand.suit_cards(h, sym, Game.state) if sym != "" else h.deck
 
 
@@ -129,11 +139,11 @@ func _process(_d: float) -> void:
 
 func _take(name: String) -> void:
 	if deck != "":  # one changed: its place goes; done when there are no more to pick
-		if not Game.draft_do(DraftGalactic.cosmic_card, [name]):
+		if not Game.draft_do(DraftCaps.press_pick if deck == "press" else DraftGalactic.cosmic_card, [name]):
 			return
 		for slot in find_children("*", "Control", true, false).filter(func(c): return c.get_meta("card", "") == name):
 			slot.queue_free()
-		if not Game.state.draft.has("cosmic"):
+		if not Game.state.draft.has(deck):
 			close()
 		else:
 			_say()

@@ -502,6 +502,7 @@ func start_draft() -> void:
 func start_draft_check() -> void:
 	state.draft.phase = "check"
 	state.capsOn = []  # activated again each challenge (DraftPay.activate)
+	state.draft.erase("press")
 	start_check_order()
 	_changed()
 

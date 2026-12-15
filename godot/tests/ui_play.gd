@@ -310,7 +310,9 @@ func _draft_takes(app: App) -> void:
 		DraftPay.gather(s, DraftPay.gathering(s).opts[0])
 		s.erase("hand")
 		DraftStations.choose_badge(s, "")
-		if t[1] == "":
+		if t[1] != "":
+			s.draft.erase("buyer")  # no cards to sell: straight on
+		else:
 			if not s.items.has("Wire"):  # a tier 1 card to sell, to its own station
 				s.items[-1] = "Wire"
 			s.draft.buyer = Catalog.mat_card("Wire").stations[0]
@@ -466,8 +468,15 @@ func _draft(app: App) -> void:
 			check(Mat.caps_on(Game.state).is_empty() and is_instance_valid(app.panel_node._toast), "draft: short of elements, it says so")
 			Game.state.elements = {"metal": 1.0, "organic": 1.0, "earth": 1.0}
 			Game.state.emptyElements = 1  # here too
+			var hh: Dictionary = Game.state.hand
+			hh.discards.append(hh.deck.pop_back())  # something for any button to do: Ecosystem's discard, Homestead's card on the mat
+			if Game.state.mat.is_empty():
+				Game.state.mat.append(hh.hand.filter(func(n): return Hand.fits(Game.state, [n]))[0])
+				hh.hand.erase(Game.state.mat[0])
 			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
-			check(Mat.caps_on(Game.state) == [cap] and Game.state.elements.is_empty(), "draft: the capstone activated, its elements paid")
+			check(Mat.caps_on(Game.state) == [cap] and Game.state.elements.is_empty(), "draft: the capstone activated, its elements paid (%s)" % cap)
+			for c in app.get_children().filter(func(c): return c is CardPick):  # its button's choice, not made
+				c.free()
 			check(app.get_children().any(func(c): return c is CardPop), "draft: its card shows")
 			app.panel_node._redraw()
 			check(app.panel_node._chip_nodes["cap:" + cap].modulate.a == 0.0, "draft: its icon on the mat waits for it")

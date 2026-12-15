@@ -741,7 +741,7 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
    - Packs: the capstone's station 3 times as likely in `DraftPacks.packs()`.
    - Saves: an older run keeps its first capstone, the others go.
    - Until step 3 the button gives the capstone's points and icons only.
-3. **The buttons.**
+3. **The buttons** (built 2026-12-14: `DraftCaps.can_press/press/press_cards/press_pick`, `CardPick` "press", `s.draft.cap` the run's capstone; a button with nothing to do isn't pressed).
    - `DraftPay.activate` stays the payment; the action in `DraftCaps`. `CardPick` for the choices (Homestead from the mat, Ecosystem from the discards, Fruit
      Cake from the hand, Space Station from its 3).
    - Never past 10 cards in the hand. Metropolis' slot: the top of an extra column, as Corner Lot's; with both, that column's 2 slots.

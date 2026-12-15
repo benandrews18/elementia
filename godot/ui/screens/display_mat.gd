@@ -615,6 +615,8 @@ func activate(nm: String) -> bool:
 		return false
 	_redraw()
 	CardPop.open(App.current, nm).land_on(_chip_nodes.get("cap:" + nm))
+	if Game.state.draft.has("press"):  # its button's cards to choose, over its card
+		CardPick.show_on(App.current, "", "press")
 	return true
 
 

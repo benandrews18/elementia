@@ -135,7 +135,8 @@ func _capstone_tap(nm: String) -> void:
 	if Mat.caps_on(Game.state).has(nm):
 		App.current.show_card(nm)
 	elif not mat.activate(nm):
-		mat._show_toast("Not enough elements to activate %s." % nm)
+		mat._show_toast("Not enough elements to activate %s." % nm if not DraftPay.lacks(Game.state, DraftPay.cap_price(nm)).is_empty()
+			else "Nothing for %s to do right now." % nm)
 
 
 ## Between checks, in the row under the mat: the fold in the middle, the Combo

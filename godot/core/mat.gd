@@ -87,16 +87,18 @@ static func stage(s: Dictionary) -> int:
 
 
 ## What changes the mat's slots in Draft & Craft (layout()'s `mods`):
-## {caved: slots a station rule blocks (Deep Mine's Cave-In), corner: Corner
-## Lot's column}; {} otherwise.
+## {caved: slots a station rule blocks (Deep Mine's Cave-In), corner: the extra column's open slots
+## (Corner Lot, Metropolis' button)}; {} otherwise.
 const CAVE_IN := 2
 static func mods(s: Dictionary) -> Dictionary:
 	var out := {}
 	if DraftStations.rule(s) == "caveIn":
 		out.caved = CAVE_IN
 	if Badges.has(s, "corner_lot"):
-		out.corner = true
-	if Draft.on(s):  # the capstone's Classic effects aren't the player's here (DraftCaps)
+		out.corner = 1
+	if Draft.on(s):
+		if caps_on(s).has("Metropolis"):  # its button: one more slot there (with Corner Lot, that column's 2)
+			out.corner = int(out.get("corner", 0)) + 1  # the capstone's Classic effects aren't the player's here (DraftCaps)
 		out.draft = true
 		if DraftCaps.is_cap(s, "Maglev Train"):
 			out.stack = 3
@@ -108,13 +110,13 @@ static func mods(s: Dictionary) -> Dictionary:
 static func layout(cards: Array, st: int, mods := {}) -> Dictionary:
 	var classic: bool = not mods.has("draft")
 	var extra := 1 if classic and has(cards, "Metropolis") else 0
-	var corner: bool = mods.get("corner", false)
-	var cols := int(Data.t("MAT_SLOTS_COLS")) + extra + (1 if corner else 0)
+	var corner := int(mods.get("corner", 0))  # the extra column's slots open, from the top
+	var cols := int(Data.t("MAT_SLOTS_COLS")) + extra + (1 if corner > 0 else 0)
 	var kinds := []
 	for r in int(Data.t("MAT_SLOTS_ROWS")):
 		for c in cols:
-			if corner and c == cols - 1:
-				kinds.append("full" if r == 0 else "locked")
+			if corner > 0 and c == cols - 1:
+				kinds.append("full" if r < corner else "locked")
 			elif r == 0:
 				kinds.append("locked" if st == 0 and c >= 3 + extra else "full")
 			else:

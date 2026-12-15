@@ -128,6 +128,7 @@ static func begin(s: Dictionary, cap: String) -> bool:
 	note(s, "capstone", cap, s.draft.opts)
 	s.draft.opts = DraftPacks.start_packs(s, Catalog.entry(cap).station)
 	s.items.append(cap)
+	s.draft.cap = cap  # the run's one (DraftCaps.cap)
 	s.draft.phase = "packs"
 	return true
 
@@ -254,7 +255,7 @@ static func dice(tier: int, station_won := false) -> int:
 ## A challenge passed: the run badges' doing. Fertilizer: the lowest-point
 ## card played +2 for good; Ore Cart: a Metal element (in the elements got).
 static func _badges_after(s: Dictionary) -> Array:
-	var played: Array = Util.get_or(s, "mat", [])
+	var played: Array = Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n))  # never Space Station's visitor
 	if Badges.has(s, "fertilizer") and not played.is_empty():
 		var low: Array = played.duplicate()
 		low.sort_custom(func(a, b): return Mat.card(s, a).points < Mat.card(s, b).points)

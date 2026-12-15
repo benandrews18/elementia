@@ -184,15 +184,17 @@ static func cap_price(name: String) -> Dictionary:
 static func can_activate(s: Dictionary, name: String) -> bool:
 	var on: Array = Util.get_or(s, "capsOn", [])
 	return Draft.phase(s) == "check" and Mat.caps_owned(s).has(name) and not on.has(name) \
-		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and lacks(s, cap_price(name)).is_empty()
+		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and lacks(s, cap_price(name)).is_empty() and DraftCaps.can_press(s, name)
 
 
+## Paid: its points and icons count this challenge, and its button's action (DraftCaps.press).
 static func activate(s: Dictionary, name: String) -> bool:
 	if not can_activate(s, name):
 		return false
 	spend(s, cap_price(name))
 	Draft.note(s, "activate", name)
 	s.capsOn = Util.get_or(s, "capsOn", []) + [name]
+	DraftCaps.press(s, name)
 	return true
 
 
