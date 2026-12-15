@@ -1445,6 +1445,9 @@ func _badge_tests() -> void:
 	var hm_pts: float = Mat.card(hm, hm.items[0]).points
 	check(DraftPay.activate(hm, "Homestead") and DraftCaps.press_cards(hm) == [hm.items[0]] and DraftCaps.press_pick(hm, hm.items[0])
 		and Mat.card(hm, hm.items[0]).points == hm_pts + 5 and not hm.draft.has("press"), "capstone button: Homestead, a mat card +5 for good")
+	var grown: String = hm.items[0]
+	Draft.drop_card(hm, grown)
+	check(not hm.grow.has(grown), "capstone button: Homestead's growth goes with the card")
 	var ec: Dictionary = press.call("Ecosystem")
 	Hand.discard(ec.hand, ec.hand.hand.slice(0, 2), ec)
 	var back: String = ec.hand.discards[0]

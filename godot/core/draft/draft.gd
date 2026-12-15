@@ -284,7 +284,7 @@ static func now_ready(s: Dictionary) -> void:
 ## A card out of the deck for good, and all that was done to it.
 static func drop_card(s: Dictionary, name: String) -> void:
 	s.items.erase(name)
-	for k in ["ups", "cardBonus", "gains", "marks"]:
+	for k in ["ups", "cardBonus", "gains", "marks", "grow"]:
 		Util.get_or(s, k, {}).erase(name)
 
 
