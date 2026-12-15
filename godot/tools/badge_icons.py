@@ -1,6 +1,6 @@
 """The user's badge sheet (art_reference/badge_sheet.png, transparent,
 2026-12-04) cut into the game's badge pictures:
-row 1 the 8 station frames, rows 2-9 the 6 badge icons of each station, in
+row 1 the 8 station frames (and rim_<suit>.png, each one's border alone: rim()), rows 2-9 the 6 badge icons of each station, in
 BADGES' order (game_data.json). Writes assets/badges/frame_<suit>.png and
 <id>.png (256 px, square, transparent) and their keys in icons.json
 ("badge:<id>", "badge_frame:<suit>").
@@ -53,6 +53,19 @@ def cut(im: np.ndarray, box) -> Image.Image:
     return Image.fromarray(sq).resize((PX, PX), Image.LANCZOS)
 
 
+def rim(frame: Image.Image) -> Image.Image:
+    """The frame's border alone: its pale middle, flood-filled from the centre, made see-through, so
+    a badge's picture can sit on the fill (the frame) and under the border (this) (the user, 2026-12-14)."""
+    a = np.array(frame.convert("RGBA")).astype(int)
+    h, w = a.shape[:2]
+    mid = a[int(h * 0.56), w // 2, :3]  # the middle of the hexagon, under the station's disc
+    near = (np.abs(a[:, :, :3] - mid).sum(axis=2) < 60) & (a[:, :, 3] > 0)
+    lab, _ = ndimage.label(near)
+    inside = ndimage.binary_dilation(lab == lab[int(h * 0.56), w // 2], iterations=1)  # the fill's soft edge too
+    a[inside, 3] = 0
+    return Image.fromarray(a.astype(np.uint8))
+
+
 def main() -> None:
     data = json.loads((ROOT / "data/game_data.json").read_text(encoding="utf-8"))
     suits = [s["suit"] for s in data["DATA"]["stations"]]  # the frames' order is the stations'
@@ -63,6 +76,8 @@ def main() -> None:
     for i, su in enumerate(suits):
         cut(im, (FRAME_COLS[i], FRAME_ROW[0], FRAME_COLS[i + 1], FRAME_ROW[1])).save(DIR / f"frame_{su}.png")
         icons[f"badge_frame:{su}"] = f"res://assets/badges/frame_{su}.png"
+        rim(Image.open(DIR / f"frame_{su}.png")).save(DIR / f"rim_{su}.png")
+        icons[f"badge_rim:{su}"] = f"res://assets/badges/rim_{su}.png"
     assert len(badges) == 48, len(badges)
     for i, b in enumerate(badges):
         r, c = divmod(i, 6)

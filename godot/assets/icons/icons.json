@@ -200,5 +200,13 @@
  "badge:wishing_star": "res://assets/badges/wishing_star.png",
  "badge:shooting_star": "res://assets/badges/shooting_star.png",
  "badge:constellation": "res://assets/badges/constellation.png",
- "badge:wormhole": "res://assets/badges/wormhole.png"
+ "badge:wormhole": "res://assets/badges/wormhole.png",
+ "badge_rim:ocean": "res://assets/badges/rim_ocean.png",
+ "badge_rim:power": "res://assets/badges/rim_power.png",
+ "badge_rim:greenhouse": "res://assets/badges/rim_greenhouse.png",
+ "badge_rim:mine": "res://assets/badges/rim_mine.png",
+ "badge_rim:forest": "res://assets/badges/rim_forest.png",
+ "badge_rim:bakery": "res://assets/badges/rim_bakery.png",
+ "badge_rim:city": "res://assets/badges/rim_city.png",
+ "badge_rim:observatory": "res://assets/badges/rim_observatory.png"
 }

@@ -1,5 +1,5 @@
 ## A Draft & Craft badge (MECHANICS.md "F2"): its station's hexagon frame
-## with the badge's own picture in the middle (assets/badges, cut by
+## with the badge's own picture in the middle, under its border (Rim) (assets/badges, cut by
 ## tools/badge_icons.py). The frame and the picture's place are
 ## ui/components/badge_view.tscn; any size, square.
 class_name BadgeView
@@ -20,4 +20,5 @@ func show_badge(id: String) -> void:
 	var row: Dictionary = Data.t("BADGE_BY_ID")[id]
 	$Frame.texture = Data.icon("badge_frame:" + Catalog.station(row.station).suit)
 	$Icon.texture = Data.icon("badge:" + id)
+	$Rim.texture = Data.icon("badge_rim:" + Catalog.station(row.station).suit)  # the border over the picture, the frame's fill under it (the user, 2026-12-14)
 	set_meta("cmp", "badge:" + id)
