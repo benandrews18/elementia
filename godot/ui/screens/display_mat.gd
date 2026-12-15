@@ -78,6 +78,8 @@ func _ready() -> void:
 	_page_node.gui_input.connect(_blank_tap)
 	resized.connect(_redraw)  # e.g. Safari's bar collapsing makes the screen wider
 	_redraw()
+	if Draft.on(Game.state) and Game.state.draft.has("press"):  # a capstone's button paid before the app closed: its pick again
+		(func(): if App.current: CardPick.show_on(App.current, "", "press")).call_deferred()
 
 
 ## The mat half is drawn again on every change, keeping the nodes that still

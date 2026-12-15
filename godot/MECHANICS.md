@@ -696,8 +696,8 @@ Draft & Craft only. Until a step is built, the older rows above (F2 on) say what
 - **Fruit Cake** (**assumed**): recipes only, not ingredient combos. A card complete without any of its ingredients on the mat scores x2; the
   bonus for a recipe made in one play still needs a real ingredient in that play.
 - **Telescope** (**assumed**): the capstone isn't counted, and a card a station's rule sets to 0 stays 0.
-- **Paying** (**assumed**): Homestead, Fruit Cake and Ecosystem let you pick first, closing costs nothing; Space Station pays first (the 3 cards are
-  saved, one must be taken), or it would be a free look. A button with nothing to do can still be pressed for the capstone's points.
+- **Paying** (the user, 2026-12-14): every button pays first, and one with nothing to do isn't pressed. Its pick window stays open till a
+  card is taken (Ecosystem's 2nd and 3rd are optional) and opens again if the app closed before.
 
 #### Cards and draws
 
@@ -739,7 +739,7 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
    - Choosing at the start: both effects under each capstone, short; Metropolis' 7 pictures.
    - No more capstones: `CAP_CHOICE`, `offer_display_cards`' `cap` and the 2-wide places go; `can_take` refuses them. The mat's Capstones tab stays: it shows the capstone's card as big as fits in the mat, at the full card's proportions (the user).
    - Packs: the capstone's station 3 times as likely in `DraftPacks.packs()`.
-   - Saves: an older run keeps its first capstone, the others go.
+   - Saves: an older run's first capstone is the run's; the others stay as cards, without effects.
    - Until step 3 the button gives the capstone's points and icons only.
 3. **The buttons** (built 2026-12-14: `DraftCaps.can_press/press/press_cards/press_pick`, `CardPick` "press", `s.draft.cap` the run's capstone; a button with nothing to do isn't pressed).
    - `DraftPay.activate` stays the payment; the action in `DraftCaps`. `CardPick` for the choices (Homestead from the mat, Ecosystem from the discards, Fruit

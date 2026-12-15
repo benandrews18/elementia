@@ -422,6 +422,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-14 (9): F10 review, the user: 1 (Space Station's unseen cards) fine as is; 3 fixed: a paid button's CardPick can't close
+  till one is taken (`DraftCaps.must_pick`), reopened by the mat after a restart. 2 (`drop_card` keeps Homestead's `grow`) explained, open.
 - 2026-12-14 (8): F10 step 5, the user: a "!" on the star (Collections) button when a known collection is on screen, every mode;
   the other "!" unchanged (`MatButtons._show_collections`).
 - 2026-12-14 (7): F10 step 4: `Catalog.item_open` in Draft & Craft asks only `s.unseen` (set in `Game.start_draft`, empty in the editor);

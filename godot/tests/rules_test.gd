@@ -1448,7 +1448,8 @@ func _badge_tests() -> void:
 	var ec: Dictionary = press.call("Ecosystem")
 	Hand.discard(ec.hand, ec.hand.hand.slice(0, 2), ec)
 	var back: String = ec.hand.discards[0]
-	check(DraftPay.activate(ec, "Ecosystem") and DraftCaps.press_pick(ec, back) and ec.hand.hand.has(back) and ec.draft.press.left == 2, "capstone button: Ecosystem, a discard back, 2 more to take")
+	check(DraftPay.activate(ec, "Ecosystem") and DraftCaps.must_pick(ec) and DraftCaps.press_pick(ec, back) and ec.hand.hand.has(back) and ec.draft.press.left == 2
+		and not DraftCaps.must_pick(ec), "capstone button: Ecosystem, a discard back (one must be taken), 2 more to take")
 	var mt: Dictionary = press.call("Maglev Train")
 	mt.items = mt.items + [t1.name]
 	mt.hand = Hand.deal(mt)

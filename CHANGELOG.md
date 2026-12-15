@@ -8,6 +8,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-14
+- Draft & Craft: once a capstone's button is paid, its card choice stays open until you take one, and comes back if the app closed.
 - A "!" on the star button means you can finish a collection you already know with the cards on screen.
 - Draft & Craft: the late-game cards can turn up whatever your capstone, once you've seen them by making their capstone in Classic or Hard.
 - Draft & Craft: tap an element to draw a random card of its color at once. Tier 1 cards come only from "?" or a capstone's button.

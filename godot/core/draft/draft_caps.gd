@@ -194,6 +194,12 @@ static func press_pick(s: Dictionary, name: String) -> bool:
 	return true
 
 
+## Paid and nothing taken yet: its window stays till one is (the user, 2026-12-14).
+static func must_pick(s: Dictionary) -> bool:
+	var p: Dictionary = Util.get_or(s, "draft", {}).get("press", {})
+	return not p.is_empty() and int(p.left) >= int(PICKS.get(p.id, 0)) and not press_cards(s).is_empty()
+
+
 static func press_done(s: Dictionary) -> void:
 	s.draft.erase("press")
 

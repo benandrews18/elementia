@@ -28,6 +28,7 @@ func _ready() -> void:
 	var grid: GridContainer = $Window/Content/Scroll/Cards
 	if deck != "":
 		_say()
+		_lock()
 		tree_exiting.connect(func():  # fewer picked: on
 			if deck == "cosmic":
 				Game.draft_do(DraftGalactic.cosmic_done)
@@ -75,6 +76,19 @@ func _ready() -> void:
 		box.add_child(g2)
 		if grid.get_child_count() == 0:
 			grid.visible = false
+	super()
+
+
+## A capstone's button, paid, with nothing taken yet: no ✕, and the dim and Back don't close it.
+func _lock() -> void:
+	var x := find_child("Close", true, false)
+	if x:
+		x.visible = not (deck == "press" and DraftCaps.must_pick(Game.state))
+
+
+func close() -> void:
+	if deck == "press" and DraftCaps.must_pick(Game.state):
+		return
 	super()
 
 
@@ -147,6 +161,7 @@ func _take(name: String) -> void:
 			close()
 		else:
 			_say()
+			_lock()
 		return
 	var h: Dictionary = Game.state.hand
 	if (Hand.suit_draw(h, Game.state, sym, name) if sym != "" else Hand.pick_draw(h, Game.state, name)) != "":
