@@ -21,7 +21,7 @@ trimmed", 2026-12-14).
 
 1. **Draft & Craft: 4 badges, one capstone with a playstyle** (MECHANICS.md "F10", written 2026-12-14).
    Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges), step 2 (one capstone, always on, packs lean), step 3 (its button).** Next: the user plays; then
-   then the user plays; 4 late-game cards and random element draws; 5 the collections' sign (ask first).
+   4 late-game cards and random element draws; 5 the collections' sign (ask first).
    To judge while playing, from F9 too: are runs too easy or too hard (`DRAFT_TIERS`), which suits run
    short (`DRAFT_STATION_SUITS`), Convert's rate (any 3 of a suit), the lone station icon's pop (`StationPick.LONE`).
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
