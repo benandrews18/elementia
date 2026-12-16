@@ -138,8 +138,8 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 		return false
 	var pack: Dictionary = s.draft.opts.filter(func(p): return p.name == name)[0]
 	Draft.note(s, "pack", name, s.draft.opts.map(func(p): return p.name))
-	if pack.kind == "galactic":  # 2 effects to choose from (choose_galactic)
-		s.draft.opts = Draft.pick_some(Data.t("GALACTIC").map(func(g): return g.id), 2)
+	if pack.kind == "galactic":  # 3 effects to choose from (choose_galactic; the user, 2026-12-16)
+		s.draft.opts = Draft.pick_some(Data.t("GALACTIC").map(func(g): return g.id), 3)
 		s.draft.from = pack
 		s.draft.phase = "galactic"
 		return true

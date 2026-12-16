@@ -208,5 +208,16 @@
  "badge_rim:forest": "res://assets/badges/rim_forest.png",
  "badge_rim:bakery": "res://assets/badges/rim_bakery.png",
  "badge_rim:city": "res://assets/badges/rim_city.png",
- "badge_rim:observatory": "res://assets/badges/rim_observatory.png"
+ "badge_rim:observatory": "res://assets/badges/rim_observatory.png",
+ "badge:ice_cream": "res://assets/badges/ice_cream.png",
+ "badge:synthesis": "res://assets/badges/synthesis.png",
+ "badge:fusion": "res://assets/badges/fusion.png",
+ "badge:carbon_copy": "res://assets/badges/carbon_copy.png",
+ "galactic:mirror": "res://assets/icons/galactic/mirror.png",
+ "galactic:echo": "res://assets/icons/galactic/echo.png",
+ "galactic:asteroid_mine": "res://assets/icons/galactic/asteroid_mine.png",
+ "galactic:gravity": "res://assets/icons/galactic/gravity.png",
+ "galactic:big_bang": "res://assets/icons/galactic/big_bang.png",
+ "galactic:collapse": "res://assets/icons/galactic/collapse.png",
+ "galactic:space_dock": "res://assets/icons/galactic/space_dock.png"
 }

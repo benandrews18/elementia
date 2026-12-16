@@ -62,7 +62,18 @@ trimmed", 2026-12-14).
       Collapse, Space Dock (+1 badge slot, 1 card fewer in the first hand). Planets renamed.
    f. **New badges:** Ice Cream (+6 multiplier, 1 less each challenge), Synthesis (Organic counts as
       Earth), Fusion (Reactive counts as Metal), Carbon Copy (a copy of a badge you hold).
-   Art: the user generates it from the prompts given 2026-12-16 (badges into `assets/badges/`).
+   **Built 2026-12-16: a, b, c, d;** Galactic Packs offer 3 (the user, 2026-12-16); the art cut
+   (`tools/cosmic_icons.py`: `badge:<id>`, `galactic:<id>` in icons.json). **Next: e, then f.** Notes for e/f:
+   a card's state is keyed by its name and the deck never holds a name twice, so Mirror can't add a real
+   copy: asked the user (2026-12-16) whether Mirror copies another card's plating, bonus and mark instead.
+   Echo: mark "echo", counts twice in `Mat.groups`. Gravity: mark, +1 multiplier while in the hand at
+   Lock In. Asteroid Mine: mark, pays its ITEM_SUIT_COST_TABLE suits when played (`Draft.give_element`).
+   Big Bang: cards with an unowned card part; up to 2 random unowned parts in its place. Space Dock:
+   `s.draft.dock` +1: `Badges.MOST + dock`, the first hand 1 smaller. Collapse and Carbon Copy share one
+   thing: a badge counted twice (`Badges.held` with repeats; `bs.has` -> a count; x2 effects squared);
+   the hand/rule badges greyed in the picker (reuse the badge-swap choice). Synthesis/Fusion: in
+   `Mat.groups`, Organic also counts as Earth, Reactive as Metal. Ice Cream: +6, -1 each challenge
+   (`s.draft.melt`), gone at 0.
    Not taken (the user, 2026-12-16): the other brainstorm ideas (Snowball, Open Sky, Echo Chamber, ...).
    Later thought: the Power Plant badges feel boring.
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the

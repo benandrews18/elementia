@@ -1310,8 +1310,8 @@ func _badge_tests() -> void:
 		return g
 	var g0: Dictionary = hs.call([])
 	g0.draft.merge({"phase": "pick", "opts": [DraftGalactic.GALACTIC.duplicate()]}, true)
-	check(DraftPacks.choose_pack(g0, "Galactic Pack") and Draft.phase(g0) == "galactic" and g0.draft.opts.size() == 2
-		and g0.draft.opts.all(func(id): return Data.t("GALACTIC_BY_ID").has(id)), "galactic: a pack of 2 effects")
+	check(DraftPacks.choose_pack(g0, "Galactic Pack") and Draft.phase(g0) == "galactic" and g0.draft.opts.size() == 3
+		and g0.draft.opts.all(func(id): return Data.t("GALACTIC_BY_ID").has(id)), "galactic: a pack of 3 effects")
 	DraftPacks.skip(g0)
 	check(Draft.phase(g0) != "galactic", "galactic: skipped, free and nothing given")
 	var c0: String = deck[0]
