@@ -24,6 +24,9 @@ const DIM := 0.55  # the screen behind the tray and its bench
 var _bench: Control
 var _to_box: Control
 var _ready_now := false
+## Draw (the user, 2026-12-15): this tray over a challenge's mat, opened by the
+## hub's Draw; a tap on an element spends it on a card of its suit.
+var mat: DisplayMatScreen
 
 
 static func make() -> ConvertTray:
@@ -32,13 +35,20 @@ static func make() -> ConvertTray:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	$Scrim.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.close_panel())
+	$Scrim.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:
+		if mat:
+			toggle_draw(mat)
+		else:
+			App.current.close_panel())
 	$Tray/Arrow.gui_input.connect(func(ev): if Tap.tap(ev) and _ready_now: do_convert())
 	Game.state_changed.connect(_redraw)
 	_redraw()
 
 
 func _redraw() -> void:
+	if mat:
+		_draw_grid()
+		return
 	var tray: Control = $Tray
 	var content: Control = $Tray/Content
 	for c in content.get_children():
@@ -46,9 +56,7 @@ func _redraw() -> void:
 	for c in $Tray/Arrow.get_children():
 		c.queue_free()
 	var w := size.x
-	var held: Array = Game.state.elements.keys().filter(func(k): return Game.state.elements[k] > 0)
-	var an: Dictionary = Data.t("ATOMIC_NUMBER")
-	held = Util.stable_sort(held, func(a, b): return an.get(a, 999) - an.get(b, 999))
+	var held := held_now()
 	var cell := (w - 32 - 7 * 6) / 8
 	var rows := ceili(held.size() / 8.0)
 	var big_k := Tok.up(2.0)  # a tablet's suits and counts (the user, 2026-12-04)
@@ -67,13 +75,7 @@ func _redraw() -> void:
 	for i in held.size():
 		var sym: String = held[i]
 		var ok := Catalog.count(Game.state, sym) >= int(Data.t("CONVERT_RATE"))
-		var b := box(sym, cell, "%d" % int(Game.state.elements[sym]), 1.0 if ok else 0.45)
-		if big_k > 1:
-			b.get_child(-1).add_theme_font_size_override("font_size", 22)
-		if big_k > 1 and not StationScreen.is_token(sym):
-			b.get_node("Badge").position = Vector2(cell - 26, -4)  # off the corner, clear of the symbol
-			b.get_node("Badge/Glyph").size = Vector2(30, 30)
-			b.get_node("Sym").position.y = 6
+		var b := _cell(sym, cell, 1.0 if ok else 0.45)
 		b.position = Vector2(16 + (i % 8) * (cell + 6), y + (i / 8) * (cell + line + 6))
 		if ok:
 			b.set_meta("cmp", "cv:" + sym)
@@ -109,6 +111,121 @@ func _redraw() -> void:
 	content.add_child(to_box)
 	_to_box = to_box
 
+
+## Every element held, by atomic number.
+static func held_now() -> Array:
+	var held: Array = Game.state.elements.keys().filter(func(k): return Game.state.elements[k] > 0)
+	var an: Dictionary = Data.t("ATOMIC_NUMBER")
+	return Util.stable_sort(held, func(a, b): return an.get(a, 999) - an.get(b, 999))
+
+
+## A grid square: the element and how many are held (a tablet's bigger).
+func _cell(sym: String, cell: float, alpha := 1.0) -> Control:
+	var b := box(sym, cell, "%d" % int(Game.state.elements[sym]), alpha)
+	if Tok.up(2.0) > 1:
+		b.get_child(-1).add_theme_font_size_override("font_size", 22)
+		if not StationScreen.is_token(sym):
+			b.get_node("Badge").position = Vector2(cell - 26, -4)  # off the corner, clear of the symbol
+			b.get_node("Badge/Glyph").size = Vector2(30, 30)
+			b.get_node("Sym").position.y = 6
+	return b
+
+
+## The Draw tray over this challenge's mat, or closes it (the hub's Draw).
+static func toggle_draw(m: DisplayMatScreen) -> void:
+	var app := App.current
+	if is_instance_valid(m.draw_tray):
+		m.draw_tray.queue_free()
+		m.draw_tray = null
+	elif app and not m.playing and Game.check_hand() != null:
+		var t := make()
+		t.mat = m
+		m.draw_tray = t
+		app.add_child(t)
+		app.move_child(t, app._floats.get_index())  # under the hub: Draw closes it again
+		m.tree_exiting.connect(t.queue_free)
+		Juice.slide_in(t)
+	if app:
+		app._sync()
+
+
+## Draw's tray: the elements held, then the Unknown Elements; Convert in the corner.
+func _draw_grid() -> void:
+	var hand = Game.check_hand()
+	if hand == null or not is_instance_valid(mat):
+		if is_instance_valid(mat) and mat.draw_tray == self:
+			toggle_draw(mat)
+		else:
+			queue_free()
+		return
+	var tray: Control = $Tray
+	var content: Control = $Tray/Content
+	for c in content.get_children():
+		c.queue_free()
+	$Tray/Title.text = "Draw a Card"
+	$Tray/Arrow.hide()
+	$Tray/Rate.hide()
+	var w := size.x
+	var syms := held_now()
+	var unknown := int(Util.get_or(Game.state, "emptyElements", 0))
+	if unknown > 0:
+		syms.append("?")
+	var cell := (w - 32 - 7 * 6) / 8
+	var line := 16 * Tok.up(2.0)
+	var rows := maxi(1, ceili(syms.size() / 8.0))
+	var grid_y := TOP_PAD + 26 + 12
+	var h := grid_y + rows * (cell + line) + (rows - 1) * 6 + 20
+	tray.position = Vector2(0, size.y - HubBar.H - h)
+	tray.size = Vector2(w, h + HubBar.H)
+	for i in syms.size():
+		var sym: String = syms[i]
+		var at := Vector2(16 + (i % 8) * (cell + 6), grid_y + (i / 8) * (cell + line + 6))
+		var b: Control
+		if sym == "?":
+			b = LockInReward.unknown_square(cell)
+			var q := Tok.label(str(unknown), 11, Color(1, 1, 1, 0.8), 800)
+			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			q.position = Vector2(0, cell + 3)
+			q.size = Vector2(cell, 12)
+			b.add_child(q)
+		else:
+			b = _cell(sym, cell)
+		b.position = at
+		b.mouse_filter = MOUSE_FILTER_STOP
+		b.set_meta("cmp", "el:" + sym)
+		b.gui_input.connect(func(ev): if Tap.tap(ev): _draw_tap(hand, sym))
+		content.add_child(b)
+	if syms.is_empty():
+		var none := Tok.label("No loose elements — visit a station and roll.", 14, Color(1, 1, 1, 0.6), 400)
+		none.position = Vector2(16, grid_y)
+		content.add_child(none)
+	var conv := StationScreen.convert_button(40)
+	if conv:
+		conv.position = Vector2(w - 40 - 12, 6)
+		content.add_child(conv)
+
+
+## An element's draw: the deck's cards of its suit to pick from (the user,
+## 2026-11-26; Draft & Craft: a random one at once, 2026-12-14); "?": any deck
+## card. The tray goes so the hand shows; why not: a message, nothing spent.
+func _draw_tap(hand: Dictionary, sym: String) -> void:
+	var why := ""
+	if sym == "?":
+		if hand.hand.size() >= Hand.most() or hand.deck.is_empty():
+			why = "Your hand is full." if not hand.deck.is_empty() else "The deck is empty."
+	elif Hand.suit_card(hand, sym, Game.state) == "" or hand.hand.size() >= Hand.most():
+		why = Hand.suit_draw(hand, Game.state, sym)  # spends nothing
+	if why != "":
+		mat._show_toast(why)
+		mat._toast.position.y = $Tray.global_position.y - mat.global_position.y - mat._toast.size.y - 6  # above the tray
+		return
+	var app := App.current
+	toggle_draw(mat)
+	if Draft.on(Game.state) and sym != "?":
+		Hand.suit_draw(hand, Game.state, sym)
+		Game._changed()
+	else:
+		CardPick.show_on(app, "" if sym == "?" else sym)
 
 
 ## An element box with a caption under it (the count, "×n"); faded = alpha.

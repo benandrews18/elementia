@@ -434,6 +434,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-15 (2): the user: a challenge's Draw opens a tray like Convert's (`ConvertTray.mat` set: `toggle_draw`, `_draw_grid`), the
+  elements and "?" a tap away over the hub; a tap that draws closes it. The mat's Elements page is view-only now; Draft's suit pill opens the tray in a hand.
 - 2026-12-15: capstone abilities, clearer (a-e): `Ability.rows` in a card's Sig (Draft only; Classic keeps its rule and its box),
   `Ability.box` beside the picked capstone and under the full card, `CapConfirm` from the mat's button (Activate faded and dead when short),
   `DisplayMatScreen._place_ability` on the page's top edge before the capstone chips. The Capstones tab's own Activate is unchanged.

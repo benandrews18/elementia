@@ -911,7 +911,7 @@ func _ready() -> void:
 			var sy: String = Data.t("SUIT_CORE_ELEMENTS")[su][0]
 			Game.state.elements = {sy: 2}
 			CardPick.show_on(app, sy)
-		"challenge_elements":  # the test's Elements tab: a tap spends one on a card of its suit
+		"challenge_elements":  # Draw's tray over the hand: a tap spends one on a card of its suit
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
 			app.lab_flow.start_challenge_test(12)
@@ -920,9 +920,8 @@ func _ready() -> void:
 					c.queue_free()
 			Game.state.elements = {"H": 2, "O": 4, "Fe": 1}
 			Game.state.emptyElements = 1
-			var mat := app.panel_node as DisplayMatScreen
-			mat.view = "elements"
 			Game._changed()
+			ConvertTray.toggle_draw(app.panel_node as DisplayMatScreen)
 		"welcome", "classic_mode":  # the title screen; Play's Classic window over it
 			app.show_welcome()
 			if state == "classic_mode":

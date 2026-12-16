@@ -162,7 +162,7 @@ func _tool_row(y: float) -> void:
 		x2 -= 3
 
 
-## Draw: the mat's Elements page (spend an element on a card), or back.
+## The mat's Elements page, or back.
 func _flip_view() -> void:
 	if mat.playing:
 		return
@@ -224,7 +224,9 @@ func show_suits(y := _suits_y) -> void:
 	if is_instance_valid(_suits):
 		_suits.queue_free()
 	_suits = StationScreen.suit_pill(Vector2(mat.size.x - mat.side, y + ROW / 2), func():
-		if not mat.draft._draft_cards():
+		if Game.check_hand() != null:
+			ConvertTray.toggle_draw(mat)  # in a challenge: Draw's tray
+		elif not mat.draft._draft_cards():
 			_flip_view()
 		elif not mat.playing and App.current:
 			App.current.open_panel("convert"))

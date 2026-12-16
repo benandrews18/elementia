@@ -143,7 +143,10 @@ func do_demomat(arg: String, _two: String) -> void:
 ## The mat's page: "elements" (Draw's) or "mat".
 func do_view(arg: String, _two: String) -> void:
 	var mat := rules._app.hand_mat()
-	if mat:
+	if mat and arg == "elements":  # Draw's tray
+		if not is_instance_valid(mat.draw_tray):
+			ConvertTray.toggle_draw(mat)
+	elif mat:
 		mat.view = arg
 		mat._redraw()
 
@@ -154,7 +157,8 @@ func do_draw(arg: String, two: String) -> void:
 	var mat := rules._app.hand_mat()
 	if h != null and mat:
 		Hand.suit_draw(h, Game.state, arg, two)
-		mat.view = "mat"
+		if is_instance_valid(mat.draw_tray):
+			ConvertTray.toggle_draw(mat)
 		Game._changed()
 
 

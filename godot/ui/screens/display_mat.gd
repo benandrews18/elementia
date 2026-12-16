@@ -34,6 +34,7 @@ const HUB_H := HubBar.H  # the drawer ends at the hub bar's top
 var _inv_cards := {}  # item name -> its card in the list, to dim it in place
 var _inv_ring: Panel  # the selected card's green ring in the list
 var _inv_key := ""  # what the list was built for: item count and width
+var draw_tray: ConvertTray  # the hub's Draw open over the hand
 var view := "mat"  # which page under the score card: "mat" or "elements" (matDrawerView)
 var selected := ""  # the card on the Crafting Bench (matListOpen)
 var _big: Control  # a mat card shown big at a check (enlarge())
@@ -621,51 +622,18 @@ func activate(nm: String) -> bool:
 ## The Elements page: every element held, 8 to a row (elementsGridHTML()).
 func _elements(page: Control) -> void:
 	var hand = Game.check_hand()
-	var held: Array = Game.state.elements.keys().filter(func(k): return Game.state.elements[k] > 0)
-	var an: Dictionary = Data.t("ATOMIC_NUMBER")
-	held = Util.stable_sort(held, func(a, b): return an.get(a, 999) - an.get(b, 999))
+	var held := ConvertTray.held_now()
 	var inner := page.size.x - 14
 	var cw := (inner - 7 * 5) / 8
 	var row0 := 7.0
-	if hand != null and not (held.is_empty() and int(Util.get_or(Game.state, "emptyElements", 0)) == 0):
-		var tip := Tok.label("Spend elements to draw a card of the same type", 12, Color.BLACK, 800)
-		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tip.position = Vector2(7, 6)
-		tip.size = Vector2(page.size.x - 14, 18)
-		tip.clip_text = true
-		tip.set_meta("cmp", "el:tip")
-		page.add_child(tip)
-		row0 = 28.0
 	for i in held.size():
 		var sym: String = held[i]
 		var at := Vector2(7 + (i % 8) * (cw + 5), row0 + (i / 8) * (cw + 3 + 12 + 6))
 		var box := ConvertTray.box(sym, cw, str(int(Game.state.elements[sym])))  # as in the Convert tray (the user, 2026-12-03)
 		box.get_child(box.get_child_count() - 1).add_theme_color_override("font_color", Tok.PARCH_INK)
 		box.position = at
-		box.mouse_filter = MOUSE_FILTER_IGNORE
-		if hand != null:  # a check with cards: 1 of it draws a card of its suit
-			box.mouse_filter = MOUSE_FILTER_STOP
-			box.set_meta("cmp", "el:" + sym)
-			box.gui_input.connect(func(ev): if Tap.tap(ev): _element_draw(hand, sym))
+		box.mouse_filter = MOUSE_FILTER_IGNORE  # drawing with them: the hub's Draw tray (ConvertTray.toggle_draw)
 		page.add_child(box)
-	var unknown := int(Util.get_or(Game.state, "emptyElements", 0))
-	if hand != null and unknown > 0:  # a check with cards: an Unknown Element picks any deck card
-		var at := Vector2(7 + (held.size() % 8) * (cw + 5), row0 + (held.size() / 8) * (cw + 3 + 12 + 6))
-		var sq := LockInReward.unknown_square(cw)
-		sq.position = at
-		sq.mouse_filter = MOUSE_FILTER_STOP
-		sq.set_meta("cmp", "el:?")
-		sq.gui_input.connect(func(ev): if Tap.tap(ev):
-			if hand.hand.size() >= Hand.most() or hand.deck.is_empty():
-				_show_toast("Your hand is full." if not hand.deck.is_empty() else "The deck is empty.")
-			elif App.current:
-				CardPick.show_on(App.current))
-		page.add_child(sq)
-		var q := Tok.label(str(unknown), 11, Tok.PARCH_INK, 800)
-		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		q.position = at + Vector2(0, cw + 3)
-		q.size = Vector2(cw, 12)
-		page.add_child(q)
 	if hand != null:  # Convert at the page's lower right (the user, 2026-11-26)
 		var conv := StationScreen.convert_button(46)
 		if conv:
@@ -675,19 +643,6 @@ func _elements(page: Control) -> void:
 		var none := Tok.label("No loose elements — visit a station and roll.", 14, Tok.PARCH_NOTE, 400)
 		none.position = Vector2(12, 12)
 		page.add_child(none)
-
-
-## An element's draw: the deck's cards of its suit to pick from (the user,
-## 2026-11-26); closing the picker spends nothing.
-func _element_draw(hand: Dictionary, sym: String) -> void:
-	if Hand.suit_card(hand, sym, Game.state) == "" or hand.hand.size() >= Hand.most():
-		_show_toast(Hand.suit_draw(hand, Game.state, sym))  # why not (spends nothing)
-		return
-	if Draft.on(Game.state):  # a random card of its colour, at once (the user, 2026-12-14)
-		Hand.suit_draw(hand, Game.state, sym)
-		Game._changed()
-		return
-	CardPick.show_on(App.current if App.current else self, sym)
 
 
 ## The mat's red message pill (.mat-toast), for 2 seconds.

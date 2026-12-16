@@ -17,9 +17,11 @@ func _check_convert() -> bool:
 ## Discard and Market is Draw (the user, 2026-11-28), the To-Do List is
 ## Draft & Craft's map, else greyed (2026-12-13); Codex as usual. True if handled.
 func _hand_tap(mat: DisplayMatScreen, id: String) -> bool:
+	if id != "market" and is_instance_valid(mat.draw_tray):  # another button: Draw's tray goes
+		ConvertTray.toggle_draw(mat)
 	match id:
 		"home": mat._browse(false) if mat.browsing else mat.hand.hand_play()
-		"market": mat.buttons._flip_view()  # Draw (the user, 2026-11-28)
+		"market": ConvertTray.toggle_draw(mat)  # Draw: its tray of elements (the user, 2026-12-15)
 		"inv": mat.hand.hand_discard()  # Discard
 		"jobs":
 			if Draft.on(Game.state) and not mat.playing:

@@ -443,10 +443,10 @@ func _draft(app: App) -> void:
 			if strip:
 				strip.gui_input.emit(_release())
 				await get_tree().process_frame
-				check(app.panel_node.view == "elements", "draft: its tap shows the element side")
+				check(is_instance_valid(app.panel_node.draw_tray), "draft: its tap opens Draw's tray")
 				_find_meta(app.panel_node, "mat:suits").gui_input.emit(_release())
 				await get_tree().process_frame
-				check(app.panel_node.view == "mat", "draft: tapped again, the cards")
+				check(app.panel_node.draw_tray == null and app.panel_node.view == "mat", "draft: tapped again, the tray goes")
 				for v in ["elements", "badges", "caps"]:  # a hand card tapped, picked or put back: the cards again (the user, 2026-12-12)
 					app.panel_node.view = v
 					app.panel_node._redraw()
@@ -1729,11 +1729,13 @@ func _collections(app: App) -> void:
 	dm = app.panel_node as DisplayMatScreen
 	Tap._down = null
 	_find_meta(app.hub, "hand:draw").gui_input.emit(_release())
-	check(dm.view == "elements" and _find_meta(dm, "el:" + esym) != null, "Draw flips the mat to its Elements page")
+	var tray: ConvertTray = dm.draw_tray
+	check(dm.view == "mat" and tray != null and _find_meta(tray, "el:" + esym) != null and app.hub.active.get("market", false), "Draw opens its tray of elements over the hand")
 	var suit_cards := Hand.suit_cards(hd, esym)
 	var want_card: String = suit_cards[-1]  # the player's pick, not just the deck's first
 	var n_hand: int = hd.hand.size()
-	_find_meta(dm, "el:" + esym).gui_input.emit(_release())
+	_find_meta(tray, "el:" + esym).gui_input.emit(_release())
+	check(dm.draw_tray == null, "a tapped element: the tray goes")
 	var picks_el: Array = top.call(CardPick)
 	var shown: int = 0 if picks_el.size() != 1 else picks_el[0].find_children("*", "Control", true, false).filter(
 		func(c): return str(c.get_meta("cmp", "")).begins_with("pick:") and c.get_meta("cmp") != "pick:tier1").size()
@@ -1753,11 +1755,12 @@ func _collections(app: App) -> void:
 	var hand_was: Array = hd.hand.duplicate()
 	while hd.hand.size() < Hand.most():
 		hd.hand.append(hd.deck.pop_back())
-	_find_meta(dm, "el:?").gui_input.emit(_release())
-	check(top.call(CardPick).is_empty() and dm.get_children().any(func(c): return c is Label and c.text == "Your hand is full."), "the ? with a full hand: says so, no card pick")
+	ConvertTray.toggle_draw(dm)
+	_find_meta(dm.draw_tray, "el:?").gui_input.emit(_release())
+	check(top.call(CardPick).is_empty() and dm.draw_tray != null and dm.get_children().any(func(c): return c is Label and c.text == "Your hand is full."), "the ? with a full hand: says so, no card pick, the tray stays")
 	hd.deck += hd.hand.filter(func(n): return not hand_was.has(n))
 	hd.hand = hand_was
-	_find_meta(dm, "el:?").gui_input.emit(_release())
+	_find_meta(dm.draw_tray, "el:?").gui_input.emit(_release())
 	var cps: Array = top.call(CardPick)
 	var pick_card: String = hd.deck[-1]
 	check(cps.size() == 1, "the ? opens the card pick")
