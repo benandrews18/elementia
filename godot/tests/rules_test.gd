@@ -858,7 +858,9 @@ func _ready() -> void:
 	check(not DraftStations.choose_badge(d_swap, d_badge) and not DraftStations.choose_badge(d_swap, d_badge, "high_tide") and DraftStations.choose_badge(d_swap, d_badge, "bedrock")
 		and Badges.held(d_swap) == ["sprout", "live_wire", "layers", d_badge] and d_swap.elements.is_empty(), "badges: 4 at most; a 5th takes the place of one picked, for its price")
 	var sp := {"draft": {"badges": [], "stop": 3}}
-	check(Badges.add(sp, "sprout") and sp.draft.sprout == 3, "badges: Sprout grows from when it's taken")
+	check(Badges.add(sp, "sprout") and sp.draft.sprout == 3 and Badges.mult(sp, [], 0) == 0, "badges: Sprout grows from when it's taken, nothing at first")
+	sp.draft.stop = 5
+	check(Badges.mult(sp, [], 0) == 2, "badges: Sprout, +1 for each station beaten since")
 	for su in d_bcost:
 		ds.elements[su] = 2.0
 	check(not DraftStations.choose_badge(ds, "nothing") and DraftStations.choose_badge(ds, d_badge) and d_bcost.keys().all(func(su): return Catalog.count(ds, su) == 2 - d_bcost[su]) and Badges.has(ds, d_badge) and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
@@ -1207,7 +1209,7 @@ func _badge_tests() -> void:
 		with.draft.badges = [id]
 		return Mat.score(Mat.on_mat(with), with, {}).total > Mat.score(Mat.on_mat(s), s, {}).total
 	var failed := []
-	for id in ["treasure_chest", "ripples", "chain_reaction", "power_surge", "spare_battery", "live_wire", "full_charge", "sprout",
+	for id in ["treasure_chest", "ripples", "chain_reaction", "power_surge", "spare_battery", "live_wire", "full_charge",
 			"prize_crop", "green_thumb", "cross_pollination", "bedrock", "rough_diamond", "metal_detector", "deep_roots", "quiet_forest",
 			"food_chain", "tree_rings", "forest_floor", "bakers_dozen", "fresh_oven", "layers", "high_rise", "savings_bank", "shooting_star", "constellation",
 			"second_helping", "telescope"]:

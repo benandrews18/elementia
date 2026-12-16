@@ -65,7 +65,11 @@ trimmed", 2026-12-14).
    **Built 2026-12-16: a, b, c, d;** Galactic Packs offer 3 (the user, 2026-12-16); the art cut
    (`tools/cosmic_icons.py`: `badge:<id>`, `galactic:<id>` in icons.json). **Next: e, then f.** Notes for e/f:
    a card's state is keyed by its name and the deck never holds a name twice, so Mirror can't add a real
-   copy: asked the user (2026-12-16) whether Mirror copies another card's plating, bonus and mark instead.
+   copy. Decided (the user, 2026-12-16): Mirror adds a run-only card, shown as "Mirror" with the 🪞 Noto
+   picture, that shares everything of the card mirrored but its name (icons, parts, points, plating, station,
+   marks). Back end: its own unique name ("Mirror", "Mirror 2", ...) in `s.mirrors {name: original}`;
+   `Catalog.mat_card` (and every read by name) answers for it with the original's row under its name; its
+   ups/cardBonus/gains/marks copied when made. Sprout: no +1 at first (built 2026-12-16).
    Echo: mark "echo", counts twice in `Mat.groups`. Gravity: mark, +1 multiplier while in the hand at
    Lock In. Asteroid Mine: mark, pays its ITEM_SUIT_COST_TABLE suits when played (`Draft.give_element`).
    Big Bang: cards with an unowned card part; up to 2 random unowned parts in its place. Space Dock:

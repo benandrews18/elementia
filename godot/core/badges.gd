@@ -126,7 +126,7 @@ static func mult(s: Dictionary, cards: Array, cols: int, g := {}) -> int:
 		for x in c.stations:
 			stations[x] = true
 	var out := 0
-	if bs.has("sprout"): out += 1 + int(s.draft.get("stop", 0)) - int(s.draft.get("sprout", 0))  # +1 more for each station beaten since
+	if bs.has("sprout"): out += int(s.draft.get("stop", 0)) - int(s.draft.get("sprout", 0))  # +1 for each station beaten since, nothing at first (the user, 2026-12-16)
 	if bs.has("chain_reaction"): out += plays.size()  # no limit (the user, 2026-12-16)
 	if bs.has("power_surge") and plays.any(func(p): return p.size() >= 5): out += 3
 	if bs.has("spare_battery") and h is Dictionary: out += int(h.tosses)
