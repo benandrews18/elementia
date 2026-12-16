@@ -38,7 +38,13 @@ trimmed", 2026-12-14).
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
 1b. **Effects batch** (the user, 2026-12-16; spec: `../effects_text.md`, the user's texts). Waits for the
    answers to the open questions in the chat of 2026-12-16 (Big Bang, Collapse/Carbon Copy, Echo vs Crystal,
-   planet names, Deep Roots, "display" vs "mat", new badges' stations). In this order:
+   planet names, Deep Roots, "display" vs "mat", new badges' stations).
+   Answered (the user, 2026-12-16), go given: Prize Crop badge -> Blue Ribbon; planets -> Metalize,
+   Organification, Petrify, Supercharge; Crystal removed (Echo: counts as 2 cards for combos);
+   Collapse/Carbon Copy: only badges a double helps can be picked, the rest greyed; Big Bang: only cards
+   with parts, 2 parts at random; Mirror: an exact copy; Deep Roots: "your first 6 cards" (rule unchanged);
+   "display" everywhere; Ice Cream at the Bakery, Synthesis Greenhouse, Fusion Power Plant, Carbon Copy
+   the City. Art: `images/Glossy Cosmic Game Icon Collection.png` (4x3, dark background). In this order:
    a. **Score to Beat** (quick): after the station's display is scored, the combo-icon strip shows
       "Score to Beat: X" and holds a moment, so the player sees what happened.
    b. **Texts and renames:** every text in `effects_text.md` into `game_data.json`; the Greenhouse badge

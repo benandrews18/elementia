@@ -5,6 +5,7 @@ extends Node
 
 @onready var mat: DisplayMatScreen = get_parent()
 var _rival_top: Control  # its header, over the meter
+var _beat: Control  # its "Score to Beat", till the player's turn
 
 
 ## A station's display to beat (the user, 2026-12-04): its header covers the
@@ -64,9 +65,34 @@ func _rival_in() -> void:
 		bounce(c)
 
 
+## The station's count done: its combo icons give way to "Score to Beat: X",
+## held a moment so the player sees what the count was for (the user, 2026-12-16).
+func _to_beat(total: float) -> void:
+	var row: Array = mat._chip_row.filter(func(c): return is_instance_valid(c))
+	if row.is_empty():
+		return
+	var y: float = row.map(func(c): return c.position.y).min()
+	var l := Tok.label("Score to Beat: " + Util.thousands(int(total)), 17, Tok.INK, 900)
+	l.set_meta("cmp", "rival:beat")
+	l.size = Vector2(mat.size.x, 40)
+	l.position = Vector2(0, y)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.pivot_offset = l.size / 2
+	mat._body.add_child(l)
+	for c: Control in row:
+		c.modulate.a = 0.0
+	bounce(l, 1.25)
+	Sfx.play("total")
+	_beat = l
+	await get_tree().create_timer(1.4 if Juice.on() else 0.0).timeout
+
+
 ## Swept off to the left, the header up off the meter: the player's turn.
 func rival_out(done: Callable) -> void:
 	var over := func():
+		if is_instance_valid(_beat):
+			_beat.queue_free()
 		mat.rival = {}
 		mat.playing = false
 		mat._redraw()
@@ -81,6 +107,8 @@ func rival_out(done: Callable) -> void:
 		i += 1
 	for c: Control in mat._chip_nodes.values():
 		tw.tween_property(c, "modulate:a", 0.0, 0.3)
+	if is_instance_valid(_beat):
+		tw.tween_property(_beat, "modulate:a", 0.0, 0.3)
 	tw.tween_property(_rival_top, "position:y", -_rival_top.size.y - 10, 0.4).set_delay(0.3)
 	tw.chain().tween_callback(over)
 
@@ -153,6 +181,10 @@ func play_lock_in(on_done: Callable) -> void:
 	bounce(qm.total_label())
 	bounce(mat._chip_nodes.get("order"))
 	await get_tree().create_timer(0.38 + 0.3).timeout
+	if not mat.rival.is_empty():
+		await _to_beat(sc.total)
+		if not is_instance_valid(mat):
+			return
 	for col in sc.cols if mat.rival.is_empty() else []:
 		if not Util.get_or(Progress.prefs, "everUnlockedMatCollections", []).has(col.id):
 			Progress.discover_collection(col.id)

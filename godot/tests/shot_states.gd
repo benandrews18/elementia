@@ -344,6 +344,9 @@ func _ready() -> void:
 				app.panel_node._tally.show_score(app.panel_node.rival.score, Orders.tiers(int(Game.state.visits)))
 				if state in ["draft_rival", "draft_rule"]:
 					OrderInfo.open(app)
+				if state == "draft_station":  # its count done: "Score to Beat" over the combo icons
+					app.panel_node.count._to_beat(app.panel_node.rival.score)
+					await get_tree().create_timer(0.5).timeout
 				if state == "draft_turn":  # its banner, held while it's down
 					app.draft_flow._turn_banner("Deep Mine", func(): pass)
 					await get_tree().create_timer(0.6).timeout
