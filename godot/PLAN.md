@@ -78,6 +78,13 @@ trimmed", 2026-12-14).
    the hand/rule badges greyed in the picker (reuse the badge-swap choice). Synthesis/Fusion: in
    `Mat.groups`, Organic also counts as Earth, Reactive as Metal. Ice Cream: +6, -1 each challenge
    (`s.draft.melt`), gone at 0.
+   Step e worked out (2026-12-16, nothing built yet): GALACTIC rows with emoji "galactic:<id>"; marks are one per
+   card (s.marks), so echo/gravity/asteroid_mine join quasar/prism/meteorite in `cosmic_card`. Gravity in
+   `Mat.score` (s.hand.hand minus s.mat). Asteroid Mine in `Hand.play`: `Mat.card(s,n).pips` via give_element.
+   Mirror: `Catalog.mat_card` falls back to `Game.state.mirrors[name]` (row of the original, emoji 🪞, add 🪞 to
+   fetch_icons); the shown name must read "Mirror" (item_card `_name_box` uses the key). Collapse/Carbon Copy:
+   `Badges.count(s,id)` (held + s.draft.twice + carbon), mult/flat lines x count, points' x2 -> pow; the pick
+   reuses phase "badges" with s.draft.twin and greyed tiles; `_short()` must ignore freeBadge (Comet too).
    Not taken (the user, 2026-12-16): the other brainstorm ideas (Snowball, Open Sky, Echo Chamber, ...).
    Later thought: the Power Plant badges feel boring.
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
