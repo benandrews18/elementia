@@ -36,6 +36,29 @@ trimmed", 2026-12-14).
    e. The always-on ability on the mat: see "Open".
    Decided (the user, 2026-12-15): button names as proposed (in DRAFT_CAPS: "Name: text"); the always-on icon first on the mat page's top edge, left.
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
+1b. **Effects batch** (the user, 2026-12-16; spec: `../effects_text.md`, the user's texts). Waits for the
+   answers to the open questions in the chat of 2026-12-16 (Big Bang, Collapse/Carbon Copy, Echo vs Crystal,
+   planet names, Deep Roots, "display" vs "mat", new badges' stations). In this order:
+   a. **Score to Beat** (quick): after the station's display is scored, the combo-icon strip shows
+      "Score to Beat: X" and holds a moment, so the player sees what happened.
+   b. **Texts and renames:** every text in `effects_text.md` into `game_data.json`; the Greenhouse badge
+      Prize Crop renamed (proposed: Blue Ribbon, the art fits); "colours" not "suits" (Layers, Classic
+      Fruit Cake); "discard pile" wording; Metropolis's Rent lists the building icons on a line below.
+   c. **Rule changes in the texts:** Black Hole removed (old saves: drop it from offers); Lucky Star always;
+      Crystal never breaks; planets convert all a card's icons; Chain Reaction no limit; Booster and
+      Cross-Pollination +1 multiplier a combo (not one card bigger); Under Pressure +1 a full tier 1 stack;
+      Deep Roots +5; Quiet Forest 12 cards; Tree Rings +5; Message in a Bottle and Hibernation draw a card
+      first next challenge; Layers +2 multiplier. Rules lock re-recorded.
+   d. **Keyword styling:** one rich-text helper for every effect text: the keywords bold/coloured, the
+      4 colours with their icon on the left, Plays with the card icon, Collection with the star.
+   e. **New galactic cards:** Mirror, Echo, Asteroid Mine (pays the card's element cost when played),
+      Gravity (+1 multiplier while in hand), Big Bang (a card explodes into up to 2 of its parts),
+      Collapse, Space Dock (+1 badge slot, 1 card fewer in the first hand). Planets renamed.
+   f. **New badges:** Ice Cream (+6 multiplier, 1 less each challenge), Synthesis (Organic counts as
+      Earth), Fusion (Reactive counts as Metal), Carbon Copy (a copy of a badge you hold).
+   Art: the user generates it from the prompts given 2026-12-16 (badges into `assets/badges/`).
+   Not taken (the user, 2026-12-16): the other brainstorm ideas (Snowball, Open Sky, Echo Chamber, ...).
+   Later thought: the Power Plant badges feel boring.
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
    balance, `tools/make_sounds.py` makes the files; the style is written there).
    Music: the user brings their own later.
