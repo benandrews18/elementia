@@ -286,6 +286,7 @@ static func galactic_tile(id: String, sz: Vector2) -> Panel:
 	t.position = Vector2(4, 38 + px)
 	t.size = Vector2(sz.x - 8, sz.y - px - 42)
 	p.add_child(t)
+	EffectText.of(t)
 	return p
 
 
@@ -317,6 +318,7 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 	t.position = Vector2(4, 30 + px)
 	t.size = Vector2(sz.x - 8, sz.y - px - 34)
 	p.add_child(t)
+	EffectText.of(t)
 	return p
 
 

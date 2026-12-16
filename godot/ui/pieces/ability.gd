@@ -93,9 +93,11 @@ static func box(cap: String, w: float) -> Panel:
 		var tl := Tok.label(ab[1], 14, Color.WHITE, 700)
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.position = Vector2(nl.position.x, y + 22)
-		var th := tl.get_theme_font("font").get_multiline_string_size(ab[1], HORIZONTAL_ALIGNMENT_LEFT, tw, 14).y
+		var more: String = EffectText.extra(cap, kind, 22)
+		var th := tl.get_theme_font("font").get_multiline_string_size(ab[1], HORIZONTAL_ALIGNMENT_LEFT, tw, 14).y + (26.0 if more != "" else 0.0)
 		tl.size = Vector2(tw, th)
 		p.add_child(tl)
+		EffectText.of(tl, more)
 		y += maxf(D, 22 + th) + 12
 	p.size = Vector2(w, y - 12 + PAD)
 	return p

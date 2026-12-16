@@ -24,6 +24,7 @@ func _ready() -> void:
 	$Window.title = ab[0]
 	$Window/Content/Pic.texture = Data.icon(Data.t("ITEM_EMOJI")[cap])
 	$Window/Content/Text.text = ab[1]
+	EffectText.of($Window/Content/Text)
 	var on := Mat.caps_on(Game.state).has(cap)
 	short = DraftPay.lacks(Game.state, DraftPay.cap_price(cap))
 	$Window/Content/ActRow.visible = not on

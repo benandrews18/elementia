@@ -841,6 +841,7 @@ func _badges(page: Control) -> void:
 		d.position = Vector2(62, i * row_h + 20)
 		d.size = Vector2(scroll.size.x - 70, row_h - 20)
 		list.add_child(d)
+		EffectText.of(d)
 	list.custom_minimum_size = Vector2(scroll.size.x, held.size() * row_h)
 
 
