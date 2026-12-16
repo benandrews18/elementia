@@ -35,9 +35,11 @@ static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	var grow := int(Util.get_or(s, "grow", {}).get(name, 0))  # Homestead's: added last, never doubled by silver or gold
 	if lv == 0 and bonus == 0 and mark == "" and gains.is_empty() and grow == 0:
 		return c
-	var pts: float = (c.points + bonus + (METEORITE if mark == "meteorite" else 0)) * (2 if mark == "crystal" else 1)
+	var pts: float = c.points + bonus + (METEORITE if mark == "meteorite" else 0)  # an old Crystal mark: nothing now
+	# A planet converts all its icons to its colour (the user, 2026-12-16): the last one wins. Older saves' gains
+	# (icons added) read the same way: the card's icons become the last one gained.
 	var pips: Array = [] if mark == "meteorite" else Data.t("ELEMENT_SUIT_LABEL").keys() if mark == "prism" \
-		else c.pips + gains.filter(func(su): return not c.pips.has(su))
+		else [gains[-1]] if not gains.is_empty() else c.pips
 	var prize := 1 if lv > 0 and Badges.has(s, "prize_crop") else 0  # silver x3, gold x4
 	return c.merged({"points": pts * (1 + lv + prize) + grow, "pips": pips, "mark": mark}, true)
 
@@ -356,8 +358,8 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if classic and has(cards, "Space Station") else 0
 	var crops: int = groups(cards).su.size() if rule == "cropRotation" else 0  # Crop Rotation: +1 per colour
 	crops += cards.filter(func(c): return c.get("mark") == "quasar").size()  # a galactic pack's Quasar: +1 each
-	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size()) + DraftCaps.mult(s, cards)
-	var layered: bool = (classic and has(cards, "Fruit Cake") or Badges.has(s, "layers")) and Data.t("ELEMENT_SUIT_LABEL").keys().all(
+	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size(), g) + DraftCaps.mult(s, cards)
+	var layered: bool = classic and has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult
 	var order_mult := Orders.mult_for(cards, s)

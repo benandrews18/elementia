@@ -59,7 +59,7 @@ func grant_stars(n: int) -> void:
 # ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 12  # bump with a step in upgrade() when a save needs changing to load
+const SAVE_VERSION := 13  # bump with a step in upgrade() when a save needs changing to load
 const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
@@ -180,6 +180,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v11(s)
 	if v < 12 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v12(s)
+	if v < 13 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v13(s)
 	s.erase("saveVersion")
 	return s
 
@@ -296,6 +298,15 @@ static func _draft_v11(s: Dictionary) -> void:
 static func _draft_v12(s: Dictionary) -> void:
 	s.items = Util.get_or(s, "items", []) + Util.get_or(s.draft, "caps", [])
 	s.draft.erase("caps")
+
+
+## Black Hole and Crystal are gone (the user, 2026-12-16): out of a galactic pack on offer.
+static func _draft_v13(s: Dictionary) -> void:
+	var gone := ["black_hole", "crystal"]
+	if s.draft.get("phase") == "galactic":
+		s.draft.opts = s.draft.get("opts", []).filter(func(id): return not gone.has(id))
+	if gone.has(s.draft.get("cosmic", {}).get("id")):
+		s.draft.erase("cosmic")
 
 
 func has_save() -> bool:

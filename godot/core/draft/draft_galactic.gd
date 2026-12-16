@@ -36,7 +36,7 @@ static func choose_galactic(s: Dictionary, id: String) -> bool:
 				more += k
 		"lucky_star":
 			var cards: Array = s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) and Mat.level(s, n) < Draft.GOLD)
-			if not cards.is_empty() and Rng.next() < 0.25:
+			if not cards.is_empty():  # always (the user, 2026-12-16)
 				s.ups = Util.get_or(s, "ups", {})
 				s.ups[Rng.pick(cards)] = Draft.GOLD
 	DraftPacks.after_cards(s)
@@ -62,8 +62,6 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 	var id: String = s.draft.cosmic.id
 	Draft.note(s, id, name)
 	match id:
-		"black_hole":
-			Draft.drop_card(s, name)
 		"nebula":
 			s.ups = Util.get_or(s, "ups", {})
 			s.ups[name] = Mat.level(s, name) + 1
@@ -75,7 +73,7 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 		"pulsar":
 			s.cardBonus = Util.get_or(s, "cardBonus", {})
 			s.cardBonus[name] = int(s.cardBonus.get(name, 0)) + 10
-		"quasar", "prism", "crystal", "meteorite":
+		"quasar", "prism", "meteorite":
 			s.marks = Util.get_or(s, "marks", {})
 			s.marks[name] = id
 		_:  # a planet: its colour's icon

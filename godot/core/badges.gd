@@ -42,9 +42,7 @@ static func scoring(s: Dictionary) -> Array:
 	return held(s).filter(func(id): return id == "sprout" or Data.t("BADGE_BY_ID")[id].kind == "score")
 
 
-## groups() with the badges that make combos bigger: Small School (a
-## station's), Booster (Reactive's), Cross-Pollination (a shared part's);
-## a group of 2 counts as 3.
+## groups() with Small School: a station's group of 2 counts as 3.
 static func groups(g: Dictionary, s: Dictionary) -> Dictionary:
 	var bs := held(s)
 	if bs.is_empty():
@@ -55,9 +53,7 @@ static func groups(g: Dictionary, s: Dictionary) -> Dictionary:
 			if (only == "" or k == only) and out[k] >= 2:
 				out[k] += 1
 		return out
-	return {"st": bigger.call(g.st) if bs.has("small_school") else g.st,
-		"su": bigger.call(g.su, "reactive") if bs.has("booster") else g.su,
-		"cp": bigger.call(g.cp) if bs.has("cross_pollination") else g.cp}
+	return g.merged({"st": bigger.call(g.st)}, true) if bs.has("small_school") else g
 
 
 ## The cards a badge picks out once, for every card's points (points()).
@@ -92,8 +88,8 @@ static func points(c: Dictionary, p: float, k: Dictionary) -> float:
 			p += BOOST
 	if bs.has("full_charge"): p += 3
 	if bs.has("bedrock") and Mat.is_tier1(c): p += 3
-	if bs.has("deep_roots") and k.start.has(c.name): p += 8
-	if bs.has("tree_rings") and k.last.has(c.name): p += 4
+	if bs.has("deep_roots") and k.start.has(c.name): p += 5
+	if bs.has("tree_rings") and k.last.has(c.name): p += 5
 	if bs.has("food_chain") and k.cards.any(func(o): return Mat.direct_items(o).has(c.name)): p += 5
 	if bs.has("ripples") and k.first.has(c.name): p *= 2
 	if bs.has("second_helping") and k.second.has(c.name): p *= 2
@@ -113,18 +109,11 @@ static func flat(s: Dictionary) -> float:
 	if bs.has("treasure_chest") and h is Dictionary: out += 2 * int(h.get("thrown", h.discards.size()))
 	if bs.has("bakers_dozen"): out += 13 * plays.filter(func(p): return p.size() >= 4).size()
 	if bs.has("savings_bank") and h is Dictionary: out += 2 * int(h.get("bank", 0))
-	if bs.has("message_bottle") and h is Dictionary:  # the best card discarded, still scoring
-		var mat: Array = Util.get_or(s, "mat", [])
-		var best := 0.0
-		for n in h.get("tossed", []):
-			if not mat.has(n) and Mat.card(s, n) != null:
-				best = maxf(best, Mat.card(s, n).points)
-		out += best
 	return out
 
 
-## The multiplier the badges add.
-static func mult(s: Dictionary, cards: Array, cols: int) -> int:
+## The multiplier the badges add (`g`: the combos as scored, groups()).
+static func mult(s: Dictionary, cards: Array, cols: int, g := {}) -> int:
 	var bs := held(s)
 	if bs.is_empty():
 		return 0
@@ -138,16 +127,19 @@ static func mult(s: Dictionary, cards: Array, cols: int) -> int:
 			stations[x] = true
 	var out := 0
 	if bs.has("sprout"): out += 1 + int(s.draft.get("stop", 0)) - int(s.draft.get("sprout", 0))  # +1 more for each station beaten since
-	if bs.has("chain_reaction"): out += clampi(plays.size() - 1, 0, 3)
+	if bs.has("chain_reaction"): out += plays.size()  # no limit (the user, 2026-12-16)
 	if bs.has("power_surge") and plays.any(func(p): return p.size() >= 5): out += 3
 	if bs.has("spare_battery") and h is Dictionary: out += int(h.tosses)
-	if bs.has("under_pressure") and pk.slot.filter(func(x): return x.kind == "full" and x.get("stack", []).size() >= pk.L.perSlot).size() >= 3: out += 3
-	if bs.has("quiet_forest") and s.items.size() <= 14: out += 3
+	if bs.has("under_pressure"): out += pk.slot.filter(func(x): return x.kind == "full" and x.get("stack", []).size() >= pk.L.perSlot).size()
+	if bs.has("quiet_forest") and s.items.size() <= 12: out += 3
 	if bs.has("sugar_rush") and full and plays.size() <= 2: out += 4
 	if bs.has("rush_hour") and full: out += 3
 	if bs.has("grand_opening"): out += 2 * cols
 	if bs.has("constellation"): out += stations.size()
 	if bs.has("high_rise"): out += cards.filter(func(c): return c.tier == "CREATION").size()
+	if bs.has("booster") and not g.is_empty() and Mat.combo_tier(int(g.su.get("reactive", 0))) > 0: out += 1
+	if bs.has("cross_pollination") and not g.is_empty(): out += g.cp.values().filter(func(n): return Mat.combo_tier(int(n)) > 0).size()
+	if bs.has("layers") and Data.t("ELEMENT_SUIT_LABEL").keys().all(func(su): return cards.any(func(c): return c.pips.has(su))): out += 2
 	return out
 
 

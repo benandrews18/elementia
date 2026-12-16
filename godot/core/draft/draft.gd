@@ -261,9 +261,6 @@ static func _badges_after(s: Dictionary) -> Array:
 		low.sort_custom(func(a, b): return Mat.card(s, a).points < Mat.card(s, b).points)
 		s.cardBonus = Util.get_or(s, "cardBonus", {})
 		s.cardBonus[low[0]] = int(s.cardBonus.get(low[0], 0)) + 2
-	for n in played:  # a galactic pack's Crystal: 1 in 4 it breaks
-		if Util.get_or(s, "marks", {}).get(n) == "crystal" and Rng.next() < 0.25:
-			drop_card(s, n)
 	var got := DraftCaps.after(s)  # Homestead's growth, Metropolis' rent
 	if Badges.has(s, "ore_cart"):
 		got.append(give_element(s, "metal"))

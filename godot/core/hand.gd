@@ -40,10 +40,12 @@ static func deal(s: Dictionary) -> Dictionary:
 		var best: String = h.deck.reduce(func(a, n): return n if Mat.card(s, n).points > Mat.card(s, a).points else a)
 		h.deck.erase(best)
 		h.deck.push_front(best)
-	var kept: String = Util.get_or(s.get("draft", {}), "kept", "")  # Hibernation's card, kept from the last challenge
-	if h.deck.has(kept):
-		h.deck.erase(kept)
-		h.hand.append(kept)
+	var kept = Util.get_or(s.get("draft", {}), "kept", [])  # Message in a Bottle's and Hibernation's, from the last challenge
+	for n in kept if kept is Array else [kept]:  # an older save: one name
+		if h.deck.has(n):
+			h.deck.erase(n)
+			h.hand.append(n)
+	if s.has("draft"):
 		s.draft.erase("kept")
 	draw(h, start() + (2 if Badges.has(s, "high_tide") else 0) - h.hand.size())  # never past the most (draw())
 	DraftCaps.magnet(s, h)  # Space Station: from now on Metal cards first
@@ -252,13 +254,17 @@ static func suit_cards(h: Dictionary, sym: String, s := {}) -> Array:
 	return h.deck.filter(func(n): return Mat.card(s, n) != null and (Mat.card(s, n).pips.has(suit) or t1 and Mat.is_tier1(Mat.card(s, n))))
 
 
-## Hibernation: the best card left in the hand waits for the next challenge's.
+## The cards drawn first next challenge (the user, 2026-12-16): Message in a
+## Bottle's, the best left in the hand; Hibernation's, the best in the discard pile.
 static func hibernate(h: Dictionary, s: Dictionary) -> void:
-	if not Badges.has(s, "hibernation") or h.hand.is_empty():
-		return
-	var best: Array = h.hand.duplicate()
-	best.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
-	s.draft.kept = best[0]
+	var kept := []
+	for pair in [["message_bottle", h.hand], ["hibernation", h.discards]]:
+		var from: Array = pair[1].filter(func(n): return not kept.has(n) and Mat.card(s, n) != null)
+		if Badges.has(s, pair[0]) and not from.is_empty():
+			from.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
+			kept.append(from[0])
+	if not kept.is_empty():
+		s.draft.kept = kept
 
 
 ## Any card from the deck, for 1 Unknown Element token.

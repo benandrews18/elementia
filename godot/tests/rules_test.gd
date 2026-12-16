@@ -1073,11 +1073,9 @@ func _ready() -> void:
 
 	# One place reads a card (Mat.card): bonus, marks, gained icons, upgrades (Draft & Craft, 2026-12-04).
 	var egg: Dictionary = Catalog.mat_card("Egg")
-	var mcs := {"items": ["Egg"], "ups": {"Egg": 1}, "cardBonus": {"Egg": 2}, "gains": {"Egg": ["metal", egg.pips[0]]}}
-	check(Mat.card({}, "Egg") == egg and Mat.card(mcs, "Egg").points == (egg.points + 2) * 2 and Mat.card(mcs, "Egg").pips == egg.pips + ["metal"]
-		and Mat.card(mcs, "Egg", 0).points == egg.points + 2, "card: a bonus, a silver upgrade, a gained icon once, at another level")
-	mcs.marks = {"Egg": "crystal"}
-	check(Mat.card(mcs, "Egg").points == (egg.points + 2) * 4, "card: Crystal doubles it")
+	var mcs := {"items": ["Egg"], "ups": {"Egg": 1}, "cardBonus": {"Egg": 2}, "gains": {"Egg": ["metal"]}}
+	check(Mat.card({}, "Egg") == egg and Mat.card(mcs, "Egg").points == (egg.points + 2) * 2 and Mat.card(mcs, "Egg").pips == ["metal"]
+		and Mat.card(mcs, "Egg", 0).points == egg.points + 2, "card: a bonus, a silver upgrade, its icons converted, at another level")
 	mcs.marks = {"Egg": "meteorite"}
 	check(Mat.card(mcs, "Egg").pips.is_empty() and Mat.card(mcs, "Egg").points == (egg.points + 2 + Mat.METEORITE) * 2, "card: Meteorite, more points, no icons")
 	mcs.marks = {"Egg": "prism"}
@@ -1212,7 +1210,7 @@ func _badge_tests() -> void:
 	for id in ["treasure_chest", "ripples", "chain_reaction", "power_surge", "spare_battery", "live_wire", "full_charge", "sprout",
 			"prize_crop", "green_thumb", "cross_pollination", "bedrock", "rough_diamond", "metal_detector", "deep_roots", "quiet_forest",
 			"food_chain", "tree_rings", "forest_floor", "bakers_dozen", "fresh_oven", "layers", "high_rise", "savings_bank", "shooting_star", "constellation",
-			"message_bottle", "second_helping", "telescope"]:
+			"second_helping", "telescope"]:
 		if not more.call(id, base):
 			failed.append(id)
 	check(failed.is_empty(), "badges: each scores more on a mat that suits it (not: %s)" % [failed])
@@ -1234,7 +1232,8 @@ func _badge_tests() -> void:
 		return base.merged({"mat": [a, b], "items": [a, b], "matPlays": [[a, b]], "ups": {}}, true)
 	var same_station: Array = cards.filter(func(n): return not Mat.is_tier1(row.call(n)) and row.call(n).stations == row.call(react[0]).stations and row.call(n).pips != row.call(react[0]).pips)
 	check(more.call("small_school", pair.call(react[0], same_station[0])), "badges: Small School, 2 of a station a combo")
-	check(more.call("booster", pair.call(react[0], react[1])), "badges: Booster, 2 Reactive cards a combo")
+	var trio: Dictionary = base.merged({"mat": react.slice(0, 3), "items": react.slice(0, 3), "matPlays": [react.slice(0, 3)], "ups": {}}, true)
+	check(react.size() >= 3 and more.call("booster", trio), "badges: Booster, a Reactive combo +1 multiplier")
 	check(more.call("secret_recipe", pair.call(two_parts, part)), "badges: Secret Recipe, one part missing")
 	var full: Dictionary = base.merged({"demoStage": 0, "mat": mat.slice(1, 4), "items": mat.slice(1, 4), "matPlays": [mat.slice(1, 4)]}, true)
 	check(more.call("rush_hour", full) and more.call("sugar_rush", full), "badges: Rush Hour and Sugar Rush, a full mat")
@@ -1265,11 +1264,14 @@ func _badge_tests() -> void:
 	var sw: Dictionary = hs.call(["wishing_star"])
 	var best_pts: float = deck.map(func(n): return Mat.card(sw, n).points).max()
 	check(range(5).all(func(_i): return Hand.deal(sw).hand.any(func(n): return Mat.card(sw, n).points == best_pts)), "badges: Wishing Star, the highest card in the first hand")
-	var s3: Dictionary = hs.call(["hibernation"])
+	var s3: Dictionary = hs.call(["hibernation", "message_bottle"])
 	var h3 := Hand.deal(s3)
+	Hand.discard(h3, h3.hand.slice(0, 2), s3)
+	var best_of := func(a: Array) -> String: return a.reduce(func(x, n): return n if Mat.card(s3, n).points > Mat.card(s3, x).points else x)
+	var want := [best_of.call(h3.hand), best_of.call(h3.discards)]
 	Hand.hibernate(h3, s3)
-	var kept: String = s3.draft.kept
-	check(Hand.deal(s3).hand.has(kept) and not s3.draft.has("kept"), "badges: Hibernation, the best card kept for the next hand")
+	var next := Hand.deal(s3)
+	check(s3.draft.get("kept") == null and want.all(func(n): return next.hand.has(n)), "badges: Message in a Bottle (the hand's best) and Hibernation (the discard pile's) drawn first next time")
 	var lot := Mat.layout([], 0, Mat.mods(hs.call(["corner_lot"])))
 	check(lot.cols == Mat.layout([], 0).cols + 1 and lot.kinds.filter(func(x): return x != "locked").size() == Mat.layout([], 0).kinds.filter(func(x): return x != "locked").size() + 1,
 		"badges: Corner Lot, one more slot")
@@ -1312,10 +1314,7 @@ func _badge_tests() -> void:
 		and g0.draft.opts.all(func(id): return Data.t("GALACTIC_BY_ID").has(id)), "galactic: a pack of 2 effects")
 	DraftPacks.skip(g0)
 	check(Draft.phase(g0) != "galactic", "galactic: skipped, free and nothing given")
-	var bh: Dictionary = gal.call("black_hole")
 	var c0: String = deck[0]
-	check(Draft.phase(bh) == "galactic" and DraftGalactic.cosmic_card(bh, c0) and not bh.items.has(c0) and DraftGalactic.cosmic_card(bh, deck[1]) and Draft.phase(bh) != "galactic",
-		"galactic: Black Hole, 2 cards out, then on")
 	var neb: Dictionary = gal.call("nebula")
 	DraftGalactic.cosmic_card(neb, c0)
 	DraftGalactic.cosmic_done(neb)
@@ -1326,21 +1325,13 @@ func _badge_tests() -> void:
 	check(not nova.items.has(nova_from) and nova.items.size() == deck.size(), "galactic: Supernova, a card turned into another")
 	var ven: Dictionary = gal.call("venus")
 	DraftGalactic.cosmic_card(ven, c0)
-	check(Mat.card(ven, c0).pips.has("organic"), "galactic: Venus, an Organic icon gained")
+	check(Mat.card(ven, c0).pips == ["organic"], "galactic: Organification, its icons converted to Organic")
 	var pul: Dictionary = gal.call("pulsar")
 	DraftGalactic.cosmic_card(pul, c0)
 	check(Mat.card(pul, c0).points == row.call(c0).points + 10, "galactic: Pulsar, +10 for good")
 	var pri: Dictionary = gal.call("prism")
 	DraftGalactic.cosmic_card(pri, c0)
 	check(Mat.card(pri, c0).pips.size() == 4, "galactic: Prism, every colour")
-	var cry: Dictionary = gal.call("crystal")
-	DraftGalactic.cosmic_card(cry, c0)
-	check(Mat.card(cry, c0).points == row.call(c0).points * 2, "galactic: Crystal, double points")
-	cry.merge({"ups": {c0: 2}, "cardBonus": {c0: 10}, "mat": [c0]}, true)
-	Rng.feed([0.0, 0.0, 0.0])
-	Draft._badges_after(cry)
-	Rng.feed([])
-	check(not cry.items.has(c0) and not cry.ups.has(c0) and not cry.cardBonus.has(c0), "galactic: a broken Crystal leaves nothing: taken again, the card is as new")
 	var met: Dictionary = gal.call("meteorite")
 	DraftGalactic.cosmic_card(met, c0)
 	check(Mat.card(met, c0).points == row.call(c0).points + 25 and Mat.card(met, c0).pips.is_empty(), "galactic: Meteorite, +25 and no icons")
