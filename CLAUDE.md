@@ -1,11 +1,11 @@
 # Elementia
 
 A chemistry crafting game for kids, played on phones and tablets in
-portrait mode. **Classic Mode is the only mode.**
+portrait mode (design size 390x844; iPads get the same layout, scaled).
 
 **The game is the Godot 4 project in `godot/`** (since the cutover,
-2026-11-21). Before any work, read `godot/PLAN.md` (current milestone, next
-task, decisions) and update its log when done. `godot/EDITING.md` says how
+2026-11-21). Before any work, read `godot/PLAN.md` (work queue, decisions,
+setup facts, log) and update its log when done. `godot/EDITING.md` says how
 to change things in the Godot editor.
 
 Frozen history, never a reference to sync with: `game/` (the HTML
@@ -13,41 +13,93 @@ prototype, replaced on the website by the Godot web build),
 `print/` (the printed cards; a future board game would be its own
 project) and `archive/`.
 
+## The game modes
+
+Picked on New Game (the mode pick shows once a Classic game has been
+finished; a brand new player gets Quick Rules, then Classic).
+
+- **Classic:** 24 turns (visits); 25-40 is freeplay after it. Pick a
+  capstone, roll at stations, craft, travel, a Display Mat challenge every
+  3rd turn played with a hand of cards.
+- **Hard** and **Zen:** Classic's variants (`state.mode`).
+- **Missions:** short set goals in a few turns, stars for speed.
+- **Draft & Craft** (`core/draft/`, `ui/flow/draft_flow.gd`): the mode
+  being worked on. Its design and every step built live in
+  `godot/MECHANICS.md` ("F" onward). Packs and card choices paid in the 4
+  colours' elements, rival stations' displays to beat, a board (map) path,
+  badges, one capstone a run; ends at the board's end (about turn 20-24,
+  pace liked: don't retune unasked).
+- Tutorials: **Quick Rules** (the first New Game, and How to Play), the
+  Guided Tutorial (Professor Mouse; out of the menus), later-play 💡 hints.
+  Leaving to the title screen (Settings' Home) keeps the run saved.
+
 ## Source of truth
 
 - `godot/data/game_data.json`: `DATA` (each station's dice, shop rows
   `[emoji, name, tier, recipe, points]`, capstone and unlock rows) and the
   plain rule tables (suit costs, Display Mat collections, challenges'
-  numbers, ...). Tables built from them are computed (`Data.derive()`),
-  never stored or copied into code.
+  numbers, Draft & Craft's tables, ...). Tables built from them are computed
+  (`Data.derive()`), never stored or copied into code.
 - Item icons: a new emoji needs `python godot/tools/fetch_icons.py` (Noto
-  images). Hand-made art: `godot/assets/icons/` + `icons.json`.
+  images, pre-approved). Hand-made art: `godot/assets/icons/` + `icons.json`.
 - Rules are code in `godot/core/` and `godot/game/` (no nodes, no drawing).
-- A rule or data change must still load older saves (`Progress`).
+- A rule or data change must still load older saves (`Progress.upgrade()`,
+  `SAVE_VERSION`).
+- Player-facing changes: `CHANGELOG.md`. Lasting decisions: PLAN.md
+  "Decisions" (dated). Draft & Craft design: MECHANICS.md.
 
 ## Checks
 
 - `python godot/tools/check.py fast` after a change (add `--only <section>`
   for the play-test part that changed); `full` at the end of a step and
-  before a release. It must print `ALL PASSED`.
+  `release` before a big release. It must print `ALL PASSED`.
+- Screens only for a look that changed, only that part:
+  `--screens <prefix>`. A small text/layout tweak: just its screens.
 - No balance simulations (`draft_sim`, `sim.py`, `missions_sim`) unless the
-  user asks for one; don't plan them as a step either (2026-12-12).
+  user asks for one; don't plan them as a step either (2026-12-12). Say in
+  the report if a change may move the balance.
 - The rules lock (`godot/tests/goldens`, in git): a rule changed on purpose
   makes it fail; re-record with `parity.tscn -- --accept` and say why in the
   commit.
+- Godot from scripts: the `_console.exe` (path in PLAN.md "Setup facts"),
+  always with `--quit-after <frames>`: a script error doesn't quit Godot, it
+  hangs. Run checks through `check.py`. After a new `class_name`, run the
+  import once.
+- iPad: run screens or tests with `--size=820x1180`; a phone's screens must
+  not change with an iPad fix (`Tok.wide()`, `Tok.up(k)`; compare with
+  `tools/shot_diff.py`).
+- Touch-only or phone-only bugs: reproduce on the user's phone over adb
+  (taps, swipes, screenshots; free to do, even mid-run). adb:
+  `C:/Users/benan/Android/sdk/platform-tools/adb.exe`.
 
 ## Releases
 
 - **Phone (the user's, Android):** `python godot/tools/phone.py` builds the
   release-signed APK and installs it over Wi-Fi (setup: PLAN.md "Phone
-  builds"). The user's own phone: no need to ask.
-- **Web (testers, iPhones):** the Godot web export is the website:
+  builds"). No need to ask; not connected (`adb devices`): skip it, say so.
+- **Web (testers, iPhones/iPads):** the Godot web export is the website:
   `python godot/tools/web.py "What changed"`. The user's default
   (2026-11-21): publish every finished batch to both the phone and the
-  site without asking; a phone that isn't connected is skipped. Never push `master` to the
-  site repo's `main`.
+  site without asking. Never push `master` to the site repo's `main`.
 - Add a `CHANGELOG.md` entry for changes players see.
+
+## Working with the user on Elementia
+
+- The user designs and play-tests (mostly on an Android phone; testers on
+  iPhones/iPads via the website). Answer in plain words: what changed, what
+  to try, what's left, next step.
+- Batches of notes: sort into PLAN.md's work queue (quick fixes first), one
+  step at a time; each step: build, check, commit, release, report, then
+  the user compacts. Parked ideas go in PLAN.md, never built unasked.
+- New mechanics: talk first (godot-grill for open design questions), the
+  user decides; then MECHANICS.md/PLAN.md, then build.
+- Use the plugins unprompted: the matching godot-prompter skill for a new
+  system (report the pattern picked and the one rejected), godot-code-review
+  and ponytail-review/audit for reviews.
+- No parallel agent fan-outs; usage is the main limit.
 
 ## Conventions
 
 - Commit on `master`, one commit per logical change.
+- GDScript: no type inference from untyped values (`var x: bool = ...`).
+- Scenes are instanced through `Tok.make()`; rules use the `Rng` autoload.

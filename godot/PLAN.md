@@ -88,6 +88,16 @@ trimmed", 2026-12-14).
    reuses phase "badges" with s.draft.twin and greyed tiles; `_short()` must ignore freeBadge (Comet too).
    Not taken (the user, 2026-12-16): the other brainstorm ideas (Snowball, Open Sky, Echo Chamber, ...).
    Later thought: the Power Plant badges feel boring.
+1c. **Leaving a run, the iPad** (the user, 2026-12-16): audit of menus/tutorials staying over a new
+   game when leaving mid-run (`tests/restart_audit.gd`), and an iPad review. Findings and the fix plan:
+   below once agreed.
+1d. **Later, parked** (the user, 2026-12-16; not built yet):
+   a. Gathered elements fly into the element counter strip, not the hub's Inventory button.
+   b. Draft & Craft: while choosing a card or badge that costs elements, the strip's element icons
+      grow, so it's clear (mostly on a phone, where the strip is small) that they're being spent.
+   c. Draft & Craft: a single gathering option says "Tap to gather elements!", not "Choose an
+      Activity!"; the run's start (after the opening packs) shows it too, the player taps the
+      activity instead of getting the elements for free; that fly-in goes to the strip too (a).
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
    balance, `tools/make_sounds.py` makes the files; the style is written there).
    Music: the user brings their own later.
@@ -135,7 +145,7 @@ trimmed", 2026-12-14).
   (`tools/fetch_icons.py`); the Kenney CC0 sound packs too (2026-11-27).
 - Never push `master` to the site repo's `main`. The keystore and its
   password stay outside the repo. No personal info in external requests.
-- Don't change CLAUDE.md. No parallel agent fan-outs.
+- CLAUDE.md: changed only when the user asks (they did, 2026-12-16: modes and workflow added). No parallel agent fan-outs.
 
 ## Setup facts (for future sessions)
 
