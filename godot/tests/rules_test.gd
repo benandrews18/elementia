@@ -1304,6 +1304,19 @@ func _badge_tests() -> void:
 	offer = [{"kind": "suit", "name": "earth"}]
 	DraftPacks._special_packs(late, offer)
 	check(not offer.any(func(p): return p.kind == "top"), "packs: Tier IV once a run")
+	for t in 20:  # one galactic pack in each stretch, every run (the user, 2026-12-16)
+		var run: Dictionary = hs.call([])
+		var got := []
+		for done in range(1, 8):
+			run.draft.n = done + 1
+			var o := [{"kind": "suit", "name": "earth"}, {"kind": "suit", "name": "metal"}]
+			DraftPacks._special_packs(run, o)
+			if o.any(func(p): return p.kind == "galactic"):
+				got.append(done)
+		var per := DraftGalactic.WINDOWS.map(func(w): return got.filter(func(d): return d >= w[0] and d <= w[1]).size())
+		if per != [1, 1, 1, 1]:
+			check(false, "packs: one galactic in each stretch (%s)" % [got])
+			break
 	var gal := func(id: String) -> Dictionary:
 		var g: Dictionary = hs.call([])
 		g.draft.merge({"phase": "galactic", "opts": [id]}, true)

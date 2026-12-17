@@ -121,7 +121,7 @@ trimmed", 2026-12-14).
 1f. **The "?" count on the Convert/Draw tray** (the user, 2026-12-16): whenever the Convert tray (or a
    challenge's Draw tray) is open, in every mode, the Unknown Elements count sits as a square tile styled
    like the other element tiles, overlapping the tray's top right corner (not a round button).
-1g. **Galactic choices on a schedule** (the user, 2026-12-16): Draft & Craft guarantees one galactic
+1g. **Done 2026-12-16.** **Galactic choices on a schedule** (the user, 2026-12-16): Draft & Craft guarantees one galactic
    choice in each stretch of the board: before station 2, between stations 2 and 4, 4 and 6, 6 and 8
    (4 a run), at a random point inside each stretch.
 1h. **A station banner in Draft & Craft** (the user, 2026-12-16): whenever the player is at a station but
@@ -533,6 +533,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-16 (6): 1g: `DraftGalactic.WINDOWS`, one galactic pack offered per stretch (`s.draft.galWins`); the 10% from 8 on.
 - 2026-12-16 (5): a component in an item's row (`StationScreen.wide_row`) opens its card; planets' suit-icon art; the play test's draft race (the rival watched for before the hand).
 - 2026-12-16 (4): the foil pack art (`assets/ui/pack.webp`, the user's) behind every pack (`MatChoice.pack_wrap`).
 - 2026-12-16 (3): 1e a-b: `Ability.pop()` (a tapped capstone or ability icon: its effect, big icon; Classic's chips too),

@@ -313,8 +313,18 @@ static func _special_packs(s: Dictionary, out: Array) -> void:
 			out.append(TOP.duplicate())
 		else:
 			out[-1] = TOP.duplicate()
-	if done >= DraftGalactic.GALACTIC_FROM and Rng.next() < DraftGalactic.GALACTIC_ODDS and not (out.size() == 1 and out[0].kind == "top"):  # never in Tier IV's place
-		if out.is_empty():
+	var gal := false
+	for w in DraftGalactic.WINDOWS.size():
+		var win: Array = DraftGalactic.WINDOWS[w]
+		var had: Array = Util.get_or(s.draft, "galWins", [])
+		if done >= win[0] and done <= win[1] and not had.has(w):  # its last chance: surely; before it: 1 in (chances left)
+			gal = Rng.next() < 1.0 / (win[1] - done + 1)
+			if gal:
+				s.draft.galWins = had + [w]
+	if done >= DraftGalactic.GALACTIC_FROM:
+		gal = Rng.next() < DraftGalactic.GALACTIC_ODDS
+	if gal:
+		if out.is_empty() or out.size() == 1 and out[0].kind == "top":  # never in Tier IV's place
 			out.append(DraftGalactic.GALACTIC.duplicate())
 		else:
 			out[0] = DraftGalactic.GALACTIC.duplicate()

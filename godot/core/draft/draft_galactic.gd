@@ -4,8 +4,11 @@
 class_name DraftGalactic
 
 const GALACTIC := {"kind": "galactic", "name": "Galactic Pack"}
-const GALACTIC_FROM := 3
+const GALACTIC_FROM := 8  # after the guaranteed ones (WINDOWS), now and then
 const GALACTIC_ODDS := 0.10
+## One galactic pack on offer in each stretch, at a random challenge inside it
+## (the user, 2026-12-16): after challenge 1, 2-3, 4-5, 6-7.
+const WINDOWS := [[1, 1], [2, 3], [4, 5], [6, 7]]
 
 
 ## A galactic pack's effect chosen: done at once, or its cards to pick next (cosmic_card).

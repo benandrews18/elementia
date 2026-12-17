@@ -9,6 +9,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 
 ## 2026-12-16
 
+- Draft & Craft: a Galactic Pack is now always offered once in each stretch of the board (after station 1, 2-3, 4-5 and 6-7).
+
 - Tap a component's icon in an item's row (the card viewer under the mat, item lists) to see its card.
 
 - Draft & Craft: the colour-changing galactic choices (Metalize, Organification, Petrify, Supercharge) show their element's icon.
