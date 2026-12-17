@@ -13,6 +13,7 @@ static func held(s: Dictionary) -> Array:
 	return d.get("badges", []) if d is Dictionary else []
 
 
+const ICE_CREAM := 6  # its multiplier at first, 1 less after each challenge; gone at 0 (the user, 2026-12-16)
 const MOST := 4  # badges held at once (the user, 2026-12-14): a 5th replaces one
 
 
@@ -30,6 +31,8 @@ static func add(s: Dictionary, id: String, out := "") -> bool:
 	while Util.get_or(s.draft, "twice", []).has(out):  # Collapse's double goes with it
 		s.draft.twice.erase(out)
 	s.draft.badges = bs + [id]
+	if id == "ice_cream":  # it melts from here
+		s.draft.melt = 0
 	if id == "sprout":  # it grows from here (the user, 2026-12-14)
 		s.draft.sprout = int(s.draft.get("stop", 0))
 	return true
@@ -49,7 +52,7 @@ static func count(s: Dictionary, id: String) -> int:
 
 ## Badges a second count makes stronger (Collapse, Carbon Copy pick only these; the user, 2026-12-16): those with a number.
 const NO_DOUBLE := ["message_bottle", "small_school", "seed_tray", "prize_crop", "rough_diamond", "hibernation", "secret_recipe",
-	"corner_lot", "building_permit", "telescope", "star_chart", "wishing_star", "wormhole", "carbon_copy"]
+	"corner_lot", "building_permit", "telescope", "star_chart", "wishing_star", "wormhole", "carbon_copy", "synthesis", "fusion"]
 
 
 static func doubles(id: String) -> bool:
@@ -72,7 +75,13 @@ static func groups(g: Dictionary, s: Dictionary) -> Dictionary:
 			if (only == "" or k == only) and out[k] >= 2:
 				out[k] += 1
 		return out
-	return g.merged({"st": bigger.call(g.st)}, true) if bs.has("small_school") else g
+	var out := g.merged({"st": bigger.call(g.st)}, true) if bs.has("small_school") else g
+	if bs.has("synthesis") or bs.has("fusion"):  # Organic also counts as Earth, Reactive as Metal (combos)
+		var su: Dictionary = out.su.duplicate()
+		if bs.has("synthesis") and su.has("organic"): su.earth = su.get("earth", 0) + su.organic
+		if bs.has("fusion") and su.has("reactive"): su.metal = su.get("metal", 0) + su.reactive
+		out = out.merged({"su": su}, true)
+	return out
 
 
 ## The cards a badge picks out once, for every card's points (points()).
@@ -149,6 +158,7 @@ static func mult(s: Dictionary, cards: Array, cols: int, g := {}) -> int:
 		for x in c.stations:
 			stations[x] = true
 	var out := 0
+	if bs.has("ice_cream"): out += count(s, "ice_cream") * maxi(0, ICE_CREAM - int(s.draft.get("melt", 0)))
 	if bs.has("sprout"): out += count(s, "sprout") * (int(s.draft.get("stop", 0)) - int(s.draft.get("sprout", 0)))  # +1 for each station beaten since, nothing at first (the user, 2026-12-16)
 	if bs.has("chain_reaction"): out += count(s, "chain_reaction") * (plays.size())  # no limit (the user, 2026-12-16)
 	if bs.has("power_surge") and plays.any(func(p): return p.size() >= 5): out += count(s, "power_surge") * (3)
@@ -189,4 +199,4 @@ static func permit(s: Dictionary, cards: Array, rule: String) -> String:
 ## The badges a beaten station offers: 3 of its own not held yet.
 static func offer(s: Dictionary, station: String) -> Array:
 	var bs := held(s)
-	return Draft.pick_some(Data.t("BADGES").filter(func(b): return b.station == station and not bs.has(b.id)).map(func(b): return b.id), 3)
+	return Draft.pick_some(Data.t("BADGES").filter(func(b): return b.station == station and not bs.has(b.id) and (b.id != "carbon_copy" or bs.any(doubles))).map(func(b): return b.id), 3)  # Carbon Copy: with something to copy

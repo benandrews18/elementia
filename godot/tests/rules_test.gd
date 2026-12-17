@@ -1392,6 +1392,24 @@ func _badge_tests() -> void:
 	if not tone.is_empty():
 		var once: Dictionary = hs.call(["bedrock"])
 		check(Mat.score(tone.map(row), clp, {}).base == Mat.score(tone.map(row), once, {}).base + 3, "galactic: Collapse, Bedrock's +3 twice")
+	# The new badges (the user, 2026-12-16).
+	var ice: Dictionary = hs.call([])
+	Badges.add(ice, "ice_cream")
+	var ice_m := Badges.mult(ice, [], 0)
+	ice.draft.melt = 5
+	var ice_m5 := Badges.mult(ice, [], 0)
+	ice.mat = []
+	Draft._badges_after(ice)
+	check(ice_m == 6 and ice_m5 == 1 and not Badges.has(ice, "ice_cream"), "badges: Ice Cream, +6, 1 less each challenge, gone at 0")
+	var syn: Dictionary = hs.call(["synthesis", "fusion"])
+	var sg := Badges.groups({"st": {}, "cp": {}, "su": {"organic": 2, "earth": 1, "reactive": 3}}, syn)
+	check(sg.su.earth == 3 and sg.su.metal == 3 and sg.su.organic == 2, "badges: Synthesis and Fusion, Organic counts as Earth, Reactive as Metal")
+	var cc: Dictionary = hs.call(["small_school", "bedrock"])
+	cc.draft.merge({"phase": "badges", "opts": ["carbon_copy"], "rival": {"station": "The City", "cards": []}}, true)
+	cc.elements = {"metal": 1.0, "reactive": 1.0}
+	check(Badges.offer(hs.call(["small_school"]), "The City").all(func(b): return b != "carbon_copy"), "badges: Carbon Copy offered only with a badge to copy")
+	check(DraftStations.choose_badge(cc, "carbon_copy") and Draft.phase(cc) == "badges" and not DraftStations.choose_badge(cc, "small_school")
+		and DraftStations.choose_badge(cc, "bedrock") and Badges.count(cc, "bedrock") == 2 and Draft.phase(cc) == "cards", "badges: Carbon Copy, a held badge counts twice; then the display's cards")
 	var mir: Dictionary = gal.call("mirror")
 	var was_state = Game.state
 	Game.state = mir

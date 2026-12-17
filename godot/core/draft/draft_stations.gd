@@ -94,6 +94,12 @@ static func choose_badge(s: Dictionary, id: String, out := "") -> bool:
 		if not free:
 			DraftPay.spend(s, DraftPay.price([id]))
 		Badges.add(s, id, out)
+	if id == "carbon_copy" and Badges.held(s).any(Badges.doubles):  # which badge it copies, next (_twin)
+		s.draft.opts = Badges.held(s).filter(func(b): return b != id)
+		s.draft.twin = "carbon"
+		s.draft.then = "pack" if free else "display"
+		s.draft.freeBadge = true
+		return true
 	if free:
 		s.draft.erase("freeBadge")
 		DraftPacks.after_cards(s)

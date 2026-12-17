@@ -262,6 +262,10 @@ static func _badges_after(s: Dictionary) -> Array:
 		s.cardBonus = Util.get_or(s, "cardBonus", {})
 		s.cardBonus[low[0]] = int(s.cardBonus.get(low[0], 0)) + 2 * Badges.count(s, "fertilizer")
 	var got := DraftCaps.after(s)  # Homestead's growth, Metropolis' rent
+	if Badges.has(s, "ice_cream"):  # melts: gone at 0
+		s.draft.melt = int(s.draft.get("melt", 0)) + 1
+		if s.draft.melt >= Badges.ICE_CREAM:
+			s.draft.badges.erase("ice_cream")
 	for i in Badges.count(s, "ore_cart"):
 		got.append(give_element(s, "metal"))
 	return got
