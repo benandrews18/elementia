@@ -221,7 +221,10 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		return []
 	var got := _badges_after(s)
 	var foe = DraftStations.rival(s, round_of(n))
-	s.draft.gather = {"n": dice(tier, foe != null), "opts": [foe.station] if foe != null else pick_some(Data.t("STATION_BY_NAME").keys(), 3)}
+	s.draft.gather = {"n": dice(tier), "opts": pick_some(Data.t("STATION_BY_NAME").keys(), 3)}
+	if foe != null:  # both its activities, each tapped in turn (the user, 2026-12-16)
+		var acts := range(Data.t("DRAFT_ACTIONS")[foe.station].size())
+		s.draft.gather = {"n": dice(tier, true) / acts.size(), "opts": [foe.station], "acts": acts}
 	if foe != null and n > 1:  # the opening one is the board's start
 		s.draft.stop = int(s.draft.get("stop", 0)) + 1
 	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04), then it buys cards
@@ -249,7 +252,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 
 ## A challenge's elements: 1 per breakpoint up to 3, a station beaten 3 (the user, 2026-12-14; 3 more before).
 static func dice(tier: int, station_won := false) -> int:
-	return 3 if station_won else Game.reward_of(tier).dice
+	return 4 if station_won else Game.reward_of(tier).dice  # a station: 2 from each of its 2 activities (the user, 2026-12-16)
 
 
 ## A challenge passed: the run badges' doing. Fertilizer: the lowest-point

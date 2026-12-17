@@ -368,7 +368,7 @@ func _ready() -> void:
 			elif state in ["draft_gather", "draft_gather_station"]:  # Nice tapped: the stations to gather from; the one beaten
 				Game.start_draft_check()
 				app.open_panel("drawer")
-				Game.state.draft.gather = {"n": 3, "opts": ["Old Growth Forest", "The Power Plant", "The Observatory"] if state == "draft_gather" else ["Greenhouse"]}
+				Game.state.draft.gather = {"n": 3, "opts": ["Old Growth Forest", "The Power Plant", "The Observatory"]} if state == "draft_gather" else {"n": 2, "opts": ["Greenhouse"], "acts": [0, 1]}
 				if state == "draft_gather_station":
 					Game.state.draft.buyer = "Greenhouse"
 				var win := LockInReward.make()
@@ -381,9 +381,10 @@ func _ready() -> void:
 				app.add_child(win)
 				Game.state.erase("hand")
 				win._done()
-			elif state == "draft_reward":  # Nice tapped: its elements and "?" in the same window
+			elif state == "draft_reward":  # the activities with a "?" to come (it flies in with the one tapped)
 				Game.start_draft_check()
 				app.open_panel("drawer")
+				Game.state.draft.gather = {"n": 3, "opts": ["Old Growth Forest", "The Power Plant", "The Observatory"]}
 				var got := LockInReward.make()
 				got.dice = 6
 				got.unknown = true
@@ -391,7 +392,7 @@ func _ready() -> void:
 				got.tiers = Orders.tiers(int(Game.state.visits))
 				got.sc = Game.mat_score()
 				got.size = app.size
-				got.on_done = func(): app.draft_flow._gather(["metal", "earth", "organic", "reactive", "metal", "earth", "?"].map(func(x): return {"face": 4, "sym": x}), func(): pass, "", got)
+				got.on_done = func(): app.draft_flow._gather([{"face": 1, "sym": "?"}], func(): pass, "", got)
 				app.add_child(got)
 				Game.state.erase("hand")  # as finish_draft_check leaves it
 				got._done()

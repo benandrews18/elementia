@@ -778,7 +778,7 @@ then count with Rent.
 | Winner | The higher score; a tie is the player's | The user |
 | Losing | No challenge ends a Draft & Craft run (replaces "missing the first breakpoint ends the run" and the opening's) | The user |
 | A lost station | Its Quarks count as usual; no rewards at all, not even elements | The user |
-| A beaten station | Its rewards on the Display Mat: both its activities, titled "Tap the Activities!"; each pops and shows its elements where it was (3 each, 6 as now) | The user (3 + 3: recommended) |
+| A beaten station | Its rewards on the Display Mat: both its activities, titled "Tap the Activities!"; each pops and shows its elements where it was: 2 each, 4 in all (was 3; replaces "3 each", which rested on a wrong "6 as now") | The user, 2026-12-16 |
 | Every challenge's reward | The activity choice on the Display Mat, no Gather window or button: the tapped one pops, the others vanish at once, its elements show where it was and fly into the element strip by themselves | The user |
 | Run's end and goal | The Quark finish stays and is the goal: reach it in as few turns as possible (like cribbage: same total, better runs). Turn 24 a hard cap | The user |
 | Map | A fixed layout: station stops at set Quark totals; each gap = 3 challenges scored halfway between Classic's breakpoints 1 and 2 (replaces `DraftPath.next_leg`'s form-based gaps). After a win or a loss, on to the next stop | The user |
@@ -792,7 +792,7 @@ then count with Rent.
 #### Steps (proposed order)
 1. The shutter poster (after the user's images).
 2. No game over; the fixed map with "potential" Quarks; the turn clock.
-3. Activities on the mat, elements flying in, no Gather.
+3. Activities on the mat, elements flying in, no Gather. **Built 2026-12-16** (RollPopup's `page` mode; the hub's Home greyed "Next" meanwhile; a short page shrinks the activities).
 4. The showdown.
 
 ### G. Adventure Mode: station leaders

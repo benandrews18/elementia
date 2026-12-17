@@ -333,9 +333,15 @@ func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = 
 	pop.reward = reward
 	var g := DraftPay.gathering(Game.state)
 	if not g.is_empty():
-		pop.offer = g.opts
-		pop.more = int(g.n)
-		pop.on_pick = func(st: String) -> Array: return Game.draft_do(DraftPay.gather, [st])
+		var offer := DraftPay.offer(Game.state)
+		pop.offer = offer.map(func(o): return o[0])
+		pop.actions = offer.map(func(o): return o[1])
+		pop.each = g.has("acts")
+		pop.more = int(g.n) * (offer.size() if pop.each else 1)
+		pop.on_pick = func(st: String, i: int) -> Array: return Game.draft_do(DraftPay.gather, [st, offer[i][2]])
+		if reward != null and app.panel_node is DisplayMatScreen and is_instance_valid(app.panel_node._page):
+			pop.page = app.panel_node._page  # on the mat, no window (the user, 2026-12-16)
+			pop.reward = null
 	pop.fly_to = app.hub.button_center("inv")
 	pop.size = app.size
 	pop.done.connect(then)

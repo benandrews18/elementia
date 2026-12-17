@@ -307,7 +307,8 @@ func _draft_takes(app: App) -> void:
 		Game.start_draft_check()
 		s.checkLog = [{"v": s.visits, "q": 300.0}]
 		Draft.finish(s, 4)
-		DraftPay.gather(s, DraftPay.gathering(s).opts[0])
+		while not DraftPay.gathering(s).is_empty():  # a station's: each activity
+			DraftPay.gather(s, DraftPay.gathering(s).opts[0])
 		s.erase("hand")
 		DraftStations.choose_badge(s, "")
 		if t[1] != "":
@@ -539,26 +540,31 @@ func _draft(app: App) -> void:
 			app.draft_flow._draft_lock_in(true)
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
-			var qm: Control = c.get_node("MeterBar")
-			var at := qm.global_position
 			var dice: int = c.dice
 			var extra: bool = c.unknown
 			c._done()
-			check(app.hub.face == "gather" and qm.is_inside_tree() and qm.global_position.is_equal_approx(at), "draft %d: Nice, its elements to gather in the same window, the meter where it was" % (n + 1))
+			var held0: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
+			check(app.hub.face != "gather" and c.is_queued_for_deletion(), "draft %d: Nice, the window gone, no Gather" % (n + 1))
 			var pop: RollPopup = app.get_children().filter(func(p): return p is RollPopup)[0]
 			var offer := pop.offer
-			check(offer == [Game.state.draft.rival.station] if n == 0 else offer.size() == 3, "draft %d: the stations to gather from" % (n + 1))
+			var st: String = Game.state.draft.rival.station if n == 0 else offer[-1]
+			check(pop.page != null and _find_meta(pop, "roll:title").text == ("Tap the Activities!" if n == 0 else "Choose an Activity!"), "draft %d: the activities on the mat, under their title" % (n + 1))
+			check(offer == [st, st] if n == 0 else offer.size() == 3, "draft %d: a station's 2 activities, else 3 stations" % (n + 1))
 			var soon: Control = _find_meta(pop, "roll:soon")
-			check(soon != null and soon.get_child_count() == dice + int(extra), "draft %d: the dice to come under the activities" % (n + 1))
-			_find_meta(pop, "station:" + offer[-1]).gui_input.emit(_release())
-			check(await _until(func(): return DraftPay.gathering(Game.state).is_empty()), "draft %d: one tapped, its elements come" % (n + 1))
+			check(soon != null and soon.get_child_count() == dice + int(extra), "draft %d: the elements to come under the activities" % (n + 1))
+			for k in (2 if n == 0 else 1):
+				_find_meta(pop, "station:" + st).gui_input.emit(_release())
+				for tw in get_tree().get_processed_tweens():
+					tw.custom_step(0.5)
+				await get_tree().process_frame
+				check(DraftPay.gathering(Game.state).is_empty() == (k == 1 or n > 0), "draft %d: tap %d, its elements come" % [n + 1, k + 1])
 			var held: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
-			check(pop.roll.all(func(r): return r.sym == "?" or DraftPay.station_suits(offer[-1]).has(r.sym)), "draft %d: only its suits" % (n + 1))
-			check(pop.roll.filter(func(r): return r.sym != "?").size() == dice and held >= dice and pop.roll.any(func(r): return r.sym == "?") == extra, "draft %d: as many elements as its dice, and its ?" % (n + 1))
-		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before gathering" % (n + 1))
+			check(held - held0 == dice, "draft %d: as many elements as promised" % (n + 1))
+			for tw in get_tree().get_processed_tweens():
+				tw.custom_step(10)
+			check(await _until(func(): return not is_instance_valid(pop)), "draft %d: they fly in by themselves, then on" % (n + 1))
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(10)
-		app._on_hub("home")
 		if n == 0:  # the station beaten: its elements, 1 of 3 of its badges, then its display's cards on the mat, then Skip and Gather; only then the map
 			check(await _until(func(): return Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()) and _find_meta(app, "draft:board") == null and not Game.state.draft.nodes[0].has("got"), "draft 1: no map yet")
 			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 1: the station's badges to choose from")

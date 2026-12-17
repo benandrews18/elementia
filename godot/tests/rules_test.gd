@@ -627,7 +627,7 @@ func _ready() -> void:
 		for su in DraftPay.station_suits(st):
 			d_suit_n[su] = d_suit_n.get(su, 0) + 1
 	check(d_suit_n.size() == 4 and d_suit_n.values().min() >= 5, "gather: no suit is rare over all the stations")
-	check(rolled.size() == 2 and [1, 2, 3, 4].map(Draft.dice) == [1, 2, 3, 3] and Draft.dice(1, true) == 3 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == 3, "draft: an element per breakpoint, up to 3, a station 3; then 3 packs")
+	check(rolled.size() == 2 and [1, 2, 3, 4].map(Draft.dice) == [1, 2, 3, 3] and Draft.dice(1, true) == 4 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == 3, "draft: an element per breakpoint, up to 3, a station 4; then 3 packs")
 	for pack_n in [5, 12, 13]:  # the last choice of a stage, and the late one's first (n - 1 is the challenge just played)
 		var pack_tier := Draft.stage_at(pack_n)
 		for t in 30:
@@ -842,8 +842,10 @@ func _ready() -> void:
 	check(r_offers.all(func(o): return o.size() == 3 and not o.has("Old Growth Forest")), "draft: the stations offered are ones whose rules bite")
 	var d_shown: Array = ds.draft.rival.cards
 	Draft.finish(ds, 4)
-	check(DraftPay.gathering(ds).opts == ["The Ocean"] and DraftPay.gather(ds, "The Ocean").size() == 3 and Draft.phase(ds) == "badges" and ds.draft.opts.size() == 3
-		and ds.draft.opts.all(func(b): return Data.t("BADGE_BY_ID")[b].station == "The Ocean"), "draft: a station beaten: 3 elements of its own, then 1 of 3 of its badges")
+	check(DraftPay.gathering(ds).opts == ["The Ocean"] and DraftPay.offer(ds).size() == 2 and DraftPay.gather(ds, "The Ocean", 1).size() == 2 and DraftPay.gather(ds, "The Ocean", 1).is_empty()
+		and not DraftPay.gathering(ds).is_empty() and DraftPay.gather(ds, "The Ocean", 0).size() == 2 and DraftPay.gathering(ds).is_empty(), "draft: a station beaten: both its activities, 2 elements each, once each")
+	check(Draft.phase(ds) == "badges" and ds.draft.opts.size() == 3
+		and ds.draft.opts.all(func(b): return Data.t("BADGE_BY_ID")[b].station == "The Ocean"), "draft: then 1 of 3 of its badges")
 	var d_badge: String = ds.draft.opts[0]
 	var d_bcost := DraftPay.price([d_badge])
 	var d_poor: Dictionary = ds.duplicate(true)

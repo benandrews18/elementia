@@ -436,8 +436,9 @@ func home_face() -> String:
 	var s := Game.state
 	var c := Game.ctx
 	var sel = c.get("selectedMapStation")
-	if get_children().any(func(n): return n is RollPopup and not n.collecting and not n.is_queued_for_deletion()):
-		return "gather"  # the roll's chips wait: Gather collects them
+	for n in get_children():
+		if n is RollPopup and not n.collecting and not n.is_queued_for_deletion():
+			return "gather" if n.page == null else "wait"  # the roll's chips wait: Gather collects them; on the mat they go by themselves
 	if hand_mat():
 		return "play"
 	if Draft.on(s):
@@ -779,7 +780,7 @@ func _on_hub(id: String) -> void:
 		if id == "home":
 			close_panel()
 		return
-	if Draft.on(Game.state) and (id in ["jobs", "market"] or id == "home" and not home_face() in ["close", "gather"]):
+	if Draft.on(Game.state) and (id in ["jobs", "market"] or id == "home" and not home_face() in ["close", "gather", "wait"]):
 		if id == "home" and panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing():
 			panel_node.draft.take_choice()
 		elif id == "home":

@@ -29,7 +29,12 @@ var bonus := 0  # the last this many dice are the bonus earned at the last check
 var reward: LockInReward  # its window, meter and all, holds the dice in place of this one's card (Draft & Craft, the user 2026-12-12)
 var offer: Array = []  # stations to choose from first (Draft & Craft, the user 2026-12-12): on_pick(station) returns the dice, `more` of them
 var more := 0
-var on_pick: Callable
+var on_pick: Callable  # (station, i: which of `offer`) -> the elements
+var actions: Array = []  # each of offer's [name, icon]; none: DraftPay.action()'s
+var each := false  # all of them tapped in turn (a beaten station's activities)
+var page: Control  # Draft & Craft's challenge reward: the activities on this mat page, the elements
+	# shown where the tapped one was, flying into the mat's counter by themselves; no Gather (the user, 2026-12-16)
+var _strip: Control  # the counter, over the dark
 var fly_to := Vector2.ZERO  # the Inventory button's centre
 var _chips: Array[Control] = []
 var collecting := false  # Collect tapped: the chips are flying (Home is back to its own face)
@@ -43,6 +48,11 @@ static func make() -> RollPopup:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	if not actions:
+		actions = offer.map(func(st): return DraftPay.action(Game.state, st))
+	if page != null:
+		_on_mat()
+		return
 	# Rows of 3, each centred; the check's bonus dice start a row of their
 	# own, inside one gold frame with a "+" circle at its top-right.
 	var cw := CHIP * K
@@ -72,8 +82,7 @@ func _ready() -> void:
 	var pick: StationPick
 	var dice_h := row_h
 	if not offer.is_empty():
-		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK if reward != null else Color.WHITE,
-			offer.map(func(st): return DraftPay.action(Game.state, st)))
+		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK if reward != null else Color.WHITE, actions)
 		row_h = maxf(row_h, pick.size.y + SOON + 8)
 	var bh := top + row_h + (20.0 if reward == null else 36.0)  # no Collect button: the hub's Gather (the user, 2026-11-26)
 	_box.size = Vector2(bw, bh)
@@ -92,22 +101,156 @@ func _ready() -> void:
 		pick.picked.connect(func(st: String):
 			_title("Gathering")
 			soon.queue_free()
-			roll = on_pick.call(st) + roll
+			roll = on_pick.call(st, pick.picked_i) + roll
 			more = 0
 			_tumble(slots, bw, top + (row_h - dice_h) / 2, frame_gap, pick.burst_at))
 	else:
 		_tumble(slots, bw, top, frame_gap)
-	if not offer.is_empty() and App.current and App.current.panel_node is DisplayMatScreen:
-		var head := MatChoice.station_head(App.current.panel_node._qm.get_rect())  # where the choices after it have it
-		if head:
-			add_child(head)
-			if Juice.on():
-				var to := head.position.y
-				head.position.y = -head.size.y - 10
-				create_tween().tween_property(head, "position:y", to, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_head()
 	if reward == null:
 		modulate.a = 0
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
+
+
+## A beaten station's header over the Quark Meter, where the choices after it have it.
+func _head() -> void:
+	if offer.is_empty() or not App.current or not App.current.panel_node is DisplayMatScreen:
+		return
+	var head := MatChoice.station_head(App.current.panel_node._qm.get_rect())
+	if head:
+		add_child(head)
+		if Juice.on():
+			var to := head.position.y
+			head.position.y = -head.size.y - 10
+			create_tween().tween_property(head, "position:y", to, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## The activities on the mat's page, its title over it as the mat's choices have theirs
+## (MatChoice._spotlight), the element counter lit over the dark.
+func _on_mat() -> void:
+	var r := page.get_global_rect()
+	_box.position = r.position - global_position
+	_box.size = r.size
+	_box.add_theme_stylebox_override("panel", page.get_theme_stylebox("panel"))
+	$Box/Title.visible = false
+	var glow := Panel.new()
+	var gb := Tok.box(Color.TRANSPARENT, 14, 4, Tok.GLOW, 12, 0, Color(Tok.GOLD_BRIGHT, 0.6))
+	gb.draw_center = false
+	glow.add_theme_stylebox_override("panel", gb)
+	glow.position = _box.position - Vector2(4, 4)
+	glow.size = r.size + Vector2(8, 8)
+	glow.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(glow)
+	move_child(glow, _box.get_index())
+	var t := Tok.label("Tap the Activities!" if each else "Choose an Activity!", 26, Tok.GLOW, 900)
+	t.set_meta("cmp", "roll:title")
+	t.add_theme_color_override("font_shadow_color", Color.BLACK)
+	t.add_theme_constant_override("shadow_offset_y", 3)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.position = Vector2(0, _box.position.y - 46)
+	t.size = Vector2(size.x, 36)
+	add_child(t)
+	var suits = App.current.panel_node.buttons._suits if App.current and App.current.panel_node is DisplayMatScreen else null
+	if is_instance_valid(suits):
+		_strip = suits.duplicate()
+		Juice._ignore_mouse(_strip)
+		add_child(_strip)
+		_strip.global_position = suits.global_position
+	var bw := r.size.x
+	var pick := StationPick.make(offer, bw - 24, Tok.PARCH_INK, actions)
+	var f := (r.size.y - SOON - 24) / pick.size.y
+	if f < 1:  # a short page: smaller, the elements to come still on it
+		var d: float = pick.get_child(0).size.x * f
+		pick.free()
+		pick = StationPick.make(offer, 3 * d + 2 * StationPick.GAP, Tok.PARCH_INK, actions)
+	pick.each = each
+	pick.position = Vector2((bw - pick.size.x) / 2, maxf(8, (r.size.y - pick.size.y - SOON - 8) / 2))
+	$Box/Chips.add_child(pick)
+	var soon := _soon(bw, pick.position.y + pick.size.y + 8)
+	var left := [offer.size() if each else 1]
+	pick.picked.connect(func(st: String):
+		if is_instance_valid(soon):
+			soon.queue_free()
+		var got: Array = on_pick.call(st, pick.picked_i)
+		left[0] -= 1
+		_spill(got + roll, got.size(), pick.burst_at, left[0] == 0)
+		roll = [])  # what came with the challenge: with the first
+	_head()
+	modulate.a = 0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
+
+
+## The elements thrown out where the activity popped (at), face up; a moment, then each
+## flies into its suit's ring on the counter, its number going up as it lands (the first
+## `new` of them: the rest are counted already). last: then it's done.
+func _spill(got: Array, new: int, at: Vector2, last: bool) -> void:
+	var cw := CHIP * K
+	var rows := ceili(got.size() / 3.0)
+	var chips: Array[Control] = []
+	for j in got.size():
+		var c := _chip(got[j])
+		c.get_meta("die").visible = false
+		c.get_meta("face").modulate.a = 1.0
+		c.pivot_offset = c.size / 2
+		Tok.floor_text(c, K)
+		var per := mini(3, got.size() - j / 3 * 3)
+		var mid := at + Vector2((j % 3 - (per - 1) / 2.0) * (cw + GAP), (j / 3 - (rows - 1) / 2.0) * ((CHIP + 17) * K + GAP))
+		mid.x = clampf(mid.x, cw / 2 + 6, _box.size.x - cw / 2 - 6)
+		$Box/Chips.add_child(c)
+		chips.append(c)
+		c.position = mid - c.size / 2
+		if Juice.on():
+			c.position = at - c.size / 2
+			c.scale = Vector2.ONE * K * 0.2
+			var out := c.create_tween().set_parallel(true).set_ease(Tween.EASE_OUT)
+			out.tween_property(c, "position", mid - c.size / 2, 0.34).set_trans(Tween.TRANS_CUBIC).set_delay(j * 0.03)
+			out.tween_property(c, "scale", Vector2.ONE * K, 0.34).set_trans(Tween.TRANS_BACK).set_delay(j * 0.03)
+		else:
+			c.scale = Vector2.ONE * K
+	var fly := create_tween()
+	fly.tween_interval(0.9 if Juice.on() else 0.0)  # a look at them first
+	fly.tween_callback(func():
+		for j in chips.size():
+			var su := _suit_of(str(got[j].sym))
+			var ring := _find(_strip, "suits:ring:" + su)
+			Juice.fly_to(chips[j], ring.get_global_rect().get_center() if ring else App.current.hub.button_global_center("inv") if App.current else fly_to, j)
+			if j < new:
+				var bump := create_tween()
+				bump.tween_interval(j * 0.045 + 0.48)
+				bump.tween_callback(_bump.bind(su)))
+	if last:
+		fly.tween_interval((chips.size() - 1) * 0.045 + 0.6)
+		fly.tween_callback(func():
+			done.emit()
+			queue_free())
+
+
+## The suit an element counts under on the counter.
+static func _suit_of(sym: String) -> String:
+	if sym == "?" or StationScreen.is_token(sym):
+		return sym
+	return Data.t("ELEMENT_SUIT").get(sym, "")
+
+
+static func _find(on: Node, cmp: String) -> Control:
+	if on == null:
+		return null
+	for n in on.find_children("*", "Control", true, false):
+		if n.get_meta("cmp", "") == cmp:
+			return n
+	return null
+
+
+## One more on the counter's suit: its number goes up with a bounce.
+func _bump(su: String) -> void:
+	var l := _find(_strip, "suits:" + su) as Label
+	if l == null:
+		return
+	l.text = str(int(l.text) + 1)
+	l.pivot_offset = l.size / 2
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE * 1.35, 0.08)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.14)
 
 
 const SOON := 36.0

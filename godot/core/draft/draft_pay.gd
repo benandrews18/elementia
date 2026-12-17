@@ -30,17 +30,35 @@ static func action(s: Dictionary, station: String) -> Array:
 
 
 ## The elements a challenge earned, waiting for the station to gather them
-## from: {n, opts: 3 stations, or the one just beaten}, or {}. Comes before any other choice.
+## from: {n, opts: 3 stations, or the one just beaten with acts: its activities
+## still to tap, n each}, or {}. Comes before any other choice.
 static func gathering(s: Dictionary) -> Dictionary:
 	return s.draft.get("gather", {}) if Draft.on(s) else {}
 
 
-## Gathers them from this station. Returns them, [{face, sym}] for RollPopup.
-static func gather(s: Dictionary, station: String) -> Array:
+## Each activity on offer, [station, [name, icon], act (-1: the station's turn's own)].
+static func offer(s: Dictionary) -> Array:
+	var g := gathering(s)
+	if g.has("acts"):
+		return g.acts.map(func(i): return [g.opts[0], Data.t("DRAFT_ACTIONS")[g.opts[0]][int(i)], int(i)])
+	return g.get("opts", []).map(func(st): return [st, action(s, st), -1])
+
+
+## Gathers them from this station (a beaten one's: this activity of it, the first left if -1). Returns them, [{face, sym}] for RollPopup.
+static func gather(s: Dictionary, station: String, act := -1) -> Array:
 	var g := gathering(s)
 	if not g.get("opts", []).has(station):
 		return []
-	s.draft.erase("gather")
+	if g.has("acts"):
+		g.acts = g.acts.map(func(i): return int(i))  # a save's are floats
+		act = int(g.acts[0]) if act == -1 and not g.acts.is_empty() else act
+		if not g.acts.has(act):
+			return []
+		g.acts.erase(act)
+		if g.acts.is_empty():
+			s.draft.erase("gather")
+	else:
+		s.draft.erase("gather")
 	var got := range(int(g.n)).map(func(_i): return Draft.give_element(s, Rng.pick(station_suits(station))))
 	Draft.note(s, "gather", station, g.opts, {"pay": ",".join(got.map(func(x): return x.sym))})
 	return got

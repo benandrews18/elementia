@@ -98,7 +98,8 @@ func _worth(n: String) -> float:
 ## Every choice made until the next challenge waits.
 func _settle() -> void:
 	if not DraftPay.gathering(s).is_empty():
-		DraftPay.gather(s, DraftPay.gathering(s).opts[0])
+		while not DraftPay.gathering(s).is_empty():  # a station's: each activity
+			DraftPay.gather(s, DraftPay.gathering(s).opts[0])
 	while not s.ended and (Draft.phase(s) != "ready" or not DraftPath.prize(s).is_empty()):
 		if not DraftPath.prize(s).is_empty():  # the board's nodes: every card
 			DraftPath.take_prize(s)

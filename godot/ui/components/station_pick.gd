@@ -19,6 +19,9 @@ const ARC := 0.46  # how far from the icon's middle the suits stand: on its bord
 
 var burst_at := Vector2.ZERO  # where it popped, in its parent
 var _popped := false
+var each := false  # a beaten station's activities: each tapped in turn, the others stay (the user, 2026-12-16)
+var picked_i := -1  # the one that popped, of `stations`
+var _acts := false  # activities: the others go at once (the user, 2026-12-16)
 
 
 ## w: the room it has across; ink: the names' colour; actions: each station's [name, icon], shown in its place.
@@ -35,6 +38,7 @@ static func make(stations: Array, w: float, ink: Color, actions: Array = []) -> 
 			lines = 2
 	p.size = Vector2(w, top + d + 4 + 18 * lines)
 	p.mouse_filter = MOUSE_FILTER_IGNORE
+	p._acts = not actions.is_empty()
 	for i in stations.size():
 		var st: String = stations[i]
 		var c := Control.new()
@@ -61,6 +65,7 @@ static func make(stations: Array, w: float, ink: Color, actions: Array = []) -> 
 		Juice._ignore_mouse(c)
 		c.mouse_filter = MOUSE_FILTER_STOP
 		c.set_meta("cmp", "station:" + st)
+		c.set_meta("i", i)
 		c.gui_input.connect(func(ev): if Tap.tap(ev):
 			if p.ask.is_valid() and not p._popped:
 				p.ask.call(st, p._pop.bind(c, st))
@@ -109,19 +114,24 @@ static func tile(station: String, icon: String, d: float) -> Control:
 
 
 func _pop(c: Control, station: String) -> void:
-	if _popped:
+	if _popped or c.has_meta("popped"):
 		return
-	_popped = true
+	_popped = not each
+	c.set_meta("popped", true)
+	picked_i = c.get_meta("i")
 	Juice.buzz()
 	var b: Control = c.get_node("Disc")
 	burst_at = position + c.position + b.position + b.size / 2
+	var gone: Node = c if each else self
 	if not Juice.on():
 		picked.emit(station)
-		queue_free()
+		gone.queue_free()
 		return
-	for o: Control in get_children():
+	for o: Control in [c] if each else get_children():
 		o.mouse_filter = MOUSE_FILTER_IGNORE
-		if o != c:
+		if o != c and _acts:
+			o.modulate.a = 0.0
+		elif o != c:
 			o.create_tween().tween_property(o, "modulate:a", 0.0, 0.12)
 	var tw := create_tween()
 	tw.tween_property(b, "scale", Vector2(1.16, 0.82), 0.07).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -130,7 +140,7 @@ func _pop(c: Control, station: String) -> void:
 	tw.tween_callback(func(): picked.emit(station))
 	tw.tween_property(b, "scale", Vector2.ONE * 1.55, 0.12)
 	tw.parallel().tween_property(c, "modulate:a", 0.0, 0.12)
-	tw.tween_callback(queue_free)
+	tw.tween_callback(gone.queue_free)
 
 
 ## A white flash, a gold ring running outwards, sparks, and its suits thrown
