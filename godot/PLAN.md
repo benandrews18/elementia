@@ -533,6 +533,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-16 (5): a component in an item's row (`StationScreen.wide_row`) opens its card; planets' suit-icon art; the play test's draft race (the rival watched for before the hand).
 - 2026-12-16 (4): the foil pack art (`assets/ui/pack.webp`, the user's) behind every pack (`MatChoice.pack_wrap`).
 - 2026-12-16 (3): 1e a-b: `Ability.pop()` (a tapped capstone or ability icon: its effect, big icon; Classic's chips too),
   always-on = the capstone's picture, the button's = its station's icon, on the mat's edge only once activated (the

@@ -488,6 +488,13 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 		parts.free()
 		parts = MatInventory.row_parts(name, Vector2(x, 30), room, room)
 		row.size.y += parts.size.y - 28
+	for part: Control in parts.get_children():  # a component's icon: its own card, as the row's picture does (the user, 2026-12-16)
+		var cn: String = String(part.get_meta("glow", "")).trim_prefix("component:")
+		if cn != "" and part.has_meta("glow"):
+			part.mouse_filter = MOUSE_FILTER_PASS
+			part.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:
+				part.accept_event()
+				App.current.show_card(cn))
 	row.add_child(parts)
 	return row
 

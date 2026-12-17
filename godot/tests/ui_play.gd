@@ -422,10 +422,8 @@ func _draft(app: App) -> void:
 		return app.panel_node is DisplayMatScreen and app.panel_node.rival.is_empty() and not app.panel_node.playing
 	var kept := 0  # cards from a node's pack
 	for n in 3:
-		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
-		_map_looked_at(app, "draft %d's hand" % (n + 1))
-		if n == 0:  # the station shows its display first
-			check(await _until(func(): return not app.panel_node.rival.is_empty()), "draft 1: the station's display on the mat")
+		if n == 0:  # the station shows its display first (watched for before the hand: a slow run missed it)
+			check(await _until(func(): return app.panel_node is DisplayMatScreen and not app.panel_node.rival.is_empty()), "draft 1: the station's display on the mat")
 			var foe: Dictionary = app.panel_node.rival
 			check(app.panel_node._mat_nodes.keys().all(func(x): return foe.cards.has(x)), "draft 1: its cards, not the player's")
 			var seen := []  # its window, its turn's banner, its count, swept away: the tally seen on the way
@@ -435,6 +433,8 @@ func _draft(app: App) -> void:
 				return their_turn.call()), "draft 1: swept away, the player's turn")
 			check(seen.has(foe.score), "draft 1: counted, its points are the score to beat")
 			Game.state.draft.rival.score = 1.0  # beaten by any hand
+		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
+		_map_looked_at(app, "draft %d's hand" % (n + 1))
 		if n == 0:  # the element counter under the mat: a tap, the element side; again, the cards
 			var strip := _find_meta(app.panel_node, "mat:suits")
 			check(strip != null, "draft: the element counter")
@@ -1569,6 +1569,13 @@ func _collections(app: App) -> void:
 	var wr := StationScreen.wide_row("Bicycle", 354)
 	var glows := wr.find_children("*", "", true, false).map(func(n): return n.get_meta("glow", ""))
 	check(Mat.card(Game.state, "Bicycle").pips.all(func(su): return glows.has("suit:" + su)) and Mat.card(Game.state, "Bicycle").stations.all(func(st): return glows.has("station:" + st)), "an item's row: its suits and stations")
+	var part: Control = wr.find_children("*", "", true, false).filter(func(n): return String(n.get_meta("glow", "")).begins_with("component:") and n.get_parent() != wr)[0]
+	Tap._down = null
+	part.gui_input.emit(_release())
+	var part_pops := app.get_children().filter(func(c): return c is CardPop)
+	check(part_pops.size() == 1 and "component:" + part_pops[0].entry.name == part.get_meta("glow"), "an item's row: a component tapped, its card")
+	for c in part_pops:
+		c.free()
 	wr.free()
 	var sc := ItemCard.make(col.items[0], {"star": col.id})
 	sc.size = Vector2(100, 140)
