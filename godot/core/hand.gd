@@ -262,7 +262,7 @@ static func suit_cards(h: Dictionary, sym: String, s := {}) -> Array:
 static func hibernate(h: Dictionary, s: Dictionary) -> void:
 	var kept := []
 	for pair in [["message_bottle", h.hand], ["hibernation", h.discards]]:
-		var from: Array = pair[1].filter(func(n): return not kept.has(n) and Mat.card(s, n) != null)
+		var from: Array = pair[1].filter(func(n): return n is String and not kept.has(n) and Mat.card(s, n) != null)
 		if Badges.has(s, pair[0]) and not from.is_empty():
 			from.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
 			kept.append(from[0])

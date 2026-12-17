@@ -7,6 +7,12 @@ project in `godot/` (the HTML entries before 2026-11-21 are history). See
 Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
+## 2026-12-16
+- Draft & Craft: after a station's display is counted, "Score to Beat" shows its total before your turn.
+- Draft & Craft: badge, galactic card and capstone texts are rewritten, with the key words styled the same everywhere: colours with their icons, points in green, multiplier in purple, actions in bold.
+- Draft & Craft: galactic packs offer 3 effects. New: Mirror (adds a copy of a card), Echo (a card counts as 2 for combos), Asteroid Mine (a card gives back its elements when played), Gravity (+1 multiplier while in your hand), Big Bang (a card breaks into its parts), Collapse (1 badge counts twice, the others go) and Space Dock (+1 badge slot, 1 card fewer to start). Black Hole and Crystal are gone; the planets are now Metalize, Organification, Petrify and Supercharge and convert all of a card's icons; Lucky Star always works.
+- Draft & Craft: new badges: Ice Cream (+6 multiplier, melting by 1 each challenge), Synthesis (Organic counts as Earth for combos), Fusion (Reactive counts as Metal) and Carbon Copy (a copy of a badge you hold). Prize Crop is now Blue Ribbon, and many badges have new numbers.
+
 ## 2026-12-15
 - Challenges: Draw now opens a tray just above the buttons (like Convert) with your elements. Tap one to draw a card of its suit; the tray closes so you see your hand.
 - Draft & Craft: each capstone's two abilities now have a name and an icon on its card: the always-on one shows its station's icon, the button one shows the capstone. Tap either to see what it does. The full card and the choose-your-capstone screen spell out both.
