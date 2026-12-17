@@ -293,48 +293,51 @@ static func galactic_tile(id: String, sz: Vector2) -> Panel:
 	var name := Tok.label(g.name, Tok.fit_px(g.name, Tok.font(900), 15, sz.x - 16), Tok.GLOW, 900)
 	Tok.centre_name(name, sz.x, 16 + px, 20)
 	p.add_child(name)
-	var t := Tok.label(g.text, 11, Color.WHITE, 700)
+	p.add_child(effect_text(g.text, Rect2(4, 38 + px, sz.x - 8, sz.y - px - 42)))
+	return p
+
+
+## A badge's or galactic effect's text in box: the size they share, or smaller till it fits (the user, 2026-12-16).
+static func effect_text(text: String, box: Rect2) -> Control:
+	var px := EffectText.fit_px(text, box.size.x, box.size.y, EffectText.common_px(box.size.x, box.size.y))
+	var t := Tok.label(text, px, Color.WHITE, 700)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.add_theme_constant_override("line_spacing", -4)
-	t.position = Vector2(4, 38 + px)
-	t.size = Vector2(sz.x - 8, sz.y - px - 42)
-	p.add_child(t)
-	EffectText.of(t)
-	return p
+	t.add_theme_constant_override("line_spacing", EffectText.LINE)
+	t.position = box.position
+	t.size = box.size
+	var r := EffectText.of(t)
+	r.set_meta("cmp", "effect:text")
+	return r
 
 
 const COST := 26.0
 
-## A badge on offer: its price, picture, name and what it does, on its station's colour.
+## A badge on offer (the user, 2026-12-16): just the badge, its price down its top-right
+## corner (those short faded); under it what it does, in a thin frame.
 static func badge_tile(id: String, sz: Vector2) -> Panel:
 	var row: Dictionary = Data.t("BADGE_BY_ID")[id]
 	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(row.station).darkened(0.35), 12, 4, Tok.GOLD, 5, 3))
-	var px := minf(sz.x - 16, sz.y * 0.45)
+	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var px := minf(sz.x - 8, sz.y * 0.5)
 	var b := BadgeView.make(id, px)
-	b.position = Vector2((sz.x - px) / 2, 8)
+	b.position = Vector2((sz.x - px) / 2, 0)
 	p.add_child(b)
 	var short := DraftPay.short_suits(Game.state, id)
 	if _no_twin(id):
 		p.modulate = Color(0.55, 0.55, 0.55)
-	for i in (0 if Game.state.draft.get("freeBadge") else row.cost.size()):  # a Comet's, Collapse's: free  # what it costs, as on a card: those short faded
+	for i in (0 if Game.state.draft.get("freeBadge") else row.cost.size()):  # a Comet's, Collapse's: free
 		var su := Tok.icon("suitdisc:" + row.cost[i], COST)
-		su.position = Vector2(sz.x + 5 - COST, -5 + i * (COST - 2))
+		su.position = Vector2(minf(b.position.x + px - COST * 0.6, sz.x - COST + 4), i * (COST - 2))
 		su.modulate.a = 0.35 if short.has(row.cost[i]) else 1.0
 		su.set_meta("cmp", "badge:cost%d" % i)
 		p.add_child(su)
-	var name := Tok.label(row.name, Tok.fit_px(row.name, Tok.font(900), 14, sz.x - 16), Tok.GLOW, 900)  # one line: Cross-Pollination is long
-	Tok.centre_name(name, sz.x, 8 + px, 20)
-	p.add_child(name)
-	var t := Tok.label(row.text, 11, Color.WHITE, 700)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.add_theme_constant_override("line_spacing", -4)
-	t.position = Vector2(4, 30 + px)
-	t.size = Vector2(sz.x - 8, sz.y - px - 34)
-	p.add_child(t)
-	EffectText.of(t)
+	var frame := Panel.new()
+	frame.add_theme_stylebox_override("panel", Tok.box(Color(0.06, 0.08, 0.12, 0.85), 8, 1.5, Tok.GOLD))
+	frame.position = Vector2(0, px + 4)
+	frame.size = Vector2(sz.x, sz.y - px - 4)
+	p.add_child(frame)
+	p.add_child(effect_text(row.text, Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6))))
 	return p
 
 

@@ -9,6 +9,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 
 ## 2026-12-16
 
+- Draft & Craft: badges on offer are no longer cards: just the badge, its element cost down its top-right corner, and what it does in a thin frame under it. Badge and galactic descriptions share one text size (most fit at it); a long one shrinks to fit.
 - Draft & Craft: a challenge's reward is chosen right on the mat, with no window and no Gather. Tap an activity: it pops, its elements show where it was and fly into the element counter by themselves. A beaten station shows both of its activities ("Tap the Activities!"), 2 elements each (4 in all, was 3).
 - Draft & Craft: fixed getting stuck on the mat after a galactic choice; the run now goes on to the board.
 - Draft & Craft: the first challenge's score to beat is at most 50.

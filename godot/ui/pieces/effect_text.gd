@@ -48,6 +48,41 @@ static func bb(text: String, px: int, dark: bool) -> String:
 	return out + text.substr(at)
 
 
+## The one size badges' and galactic effects' texts share in a w x h box: the largest at
+## which 9 in 10 of them fit (the user, 2026-12-16). Cached per box.
+static var _common := {}
+const MOST := 18
+const LEAST := 7
+
+static func common_px(w: float, h: float) -> int:
+	var key := Vector2i(roundi(w), roundi(h))
+	if not _common.has(key):
+		var best := []
+		for row in Data.t("BADGES") + Data.t("GALACTIC"):
+			best.append(fit_px(str(row.text), w, h, MOST))
+		best.sort()
+		_common[key] = best[int(best.size() * 0.1)]  # 90% fit at this or bigger
+	return _common[key]
+
+
+## The biggest size, at most `most`, this text fits a w x h box at: measured all bold,
+## each keyword with an icon's room before it, so the real one surely fits.
+static func fit_px(text: String, w: float, h: float, most: int) -> int:
+	bb("", 1, true)  # the keywords' pattern
+	var plain := _re.sub(text, "MM$0", true)
+	var font := Tok.font(900)
+	var px := most
+	while px > LEAST:
+		var lines := roundi(font.get_multiline_string_size(plain, HORIZONTAL_ALIGNMENT_CENTER, w, px).y / font.get_height(px))
+		if lines * font.get_height(px) + (lines - 1) * LINE <= h:
+			break
+		px -= 1
+	return px
+
+
+const LINE := -4  # the texts' line spacing
+
+
 static func _b(w: String, c: Color) -> String:
 	return "[b][color=#%s]%s[/color][/b]" % [c.to_html(false), w]
 
