@@ -121,6 +121,9 @@ trimmed", 2026-12-14).
 1f. **The "?" count on the Convert/Draw tray** (the user, 2026-12-16): whenever the Convert tray (or a
    challenge's Draw tray) is open, in every mode, the Unknown Elements count sits as a square tile styled
    like the other element tiles, overlapping the tray's top right corner (not a round button).
+1g. **Galactic choices on a schedule** (the user, 2026-12-16): Draft & Craft guarantees one galactic
+   choice in each stretch of the board: before station 2, between stations 2 and 4, 4 and 6, 6 and 8
+   (4 a run), at a random point inside each stretch.
 1d. **Later, parked** (the user, 2026-12-16; not built yet):
    a. Gathered elements fly into the element counter strip, not the hub's Inventory button.
    b. Draft & Craft: while choosing a card or badge that costs elements, the strip's element icons
@@ -526,6 +529,9 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-16 (3): 1e a-b: `Ability.pop()` (a tapped capstone or ability icon: its effect, big icon; Classic's chips too),
+  always-on = the capstone's picture, the button's = its station's icon, on the mat's edge only once activated (the
+  activated card lands on it); Draft & Craft's own capstone chip dropped from the edge (its abilities stand for it).
 - 2026-12-16 (2): leaving a run (1c a-e): `App.clear_windows()` in `end_run` (windows' exit hooks cut first), flows'
   timers check `is_same(Game.state, s)`, `Shutter` waits behind the title screen, the top gear over windows with no
   Close (`App._gear_covered`), Back opens Settings there; ParchDialog's banner placed after layout; CardPick as tall

@@ -490,6 +490,14 @@ func _draft(app: App) -> void:
 			check(app.panel_node._chip_nodes["cap:" + cap].modulate.a == 1.0, "draft: onto its icon on the mat")
 			await get_tree().process_frame
 			check(_find_meta(app.panel_node, "mat:capstone:suit0") == null, "draft: active, no suits to pay")
+			var ab := _find_meta(app.panel_node, "mat:ability:button")
+			check(ab != null and app.panel_node._chip_nodes["cap:" + cap] == ab, "draft: active, its station's icon on the mat's edge")
+			if ab:
+				ab.gui_input.emit(_release())
+				var pops := app.get_children().filter(func(c): return _find_meta(c, "ability:pop") != null)
+				check(pops.size() == 1 and not app.get_children().any(func(c): return c is CardPop and not c.is_queued_for_deletion()), "draft: a tap pops its effect, not the card")
+				for c in pops:
+					c.free()
 			for e in Data.t("ENTRIES"):  # no card shows a single element (the user, 2026-12-12)
 				if RefTree.components(e).any(func(r): return r.kind == "element"):
 					check(false, "draft: %s shows an element" % e.name)
@@ -1674,7 +1682,10 @@ func _collections(app: App) -> void:
 	if cap_chip != null:
 		Tap._down = null
 		cap_chip.get_child(0).gui_input.emit(_release())
-	check(top.call(CardPop).size() == 1 and top.call(CardPop)[0].entry.name == cap, "a capstone's chip tapped: its card")
+	var pops: Array = app.get_children().filter(func(c): return _find_meta(c, "ability:pop") != null)
+	check(pops.size() == 1 and top.call(CardPop).is_empty(), "a capstone's chip tapped: its effect, not its card (the user, 2026-12-16)")
+	for c in pops:
+		c.free()
 	for c in top.call(CardPop):
 		c.queue_free()
 	# The Capstones tab: each capstone owned; a tap takes it off the mat (before the first play).

@@ -1,6 +1,6 @@
 ## A Draft & Craft capstone's two abilities (the user, 2026-12-15): each an icon in
-## a gold ring on navy (always-on: its station's icon; the button: the capstone's
-## own picture) and its name. A row adds "?" (a tap says what it does); the box
+## a gold ring on navy (always-on: the capstone's own picture; the button: its
+## station's icon, swapped by the user, 2026-12-16) and its name. A row adds "?" (a tap says what it does); the box
 ## (the choice screen's, the full card's) says it under the name.
 class_name Ability
 
@@ -13,7 +13,7 @@ static func has(cap: String) -> bool:
 
 
 static func icon_key(cap: String, kind: String) -> String:
-	return Catalog.station(Catalog.entry(cap).station).emoji if kind == "always" else Data.t("ITEM_EMOJI")[cap]
+	return Data.t("ITEM_EMOJI")[cap] if kind == "always" else Catalog.station(Catalog.entry(cap).station).emoji
 
 
 ## The icon in its ring, px across.
@@ -101,3 +101,62 @@ static func box(cap: String, w: float) -> Panel:
 		y += maxf(D, 22 + th) + 12
 	p.size = Vector2(w, y - 12 + PAD)
 	return p
+
+
+## One effect, on its own (a tap on its icon on the mat; the user, 2026-12-16:
+## the effect, never the whole card): the icon big, the name, what it does.
+## A tap anywhere closes it.
+static func pop(icon: String, text: String, more := "") -> Control:
+	const W := 280.0
+	const D := 76.0
+	const PAD := 16.0
+	var app := App.current
+	var at := text.find(": ")
+	var nm := text.left(at) if at > 0 else ""
+	var what := text.substr(at + 2) if at > 0 else text
+	var top := Control.new()
+	top.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	top.set_meta("cmp", "ability:pop")
+	var dim := ColorRect.new()
+	dim.name = "Dim"  # Back taps it
+	dim.color = Color(0, 0, 0, 0.45)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	top.add_child(dim)
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Tok.box(NAVY, 16, 3, Tok.GOLD, 10, 4, Color(0, 0, 0, 0.5)))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(p)
+	var c := MatChips._icon_circle(icon, NAVY, Tok.GOLD, 2.0)
+	c.scale = Vector2.ONE * D / c.size.x
+	c.position = Vector2((W - D) / 2, PAD)
+	Juice._ignore_mouse(c)
+	p.add_child(c)
+	var y := PAD + D + 8
+	if nm != "":
+		var nl := Tok.label(nm, 20, Tok.GOLD_BRIGHT, 900)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.position = Vector2(PAD, y)
+		nl.size = Vector2(W - 2 * PAD, 28)
+		p.add_child(nl)
+		y += 30
+	var tl := Tok.label(what, 15, Color.WHITE, 700)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var th := tl.get_theme_font("font").get_multiline_string_size(what, HORIZONTAL_ALIGNMENT_CENTER, W - 2 * PAD, 15).y + (28.0 if more != "" else 0.0)
+	tl.position = Vector2(PAD, y)
+	tl.size = Vector2(W - 2 * PAD, th)
+	p.add_child(tl)
+	EffectText.of(tl, more)
+	p.size = Vector2(W, y + th + PAD)
+	p.position = (app.size - p.size) / 2 - Vector2(0, HubBar.H / 2)
+	app.add_child(top)
+	top.gui_input.connect(func(ev): if Tap.tap(ev): top.queue_free())
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.mouse_filter = Control.MOUSE_FILTER_STOP
+	Juice.pop_in(p, dim)
+	return top
+
+
+## A Draft & Craft capstone's ability kind, popped (pop()).
+static func pop_kind(cap: String, kind: String) -> Control:
+	return pop(icon_key(cap, kind), "%s: %s" % DraftCaps.ability(cap, kind), EffectText.extra(cap, kind, 22))

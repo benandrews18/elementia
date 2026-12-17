@@ -336,7 +336,7 @@ func _process(_d: float) -> void:
 ## layer (the user, 2026-12-16: no way out mid-run).
 func _gear_covered() -> bool:
 	var wins := get_children().slice(hub.get_index() + 1).filter(func(c): return c is Control and c.visible and not c.is_queued_for_deletion() and not _is_fx(c))
-	return not wins.is_empty() and wins.back().find_child("Close", true, false) == null
+	return not wins.is_empty() and wins.back().name != "LabBar" and wins.back().find_child("Close", true, false) == null  # the lab's bar has its own gear
 
 
 ## Settings' Home, Reset and How to Play over Quick Rules: it ends first

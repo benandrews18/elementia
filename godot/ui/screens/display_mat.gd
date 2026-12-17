@@ -699,7 +699,8 @@ func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
 	var chips := MatChips.combo_chips(sc, rival.is_empty())
 	_cap_chips = []
 	if not _folded():  # the capstones go on the page's top edge (_place_caps)
-		_cap_chips = chips.filter(func(c): return c.has_meta("cap")).map(func(c): return MatChips._bigger(c, CAP_PX / 27.0))
+		var mine := DraftCaps.cap(Game.state)  # Draft & Craft's: its ability chips stand for it (_place_ability)
+		_cap_chips = chips.filter(func(c): return c.has_meta("cap") and c.get_meta("cap") != mine).map(func(c): return MatChips._bigger(c, CAP_PX / 27.0))
 		chips = chips.filter(func(c): return not c.has_meta("cap"))
 	if not chips.is_empty() and chips[0].get_meta("combo", "") == "order":
 		_order_spot(chips.pop_front())
@@ -745,29 +746,37 @@ func _edge_ability(choosing: bool) -> String:
 	return "" if choosing or _folded() or not rival.is_empty() else DraftCaps.cap(Game.state)
 
 
-var _ability_chip: Control  # kept between redraws
+var _ability_chips := {}  # "always" / "button" -> its chip, kept between redraws
 var _ability_w := 0.0  # the room it takes, the capstones after it
 
 
-## The always-on ability first on the page's top edge, peeking out as the
-## capstones do (the user, 2026-12-15): its station's icon in the gold ring; a
-## tap says what it does.
+## The abilities first on the page's top edge, peeking out as the capstones
+## do (the user, 2026-12-15): the always-on one (the capstone's picture), then
+## the button's once activated (its station's icon); a tap pops that effect.
 func _place_ability(page: Control, cap: String) -> void:
 	_ability_w = 0.0
 	if cap == "":
 		return
-	if not is_instance_valid(_ability_chip) or _ability_chip.is_queued_for_deletion() or _ability_chip.get_meta("cap") != cap:
-		_ability_chip = Control.new()  # a holder: keep() resets a node's own scale
-		_ability_chip.size = Vector2.ONE * CAP_PX
-		_ability_chip.add_child(Ability.disc(cap, "always", CAP_PX))
-		_ability_chip.set_meta("cap", cap)
-		_ability_chip.set_meta("cmp", "mat:ability")
-		Explain.on_tap(_ability_chip, func(): return "%s: %s" % DraftCaps.ability(cap, "always"))
-	_ability_chip.position = Vector2(page.position.x + 10, page.position.y - CAP_PX * 0.75)
-	if not keep(_ability_chip):
-		_body.add_child(_ability_chip)
-	_body.move_child(_ability_chip, page.get_index())
-	_ability_w = CAP_PX + 4
+	var kinds := ["always"] + (["button"] if Mat.caps_on(Game.state).has(cap) else [])  # the button's only while it's on (the user, 2026-12-16)
+	for kind in kinds:
+		var key: String = cap + ":" + kind
+		var chip = _ability_chips.get(kind)  # untyped: a freed one is still in the dict
+		if not is_instance_valid(chip) or chip.is_queued_for_deletion() or chip.get_meta("key") != key:
+			chip = Control.new()  # a holder: keep() resets a node's own scale
+			chip.size = Vector2.ONE * CAP_PX
+			chip.add_child(Ability.disc(cap, kind, CAP_PX))
+			chip.set_meta("key", key)
+			chip.set_meta("cmp", "mat:ability" + ("" if kind == "always" else ":button"))
+			chip.mouse_filter = Control.MOUSE_FILTER_STOP
+			var k: String = kind
+			chip.gui_input.connect(func(ev): if Tap.tap(ev): Ability.pop_kind(cap, k))
+			_ability_chips[kind] = chip
+		chip.position = Vector2(page.position.x + 10 + _ability_w, page.position.y - CAP_PX * 0.75)
+		if not keep(chip):
+			_body.add_child(chip)
+		_body.move_child(chip, page.get_index())
+		_chip_nodes["cap:" + cap] = chip  # the activated card lands on the button's; the count's bounces too
+		_ability_w += CAP_PX + 4
 
 
 ## The badges on the page's top edge: Draft & Craft's, on the player's own mat, open.

@@ -43,6 +43,15 @@ static func _preview_chips(before: Dictionary, after: Dictionary) -> Array:
 	return out
 
 
+## A capstone chip's effect, popped (Ability.pop): Draft & Craft's own text, else Classic's rule.
+static func _sig_pop(nm: String) -> void:
+	var t: String = Data.t("DRAFT_SIGNATURES").get(nm, "") if Draft.on(Game.state) else ""
+	if Draft.on(Game.state) and Data.t("DRAFT_CAPS").has(nm):
+		Ability.pop_kind(nm, "always")
+		return
+	Ability.pop(Data.t("ITEM_EMOJI")[nm], t if t != "" else String(Data.t("CAPSTONE_SIGNATURES").get(nm, nm)))
+
+
 ## matComboChipsHTML(): the mat's combo chips, in order: the challenge (live:
 ## only on the mat itself), the signature cards, station, suit and component
 ## combos, the collections star, and "!" for an undiscovered collection.
@@ -54,13 +63,13 @@ static func combo_chips(sc: Dictionary, live := true) -> Array:
 		chips[-1].set_meta("combo", "order")
 		chips[-1].set_meta("tip", "order")  # the challenge hint's 💡
 		chips[-1].gui_input.connect(func(ev): if Tap.tap(ev) and App.current: OrderInfo.open(App.current))
-	for g in sc.sigs:  # the picked capstones and a Cruise Ship on the mat: a tap shows its card (the user, 2026-11-26)
+	for g in sc.sigs:  # the picked capstones and a Cruise Ship on the mat: a tap shows its effect (the user, 2026-12-16; its card before)
 		var cap := _chip(_icon_circle(Data.t("ITEM_EMOJI")[g.name], Tok.PARCHMENT, Tok.GOLD, 2), "" if live else g.label, 0.45 if not g.on else 1.0)  # the mat's own: no number (the user, 2026-11-29)
 		cap.set_meta("cap", g.name)
 		Juice._ignore_mouse(cap)
 		cap.mouse_filter = Control.MOUSE_FILTER_STOP
 		var nm: String = g.name
-		cap.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(nm))
+		cap.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: _sig_pop(nm))
 		chips.append(cap)
 	var twice := {}  # a combo made inside a play counts again: its count too (3 played together: 6)
 	for t in sc.get("together", {}).get("combos", []):

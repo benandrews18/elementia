@@ -8,6 +8,9 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-16
+
+- Tapping a capstone icon above the mat now shows just its effect, with a big icon, instead of the whole card.
+- Draft & Craft: the always-on ability shows the capstone's own picture; once you activate it, its station's icon joins it above the mat.
 - Starting a new game mid-run (Settings' Reset, or Home > Play > New Game) clears everything the old run had open: its slides, capstone choice, gathering, rules windows and end screen no longer stay under the new game (finishing them used to start the old mode again).
 - A challenge's curtain that was playing when you tapped Home waits behind the title screen, and goes on only if you Continue.
 - Settings is always a tap away: its gear shows in the top right over windows that have no ✕ (gathering, rules, curtains). Android's Back opens Settings on those windows.
