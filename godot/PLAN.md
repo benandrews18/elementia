@@ -118,7 +118,7 @@ trimmed", 2026-12-14).
    c. Classic gets the capstones' always-on and button abilities too, the Activate button always shown.
       A new mechanic: talk first (several capstones a run, costs in Classic's elements, Classic's own
       capstone rules kept or replaced, Hard/Zen/Missions).
-1f. **The "?" count on the Convert/Draw tray** (the user, 2026-12-16): whenever the Convert tray (or a
+1f. **Done 2026-12-16.** **The "?" count on the Convert/Draw tray** (the user, 2026-12-16): whenever the Convert tray (or a
    challenge's Draw tray) is open, in every mode, the Unknown Elements count sits as a square tile styled
    like the other element tiles, overlapping the tray's top right corner (not a round button).
 1g. **Done 2026-12-16.** **Galactic choices on a schedule** (the user, 2026-12-16): Draft & Craft guarantees one galactic
