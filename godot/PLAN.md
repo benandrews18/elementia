@@ -536,6 +536,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-16 (11): `MatChoice.station_head(r, w, bottom)`: the beaten station's band across the top (icon 44, name 31 as at a station), the choice's title and the gear raised over it (mat, RollPopup).
 - 2026-12-16 (10): badge choices without a card (`MatChoice.badge_tile`: badge, cost down its corner, a thin-framed text); `EffectText.common_px`/`fit_px` (the size 90% of badge and galactic texts fit, measured all bold; cached per box, ~50 ms once), used by `MatChoice.effect_text`.
 - 2026-12-16 (9): F11 step 3: RollPopup's `page` mode (the activities on the mat page, chips spilled where the tapped one popped, flown to the counter's rings, `_bump`); `DraftPay.offer`/`gather(s, st, act)`, a beaten station's `gather.acts` (2 x 2, `Draft.dice(_, true)` 4); StationPick `each`; Home's inert "wait" face. Redraw budget still over on this machine (drawer, draft choices; numbers swing run to run).
 - 2026-12-16 (8): the galactic stall: `MatChoice._chosen` goes on (`_draft_next`) after a galactic choice (its CardPick

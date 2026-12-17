@@ -45,18 +45,35 @@ static func _head_rect(r: Rect2) -> Rect2:
 	return r.grow_individual(0, 5 * Tok.up(1.35), 0, 5 * Tok.up(1.35))  # a little taller than the meter
 
 
-## The station just beaten, over the Quark Meter (r: its place) through all it gives: the
-## elements, a badge, a card of its display, cards sold to it (the user, 2026-12-13). null: none.
-static func station_head(r: Rect2) -> Control:
+## The station just beaten, through all it gives: the elements, a badge, a card of its
+## display, cards sold to it (the user, 2026-12-13). Its colour across the screen's top, w
+## wide, down to `bottom` (the user, 2026-12-16): its icon and name as big as a station's
+## own header, on the Quark Meter's row (r); the title and the gear go over it. null: none.
+static func station_head(r: Rect2, w: float, bottom: float) -> Control:
 	if not Draft.on(Game.state) or not Game.state.draft.has("buyer"):
 		return null
-	r = _head_rect(r)
-	var bar := RollPopup.station_pill(Game.state.draft.buyer, roundi(20 * r.size.y / 42), r.size.x)
-	var room := (r.size.x - bar.size.x) / 2
-	for c: Control in bar.get_children():
-		c.position.x += room
-	bar.position = r.position
-	bar.size.x = r.size.x
+	var st: String = Game.state.draft.buyer
+	var bar := Panel.new()
+	var sb := Tok.box(Tok.station_color(st).darkened(0.2), 0, 0, Tok.GOLD, 6, 3, Color(0, 0, 0, 0.45))
+	sb.border_width_bottom = 3
+	bar.add_theme_stylebox_override("panel", sb)
+	bar.size = Vector2(w, bottom)
+	var ic := Tok.icon(Catalog.station(st).emoji, 44)
+	var text: String = Catalog.station(st).name
+	var px := Tok.fit_px(text, Tok.font(900), 31, w - 76 - StationScreen.GEAR_ROOM - 6)
+	var l := Tok.label(text, px, Color.WHITE, 900)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var mid := clampf(r.get_center().y, 26, bottom - 26)
+	var tw := Tok.font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var x := maxf(16, minf((w - 58 - tw) / 2, w - StationScreen.GEAR_ROOM - 6 - 58 - tw))  # centred, clear of the gear
+	ic.position = Vector2(x, mid - 22)
+	l.position = Vector2(x + 58, mid - 22)
+	l.size = Vector2(tw + 4, 44)
+	bar.add_child(ic)
+	bar.add_child(l)
+	Juice._ignore_mouse(bar)
 	bar.set_meta("cmp", "draft:beaten")
 	return bar
 
@@ -513,6 +530,7 @@ func _spotlight(page: Control) -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.position = Vector2(0, r.position.y - 46)
 	t.size = Vector2(mat.size.x, 36)
+	t.set_meta("cmp", "choice:title")
 	if phase == "pick":
 		TierNumeral.in_title(t, "Choose a Tier", Draft.stage(Game.state), "Pack!")
 	t.visible = not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it

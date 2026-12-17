@@ -116,9 +116,11 @@ func _ready() -> void:
 func _head() -> void:
 	if offer.is_empty() or not App.current or not App.current.panel_node is DisplayMatScreen:
 		return
-	var head := MatChoice.station_head(App.current.panel_node._qm.get_rect())
+	var r := page.get_global_rect() if page else Rect2(0, 120, 0, 0)
+	var head := MatChoice.station_head(App.current.panel_node._qm.get_rect(), size.x, r.position.y - 8)
 	if head:
 		add_child(head)
+		move_child(head, 1)  # over the dark, under the title
 		if Juice.on():
 			var to := head.position.y
 			head.position.y = -head.size.y - 10

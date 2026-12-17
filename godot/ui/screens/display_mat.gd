@@ -247,9 +247,17 @@ func _draw_choosing(y: float) -> void:
 	else:
 		draft._deck_list(y + MatChoice.under())
 	draft._spotlight(_page)
-	var head := MatChoice.station_head(_qm.get_rect())  # over the dark
+	var head := MatChoice.station_head(_qm.get_rect(), size.x, _page.position.y - 8)  # over the dark
 	if head:
 		_body.add_child(head)
+		for n in _body.get_children():  # the title and the gear over it
+			if n.get_meta("cmp", "") == "settings":
+				_body.move_child(n, -1)
+		var spot := _find_cmp(_body, "choice:spot")
+		var t := _find_cmp(spot, "choice:title") if spot else null
+		if t:
+			t.reparent(_body)
+			_body.move_child(t, -1)
 	buttons.show_suits(y)  # what there is to spend, over the dark
 	if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) in ["cards", "badges"]:
 		buttons.light_suits(DraftPay.payment(s, DraftPay.price([choice])))
