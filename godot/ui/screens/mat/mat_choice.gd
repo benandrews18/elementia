@@ -49,10 +49,10 @@ static func _head_rect(r: Rect2) -> Rect2:
 ## display, cards sold to it (the user, 2026-12-13). Its colour across the screen's top, w
 ## wide, down to `bottom` (the user, 2026-12-16): its icon and name as big as a station's
 ## own header, on the Quark Meter's row (r); the title and the gear go over it. null: none.
-static func station_head(r: Rect2, w: float, bottom: float) -> Control:
-	if not Draft.on(Game.state) or not Game.state.draft.has("buyer"):
+static func station_head(r: Rect2, w: float, bottom: float, st := "") -> Control:
+	st = st if st != "" else str(Game.state.draft.get("buyer", "")) if Draft.on(Game.state) else ""
+	if st == "":
 		return null
-	var st: String = Game.state.draft.buyer
 	var bar := Panel.new()
 	var sb := Tok.box(Tok.station_color(st).darkened(0.2), 0, 0, Tok.GOLD, 6, 3, Color(0, 0, 0, 0.45))
 	sb.border_width_bottom = 3

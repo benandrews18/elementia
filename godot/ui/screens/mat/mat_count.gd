@@ -6,6 +6,8 @@ extends Node
 @onready var mat: DisplayMatScreen = get_parent()
 var _rival_top: Control  # its header, over the meter
 var _beat: Control  # its "Score to Beat", till the player's turn
+var quiet := false  # the showdown's station: no sounds while the player's count plays
+var showdown := false  # counted beside the player's (Showdown): no "Score to Beat" after
 
 
 ## A station's display to beat (the user, 2026-12-04): its header covers the
@@ -166,10 +168,12 @@ func play_lock_in(on_done: Callable) -> void:
 		if b.has("chip"):
 			bounce(mat._chip_nodes.get(b.chip, mat._chip_nodes.get("new") if b.chip == "collection" else null))
 		if b.points != 0:
-			Sfx.play("note", n_pts)
+			if not quiet:
+				Sfx.play("note", n_pts)
 			n_pts += 1
 		if b.mult != 0:
-			Sfx.play("mult", n_mult)
+			if not quiet:
+				Sfx.play("mult", n_mult)
 			n_mult += 1
 		pts += b.points
 		mult += b.mult
@@ -177,11 +181,12 @@ func play_lock_in(on_done: Callable) -> void:
 		bounce(qm.total_label())
 	await get_tree().create_timer(0.38 + 0.15).timeout
 	qm.show_score(sc.total, tiers)
-	Sfx.play("total")
+	if not quiet:
+		Sfx.play("total")
 	bounce(qm.total_label())
 	bounce(mat._chip_nodes.get("order"))
 	await get_tree().create_timer(0.38 + 0.3).timeout
-	if not mat.rival.is_empty():
+	if not mat.rival.is_empty() and not showdown:
 		await _to_beat(sc.total)
 		if not is_instance_valid(mat):
 			return

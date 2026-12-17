@@ -423,16 +423,9 @@ func _draft(app: App) -> void:
 		return app.panel_node is DisplayMatScreen and app.panel_node.rival.is_empty() and not app.panel_node.playing
 	var kept := 0  # cards from a node's pack
 	for n in 3:
-		if n == 0:  # the station shows its display first (watched for before the hand: a slow run missed it)
-			check(await _until(func(): return app.panel_node is DisplayMatScreen and not app.panel_node.rival.is_empty()), "draft 1: the station's display on the mat")
-			var foe: Dictionary = app.panel_node.rival
-			check(app.panel_node._mat_nodes.keys().all(func(x): return foe.cards.has(x)), "draft 1: its cards, not the player's")
-			var seen := []  # its window, its turn's banner, its count, swept away: the tally seen on the way
-			check(await _until(func():
-				if app.panel_node._tally != null and is_instance_valid(app.panel_node._tally):
-					seen.append(app.panel_node._tally._score)
-				return their_turn.call()), "draft 1: swept away, the player's turn")
-			check(seen.has(foe.score), "draft 1: counted, its points are the score to beat")
+		if n == 0:  # a station: its window, then the hand at once; its display only in the showdown (the user, 2026-12-16)
+			check(await _until(func(): return their_turn.call() and app.hand_mat() != null), "draft 1: the hand, no station's turn first")
+			check(app.panel_node.rival.is_empty() and Draft.tiers(int(Game.state.visits)).one == Game.state.draft.rival.score, "draft 1: its display unseen, its score the one breakpoint")
 			Game.state.draft.rival.score = 1.0  # beaten by any hand
 		check(await _until(func(): return app.hand_mat() != null and not _busy(app)), "draft %d: the hand on the mat" % (n + 1))
 		_map_looked_at(app, "draft %d's hand" % (n + 1))
@@ -440,7 +433,7 @@ func _draft(app: App) -> void:
 			var strip := _find_meta(app.panel_node, "mat:suits")
 			check(strip != null, "draft: the element counter")
 			check(["metal", "organic", "reactive", "earth", "?"].all(func(x): return _find_meta(app.panel_node, "suits:ring:" + x) != null) and strip.get_global_rect().end.x <= app.get_global_rect().end.x, "draft: all five in it, even at 0, on the screen")
-			check(_find_meta(app.panel_node, "tab:Elements") == null and _find_meta(app.panel_node, "btn:rules") == null and app.hub.face.begins_with("pass") and not app.hub.muted, "draft: no atom or ? button; nothing picked, the hub says Pass")
+			check(_find_meta(app.panel_node, "tab:Elements") == null and _find_meta(app.panel_node, "btn:rules") == null and (app.hub.face.begins_with("pass") and not app.hub.muted or app.hub.face == "play" and app.hub.muted), "draft: no atom or ? button; nothing picked, the hub says Play greyed (Pass a moment later)")
 			if strip:
 				strip.gui_input.emit(_release())
 				await get_tree().process_frame
@@ -538,6 +531,13 @@ func _draft(app: App) -> void:
 		for c in app.get_children().filter(func(c): return c is ConfirmDialog):  # a card left that still fits
 			c.queue_free()
 			app.draft_flow._draft_lock_in(true)
+		if n == 0:  # the showdown: both displays, both meters, the station's cards its own
+			var sd: Control = _find_meta(app, "showdown")
+			check(sd != null and app.get_children().filter(func(c): return c is Showdown).size() == 1, "draft 1: the showdown")
+			for i in 8:  # it takes a few seconds
+				if await _until(func(): return not is_instance_valid(sd)):
+					break
+			check(not is_instance_valid(sd) and app.panel_node._page.get_parent() == app.panel_node._body and app.panel_node._qm.get_parent() == app.panel_node._body, "draft 1: counted, the player's mat put back")
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
 			var dice: int = c.dice
@@ -690,12 +690,14 @@ func _draft(app: App) -> void:
 			_find_meta(ask.call()[0], "order:ok").pressed.emit()
 			check(await _until(func(): return Draft.phase(Game.state) in ["ready", "check"]) and Game.state.draft.rival.station == pick, "draft 3: Go, it's the next challenge's rival")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
-	check(await _until(func(): return app.hand_mat() != null and not _busy(app) and not app.panel_node.rival.is_empty()), "draft 4: the station's display")
 	check(not app.get_children().any(func(c): return c is OrderInfo), "draft 4: its challenge, read already, not shown again")
-	check(await _until(their_turn), "draft 4: the hand")
+	check(await _until(func(): return their_turn.call() and app.hand_mat() != null and not _busy(app)), "draft 4: the hand")
 	Game.state.draft.rival.score = 1000000.0
 	app.draft_flow._draft_lock_in(true)
-	check(await _until(func(): return _find_meta(app, "draft:board") != null) and not Game.state.get("ended") and int(Game.state.draft.n) == 5 and DraftPay.gathering(Game.state).is_empty(),
+	for i in 8:  # the showdown first
+		if await _until(func(): return _find_meta(app, "draft:board") != null):
+			break
+	check(_find_meta(app, "draft:board") != null and not Game.state.get("ended") and int(Game.state.draft.n) == 5 and DraftPay.gathering(Game.state).is_empty(),
 		"draft: a miss: no rewards, on to the board")
 	for i in 4:
 		real[i] = keep[i]

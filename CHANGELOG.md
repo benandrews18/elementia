@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17
+
+- Draft & Craft: the showdown. At a station's challenge you play first (its score is the meter's one breakpoint); when you lock in, your display slides down over your hand, the station's header and mat come down from the top with its cards sliding in, and both are counted at the same time, a Quark Meter each between them. The higher score wins (a tie is yours). The station's turn before yours is gone.
+
 All notable content/gameplay changes, newest first. The game is the Godot
 project in `godot/` (the HTML entries before 2026-11-21 are history). See
 `CLAUDE.md` for how to build and publish.

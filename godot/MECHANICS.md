@@ -793,7 +793,7 @@ then count with Rent.
 1. The shutter poster (after the user's images).
 2. No game over; the fixed map with "potential" Quarks; the turn clock. **No game over built 2026-12-16** (`Draft.finish`: a miss goes to the board with nothing, a lost station's stop passed; `Draft.CAP` 24 ends the run). History's count of challenges (`Draft.beaten`) now counts misses too.
 3. Activities on the mat, elements flying in, no Gather. **Built 2026-12-16** (RollPopup's `page` mode; the hub's Home greyed "Next" meanwhile; a short page shrinks the activities).
-4. The showdown. Build plan (2026-12-16, not built):
+4. The showdown. **Built 2026-12-17** (`Showdown`, ui/windows/mat/showdown.gd; the station's turn before the hand removed). Plan as built:
    - A station challenge's start: no `_turn_banner`, no station count, no `rival_out` (`DraftFlow._draft_home`'s ready branch):
      the intro, then the hand at once; the meter's one breakpoint is the station's score (`Draft.tiers`, as now).
    - Its Lock In (`DraftFlow._draft_lock_in`, foe != null): no `_count_then` for the player; `Showdown` plays, then the win

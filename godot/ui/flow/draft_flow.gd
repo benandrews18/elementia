@@ -75,11 +75,7 @@ func _draft_home() -> void:
 				if foe == null:
 					app.check_flow._check_intro()
 				elif grew:
-					app.check_flow._check_intro(func():
-						_set_rival(foe)
-						_station_display())
-				else:
-					_set_rival(foe), "THE FINALE" if final else "")
+					app.check_flow._check_intro(_station_display), "THE FINALE" if final else "")
 			if foe != null and not grew:
 				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
 		"check", "pick", "badges", "galactic", "cards", "stations", "sell", "map":  # back to it (the app was closed in between)
@@ -93,67 +89,23 @@ func _set_rival(foe: Dictionary) -> void:
 		app.panel_node._redraw()
 
 
-## A station's challenge (the user, 2026-12-10): its window first; then a
-## "<Station>'s Turn" banner drops over the combo row and shoots back up; its
-## cards come in and are counted; then it clears the mat for the player's.
+## A station's challenge: its window first, then the player's hand at once; the station's
+## display comes after, in the showdown (Showdown; the user, 2026-12-16).
 func _station_display() -> void:
-	if not (is_inside_tree() and app.panel_node is DisplayMatScreen and not app.panel_node.rival.is_empty()):
+	var foe = DraftStations.rival(Game.state, int(Game.state.visits))
+	if not (is_inside_tree() and app.panel_node is DisplayMatScreen and foe != null):
 		return
-	var station: String = app.panel_node.rival.station
-	var turn := func():
-		_turn_banner(station, func():
-			if is_inside_tree() and app.panel_node is DisplayMatScreen:
-				app.check_flow._count_then(func():
-					if is_inside_tree() and app.panel_node is DisplayMatScreen:
-						app.panel_node.count.rival_out(func():
-							app.check_flow._deal_hand()
-							app.sync_hub())))
-	if app.panel_node.rival.get("read"):  # chosen on the board, its challenge with it
-		turn.call()
+	var deal := func():
+		if is_inside_tree() and app.panel_node is DisplayMatScreen:
+			app.panel_node.playing = false
+			app.panel_node._redraw()
+			app.check_flow._deal_hand()
+			app.sync_hub()
+	if foe.get("read"):  # chosen on the board, its challenge with it
+		deal.call()
 	else:
-		OrderInfo.open(app).tree_exiting.connect(turn, CONNECT_DEFERRED)  # not while the app removes the window
-	app.sync_hub()  # grey till the player's turn
-
-
-## The banner: the station's icon and "<Station>'s Turn", down over the combo
-## row, a beat, back up; then `done`.
-func _turn_banner(station: String, done: Callable) -> void:
-	var mat := app.panel_node as DisplayMatScreen
-	if mat == null:
-		done.call()
-		return
-	var y := app.local_rect(mat.get_global_rect()).position.y + mat.top + QuarkMeter.H + 3
-	var bar := Panel.new()
-	bar.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(station).darkened(0.2), 12, 3, Tok.GOLD, 8, 2, Color(0, 0, 0, 0.5)))
-	bar.size = Vector2(app.size.x - 16, 56)
-	bar.set_meta("cmp", "draft:turn")
-	bar.mouse_filter = Control.MOUSE_FILTER_STOP
-	var ic := Tok.icon(Catalog.station(station).emoji, 40)
-	var turn := "%s's Turn" % Draft.short(station)
-	var l := Tok.label(turn, Tok.fit_px(turn, Tok.font(900), 26, bar.size.x - 74), Tok.GLOW, 900)  # Old Growth Forest is long
-	l.add_theme_color_override("font_shadow_color", Color.BLACK)
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	bar.add_child(ic)
-	bar.add_child(l)
-	app.add_child(bar)  # first: a label measured out of the tree comes out too wide, and off the middle
-	l.size = l.get_minimum_size()
-	var x := (bar.size.x - 40 - 10 - l.size.x) / 2
-	ic.position = Vector2(x, 8)
-	l.position = Vector2(x + 50, (bar.size.y - l.size.y) / 2)
-	var at := Vector2(8, y)
-	if not Juice.on():
-		bar.position = at
-		bar.queue_free()
-		done.call()
-		return
-	bar.position = Vector2(8, -bar.size.y - 10)
-	var tw := bar.create_tween()
-	tw.tween_property(bar, "position", at, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.9)
-	tw.tween_property(bar, "position:y", -bar.size.y - 10, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func():
-		bar.queue_free()
-		done.call())
+		OrderInfo.open(app).tree_exiting.connect(deal, CONNECT_DEFERRED)  # not while the app removes the window
+	app.sync_hub()
 
 
 ## Draft & Craft is on the mat all along, but for its start and first packs.
@@ -242,9 +194,9 @@ func draft_skip() -> void:
 	_draft_next()
 
 
-## Its Lock In: the count, the reward, its elements to gather; the choices
-## follow on the mat, then the board. A miss (or
-## the last challenge) ends the run; stopping early on a miss asks first.
+## Its Lock In: the count (a station's: the showdown), the reward, its elements to gather; the
+## choices follow on the mat, then the board. A miss: nothing, on to the board; the
+## finish or the last challenge ends the run. Stopping early on a miss asks first.
 func _draft_lock_in(sure := false) -> void:
 	var s := Game.state
 	var total: float = Game.mat_score().total
@@ -255,7 +207,8 @@ func _draft_lock_in(sure := false) -> void:
 Lock in now and you get no rewards.
 Are you sure?", _draft_lock_in.bind(true))
 		return
-	app.check_flow._count_then(func():
+	var station = DraftStations.rival(s, int(s.visits))
+	var counted := func():
 		if final:
 			app.check_flow._medal(func():
 				app.close_panel(false)
@@ -288,7 +241,11 @@ Are you sure?", _draft_lock_in.bind(true))
 			if foe != null and app.panel_node is DisplayMatScreen:
 				app.panel_node.rival = {}
 			_draft_gather(dlg)
-		app.add_child(dlg))
+		app.add_child(dlg)
+	if station != null and not final and app.panel_node is DisplayMatScreen:  # both displays counted at once (the user, 2026-12-16)
+		Showdown.play(app, station, func(_won: bool): counted.call())
+	else:
+		app.check_flow._count_then(counted)
 
 
 ## Nice: a station to gather from, then its elements roll, all in the same

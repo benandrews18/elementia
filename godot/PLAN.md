@@ -37,7 +37,7 @@ trimmed", 2026-12-14).
    Decided (the user, 2026-12-15): button names as proposed (in DRAFT_CAPS: "Name: text"); the always-on icon first on the mat page's top edge, left.
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
 1c. **Challenge flow, showdown, no game over, fixed map** (MECHANICS.md "F11", talked through 2026-12-16).
-   Step 3 (activities on the mat) and step 2's no game over built 2026-12-16. Next: the showdown (step 4); then the turn clock (the fixed map waits for
+   Step 3 (activities on the mat) and step 2's no game over built 2026-12-16. Showdown (step 4) built 2026-12-17. Next: the turn clock (the fixed map waits for
    the stops' numbers, shown to the user first). Waits for: the user's images (step 1), the user's old games (station gaps).
 1b. **Effects batch** (the user, 2026-12-16; spec: `../effects_text.md`, the user's texts). Waits for the
    answers to the open questions in the chat of 2026-12-16 (Big Bang, Collapse/Carbon Copy, Echo vs Crystal,
@@ -538,6 +538,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-17: F11 step 4, the showdown: `Showdown` (the player's mat nodes lent and put back, a second hidden `DisplayMatScreen` in rival mode for the station, its `_tally` as a full meter), `MatCount.quiet`/`showdown`; `DraftFlow._station_display` deals the hand after the window; `_turn_banner` and its screen gone (`draft_showdown` instead). Not seen moving on a phone yet.
 - 2026-12-16 (13): Homestead's Prize Crop picks from the hand too (`DraftCaps._crops`; its text in DRAFT_CAPS).
 - 2026-12-16 (12): F11 no game over: `Draft.finish` tier 0 → the board (stop passed for a lost station, `gather` cleared), `Draft.CAP` 24; the lock-in's miss toasts "No rewards this time" and pours the board. Redraw budget still over (drawer ~95 ms).
 - 2026-12-16 (11): `MatChoice.station_head(r, w, bottom)`: the beaten station's band across the top (icon 44, name 31 as at a station), the choice's title and the gear raised over it (mat, RollPopup).
