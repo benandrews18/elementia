@@ -23,6 +23,7 @@
 class_name Draft
 
 const BASE := 300  # round_of(0)
+const CAP := 24  # the run ends after this challenge, at the finish or not (the user, 2026-12-16)
 const LAST := 23  # DRAFT_TIERS' last challenge: a longer run stays at its breakpoints; the row after it is the Grand Exhibition's medals
 const MIDDLE := 6  # the run's middle and late stages start at these challenges (the user, 2026-12-14):
 const LATE := 13  # better cards on offer; from LATE capstones too, on displays and in packs
@@ -210,14 +211,28 @@ static func waiting(s: Dictionary) -> bool:
 	return on(s) and (s.draft.has("gather") or s.draft.has("prize") or phase(s) in ["stations", "map"])
 
 
-## The challenge scored `tier` (0-4): the run ends, or its elements wait in
-## DraftPay.gathering() and the next phase starts. Returns what a badge gave, [{face, sym}] for RollPopup.
+## The challenge scored `tier` (0-4): the run ends (the Grand Exhibition, or the CAP), a miss
+## goes on to the board with nothing, or its elements wait in DraftPay.gathering() and the next
+## phase starts. Returns what a badge gave, [{face, sym}] for RollPopup.
 static func finish(s: Dictionary, tier: int) -> Array:
 	var n := int(s.draft.n)
 	s.draft.opts = []
-	if tier == 0 or grand(s):
+	if grand(s) or n >= CAP:
 		s.ended = true
 		s.draft.won = grand(s)
+		return []
+	if tier == 0:  # no challenge ends the run: no rewards at all, a station's stop passed all the same (the user, 2026-12-16)
+		var lost = DraftStations.rival(s, round_of(n))
+		if lost != null and n > 1:
+			s.draft.stop = int(s.draft.get("stop", 0)) + 1
+		s.draft.n = n + 1
+		set_round(s)
+		if lost != null or not s.draft.has("leg"):
+			DraftPath.next_leg(s)
+		s.draft.unmapped = true
+		s.draft.tier = 0
+		s.draft.erase("gather")
+		now_ready(s)
 		return []
 	var got := _badges_after(s)
 	var foe = DraftStations.rival(s, round_of(n))

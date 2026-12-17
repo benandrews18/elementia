@@ -1041,8 +1041,13 @@ func _ready() -> void:
 	check(ds.ecoStreak == 2, "draft: and keeps it through one without it")
 	ds.ended = false
 	ds.draft.n = 4
+	var miss_q := Draft.quarks(ds)
 	Draft.finish(ds, 0)
-	check(ds.ended and not ds.draft.won, "draft: a miss ends the run")
+	check(not ds.ended and int(ds.draft.n) == 5 and Draft.phase(ds) == "map" and DraftPay.gathering(ds).is_empty() and ds.draft.opts.is_empty() and Draft.quarks(ds) == miss_q,
+		"draft: a miss goes on to the board with no rewards")
+	ds.draft.merge({"n": Draft.CAP, "phase": "check"}, true)
+	Draft.finish(ds, 3)
+	check(ds.ended and not ds.draft.won, "draft: the run ends after challenge %d" % Draft.CAP)
 	var keep_hist := Progress.history
 	Progress.history = [{"mode": "hard", "checks": [{"final": true}]}, {"checks": [{"v": 3}]}]
 	var no := Progress.finished_classic()

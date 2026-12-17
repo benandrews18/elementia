@@ -251,8 +251,8 @@ func _draft_lock_in(sure := false) -> void:
 	var tier := Orders.reward_for(total, int(s.visits))
 	var final := Draft.grand(s)
 	if tier == 0 and not final and not sure and not Hand.mat_full(s.hand, s):
-		ConfirmDialog.ask(app, "Your mat doesn't have enough points to continue!
-If you lock-in now your run ends here.
+		ConfirmDialog.ask(app, "Your mat doesn't beat this challenge yet!
+Lock in now and you get no rewards.
 Are you sure?", _draft_lock_in.bind(true))
 		return
 	app.check_flow._count_then(func():
@@ -260,6 +260,13 @@ Are you sure?", _draft_lock_in.bind(true))
 			app.check_flow._medal(func():
 				app.close_panel(false)
 				Game.finish_draft_check())
+			return
+		if tier == 0 and int(s.draft.n) < Draft.CAP:  # a miss: no rewards, on to the board (the user, 2026-12-16)
+			if app.panel_node is DisplayMatScreen:
+				app.panel_node.rival = {}
+				app.panel_node._show_toast("No rewards this time")
+			Game.finish_draft_check()
+			_draft_next()
 			return
 		if tier == 0:
 			app.close_panel(false)

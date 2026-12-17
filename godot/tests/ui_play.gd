@@ -695,14 +695,15 @@ func _draft(app: App) -> void:
 	check(await _until(their_turn), "draft 4: the hand")
 	Game.state.draft.rival.score = 1000000.0
 	app.draft_flow._draft_lock_in(true)
-	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)), "draft: a miss ends the run")
+	check(await _until(func(): return _find_meta(app, "draft:board") != null) and not Game.state.get("ended") and int(Game.state.draft.n) == 5 and DraftPay.gathering(Game.state).is_empty(),
+		"draft: a miss: no rewards, on to the board")
 	for i in 4:
 		real[i] = keep[i]
-	for c in app.get_children().filter(func(c): return c is EndGame):
-		c.queue_free()
+	for c in app.get_children().filter(func(c): return c is EndGame or c is DraftBoard):
+		c.free()
 	app.end_run()
 	await get_tree().process_frame
-	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 3, "draft: in History; the map again after it")
+	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 4, "draft: in History; the map again after it")
 	Game.start_draft()  # the finish reached at challenge 20: the board, the Grand Exhibition, the medal, then the end
 	Draft.begin(Game.state, Game.state.draft.opts[0])
 	for i in 2:
