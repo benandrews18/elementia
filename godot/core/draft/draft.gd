@@ -266,6 +266,8 @@ static func _badges_after(s: Dictionary) -> Array:
 		s.draft.melt = int(s.draft.get("melt", 0)) + 1
 		if s.draft.melt >= Badges.ICE_CREAM:
 			s.draft.badges.erase("ice_cream")
+			while Util.get_or(s.draft, "twice", []).has("ice_cream"):  # a Collapse double goes with it
+				s.draft.twice.erase("ice_cream")
 	for i in Badges.count(s, "ore_cart"):
 		got.append(give_element(s, "metal"))
 	return got

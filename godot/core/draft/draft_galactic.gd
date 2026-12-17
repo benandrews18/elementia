@@ -20,7 +20,7 @@ static func choose_galactic(s: Dictionary, id: String) -> bool:
 		return true
 	match id:
 		"comet":
-			var left: Array = Data.t("BADGES").map(func(b): return b.id).filter(func(b): return not Badges.has(s, b))
+			var left: Array = Data.t("BADGES").map(func(b): return b.id).filter(func(b): return not Badges.has(s, b) and b != "carbon_copy")  # Carbon Copy needs its pick
 			if Badges.full(s) and not left.is_empty():  # with 4: take it in one's place, or not (choose_badge)
 				s.draft.opts = [Rng.pick(left)]
 				s.draft.freeBadge = true

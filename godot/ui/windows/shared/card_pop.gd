@@ -210,6 +210,8 @@ func show_item(name: String, keep_back := false) -> void:
 	if not keep_back:
 		_back.clear()
 	entry = Catalog.entry(name)
+	if entry != null and Catalog.mirror_of(name) != null:  # a Mirror: its card's, with the mirror's picture
+		entry = entry.merged({"emoji": Catalog.MIRROR}, true)
 	var cap: bool = Data.t("ITEM_TIER").get(name, "") == "CAPSTONE"
 	var card: Panel = $Card
 	var w := minf(landscape_max, size.x - 40) if cap else portrait.x
@@ -275,7 +277,7 @@ func _lay_out(name: String, cap: bool) -> void:
 	var inner_x := 36.0
 	var inner_w := card.size.x - 72
 	var name_l: Label = $Card/Name
-	name_l.text = name
+	name_l.text = Catalog.shown(name)
 	var nf := name_l.get_theme_font("font")
 	var npx := name_l.get_theme_font_size("font_size")
 	var name_w := inner_w - (72.0 if cap else 0.0)  # a capstone's clear of its right-hand circles

@@ -88,10 +88,10 @@ func _row(c: Dictionary, w: float) -> Control:
 	var row := Panel.new()
 	row.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.35), 10, 1.5, Tok.ROW_LINE))
 	row.custom_minimum_size = Vector2(w, row_px + 12)
-	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(c.name, ""), row_px)
+	var ic := Tok.icon(c.get("emoji", ""), row_px)
 	ic.position = Vector2(8, 6)
 	row.add_child(ic)
-	var nm := Tok.label(c.name, 15, Tok.CARD_INK, 800)
+	var nm := Tok.label(Catalog.shown(c.name), 15, Tok.CARD_INK, 800)
 	nm.position = Vector2(row_px + 18, 6 + (row_px - nm.get_minimum_size().y) / 2)
 	row.add_child(nm)
 	var cx := nm.position.x + nm.get_minimum_size().x + 8
