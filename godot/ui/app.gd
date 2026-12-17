@@ -820,7 +820,10 @@ func _on_hub(id: String) -> void:
 		"home":
 			match home_face():
 				"close":
-					close_panel()
+					if panel == "drawer" and draft_flow._draft_mat() and Draft.phase(Game.state) in ["map", "ready"]:
+						draft_flow._draft_next()  # the mat can't close here: on to the board, never a dead Close
+					else:
+						close_panel()
 				"roll":
 					_roll()
 				"gather":

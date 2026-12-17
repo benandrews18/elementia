@@ -347,8 +347,15 @@ func _chosen() -> void:
 		return
 	if Draft.phase(Game.state) == "galactic":  # done, or its cards to pick
 		Game.draft_do(DraftGalactic.choose_galactic, [n])
-		if Game.state.draft.has("cosmic") and App.current:
-			CardPick.show_on(App.current, "", "cosmic")
+		if not App.current:
+			return
+		if Game.state.draft.has("cosmic"):  # its cards picked (or fewer): on (it stopped on the mat, the user 2026-12-16)
+			var run := Game.state
+			CardPick.show_on(App.current, "", "cosmic").tree_exited.connect(func():
+				if is_same(Game.state, run) and App.current:
+					App.current.draft_flow._draft_next(), CONNECT_DEFERRED)
+		elif Draft.phase(Game.state) in ["ready", "map"]:
+			App.current.draft_flow._draft_next()
 		return
 	var out := mat.swap_out
 	mat.swap_out = ""

@@ -533,6 +533,10 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-16 (8): the galactic stall: `MatChoice._chosen` goes on (`_draft_next`) after a galactic choice (its CardPick
+  closed, or none); a refused Close on the mat (map/ready) goes on too; CheckFlow's Play no longer in a ternary (a
+  coroutine there is a script error); `DraftStations.OPENING` 50 (the user). Redraw budget: drawer ~80-97 ms on this
+  machine before and after these changes (slower today), left.
 - 2026-12-16 (7): 1f: `ConvertTray._unknown_tile` (the "?" square over both trays' top-right corner, every mode; Draw's out of its grid).
 - 2026-12-16 (6): 1g: `DraftGalactic.WINDOWS`, one galactic pack offered per stretch (`s.draft.galWins`); the 10% from 8 on.
 - 2026-12-16 (5): a component in an item's row (`StationScreen.wide_row`) opens its card; planets' suit-icon art; the play test's draft race (the rival watched for before the hand).

@@ -731,6 +731,26 @@ func _draft(app: App) -> void:
 	app.end_run()
 	await get_tree().process_frame
 	await _draft_takes(app)
+	# A galactic choice, its card picked: on to the board by itself (it stopped on the mat; the user, 2026-12-16)
+	Game.start_draft()
+	Draft.begin(Game.state, Game.state.draft.opts[0])
+	for i in 2:
+		Game.draft_do(DraftPacks.open_start_pack)
+	Draft.welcome(Game.state)
+	Game.state.draft.merge({"n": 3, "phase": "galactic", "opts": ["pulsar"], "unmapped": true, "stop": 1, "leg": {"from": 0.0, "to": 300.0}}, true)
+	Game.state.draft.erase("rival")
+	Game.state.checkLog = [{"v": Draft.round_of(2), "q": 300.0}]
+	Draft.set_round(Game.state)
+	app.open_panel("drawer")
+	app.panel_node.choice = "pulsar"
+	app.panel_node.draft._chosen()
+	var gpick: Array = app.get_children().filter(func(c): return c is CardPick)
+	check(gpick.size() == 1, "galactic: its card to pick")
+	if gpick.size() == 1:
+		gpick[0]._take(DraftGalactic.cosmic_cards(Game.state)[0])
+	check(await _until(func(): return _find_meta(app, "draft:board") != null), "galactic: then the board, never stuck on the mat")
+	app.end_run()
+	await get_tree().process_frame
 	finished.draft = true
 
 

@@ -294,6 +294,8 @@ func _show(x: float, q: float) -> void:
 ## Under the total: the Quarks to the next stop.
 func _left() -> String:
 	var s := Game.state
+	if not Draft.on(s):  # the run left while it counted
+		return ""
 	if Draft.grand(s) and (score.is_empty() or _ended):
 		return "The Grand Exhibition!"
 	if not s.draft.has("leg"):

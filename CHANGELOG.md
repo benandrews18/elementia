@@ -9,6 +9,9 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 
 ## 2026-12-16
 
+- Draft & Craft: fixed getting stuck on the mat after a galactic choice; the run now goes on to the board.
+- Draft & Craft: the first challenge's score to beat is at most 50.
+
 - The Unknown Elements "?" count now sits as a square on the top-right corner of the Convert and Draw trays, in every mode.
 
 - Draft & Craft: a Galactic Pack is now always offered once in each stretch of the board (after station 1, 2-3, 4-5 and 6-7).

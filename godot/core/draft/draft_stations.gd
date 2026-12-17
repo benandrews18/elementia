@@ -7,7 +7,7 @@ class_name DraftStations
 const OFFERED := 3  # stations to choose from, all as hard as each other: from all their cards, small ones too, they fill the mat and come nearest the goal (2026-12-14; was the better two thirds)
 const BITING := 5  # the stations offered are of these many whose rules would have cost the last mat the most
 const MOST := 1.0  # a station's display scores at most this far from the first breakpoint to the second: up to it (the user, 2026-12-13; was 0.3)
-const OPENING := 120.0  # the opening station's display: at most this, half way to the 2nd breakpoint: a deck is 6 cards then, and losing ends the run (was 30)
+const OPENING := 50.0  # the opening station's display: at most this (the user, 2026-12-16; was 120, 30 before)
 
 
 ## A station's challenge (the user, 2026-12-04): a request that suits its
