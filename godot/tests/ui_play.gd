@@ -1651,7 +1651,7 @@ func _collections(app: App) -> void:
 	var glowing := dm._glows.size()
 	dm.hand._lift(hd.hand[0])
 	dm._sc = sc_was
-	check(glowing > 0 and dm._glows.is_empty() and not dm._viewer.get_child(-1).has_meta("cmp"), "a live combo's icon glows on the picked card; put back, no glow and nothing in the row")
+	check(glowing > 0 and dm._glows.is_empty() and dm._viewer.get_children().all(func(c): return c.is_queued_for_deletion()), "a live combo's icon glows on the picked card; put back, no glow and nothing in the row")
 	dm._on_card_input(_press(Vector2.ZERO), first)
 	dm._on_card_input(_release(), first)
 	var big := _find_meta(app, "mat:big")

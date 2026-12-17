@@ -38,6 +38,7 @@ func _market_check() -> void:
 
 
 func _market_sequence(fresh: Array, lines: Array) -> void:
+	var run := Game.state  # a run left meanwhile: stop (its windows are gone)
 	app.market_playing = true
 	app.market_plays += 1
 	var opened := app.panel != "market"
@@ -62,11 +63,15 @@ func _market_sequence(fresh: Array, lines: Array) -> void:
 		app.add_child(rw)
 		await rw.tree_exited  # until Nice
 		app.market_playing = false
+		if not is_same(Game.state, run):
+			return
 		Game.collect_market_rewards()
 	else:
 		app.market_playing = false
 	if opened:
 		await get_tree().create_timer(1.6).timeout
+		if not is_same(Game.state, run):
+			return
 		if is_instance_valid(tray) and app.panel_node == tray:  # the tray this opened (not one the player reopened since)
 			app.close_panel()
 	app.run_flow._maybe_end()

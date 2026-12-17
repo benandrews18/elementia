@@ -174,7 +174,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 ## Back / Escape: what tapping out of the top thing does, never a quit. The
 ## Dev Panel; else the top window's Close, else its backdrop (each window's
-## own rules: a step that can't be skipped has neither, or ignores it); else
+## own rules; one with neither opens Settings, the way out); else
 ## the open panel. Nothing open: nothing.
 func back() -> void:
 	if QuickRules.running():
@@ -195,6 +195,8 @@ func back() -> void:
 			t = w.find_child("Dim", true, false)
 		if t:
 			_tap(t)
+		elif not w is SettingsWindow:  # a step with no way to close: Settings, the way out (the user, 2026-12-16)
+			open_settings()
 		return
 	if panel != "":
 		close_panel()
@@ -259,14 +261,32 @@ func _dev_shown(on: bool) -> void:
 ## The run over for good (New Game, the end screen's Main Menu): into
 ## History, then a fresh state is saved, so Play starts a new run.
 func end_run() -> void:
+	leave_quick_rules()
 	if tutorial.running():  # a tutorial left unfinished ends with its run
 		tutorial.finish()
+	clear_windows()
 	Progress.record_history()
 	Game.state = Game.fresh_state()  # before close_panel(): an ended run would reopen its end screen
 	Game.ctx = Game.fresh_ctx()
 	Progress.prefs.pinnedItems = []
 	close_panel()
 	Game._changed()
+
+
+## Everything the old run had on screen goes with it (the user, 2026-12-16:
+## its menus stayed over the next game and finishing them restarted the old
+## mode). Their "when I close" hooks are cut first, so nothing of the old
+## run carries on into the new one.
+func clear_windows() -> void:
+	for c in get_children().slice(hub.get_index() + 1) + _top.get_children():
+		if not c is Control or c == _gear or c.is_queued_for_deletion():
+			continue
+		for sig in ["tree_exiting", "tree_exited"]:
+			for con in c.get_signal_connection_list(sig):
+				c.disconnect(sig, con.callable)
+		c.queue_free()
+	mouse.hide_tip()
+	market_playing = false
 
 
 ## The title screen over everything (launch, Settings' Home, the end
@@ -307,8 +327,16 @@ func _process(_d: float) -> void:
 	_gear.position.x = size.x - StationScreen.GEAR_ROOM
 	if _opening and _screen is StationScreen and not QuickRules.running():  # the first station: its own gear from here
 		_opening = false
-	_gear.visible = (QuickRules.running() or _opening) \
+	_gear.visible = (QuickRules.running() or _opening or _gear_covered()) \
 		and _top.get_child_count() == 1 and not get_children().any(func(c): return c is SettingsWindow or c is WelcomeScreen)
+
+
+## A window with no ✕ over the screen (gathering, the mat rules, a curtain):
+## the screen's own gear is under it, so Settings stays a tap away on the top
+## layer (the user, 2026-12-16: no way out mid-run).
+func _gear_covered() -> bool:
+	var wins := get_children().slice(hub.get_index() + 1).filter(func(c): return c is Control and c.visible and not c.is_queued_for_deletion() and not _is_fx(c))
+	return not wins.is_empty() and wins.back().find_child("Close", true, false) == null
 
 
 ## Settings' Home, Reset and How to Play over Quick Rules: it ends first

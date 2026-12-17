@@ -91,7 +91,10 @@ trimmed", 2026-12-14).
 1c. **Leaving a run, the iPad** (the user, 2026-12-16): audit of menus/tutorials staying over a new
    game when leaving mid-run (`tests/restart_audit.gd`: every mode x 10 depths x Reset / Home-New
    Game / Continue / Back), and an iPad review (`shot_diff.py shoot build/ipad --size=820x1180`).
-   Found (2026-12-16), fix plan proposed, waiting for the user's go:
+   Found (2026-12-16); **a-e built and released 2026-12-16** (the user: go, all). The audit re-run: no
+   old windows, no wrong mode; Back on a window with no ✕ opens Settings. Left as is: a Draft pack's
+   reveal covers the gear (one tap goes on). Also fixed: the mode pick vanished after 50 runs of other
+   modes (History's cap): `prefs.modesOpen` remembers it.
    a. `App.end_run()` clears the run, not the screen: How to Play, the capstone choice, Missions,
       gathering, Display Mat rules, a confirm, the end screen stay under the new game, and finishing
       them starts the OLD mode (picked Draft & Craft, got Zen). Fix: end_run frees every window over
@@ -106,6 +109,18 @@ trimmed", 2026-12-14).
       window far taller than its cards; the mat's empty card-viewer bar (hide until a card is tapped).
    f. iPad: every screen lays out; the element counter strip is tiny there (1d b), Draft & Craft's
       mat leaves a big empty band over the hand.
+1e. **Capstone abilities: the mat's icons, then Classic** (the user, 2026-12-16):
+   a. The mat's top-left ability icons: a tap shows that effect (never the whole card), in a window with
+      the ability's icon big. Shown only while that ability is in effect (always-on: always; the button's:
+      once activated).
+   b. Swap the pictures: the always-on ability = the capstone's own picture; the button's ability = its
+      station's icon (Power Plant for Robot). The Activate button itself keeps the capstone's picture.
+   c. Classic gets the capstones' always-on and button abilities too, the Activate button always shown.
+      A new mechanic: talk first (several capstones a run, costs in Classic's elements, Classic's own
+      capstone rules kept or replaced, Hard/Zen/Missions).
+1f. **The "?" count on the Convert/Draw tray** (the user, 2026-12-16): whenever the Convert tray (or a
+   challenge's Draw tray) is open, in every mode, the Unknown Elements count sits as a square tile styled
+   like the other element tiles, overlapping the tray's top right corner (not a round button).
 1d. **Later, parked** (the user, 2026-12-16; not built yet):
    a. Gathered elements fly into the element counter strip, not the hub's Inventory button.
    b. Draft & Craft: while choosing a card or badge that costs elements, the strip's element icons
@@ -510,6 +525,11 @@ Recorded so they aren't re-argued. Add new ones with the date.
 ## Log
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
+
+- 2026-12-16 (2): leaving a run (1c a-e): `App.clear_windows()` in `end_run` (windows' exit hooks cut first), flows'
+  timers check `is_same(Game.state, s)`, `Shutter` waits behind the title screen, the top gear over windows with no
+  Close (`App._gear_covered`), Back opens Settings there; ParchDialog's banner placed after layout; CardPick as tall
+  as its cards; no empty viewer box. `tests/restart_audit.tscn` (not in check.py: ~15 min) re-runs the audit.
 
 - 2026-12-15 (2): the user: a challenge's Draw opens a tray like Convert's (`ConvertTray.mat` set: `toggle_draw`, `_draw_grid`), the
   elements and "?" a tap away over the hub; a tap that draws closes it. The mat's Elements page is view-only now; Draft's suit pill opens the tray in a hand.

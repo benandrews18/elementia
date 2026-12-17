@@ -210,7 +210,8 @@ func draft_pack(i := 0) -> void:
 	if not got.is_empty():
 		Juice.buzz()
 		if app._screen is DraftScreen:  # fanned out, then into the deck's list (the user, 2026-12-10)
-			app._screen.reveal(got, func(): _draft_next.call_deferred())
+			var s := Game.state
+			app._screen.reveal(got, func(): if is_same(Game.state, s): _draft_next.call_deferred())
 		else:
 			UnlockReveal.show_on(app, "", got, "Card Pack!").tree_exited.connect(func(): _draft_next.call_deferred())
 
@@ -224,7 +225,8 @@ func draft_got(name: String, flies := true) -> void:
 		return
 	if flies:
 		app.craft_flow._craft_peek(name)
-	create_tween().tween_callback(_draft_next).set_delay(1.8)  # once it's in the deck
+	var s := Game.state
+	create_tween().tween_callback(func(): if is_same(Game.state, s): _draft_next()).set_delay(1.8)  # once it's in the deck
 
 
 ## Pass: a badge passed on, its station's cards are next; else on.
@@ -298,7 +300,8 @@ func _draft_gather(dlg: LockInReward) -> void:
 			_draft_next()
 		else:
 			Game.state_changed.emit()
-			create_tween().tween_callback(_stations_ahead).set_delay(1.0)  # the choices fly in first
+			var s := Game.state
+			create_tween().tween_callback(func(): if is_same(Game.state, s): _stations_ahead()).set_delay(1.0)  # the choices fly in first
 	_gather(got, then, "", dlg)
 
 

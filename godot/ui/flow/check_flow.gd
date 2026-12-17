@@ -133,7 +133,10 @@ func _check_intro(then := _challenge) -> void:
 	var grows := mat.view == "mat"  # the growing shows on the mat page, not the elements page
 	if grows:
 		mat.show_stage(Mat.stage(Game.state) - 1)  # under the shutter: the mat as it was
+	var s := Game.state
 	await get_tree().create_timer(Shutter.HOLD + Shutter.CLOSE).timeout  # once the shutter has parted
+	if not is_same(Game.state, s):  # the run was left meanwhile
+		return
 	var mx := MatExpand.new()
 	if grows and is_instance_valid(mat):
 		mx.pages = mat.grow(MatExpand.GROW)

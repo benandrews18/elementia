@@ -8,6 +8,10 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 `Elementia_Handoff/`, which are now gone or moved (see the 2026-11-08 entry).
 
 ## 2026-12-16
+- Starting a new game mid-run (Settings' Reset, or Home > Play > New Game) clears everything the old run had open: its slides, capstone choice, gathering, rules windows and end screen no longer stay under the new game (finishing them used to start the old mode again).
+- A challenge's curtain that was playing when you tapped Home waits behind the title screen, and goes on only if you Continue.
+- Settings is always a tap away: its gear shows in the top right over windows that have no ✕ (gathering, rules, curtains). Android's Back opens Settings on those windows.
+- The Periodic Table window's title no longer covers its text; the "Pick a Card" window is only as tall as its cards; the empty bar under the mat is gone until you tap a card.
 - Draft & Craft: after a station's display is counted, "Score to Beat" shows its total before your turn.
 - Draft & Craft: badge, galactic card and capstone texts are rewritten, with the key words styled the same everywhere: colours with their icons, points in green, multiplier in purple, actions in bold.
 - Draft & Craft: galactic packs offer 3 effects. New: Mirror (adds a copy of a card), Echo (a card counts as 2 for combos), Asteroid Mine (a card gives back its elements when played), Gravity (+1 multiplier while in your hand), Big Bang (a card breaks into its parts), Collapse (1 badge counts twice, the others go) and Space Dock (+1 badge slot, 1 card fewer to start). Black Hole and Crystal are gone; the planets are now Metalize, Organification, Petrify and Supercharge and convert all of a card's icons; Lucky Star always works.

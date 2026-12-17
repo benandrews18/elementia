@@ -13,6 +13,7 @@ var line1 := ""  # "": the round
 var line2 := ""
 var line3 := ""
 var at_closed: Callable
+var _waiting: Tween  # paused while the title screen is up (the user, 2026-12-16: a curtain went on over it)
 
 
 static func play(on: Control, title: String, sub: String, closed: Callable, top := "") -> Shutter:
@@ -44,13 +45,33 @@ func _ready() -> void:
 	tw.parallel().tween_property(label, "modulate:a", 1.0, 0.2).set_delay(0.38)
 	tw.parallel().tween_property(label, "scale", Vector2.ONE, 0.3).set_delay(0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
-		at_closed.call()
-		get_parent().move_child(self, -1))  # stay over what at_closed opened
+		if _title_up():  # Home was tapped meanwhile: closed it stays, behind the title screen, till Continue
+			tw.pause()
+			_waiting = tw
+			return
+		_closed())
 	tw.tween_interval(HOLD - 0.38)
 	tw.tween_property(label, "modulate:a", 0.0, 0.2)
 	tw.parallel().tween_property(top, "position:y", -h * 1.02, CLOSE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_property(bot, "position:y", size.y + h * 0.02, CLOSE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(queue_free)
+
+
+func _closed() -> void:
+	at_closed.call()
+	get_parent().move_child(self, -1)  # stay over what at_closed opened
+
+
+func _process(_d: float) -> void:
+	if _waiting and not _title_up():
+		var tw := _waiting
+		_waiting = null
+		_closed()
+		tw.play()
+
+
+static func _title_up() -> bool:
+	return App.current != null and App.current.get_children().any(func(c): return c is WelcomeScreen and not c.is_queued_for_deletion())
 
 
 ## One panel: the blue gradient, the gold 5px edge facing the middle.

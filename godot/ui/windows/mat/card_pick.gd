@@ -76,6 +76,8 @@ func _ready() -> void:
 		box.add_child(g2)
 		if grid.get_child_count() == 0:
 			grid.visible = false
+	var scroll: ScrollContainer = $Window/Content/Scroll  # as tall as its cards, scrolling past 400 (a Supply Drop's 3 left the window mostly empty)
+	scroll.custom_minimum_size.y = minf(scroll.custom_minimum_size.y, scroll.get_child(0).get_combined_minimum_size().y)
 	super()
 
 

@@ -360,8 +360,13 @@ func award_trophies() -> Array:
 
 ## A normal game played to its end (its final check in History): New Game
 ## then offers the modes (ModePick). Older entries have no mode: Classic.
+## Remembered once true: History keeps only the last HISTORY_MAX runs, and
+## 50 runs of other modes pushed the finished one out (no mode pick again).
 func finished_classic() -> bool:
-	return history.any(func(e): return e.get("mode", "classic") in ["classic", null] 		and Util.get_or(e, "checks", []).any(func(c): return c.get("final") == true))
+	if prefs.get("modesOpen") == true:
+		return true
+	prefs.modesOpen = history.any(func(e): return e.get("mode", "classic") in ["classic", null] 		and Util.get_or(e, "checks", []).any(func(c): return c.get("final") == true))
+	return prefs.modesOpen
 
 
 ## The capstones made in a normal game (Classic or Hard, the one going too):

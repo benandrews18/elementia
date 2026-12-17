@@ -48,6 +48,7 @@ func _ready() -> void:
 	_wire(self)
 	_fill(self)
 	$Window/Content.minimum_size_changed.connect(_layout)
+	$Window/Content.sort_children.connect(_place_banner, CONNECT_DEFERRED)
 	resized.connect(_layout)
 	_layout()
 	Juice.pop_in($Window, get_node_or_null("Dim"))
@@ -125,7 +126,14 @@ func _layout() -> void:
 	var h := content.position.y + content.get_combined_minimum_size().y + bottom_pad
 	win.size.y = h
 	win.position = Vector2((size.x - w) / 2, maxf(20, (size.y - HubBar.H - h) / 2))
-	var spot := content.get_node_or_null("BannerSpot") as Control
-	if spot != null:  # the title's banner sits there, under an icon (h2 after the icon in the HTML)
+	_place_banner()
+
+
+## The title's banner on the content's BannerSpot, under an icon (h2 after
+## the icon in the HTML); again once the content has laid out (the spot moves
+## with the icon above it: the banner lay over the text, 2026-12-16).
+func _place_banner() -> void:
+	var spot := get_node_or_null("Window/Content/BannerSpot") as Control
+	if spot != null:
 		var banner: Control = $Window/Banner
-		banner.position.y = content.position.y + spot.position.y + (spot.size.y - banner.size.y) / 2
+		banner.position.y = $Window/Content.position.y + spot.position.y + (spot.size.y - banner.size.y) / 2

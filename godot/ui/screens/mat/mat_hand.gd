@@ -80,7 +80,7 @@ func _add_viewer(y: float, inset := 0.0) -> float:
 
 
 ## The viewer's row: the hand card picked last; in the deck (and Capstones)
-## the last card tapped; between checks the one selected. Or a faint empty box. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
+## the last card tapped; between checks the one selected. Or nothing. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
 func _show_viewer() -> void:
 	if not is_instance_valid(mat._viewer):
 		return
@@ -91,18 +91,12 @@ func _show_viewer() -> void:
 		n = mat.selected
 	elif mat.browsing or mat.view == "caps" and Data.t("ITEM_TIER").get(mat.last_tap) == "CAPSTONE":
 		n = mat.last_tap
-	var ok: bool = n != "" and Catalog.entry(n) != null
-	var row: Control
-	if ok:
-		row = StationScreen.wide_row(n, mat._viewer.size.x)
-		row.set_meta("cmp", "hand:viewer:" + n)
-	else:
-		row = Panel.new()
-		row.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.04), 10, 1.5, Color(1, 1, 1, 0.12)))
-		row.size = mat._viewer.size
+	if n == "" or Catalog.entry(n) == null:
+		return  # nothing yet: no empty box (the user, 2026-12-16: it looked like a stray bar)
+	var row := StationScreen.wide_row(n, mat._viewer.size.x)
+	row.set_meta("cmp", "hand:viewer:" + n)
 	Juice._ignore_mouse(row)
-	if ok:
-		row.get_child(0).mouse_filter = Control.MOUSE_FILTER_PASS  # its picture opens the full card (wide_row)
+	row.get_child(0).mouse_filter = Control.MOUSE_FILTER_PASS  # its picture opens the full card (wide_row)
 	mat._viewer.add_child(row)
 
 

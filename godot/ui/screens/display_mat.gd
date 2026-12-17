@@ -208,7 +208,7 @@ func _draw_mat() -> void:
 	y = row_y + ROW + 4
 	if not _plain_list():
 		y = hand._add_viewer(row_y + ROW + 6 + buttons.cap_room())
-		y = maxf(y, _viewer.position.y + _viewer.get_child(0).size.y) + 4  # Planet's row is taller
+		y = maxf(y, _viewer.position.y + (_viewer.get_child(-1).size.y if _viewer.get_child_count() > 0 else _viewer.size.y)) + 4  # Planet's row is taller
 	_draw_list(y)
 	_ring_selected()
 	buttons._show_collections()
