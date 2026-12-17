@@ -212,7 +212,11 @@ static func all_beats(s: Dictionary, ctx: Dictionary) -> Array:
 				for g in sc.combos[kind]:
 					if not was.combos[kind].has(g):
 						chips.append(kind + ":" + g.name)
-			beats.append({"cards": sc.completeNames.filter(func(n): return not was.completeNames.has(n)), "points": points, "mult": sc.mult - was.mult, "badge": ids[i], "chips": chips})
+			var cards: Array = sc.completeNames.filter(func(n): return not was.completeNames.has(n))
+			if points != 0:  # its points join the points before the multiplier's beats (the user, 2026-12-16)
+				_add_points(beats, {"cards": cards, "points": points, "mult": 0, "badge": ids[i], "chips": []})
+			if sc.mult != was.mult or (points == 0 and sc.layered != was.layered):
+				beats.append({"cards": [] if points != 0 else cards, "points": 0, "mult": sc.mult - was.mult, "badge": ids[i], "chips": chips})
 		was = sc
 	return beats
 
@@ -254,10 +258,20 @@ static func score_beats(cards: Array, sc: Dictionary) -> Array:
 		pts += b.points
 		mult += b.mult
 	if sc.base + sc.colBonus - pts != 0:
-		beats.append({"cards": sig.call(["Robot", "Homestead", "Maglev Train"]), "points": sc.base + sc.colBonus - pts, "mult": 0})
+		_add_points(beats, {"cards": sig.call(["Robot", "Homestead", "Maglev Train"]), "points": sc.base + sc.colBonus - pts, "mult": 0})
 	if sc.mult - 1 - mult != 0:
 		beats.append({"cards": sig.call(["Coral Reef", "Ecosystem", "Space Station"]), "points": 0, "mult": sc.mult - 1 - mult})
 	return beats
+
+
+## A points beat, counted before the first multiplier beat (points are summed, then multiplied).
+static func _add_points(beats: Array, b: Dictionary) -> void:
+	var at := beats.size()
+	for i in beats.size():
+		if beats[i].mult != 0:
+			at = i
+			break
+	beats.insert(at, b)
 
 
 ## A punch with weight (the user, 2026-11-26: Balatro-like, not a glide):
