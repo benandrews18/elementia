@@ -766,6 +766,35 @@ then count with Rent.
 
 **Parked.** "Skyline" (each City card +5 for every one played before it), a random Observatory card visiting the hand each challenge, a Building given at the start, a limit on Rent.
 
+### F11. Draft & Craft: fewer screens round a challenge, the showdown, no game over (talked through with the user, 2026-12-16; not built)
+
+| Decision | Choice | By |
+|---|---|---|
+| Challenge intro | One screen: the challenge drawn across the shutter doors (station icon, challenge no., the rule as an icon sum, rewards as icons and numbers); the doors part through it; the rule's icon flies to a chip by the Quark Meter and stays while playing. Replaces the separate challenge window. Look waits for the user's generated images | The user (poster: recommended) |
+| Station's turn | After the player: the player's display is committed, slides down over the hand; the station's empty mat and header come down from the top; its cards slide in from the right. No "<Station>'s Turn" banner, no station count first, no sweep | The user |
+| Layout | Mats shrunk as little as possible: station header at the top, its mat, 2 Quark Meters side by side, the player's mat, the button hub; each side's combos counted on its own side | The user |
+| Counting | Both meters count together, bouncing in unison combo for combo, until one mat runs out and the other keeps going; sounds don't clash | The user |
+| Meter while playing | Counts as usual; the display is counted again in the showdown | The user |
+| Winner | The higher score; a tie is the player's | The user |
+| Losing | No challenge ends a Draft & Craft run (replaces "missing the first breakpoint ends the run" and the opening's) | The user |
+| A lost station | Its Quarks count as usual; no rewards at all, not even elements | The user |
+| A beaten station | Its rewards on the Display Mat: both its activities, titled "Tap the Activities!"; each pops and shows its elements where it was (3 each, 6 as now) | The user (3 + 3: recommended) |
+| Every challenge's reward | The activity choice on the Display Mat, no Gather window or button: the tapped one pops, the others vanish at once, its elements show where it was and fly into the element strip by themselves | The user |
+| Run's end and goal | The Quark finish stays and is the goal: reach it in as few turns as possible (like cribbage: same total, better runs). Turn 24 a hard cap | The user |
+| Map | A fixed layout: station stops at set Quark totals; each gap = 3 challenges scored halfway between Classic's breakpoints 1 and 2 (replaces `DraftPath.next_leg`'s form-based gaps). After a win or a loss, on to the next stop | The user |
+| Passing a stop | The track stops at the station; the Quarks beyond it still count, shown as "potential": the path past the stop faded out, filled in once the station challenge is done | The user |
+| Turn clock | A clock counting up, top left of the map, on the left end of the Quark Meter that pours into the progress bar; when the pour is done the clock's number goes up. The animation to be dialled in with the user (offer a tuning page). End screen: "Finished in N turns", best kept | The user |
+
+#### Open
+- Two stations in a row (today: never): wait for the user's old games, to tune the gaps on real data.
+- The stops' actual Quark numbers: worked out from Classic's tables and shown to the user before committing.
+
+#### Steps (proposed order)
+1. The shutter poster (after the user's images).
+2. No game over; the fixed map with "potential" Quarks; the turn clock.
+3. Activities on the mat, elements flying in, no Gather.
+4. The showdown.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its

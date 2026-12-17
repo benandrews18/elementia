@@ -36,6 +36,8 @@ trimmed", 2026-12-14).
    e. The always-on ability on the mat: see "Open".
    Decided (the user, 2026-12-15): button names as proposed (in DRAFT_CAPS: "Name: text"); the always-on icon first on the mat page's top edge, left.
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
+1c. **Challenge flow, showdown, no game over, fixed map** (MECHANICS.md "F11", talked through 2026-12-16).
+   Not built. Waits for: the user's images for the shutter poster, the user's old games (station gaps).
 1b. **Effects batch** (the user, 2026-12-16; spec: `../effects_text.md`, the user's texts). Waits for the
    answers to the open questions in the chat of 2026-12-16 (Big Bang, Collapse/Carbon Copy, Echo vs Crystal,
    planet names, Deep Roots, "display" vs "mat", new badges' stations).
