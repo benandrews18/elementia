@@ -60,6 +60,8 @@ func _ready() -> void:
 	tutorial.resume.call_deferred()  # a run saved mid-tutorial
 	draft_flow._draft_resume.call_deferred()
 	Game.state_changed.connect(_sync)
+	if OS.is_debug_build() and ResourceLoader.exists("res://dev/dev_chat.gd"):  # F1 dev notes: never in an export (dev/* excluded)
+		add_child(load("res://dev/dev_chat.gd").new())
 	Game.crafted.connect(craft_flow._on_crafted)
 	resized.connect(_sync_floats)  # they sit on the bottom edge
 	_sync()
