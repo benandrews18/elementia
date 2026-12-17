@@ -89,8 +89,23 @@ trimmed", 2026-12-14).
    Not taken (the user, 2026-12-16): the other brainstorm ideas (Snowball, Open Sky, Echo Chamber, ...).
    Later thought: the Power Plant badges feel boring.
 1c. **Leaving a run, the iPad** (the user, 2026-12-16): audit of menus/tutorials staying over a new
-   game when leaving mid-run (`tests/restart_audit.gd`), and an iPad review. Findings and the fix plan:
-   below once agreed.
+   game when leaving mid-run (`tests/restart_audit.gd`: every mode x 10 depths x Reset / Home-New
+   Game / Continue / Back), and an iPad review (`shot_diff.py shoot build/ipad --size=820x1180`).
+   Found (2026-12-16), fix plan proposed, waiting for the user's go:
+   a. `App.end_run()` clears the run, not the screen: How to Play, the capstone choice, Missions,
+      gathering, Display Mat rules, a confirm, the end screen stay under the new game, and finishing
+      them starts the OLD mode (picked Draft & Craft, got Zen). Fix: end_run frees every window over
+      the hub and on the top layer, stops Quick Rules/tutorial/hints/Professor Mouse; awaits and
+      callbacks check the run is still the same (`is_same(Game.state, s)`).
+   b. A challenge's curtain plays on over the title screen after Home (its dim covers Play).
+   c. No way to Settings during gathering, the mat rules, a curtain, a pack's reveal: the top
+      layer's gear (the opening's) shows whenever the screen's own is covered.
+   d. Android Back does nothing on windows with no ✕ (How to Play, capstone choice, gathering, mat
+      rules, end screen, mode pick): Back opens Settings there.
+   e. Also seen: the Periodic Table window's title over its text; "Pick a Card" (Supply Drop)
+      window far taller than its cards; the mat's empty card-viewer bar (hide until a card is tapped).
+   f. iPad: every screen lays out; the element counter strip is tiny there (1d b), Draft & Craft's
+      mat leaves a big empty band over the hand.
 1d. **Later, parked** (the user, 2026-12-16; not built yet):
    a. Gathered elements fly into the element counter strip, not the hub's Inventory button.
    b. Draft & Craft: while choosing a card or badge that costs elements, the strip's element icons
