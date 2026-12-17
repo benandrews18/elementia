@@ -68,8 +68,11 @@ func _redraw() -> void:
 	tray.position = Vector2(0, size.y - HubBar.H - h)
 	tray.size = Vector2(w, h + HubBar.H)
 	_put_bench(tray.position.y, w)
-	if not Draft.on(Game.state):  # there's no station to turn a "?" into an element of; it pays by itself there
-		content.add_child(_unknown_badge(Vector2(w - 58, 0)))
+	var nq := int(Util.get_or(Game.state, "emptyElements", 0))
+	content.add_child(_unknown_tile(cell, w, func():  # Draft & Craft: no station to turn one into an element of; it pays by itself
+		if nq > 0 and not Draft.on(Game.state):
+			App.current.close_panel()
+			UnknownPick.open(App.current)))
 	# The quick grid: a tap on an element with 3+ sets FROM.
 	var y := grid_y
 	for i in held.size():
@@ -168,8 +171,6 @@ func _draw_grid() -> void:
 	var w := size.x
 	var syms := held_now()
 	var unknown := int(Util.get_or(Game.state, "emptyElements", 0))
-	if unknown > 0:
-		syms.append("?")
 	var cell := (w - 32 - 7 * 6) / 8
 	var line := 16 * Tok.up(2.0)
 	var rows := maxi(1, ceili(syms.size() / 8.0))
@@ -181,20 +182,15 @@ func _draw_grid() -> void:
 		var sym: String = syms[i]
 		var at := Vector2(16 + (i % 8) * (cell + 6), grid_y + (i / 8) * (cell + line + 6))
 		var b: Control
-		if sym == "?":
-			b = LockInReward.unknown_square(cell)
-			var q := Tok.label(str(unknown), 11, Color(1, 1, 1, 0.8), 800)
-			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			q.position = Vector2(0, cell + 3)
-			q.size = Vector2(cell, 12)
-			b.add_child(q)
-		else:
-			b = _cell(sym, cell)
+		b = _cell(sym, cell)
 		b.position = at
 		b.mouse_filter = MOUSE_FILTER_STOP
 		b.set_meta("cmp", "el:" + sym)
 		b.gui_input.connect(func(ev): if Tap.tap(ev): _draw_tap(hand, sym))
 		content.add_child(b)
+	var qt := _unknown_tile(cell, w, func(): if unknown > 0: _draw_tap(hand, "?"))
+	qt.set_meta("cmp", "el:?")
+	content.add_child(qt)
 	if syms.is_empty():
 		var none := Tok.label("No loose elements — visit a station and roll.", 14, Color(1, 1, 1, 0.6), 400)
 		none.position = Vector2(16, grid_y)
@@ -299,34 +295,22 @@ static func _arrow_glyph(color: Color) -> Control:
 	return c
 
 
-## The "?" counter (the user, 2026-11-26): the square in a gold ring on the
-## tray's top-right corner, how many are held in a bubble on the ring's top
-## right (faded at 0).
-func _unknown_badge(at: Vector2) -> Control:
+## The "?" counter: a tile like the elements', its count under it, over the
+## tray's top-right corner (the user, 2026-12-16: a square, not a round piece of
+## the tray), in both trays and every mode; faded at 0. A tap: tapped().
+func _unknown_tile(cell: float, w: float, tapped: Callable) -> Control:
 	var n := int(Util.get_or(Game.state, "emptyElements", 0))
-	var b := Panel.new()
-	# Tucked into the tray's top-right corner, its edge on the tray's curve (the user, 2026-11-26)
-	var sb := Tok.box(Tok.BG_SOFT, 0, 0, Tok.GOLD)
-	sb.border_width_left = 2
-	sb.border_width_bottom = 2
-	sb.border_width_top = 3
-	sb.corner_radius_top_right = 18
-	sb.corner_radius_bottom_left = 16
-	b.add_theme_stylebox_override("panel", sb)
-	b.size = Vector2(58, 50)
-	b.position = at
+	var b := LockInReward.unknown_square(cell)
+	var q := Tok.label(str(n), 11, Color(1, 1, 1, 0.8), 800)
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	q.position = Vector2(0, cell + 3)
+	q.size = Vector2(cell, 12)
+	b.add_child(q)
+	b.position = Vector2(w - 16 - cell, -cell * 0.45)
+	b.modulate.a = 1.0 if n > 0 else 0.55
+	b.mouse_filter = MOUSE_FILTER_STOP
 	b.set_meta("cmp", "cv:unknown")
-	var sq := LockInReward.unknown_square(26)
-	sq.position = Vector2(12, 13)
-	sq.mouse_filter = MOUSE_FILTER_IGNORE
-	sq.modulate.a = 1.0 if n > 0 else 0.6
-	b.add_child(sq)
-	b.add_child(StationScreen.count_bubble(n, Vector2(58 - 24, 4)))
-	if n > 0:
-		b.gui_input.connect(func(ev): if Tap.tap(ev):
-			var app := App.current
-			app.close_panel()
-			UnknownPick.open(app))
+	b.gui_input.connect(func(ev): if Tap.tap(ev): tapped.call())
 	return b
 
 
