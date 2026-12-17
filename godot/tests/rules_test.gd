@@ -1306,19 +1306,25 @@ func _badge_tests() -> void:
 	offer = [{"kind": "suit", "name": "earth"}]
 	DraftPacks._special_packs(late, offer)
 	check(not offer.any(func(p): return p.kind == "top"), "packs: Tier IV once a run")
-	for t in 20:  # one galactic pack in each stretch, every run (the user, 2026-12-16)
+	for t in 20:  # one galactic pack a stretch at most, none before station 1 (the user, 2026-12-16)
 		var run: Dictionary = hs.call([])
 		var got := []
-		for done in range(1, 8):
-			run.draft.n = done + 1
-			var o := [{"kind": "suit", "name": "earth"}, {"kind": "suit", "name": "metal"}]
-			DraftPacks._special_packs(run, o)
-			if o.any(func(p): return p.kind == "galactic"):
-				got.append(done)
+		for stop in range(0, 8):
+			run.draft.stop = stop
+			for k in 3:
+				var o := [{"kind": "suit", "name": "earth"}, {"kind": "suit", "name": "metal"}]
+				DraftPacks._special_packs(run, o)
+				if o.any(func(p): return p.kind == "galactic"):
+					got.append(stop)
 		var per := DraftGalactic.WINDOWS.map(func(w): return got.filter(func(d): return d >= w[0] and d <= w[1]).size())
-		if per != [1, 1, 1, 1]:
-			check(false, "packs: one galactic in each stretch (%s)" % [got])
+		if got.has(0) or per.any(func(c): return c > 1):
+			check(false, "packs: one galactic a stretch at most (%s)" % [got])
 			break
+	var lastg: Dictionary = hs.call([])  # the stretch's last challenge: surely
+	lastg.draft.merge({"stop": 7, "leg": {"to": 0}, "unmapped": true}, true)
+	var lo := [{"kind": "suit", "name": "earth"}]
+	DraftPacks._special_packs(lastg, lo)
+	check(lo.any(func(p): return p.kind == "galactic") and lastg.draft.galWins == [3], "packs: galactic surely at the stretch's last chance")
 	var gal := func(id: String) -> Dictionary:
 		var g: Dictionary = hs.call([])
 		g.draft.merge({"phase": "galactic", "opts": [id]}, true)

@@ -4,10 +4,9 @@
 class_name DraftGalactic
 
 const GALACTIC := {"kind": "galactic", "name": "Galactic Pack"}
-const GALACTIC_FROM := 8  # after the guaranteed ones (WINDOWS), now and then
-const GALACTIC_ODDS := 0.10
-## One galactic pack on offer in each stretch, at a random challenge inside it
-## (the user, 2026-12-16): after challenge 1, 2-3, 4-5, 6-7.
+## One galactic pack on offer in each stretch of the board, once only, after a random
+## challenge inside it (the user, 2026-12-16): between stations 1-2, 2-4, 4-6, 6-8
+## (s.draft.stop 1, 2-3, 4-5, 6-7; none before station 1, none other).
 const WINDOWS := [[1, 1], [2, 3], [4, 5], [6, 7]]
 
 

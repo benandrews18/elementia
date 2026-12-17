@@ -9,6 +9,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 
 ## 2026-12-16
 
+- Draft & Craft: the Galactic Pack now follows the board's stations, not the challenge count: offered exactly once between stations 1 and 2, 2 and 4, 4 and 6, and 6 and 8 (never before station 1, never extra).
 - Score count: points from badges (Green Thumb, ...) and the capstone now count up with the other points, before the multiplier beats, so it's clear they get multiplied (the score itself is unchanged).
 - Draft & Craft: a beaten station's header now spans the top of the screen in its colour, with its icon and name as big as a station's own header; the "Choose…" title and the gear sit on it.
 - Draft & Craft: badges on offer are no longer cards: just the badge, its element cost down its top-right corner, and what it does in a thin frame under it. Badge and galactic descriptions share one text size (most fit at it); a long one shrinks to fit.
