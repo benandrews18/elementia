@@ -124,6 +124,10 @@ trimmed", 2026-12-14).
 1g. **Galactic choices on a schedule** (the user, 2026-12-16): Draft & Craft guarantees one galactic
    choice in each stretch of the board: before station 2, between stations 2 and 4, 4 and 6, 6 and 8
    (4 a run), at a random point inside each stretch.
+1h. **A station banner in Draft & Craft** (the user, 2026-12-16): whenever the player is at a station but
+   not playing a hand (gathering, buying cards, packs, badges), a compact heading like Classic's station
+   banner: the station's icon big at the top left, its name, a row of the element (suit) icons its pool
+   gives. To talk through first (where it sits, what it replaces), then build.
 1d. **Later, parked** (the user, 2026-12-16; not built yet):
    a. Gathered elements fly into the element counter strip, not the hub's Inventory button.
    b. Draft & Craft: while choosing a card or badge that costs elements, the strip's element icons
@@ -529,6 +533,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-16 (4): the foil pack art (`assets/ui/pack.webp`, the user's) behind every pack (`MatChoice.pack_wrap`).
 - 2026-12-16 (3): 1e a-b: `Ability.pop()` (a tapped capstone or ability icon: its effect, big icon; Classic's chips too),
   always-on = the capstone's picture, the button's = its station's icon, on the mat's edge only once activated (the
   activated card lands on it); Draft & Craft's own capstone chip dropped from the edge (its abilities stand for it).

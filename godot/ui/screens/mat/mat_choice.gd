@@ -220,15 +220,15 @@ func _jump(card: Control, i: int) -> void:
 ## A card pack's wrapper, sealed at its ends.
 static func pack_wrap(sz: Vector2) -> Panel:
 	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", Tok.box(Color("#6a3fb5"), 12, 4, Tok.GOLD, 5, 3))
+	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	p.size = sz
-	for i in 2:
-		var seal := ColorRect.new()
-		seal.color = Color("#4a2a86")
-		seal.size = Vector2(sz.x - 8, 12)
-		seal.position = Vector2(4, 4) if i == 0 else sz - Vector2(4, 4) - seal.size
-		seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		p.add_child(seal)
+	var art := TextureRect.new()  # the user's foil pack (2026-12-16): its window holds the icon, its band the name
+	art.texture = preload("res://assets/ui/pack.webp")
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.size = sz
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(art)
 	return p
 
 
@@ -242,9 +242,11 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
 	var seen: bool = pack and o.has("cards") and Draft.phase(Game.state) == "pick"  # Star Chart's (a starting pack holds its cards too)
 	var px := minf(sz.x - 20, sz.y - (56 if kind == "suit" else 70) - (26 if seen else 0))
+	if pack:  # inside the art's window (x 11-90 %, y 14-73 %)
+		px = minf(sz.x * 0.66, sz.y * 0.52 - (26 if seen else 0))
 	var ic := Tok.icon(Catalog.station(n).emoji if kind == "station" else "suitdisc:" + n if kind == "suit"
 		else {"top": "⭐", "galactic": "🌌"}.get(kind, Data.t("ITEM_EMOJI").get(n, "")), px)
-	ic.position = Vector2((sz.x - px) / 2, 19)
+	ic.position = Vector2((sz.x - px) / 2, sz.y * 0.435 - px / 2 - (13 if seen else 0) if pack else 19)
 	p.add_child(ic)
 	var l := Tok.label({"station": Draft.short(n), "suit": n.capitalize(), "top": "Top Cards", "galactic": n}.get(kind, "Contains
 " + n), 14, Color.WHITE, 900)
@@ -253,16 +255,21 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_constant_override("line_spacing", -5)
 	l.position = Vector2(6, 19 + px)
-	l.size = Vector2(sz.x - 12, sz.y - px - 19 - (17 if pack else 6))
+	l.size = Vector2(sz.x - 12, sz.y - px - 19 - 6)
+	if pack:  # on the art's band (y 77-83 %), spilling evenly over it
+		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_constant_override("outline_size", 4)
+		l.add_theme_color_override("font_outline_color", Color("#2a0f55"))
+		l.position = Vector2(6, sz.y * 0.70)
+		l.size = Vector2(sz.x - 12, sz.y * 0.20)
 	p.add_child(l)
 	if seen:  # Star Chart: what's inside, small along its foot
 		var k: int = o.cards.size()
 		var ipx := minf(26, (sz.x - 12) / k)
 		for i in k:
 			var ci := Tok.icon(Data.t("ITEM_EMOJI")[o.cards[i]], ipx)
-			ci.position = Vector2((sz.x - k * ipx) / 2 + i * ipx, sz.y - ipx - 18)
+			ci.position = Vector2((sz.x - k * ipx) / 2 + i * ipx, sz.y * 0.73 - ipx - 4)
 			p.add_child(ci)
-		l.size.y -= ipx
 	tier = 4 if kind == "top" else 0 if kind == "galactic" else tier  # Tier IV's own; a galactic pack has none
 	if pack and tier > 0:  # on its corner, where a card's points are (the user, 2026-12-04)
 		var rim := ItemCard.round_rim(38)

@@ -9,6 +9,8 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 
 ## 2026-12-16
 
+- Draft & Craft: card packs are now shiny foil packs.
+
 - Tapping a capstone icon above the mat now shows just its effect, with a big icon, instead of the whole card.
 - Draft & Craft: the always-on ability shows the capstone's own picture; once you activate it, its station's icon joins it above the mat.
 - Starting a new game mid-run (Settings' Reset, or Home > Play > New Game) clears everything the old run had open: its slides, capstone choice, gathering, rules windows and end screen no longer stay under the new game (finishing them used to start the old mode again).
