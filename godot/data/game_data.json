@@ -2084,7 +2084,7 @@
   },
   "Homestead": {
    "always": "Love and Care: Greenhouse cards played gain +1 point permanently.",
-   "button": "Prize Crop: Choose 1 card on your display to gain +5 points permanently."
+   "button": "Prize Crop: Choose 1 card on your display or in your hand to gain +5 points permanently."
   },
   "Maglev Train": {
    "always": "Freight: Tier 1 cards can stack 3 to a slot, and score +2 points each.",

@@ -538,6 +538,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-16 (13): Homestead's Prize Crop picks from the hand too (`DraftCaps._crops`; its text in DRAFT_CAPS).
 - 2026-12-16 (12): F11 no game over: `Draft.finish` tier 0 → the board (stop passed for a lost station, `gather` cleared), `Draft.CAP` 24; the lock-in's miss toasts "No rewards this time" and pours the board. Redraw budget still over (drawer ~95 ms).
 - 2026-12-16 (11): `MatChoice.station_head(r, w, bottom)`: the beaten station's band across the top (icon 44, name 31 as at a station), the choice's title and the gear raised over it (mat, RollPopup).
 - 2026-12-16 (10): badge choices without a card (`MatChoice.badge_tile`: badge, cost down its corner, a thin-framed text); `EffectText.common_px`/`fit_px` (the size 90% of badge and galactic texts fit, measured all bold; cached per box, ~50 ms once), used by `MatChoice.effect_text`.

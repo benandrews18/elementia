@@ -9,6 +9,7 @@ Entries before 2026-11-08 refer to `build_guide.py`, `build_all.py` and
 
 ## 2026-12-16
 
+- Draft & Craft: Homestead's Prize Crop can now give +5 points to a card in your hand, not only one on your display.
 - Draft & Craft: missing a challenge no longer ends your run. You just get no rewards for it (no elements, packs, badges or selling) and go on along the board; a lost station still counts as passed. The run ends at the finish, or after challenge 24.
 - Draft & Craft: the Galactic Pack now follows the board's stations, not the challenge count: offered exactly once between stations 1 and 2, 2 and 4, 4 and 6, and 6 and 8 (never before station 1, never extra).
 - Score count: points from badges (Green Thumb, ...) and the capstone now count up with the other points, before the multiplier beats, so it's clear they get multiplied (the score itself is unchanged).

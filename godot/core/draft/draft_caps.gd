@@ -136,7 +136,7 @@ static func can_press(s: Dictionary, name: String) -> bool:
 	var room: bool = h.hand.size() < Hand.most()
 	match name:
 		"Maglev Train": return room and h.deck.any(_tier1)
-		"Homestead": return not own_on_mat(s).is_empty()
+		"Homestead": return not _crops(s).is_empty()
 		"Ecosystem": return room and not h.discards.is_empty()
 		"Fruit Cake": return room and not _fetchable(s, h).is_empty()
 		"Space Station": return not visitors(s).is_empty()
@@ -168,7 +168,7 @@ static func press_cards(s: Dictionary) -> Array:
 	var p: Dictionary = s.draft.get("press", {})
 	var h: Dictionary = s.get("hand", {})
 	match p.get("id", ""):
-		"Homestead": return own_on_mat(s)
+		"Homestead": return _crops(s)
 		"Ecosystem": return _unique(h.discards) if h.hand.size() < Hand.most() else []
 		"Fruit Cake": return _fetchable(s, h)
 		"Space Station": return p.opts.filter(func(n): return _fits(s, n))
@@ -212,6 +212,12 @@ static func press_done(s: Dictionary) -> void:
 
 
 ## The run's own cards on the mat (Homestead's to grow).
+## Homestead's button picks from: the deck's cards on the display or in the hand (the user, 2026-12-16).
+static func _crops(s: Dictionary) -> Array:
+	var h = s.get("hand")
+	return _unique(own_on_mat(s) + (h.hand if h is Dictionary else []))
+
+
 static func own_on_mat(s: Dictionary) -> Array:
 	return _unique(Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n)))
 

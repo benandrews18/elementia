@@ -1529,11 +1529,15 @@ func _badge_tests() -> void:
 	var rb_before: int = Mat.score([Mat.card(rb, silver)], rb, {}).mult
 	check(DraftPay.activate(rb, "Robot") and Mat.score([Mat.card(rb, silver)], rb, {}).mult == rb_before + 1, "capstone button: Robot, +1 a silver card")
 	var hm: Dictionary = press.call("Homestead")
-	check(not DraftPay.can_activate(hm, "Homestead"), "capstone button: Homestead, nothing on the mat: not pressed")
+	var hm_hand: Array = hm.hand.hand
+	hm.hand.hand = []
+	check(not DraftPay.can_activate(hm, "Homestead"), "capstone button: Homestead, nothing on the mat or in the hand: not pressed")
 	hm.mat = [hm.items[0]]
-	var hm_pts: float = Mat.card(hm, hm.items[0]).points
-	check(DraftPay.activate(hm, "Homestead") and DraftCaps.press_cards(hm) == [hm.items[0]] and DraftCaps.press_pick(hm, hm.items[0])
-		and Mat.card(hm, hm.items[0]).points == hm_pts + 5 and not hm.draft.has("press"), "capstone button: Homestead, a mat card +5 for good")
+	hm.hand.hand = [hm.items[1]]
+	var hm_pts: float = Mat.card(hm, hm.items[1]).points
+	check(DraftPay.activate(hm, "Homestead") and DraftCaps.press_cards(hm) == [hm.items[0], hm.items[1]] and DraftCaps.press_pick(hm, hm.items[1])
+		and Mat.card(hm, hm.items[1]).points == hm_pts + 5 and not hm.draft.has("press"), "capstone button: Homestead, a card on the mat or in the hand +5 for good")
+	hm.hand.hand = hm_hand
 	var grown: String = hm.items[0]
 	Draft.drop_card(hm, grown)
 	check(not hm.grow.has(grown), "capstone button: Homestead's growth goes with the card")
