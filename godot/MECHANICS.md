@@ -793,7 +793,19 @@ then count with Rent.
 1. The shutter poster (after the user's images).
 2. No game over; the fixed map with "potential" Quarks; the turn clock. **No game over built 2026-12-16** (`Draft.finish`: a miss goes to the board with nothing, a lost station's stop passed; `Draft.CAP` 24 ends the run). History's count of challenges (`Draft.beaten`) now counts misses too.
 3. Activities on the mat, elements flying in, no Gather. **Built 2026-12-16** (RollPopup's `page` mode; the hub's Home greyed "Next" meanwhile; a short page shrinks the activities).
-4. The showdown.
+4. The showdown. Build plan (2026-12-16, not built):
+   - A station challenge's start: no `_turn_banner`, no station count, no `rival_out` (`DraftFlow._draft_home`'s ready branch):
+     the intro, then the hand at once; the meter's one breakpoint is the station's score (`Draft.tiers`, as now).
+   - Its Lock In (`DraftFlow._draft_lock_in`, foe != null): no `_count_then` for the player; `Showdown` plays, then the win
+     (total >= foe.score: `LockInReward` as now) or the miss path.
+   - `Showdown` (new, `ui/windows/mat/showdown.gd`, over the mat): the real mat's page tweened down over the hand (just
+     over the hub), scaled to fit; a second `DisplayMatScreen` (`rival` = foe, `playing` = true) for the station's side,
+     in the top region under `MatChoice.station_head`'s band, sliding down from above, its cards in from the right
+     (`MatCount._rival_in`); the 2 meters side by side between the mats (station's left, player's right).
+   - Both counts at once: each mat's `count.play_lock_in` (same 0.22 s beat, so they bounce in unison); the station's
+     sounds muted while the player's still play.
+   - Risk to check first: a second `DisplayMatScreen` (it connects `Game.state_changed`, assumes `App.current.panel_node`).
+     Fallback: draw the station's cards as `ItemCard`s in slots from `Mat.layout`, counted with `MatCount.score_beats`.
 
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
