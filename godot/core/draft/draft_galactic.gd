@@ -34,6 +34,14 @@ static func choose_galactic(s: Dictionary, id: String) -> bool:
 				var k := mini(int(s.elements[sym]), 5 - more)
 				s.elements[sym] = Catalog.count(s, sym) + k
 				more += k
+		"collapse":  # 1 held badge to count twice, the rest go (DraftStations.choose_badge)
+			s.draft.opts = Badges.held(s).duplicate()
+			s.draft.twin = "collapse"
+			s.draft.freeBadge = true
+			s.draft.phase = "badges"
+			return true
+		"space_dock":  # one more badge, one card fewer in each first hand
+			s.draft.dock = int(s.draft.get("dock", 0)) + 1
 		"lucky_star":
 			var cards: Array = s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) and Mat.level(s, n) < Draft.GOLD)
 			if not cards.is_empty():  # always (the user, 2026-12-16)
@@ -49,7 +57,7 @@ static func cosmic_cards(s: Dictionary) -> Array:
 	if c == null:
 		return []
 	return s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) \
-		and (c.id != "nebula" or Mat.level(s, n) < Draft.GOLD) and (c.id != "supernova" or not _nova(s, n).is_empty()))
+		and (c.id != "nebula" or Mat.level(s, n) < Draft.GOLD) and (c.id != "supernova" or not _nova(s, n).is_empty()) and (c.id != "big_bang" or not _parts(s, n).is_empty()))
 
 
 const PLANETS := {"mercury": "metal", "venus": "organic", "earth": "earth", "jupiter": "reactive"}
@@ -70,10 +78,26 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 			var at: int = s.items.find(name)
 			Draft.drop_card(s, name)
 			s.items.insert(at, to)
+		"big_bang":  # up to 2 of its parts not held, at random, in its place
+			var at: int = s.items.find(name)
+			var parts: Array = _parts(s, name)
+			Draft.drop_card(s, name)
+			for p in Draft.pick_some(parts, 2):
+				s.items.insert(at, p)
+		"mirror":  # a copy of it next to it in the deck, as a Mirror (Catalog.mat_card)
+			s.mirrors = Util.get_or(s, "mirrors", {})
+			var m := "Mirror"
+			while s.items.has(m) or s.mirrors.has(m):
+				m = "Mirror %d" % (int(m.get_slice(" ", 1)) + 1 if m.contains(" ") else 2)
+			s.mirrors[m] = s.mirrors.get(name, name)
+			for k in ["ups", "cardBonus", "gains", "marks", "grow"]:
+				if Util.get_or(s, k, {}).has(name):
+					s[k][m] = s[k][name].duplicate() if s[k][name] is Array else s[k][name]
+			s.items.insert(s.items.find(name) + 1, m)
 		"pulsar":
 			s.cardBonus = Util.get_or(s, "cardBonus", {})
 			s.cardBonus[name] = int(s.cardBonus.get(name, 0)) + 10
-		"quasar", "prism", "meteorite":
+		"quasar", "prism", "meteorite", "echo", "gravity", "asteroid_mine":
 			s.marks = Util.get_or(s, "marks", {})
 			s.marks[name] = id
 		_:  # a planet: its colour's icon
@@ -90,6 +114,23 @@ static func cosmic_done(s: Dictionary) -> void:
 	if Draft.phase(s) == "galactic" and s.draft.has("cosmic"):
 		s.draft.erase("cosmic")
 		DraftPacks.after_cards(s)
+
+
+## Big Bang's: the card's own parts that are cards and not in the deck.
+static func _parts(s: Dictionary, name: String) -> Array:
+	return Mat.direct_items(Catalog.mat_card(name)).filter(func(p): return Catalog.mat_card(p) != null and not s.items.has(p))
+
+
+## Can this effect do anything now? (offered only then)
+static func usable(s: Dictionary, id: String) -> bool:
+	if id == "collapse":
+		return Badges.held(s).any(Badges.doubles)
+	if id in ["big_bang", "mirror"]:
+		s.draft.cosmic = {"id": id}
+		var ok := not cosmic_cards(s).is_empty()
+		s.draft.erase("cosmic")
+		return ok
+	return true
 
 
 ## Supernova's: cards of its station one tier up (the same tier at the top), not owned.

@@ -204,13 +204,15 @@ static func groups(cards: Array) -> Dictionary:
 	var su := {}
 	var cp := {}
 	for c in cards:
+		var n := 2 if c.get("mark") == "echo" else 1  # a galactic pack's Echo: counts as 2 cards
 		for x in c.stations:
-			st[x] = st.get(x, 0) + 1
+			st[x] = st.get(x, 0) + n
 		for x in c.pips:
-			su[x] = su.get(x, 0) + 1
-		cp[c.name] = cp.get(c.name, 0) + 1
+			su[x] = su.get(x, 0) + n
+		var me: String = c.get("mirror", c.name)  # a Mirror is its card here
+		cp[me] = cp.get(me, 0) + n
 		for x in direct_items(c):
-			cp[x] = cp.get(x, 0) + 1
+			cp[x] = cp.get(x, 0) + n
 	return {"st": st, "su": su, "cp": cp}
 
 
@@ -358,6 +360,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var mission: int = cards.filter(func(c): return c.tier == "CREATION").size() if classic and has(cards, "Space Station") else 0
 	var crops: int = groups(cards).su.size() if rule == "cropRotation" else 0  # Crop Rotation: +1 per colour
 	crops += cards.filter(func(c): return c.get("mark") == "quasar").size()  # a galactic pack's Quasar: +1 each
+	crops += gravity(s)
 	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size(), g) + DraftCaps.mult(s, cards)
 	var layered: bool = classic and has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
@@ -383,6 +386,15 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		"combos": {"station": all_groups(g.st), "suit": all_groups(g.su), "component": all_groups(g.cp)},
 		"cols": cols, "completeNames": complete, "sigs": sigs, "together": tg,
 		"total": Util.js_round((pre * 2 if layered else pre) * order_mult)}
+
+
+## Gravity's (a galactic pack): +1 multiplier for each such card still in the hand.
+static func gravity(s: Dictionary) -> int:
+	var h = s.get("hand")
+	if not h is Dictionary or not s.has("marks"):
+		return 0
+	var on: Array = Util.get_or(s, "mat", [])
+	return h.get("hand", []).filter(func(n): return not on.has(n) and s.marks.get(n, "") == "gravity").size()
 
 
 ## matAllGroups(): every group of 3+, biggest first, then by name.

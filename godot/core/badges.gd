@@ -17,7 +17,7 @@ const MOST := 4  # badges held at once (the user, 2026-12-14): a 5th replaces on
 
 
 static func full(s: Dictionary) -> bool:
-	return held(s).size() >= MOST
+	return held(s).size() >= MOST + int(Util.get_or(s.get("draft", {}), "dock", 0))  # Space Dock: +1 each
 
 
 ## Takes a badge, in `out`'s place when it's full (an older run with more keeps them till then).
@@ -27,6 +27,8 @@ static func add(s: Dictionary, id: String, out := "") -> bool:
 		return false
 	var bs: Array = held(s).duplicate()
 	bs.erase(out)
+	while Util.get_or(s.draft, "twice", []).has(out):  # Collapse's double goes with it
+		s.draft.twice.erase(out)
 	s.draft.badges = bs + [id]
 	if id == "sprout":  # it grows from here (the user, 2026-12-14)
 		s.draft.sprout = int(s.draft.get("stop", 0))
@@ -35,6 +37,23 @@ static func add(s: Dictionary, id: String, out := "") -> bool:
 
 static func has(s: Dictionary, id: String) -> bool:
 	return held(s).has(id)
+
+
+## How many times a held badge counts: Collapse (s.draft.twice) and Carbon Copy (s.draft.carbon) add one.
+static func count(s: Dictionary, id: String) -> int:
+	if not has(s, id):
+		return 0
+	var d: Dictionary = s.draft
+	return 1 + Util.get_or(d, "twice", []).count(id) + (1 if has(s, "carbon_copy") and d.get("carbon") == id else 0)
+
+
+## Badges a second count makes stronger (Collapse, Carbon Copy pick only these; the user, 2026-12-16): those with a number.
+const NO_DOUBLE := ["message_bottle", "small_school", "seed_tray", "prize_crop", "rough_diamond", "hibernation", "secret_recipe",
+	"corner_lot", "building_permit", "telescope", "star_chart", "wishing_star", "wormhole", "carbon_copy"]
+
+
+static func doubles(id: String) -> bool:
+	return not NO_DOUBLE.has(id)
 
 
 ## The held ones that can change a challenge's score (Sprout too, a run badge).
@@ -70,7 +89,10 @@ static func context(s: Dictionary, cards: Array) -> Dictionary:
 		if c != null and Mat.is_tier1(c):
 			first_t1 = n
 			break
-	return {"bs": bs, "first": plays[0] if not plays.is_empty() else [], "firstT1": first_t1,
+	var n := {}
+	for id in bs:
+		n[id] = count(s, id)
+	return {"bs": bs, "n": n, "first": plays[0] if not plays.is_empty() else [], "firstT1": first_t1,
 		"second": plays[1] if plays.size() > 1 else [], "star": h.get("star", "") if h is Dictionary else "",
 		"start": deck.slice(0, 6), "newest": deck.slice(maxi(0, deck.size() - 2)),
 		"last": Util.get_or(s, "lastCheckedMat", []), "names": cards.map(func(c): return c.name), "cards": cards}
@@ -83,18 +105,19 @@ static func points(c: Dictionary, p: float, k: Dictionary) -> float:
 	var bs: Array = k.bs
 	if bs.has("rough_diamond") and c.name == k.firstT1:
 		p = 20.0
+	var n: Dictionary = k.n  # a badge counted twice: twice the points, x2 twice over
 	for id in COLOUR:
 		if bs.has(id) and c.pips.has(COLOUR[id]):
-			p += BOOST
-	if bs.has("full_charge"): p += 3
-	if bs.has("bedrock") and Mat.is_tier1(c): p += 3
-	if bs.has("deep_roots") and k.start.has(c.name): p += 5
-	if bs.has("tree_rings") and k.last.has(c.name): p += 5
-	if bs.has("food_chain") and k.cards.any(func(o): return Mat.direct_items(o).has(c.name)): p += 5
-	if bs.has("ripples") and k.first.has(c.name): p *= 2
-	if bs.has("second_helping") and k.second.has(c.name): p *= 2
-	if bs.has("fresh_oven") and k.newest.has(c.name): p *= 2
-	if bs.has("shooting_star") and c.name == k.star: p *= 3
+			p += BOOST * n[id]
+	if bs.has("full_charge"): p += 3 * n.full_charge
+	if bs.has("bedrock") and Mat.is_tier1(c): p += 3 * n.bedrock
+	if bs.has("deep_roots") and k.start.has(c.name): p += 5 * n.deep_roots
+	if bs.has("tree_rings") and k.last.has(c.name): p += 5 * n.tree_rings
+	if bs.has("food_chain") and k.cards.any(func(o): return Mat.direct_items(o).has(c.name)): p += 5 * n.food_chain
+	if bs.has("ripples") and k.first.has(c.name): p *= pow(2, n.ripples)
+	if bs.has("second_helping") and k.second.has(c.name): p *= pow(2, n.second_helping)
+	if bs.has("fresh_oven") and k.newest.has(c.name): p *= pow(2, n.fresh_oven)
+	if bs.has("shooting_star") and c.name == k.star: p *= pow(3, n.shooting_star)
 	return p
 
 
@@ -106,9 +129,9 @@ static func flat(s: Dictionary) -> float:
 	var h = s.get("hand")
 	var plays: Array = Util.get_or(s, "matPlays", [])
 	var out := 0.0
-	if bs.has("treasure_chest") and h is Dictionary: out += 2 * int(h.get("thrown", h.discards.size()))
-	if bs.has("bakers_dozen"): out += 13 * plays.filter(func(p): return p.size() >= 4).size()
-	if bs.has("savings_bank") and h is Dictionary: out += 2 * int(h.get("bank", 0))
+	if bs.has("treasure_chest") and h is Dictionary: out += count(s, "treasure_chest") * (2 * int(h.get("thrown", h.discards.size())))
+	if bs.has("bakers_dozen"): out += count(s, "bakers_dozen") * (13 * plays.filter(func(p): return p.size() >= 4).size())
+	if bs.has("savings_bank") and h is Dictionary: out += count(s, "savings_bank") * (2 * int(h.get("bank", 0)))
 	return out
 
 
@@ -126,20 +149,20 @@ static func mult(s: Dictionary, cards: Array, cols: int, g := {}) -> int:
 		for x in c.stations:
 			stations[x] = true
 	var out := 0
-	if bs.has("sprout"): out += int(s.draft.get("stop", 0)) - int(s.draft.get("sprout", 0))  # +1 for each station beaten since, nothing at first (the user, 2026-12-16)
-	if bs.has("chain_reaction"): out += plays.size()  # no limit (the user, 2026-12-16)
-	if bs.has("power_surge") and plays.any(func(p): return p.size() >= 5): out += 3
-	if bs.has("spare_battery") and h is Dictionary: out += int(h.tosses)
-	if bs.has("under_pressure"): out += pk.slot.filter(func(x): return x.kind == "full" and x.get("stack", []).size() >= pk.L.perSlot).size()
-	if bs.has("quiet_forest") and s.items.size() <= 12: out += 3
-	if bs.has("sugar_rush") and full and plays.size() <= 2: out += 4
-	if bs.has("rush_hour") and full: out += 3
-	if bs.has("grand_opening"): out += 2 * cols
-	if bs.has("constellation"): out += stations.size()
-	if bs.has("high_rise"): out += cards.filter(func(c): return c.tier == "CREATION").size()
-	if bs.has("booster") and not g.is_empty() and Mat.combo_tier(int(g.su.get("reactive", 0))) > 0: out += 1
-	if bs.has("cross_pollination") and not g.is_empty(): out += g.cp.values().filter(func(n): return Mat.combo_tier(int(n)) > 0).size()
-	if bs.has("layers") and Data.t("ELEMENT_SUIT_LABEL").keys().all(func(su): return cards.any(func(c): return c.pips.has(su))): out += 2
+	if bs.has("sprout"): out += count(s, "sprout") * (int(s.draft.get("stop", 0)) - int(s.draft.get("sprout", 0)))  # +1 for each station beaten since, nothing at first (the user, 2026-12-16)
+	if bs.has("chain_reaction"): out += count(s, "chain_reaction") * (plays.size())  # no limit (the user, 2026-12-16)
+	if bs.has("power_surge") and plays.any(func(p): return p.size() >= 5): out += count(s, "power_surge") * (3)
+	if bs.has("spare_battery") and h is Dictionary: out += count(s, "spare_battery") * (int(h.tosses))
+	if bs.has("under_pressure"): out += count(s, "under_pressure") * (pk.slot.filter(func(x): return x.kind == "full" and x.get("stack", []).size() >= pk.L.perSlot).size())
+	if bs.has("quiet_forest") and s.items.size() <= 12: out += count(s, "quiet_forest") * (3)
+	if bs.has("sugar_rush") and full and plays.size() <= 2: out += count(s, "sugar_rush") * (4)
+	if bs.has("rush_hour") and full: out += count(s, "rush_hour") * (3)
+	if bs.has("grand_opening"): out += count(s, "grand_opening") * (2 * cols)
+	if bs.has("constellation"): out += count(s, "constellation") * (stations.size())
+	if bs.has("high_rise"): out += count(s, "high_rise") * (cards.filter(func(c): return c.tier == "CREATION").size())
+	if bs.has("booster") and not g.is_empty() and Mat.combo_tier(int(g.su.get("reactive", 0))) > 0: out += count(s, "booster") * (1)
+	if bs.has("cross_pollination") and not g.is_empty(): out += count(s, "cross_pollination") * (g.cp.values().filter(func(n): return Mat.combo_tier(int(n)) > 0).size())
+	if bs.has("layers") and Data.t("ELEMENT_SUIT_LABEL").keys().all(func(su): return cards.any(func(c): return c.pips.has(su))): out += count(s, "layers") * (2)
 	return out
 
 

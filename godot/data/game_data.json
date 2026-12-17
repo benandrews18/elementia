@@ -2174,7 +2174,14 @@
   {"id": "pulsar", "name": "Pulsar", "emoji": "💫", "cards": 1, "text": "Increase a card's score by +10 points."},
   {"id": "quasar", "name": "Quasar", "emoji": "🔆", "cards": 1, "text": "Give 1 card: \"+1 multiplier\"."},
   {"id": "prism", "name": "Prism", "emoji": "🌈", "cards": 1, "text": "Give 1 card: \"All 4 element colours\"."},
-  {"id": "meteorite", "name": "Meteorite", "emoji": "🪨", "cards": 1, "text": "Increase a card's score by +25 points, and remove all its element colours."}
+  {"id": "meteorite", "name": "Meteorite", "emoji": "🪨", "cards": 1, "text": "Increase a card's score by +25 points, and remove all its element colours."},
+  {"id": "mirror", "name": "Mirror", "emoji": "galactic:mirror", "cards": 1, "text": "Add a Mirror to your deck: a copy of 1 card."},
+  {"id": "echo", "name": "Echo", "emoji": "galactic:echo", "cards": 1, "text": "Give 1 card: \"Counts as 2 cards for combos\"."},
+  {"id": "asteroid_mine", "name": "Asteroid Mine", "emoji": "galactic:asteroid_mine", "cards": 1, "text": "Give 1 card: \"Gives back its elements when played\"."},
+  {"id": "gravity", "name": "Gravity", "emoji": "galactic:gravity", "cards": 1, "text": "Give 1 card: \"+1 multiplier while in your hand\"."},
+  {"id": "big_bang", "name": "Big Bang", "emoji": "galactic:big_bang", "cards": 1, "text": "Break 1 card into up to 2 of its parts."},
+  {"id": "collapse", "name": "Collapse", "emoji": "galactic:collapse", "cards": 0, "text": "Pick 1 badge to count twice. Lose your other badges."},
+  {"id": "space_dock", "name": "Space Dock", "emoji": "galactic:space_dock", "cards": 0, "text": "+1 badge slot. Start each challenge with 1 card fewer."}
  ],
  "BADGES": [
   {"id": "high_tide", "station": "The Ocean", "cost": ["organic", "earth"], "name": "High Tide", "kind": "hand", "text": "Start each challenge with 2 more cards."},

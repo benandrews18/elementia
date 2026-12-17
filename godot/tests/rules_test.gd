@@ -1353,6 +1353,58 @@ func _badge_tests() -> void:
 	check(DraftStations.choose_badge(com5, "") and Badges.held(com5).size() == 4 and Draft.phase(com5) != "badges", "galactic: or refused")
 	var sun: Dictionary = gal.call("solar_flare")
 	check(sun.elements.values().reduce(func(a, n): return a + n, 0.0) == 6.0, "galactic: Solar Flare, the elements doubled")
+	# The new galactic cards (the user, 2026-12-16).
+	var ech: Dictionary = gal.call("echo")
+	DraftGalactic.cosmic_card(ech, c0)
+	check(Mat.groups([Mat.card(ech, c0)]).cp[c0] == 2, "galactic: Echo, counts as 2 cards for combos")
+	var grav: Dictionary = gal.call("gravity")
+	DraftGalactic.cosmic_card(grav, c0)
+	grav.hand = {"hand": [c0]}
+	grav.mat = []
+	var grav_in := Mat.gravity(grav)
+	grav.mat = [c0]
+	check(grav_in == 1 and Mat.gravity(grav) == 0, "galactic: Gravity, +1 multiplier while in the hand")
+	var ast: Dictionary = gal.call("asteroid_mine")
+	ast.hand = Hand.deal(ast)
+	var a0: String = ast.hand.hand[0]
+	DraftGalactic.cosmic_card(ast, a0)
+	var ast_was: float = ast.elements.values().reduce(func(a, n): return a + n, 0.0)
+	check(Hand.play(ast.hand, ast, [a0]) == "" and ast.elements.values().reduce(func(a, n): return a + n, 0.0) == ast_was + Mat.card(ast, a0).pips.size(),
+		"galactic: Asteroid Mine, its elements back when played")
+	var bang: Dictionary = gal.call("big_bang")
+	var bangs: Array = DraftGalactic.cosmic_cards(bang)
+	if not bangs.is_empty():
+		var parts: Array = DraftGalactic._parts(bang, bangs[0])
+		DraftGalactic.cosmic_card(bang, bangs[0])
+		check(not bang.items.has(bangs[0]) and bang.items.size() == deck.size() - 1 + mini(2, parts.size())
+			and bang.items.filter(func(n): return parts.has(n)).size() == mini(2, parts.size()), "galactic: Big Bang, a card into up to 2 of its parts")
+	var dock: Dictionary = hs.call(["sprout", "bedrock", "live_wire", "layers"])
+	dock.draft.merge({"phase": "galactic", "opts": ["space_dock"]}, true)
+	DraftGalactic.choose_galactic(dock, "space_dock")
+	check(not Badges.full(dock) and Hand.deal(dock).hand.size() == Hand.start() - 1, "galactic: Space Dock, a 5th badge, 1 card fewer to start")
+	var clp: Dictionary = hs.call(["small_school", "bedrock", "live_wire"])
+	clp.draft.merge({"phase": "galactic", "opts": ["collapse"]}, true)
+	check(DraftGalactic.usable(clp, "collapse") and not DraftGalactic.usable(hs.call(["small_school"]), "collapse"), "galactic: Collapse offered with a badge it can double")
+	DraftGalactic.choose_galactic(clp, "collapse")
+	check(Draft.phase(clp) == "badges" and not DraftStations.choose_badge(clp, "small_school") and DraftStations.choose_badge(clp, "bedrock")
+		and Badges.held(clp) == ["bedrock"] and Badges.count(clp, "bedrock") == 2 and Draft.phase(clp) != "badges", "galactic: Collapse, 1 badge counts twice, the rest gone")
+	var tone: Array = deck.filter(func(n): return Mat.is_tier1(row.call(n)) and not Mat.is_capstone(row.call(n))).slice(0, 1)
+	if not tone.is_empty():
+		var once: Dictionary = hs.call(["bedrock"])
+		check(Mat.score(tone.map(row), clp, {}).base == Mat.score(tone.map(row), once, {}).base + 3, "galactic: Collapse, Bedrock's +3 twice")
+	var mir: Dictionary = gal.call("mirror")
+	var was_state = Game.state
+	Game.state = mir
+	DraftGalactic.cosmic_card(mir, c0)
+	var mrow = Catalog.mat_card("Mirror")
+	check(mir.items.has("Mirror") and mrow != null and mrow.points == row.call(c0).points and mrow.pips == row.call(c0).pips
+		and Catalog.shown("Mirror") == "Mirror" and mrow.emoji == Catalog.MIRROR, "galactic: Mirror, a copy of a card under its own name")
+	var mir2: Dictionary = mir.duplicate(true)
+	mir2.draft.merge({"phase": "galactic", "cosmic": {"id": "mirror", "left": 1}}, true)
+	Game.state = mir2
+	DraftGalactic.cosmic_card(mir2, "Mirror")
+	check(mir2.items.has("Mirror 2") and mir2.mirrors["Mirror 2"] == c0 and Catalog.shown("Mirror 2") == "Mirror", "galactic: a Mirror of a Mirror copies the card")
+	Game.state = was_state
 	var cs: Dictionary = hs.call([])
 	cs.draft.merge({"phase": "pick", "n": 14, "tier": 2, "opts": [{"kind": "suit", "name": "earth"}]}, true)
 	Rng.feed(range(80).map(func(_i): return 0.01))

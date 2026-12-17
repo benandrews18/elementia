@@ -11,7 +11,8 @@ static func entry(name: String) -> Variant:
 		for e in Data.t("ENTRIES"):
 			if not _first_entry.has(e.name):
 				_first_entry[e.name] = e
-	return _first_entry.get(name)
+	var o = mirror_of(name)
+	return _first_entry.get(name if o == null else o)
 
 
 static func station(name: String) -> Dictionary:
@@ -19,7 +20,27 @@ static func station(name: String) -> Dictionary:
 
 
 static func mat_card(name: String) -> Variant:
-	return Data.t("MAT_CARD_BY_NAME").get(name)
+	var c = Data.t("MAT_CARD_BY_NAME").get(name)
+	if c == null:
+		var o = mirror_of(name)
+		if o != null:
+			c = Data.t("MAT_CARD_BY_NAME")[o].merged({"name": name, "emoji": MIRROR, "mirror": o}, true)
+	return c
+
+
+## A galactic pack's Mirror (the user, 2026-12-16): a run-only card under its own name ("Mirror", "Mirror 2", ...)
+## that is the card it copied in all but its name and picture (Game.state.mirrors: name -> that card).
+const MIRROR := "🪞"
+
+
+static func mirror_of(name: String) -> Variant:
+	var m = Game.state.get("mirrors") if Game.state is Dictionary else null
+	return m.get(name) if m is Dictionary else null
+
+
+## A card's name as shown: every Mirror says "Mirror".
+static func shown(name: String) -> String:
+	return "Mirror" if mirror_of(name) != null else name
 
 
 ## sortedDice(): a station's dice by atomic number.

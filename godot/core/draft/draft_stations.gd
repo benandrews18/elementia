@@ -58,9 +58,33 @@ static func rival_score(s: Dictionary, cards: Array, order) -> Dictionary:
 	return Mat.score(cards, {"visits": s.visits, "order": null if Orders.is_rule(order) else order}, {})
 
 
+## Collapse's or Carbon Copy's pick (s.draft.twin): a held badge that counts once more; "": none.
+## Collapse's: the others go. Then on as it was going (s.draft.then: "display", else the packs).
+static func _twin(s: Dictionary, id: String) -> bool:
+	if Draft.phase(s) != "badges" or id != "" and (not s.draft.opts.has(id) or not Badges.doubles(id)):
+		return false
+	var twin: String = s.draft.twin
+	Draft.note(s, twin, id, s.draft.opts)
+	if id != "" and twin == "collapse":
+		s.draft.badges = [id]
+		s.draft.twice = Util.get_or(s.draft, "twice", []).filter(func(b): return b == id) + [id]
+	elif id != "":
+		s.draft.carbon = id
+	var then: String = s.draft.get("then", "")
+	for k in ["twin", "then", "freeBadge"]:
+		s.draft.erase(k)
+	if then == "display":
+		offer_display_cards(s)
+	else:
+		DraftPacks.after_cards(s)
+	return true
+
+
 ## The badge bought for its DraftPay.price() (the user, 2026-12-14), in `out`'s place with Badges.MOST held; "": none.
 ## A Comet's (s.draft.freeBadge) is free, and the cards on offer next are the pack's, not a station's.
 static func choose_badge(s: Dictionary, id: String, out := "") -> bool:
+	if s.draft.has("twin"):
+		return _twin(s, id)
 	var free: bool = s.draft.get("freeBadge", false)
 	if Draft.phase(s) != "badges" or id != "" and (not s.draft.opts.has(id) or not free and not DraftPay.short_suits(s, id).is_empty()
 			or Badges.full(s) and not Badges.has(s, out)):

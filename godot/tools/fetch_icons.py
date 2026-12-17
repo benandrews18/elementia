@@ -30,6 +30,7 @@ def main() -> None:
         wanted.add(s["emoji"])
         for row in s["shop"] + [s["capstone"]] + s.get("unlock", []):
             wanted.add(row[0])
+    wanted.add("🪞")  # a galactic Mirror's card (Catalog.MIRROR)
     for g in full.get("GALACTIC", []):  # Draft & Craft's galactic packs
         wanted.add(g["emoji"])
     missing = [e for e in sorted(wanted) if not e.startswith("__") and e not in mapped

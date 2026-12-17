@@ -35,7 +35,7 @@ static func deal(s: Dictionary) -> Dictionary:
 				fresh.append(n)
 	var rest: Array = s.items.filter(func(n): return ok.call(n) and not fresh.has(n))
 	var h := {"deck": _shuffled(fresh) + _shuffled(rest), "hand": [], "discards": [], "fresh": fresh,
-		"tosses": int(Data.t("HAND_DISCARDS")) + (2 if Badges.has(s, "low_tide") else 0)}
+		"tosses": int(Data.t("HAND_DISCARDS")) + 2 * Badges.count(s, "low_tide")}
 	if Badges.has(s, "wishing_star") and not h.deck.is_empty():  # the highest card in the first hand (the user, 2026-12-14)
 		var best: String = h.deck.reduce(func(a, n): return n if Mat.card(s, n).points > Mat.card(s, a).points else a)
 		h.deck.erase(best)
@@ -47,7 +47,7 @@ static func deal(s: Dictionary) -> Dictionary:
 			h.hand.append(n)
 	if s.has("draft"):
 		s.draft.erase("kept")
-	draw(h, start() + (2 if Badges.has(s, "high_tide") else 0) - h.hand.size())  # never past the most (draw())
+	draw(h, start() + 2 * Badges.count(s, "high_tide") - int(Util.get_or(s.get("draft", {}), "dock", 0)) - h.hand.size())  # Space Dock: 1 fewer each  # never past the most (draw())
 	DraftCaps.magnet(s, h)  # Space Station: from now on Metal cards first
 	if Badges.has(s, "savings_bank"):  # the elements held as it starts
 		h.bank = s.get("elements", {}).values().reduce(func(a, n): return a + int(n), 0)
@@ -96,6 +96,9 @@ static func play(h: Dictionary, s: Dictionary, names: Array) -> String:
 	s.matPlays = Util.get_or(s, "matPlays", []) + [names.duplicate()]
 	for n in names:
 		h.hand.erase(n)
+		if Util.get_or(s, "marks", {}).get(n, "") == "asteroid_mine":  # a galactic pack's: its elements back
+			for su in Mat.card(s, n).pips:
+				Draft.give_element(s, su)
 	var lost := _shuffled(h.hand).slice(0, SHORT_CIRCUIT) if DraftStations.rule(s) == "shortCircuit" else []  # of the cards held, never a new one unseen
 	_toss(h, lost, s)
 	draw(h, names.size() + lost.size())
@@ -159,7 +162,7 @@ static func discard(h: Dictionary, names: Array, s := {}) -> String:
 		return "No discards left this check."
 	_toss(h, names, s)
 	h.tosses -= 1
-	draw(h, names.size() + (1 if Badges.has(s, "dig_deeper") else 0))
+	draw(h, names.size() + Badges.count(s, "dig_deeper"))
 	return ""
 
 

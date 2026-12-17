@@ -145,7 +145,7 @@ func _show_picture(card: Dictionary) -> void:
 	var name_box: Control = null
 	if (not _mini or _grid_mini) and not opts.get("no_name", false):  # no_name: the Display Mat's cards (the user, 2026-11-27)
 		# shortcut: wraps by the size set before _ready (fine while parents size cards first), re-measure on resize when a container sizes them
-		name_box = _name_box(item, _grid_mini, size.x - 2 * (_border() + side) - (HAND_PIPS if opts.get("hand") and card.pips.size() > 1 else 0.0))
+		name_box = _name_box(Catalog.shown(item), _grid_mini, size.x - 2 * (_border() + side) - (HAND_PIPS if opts.get("hand") and card.pips.size() > 1 else 0.0))
 		if opts.get("hand"):
 			name_box.size_flags_horizontal = SIZE_FILL
 			if card.pips.size() > 1:  # clear of the second suit

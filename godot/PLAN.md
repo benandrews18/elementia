@@ -63,7 +63,8 @@ trimmed", 2026-12-14).
    f. **New badges:** Ice Cream (+6 multiplier, 1 less each challenge), Synthesis (Organic counts as
       Earth), Fusion (Reactive counts as Metal), Carbon Copy (a copy of a badge you hold).
    **Built 2026-12-16: a, b, c, d;** Galactic Packs offer 3 (the user, 2026-12-16); the art cut
-   (`tools/cosmic_icons.py`: `badge:<id>`, `galactic:<id>` in icons.json). **Next: e, then f.** Notes for e/f:
+   (`tools/cosmic_icons.py`: `badge:<id>`, `galactic:<id>` in icons.json). **e built 2026-12-16** (Collapse's pick: phase "badges" with s.draft.twin, `DraftStations._twin`; Carbon Copy hooks in
+   there with s.draft.carbon and s.draft.then = "display"). **Next: f, then the release.** Notes for e/f:
    a card's state is keyed by its name and the deck never holds a name twice, so Mirror can't add a real
    copy. Decided (the user, 2026-12-16): Mirror adds a run-only card, shown as "Mirror" with the 🪞 Noto
    picture, that shares everything of the card mirrored but its name (icons, parts, points, plating, station,

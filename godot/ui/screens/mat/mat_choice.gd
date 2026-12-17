@@ -23,17 +23,22 @@ func choosing() -> bool:
 
 
 func chosen() -> bool:
-	return (mat.choice != "" and not _short() and (not swapping() or Badges.has(Game.state, mat.swap_out)) or selling()) and not mat.playing
+	return (mat.choice != "" and not _short() and not _no_twin(mat.choice) and (not swapping() or Badges.has(Game.state, mat.swap_out)) or selling()) and not mat.playing
+
+
+## Collapse's or Carbon Copy's pick: a badge a second count can't help (greyed).
+static func _no_twin(id: String) -> bool:
+	return Game.state.draft.has("twin") and id != "" and not Badges.doubles(id)
 
 
 ## A badge on offer with 4 held: the one it replaces is tapped on the page's edge.
 func swapping() -> bool:
-	return Draft.phase(Game.state) == "badges" and Badges.full(Game.state) and _draft_cards()
+	return Draft.phase(Game.state) == "badges" and Badges.full(Game.state) and not Game.state.draft.has("twin") and _draft_cards()
 
 
 ## The card or badge picked costs more than the elements held.
 func _short() -> bool:
-	return Draft.phase(Game.state) in ["cards", "badges"] and Game.state.draft.opts.has(mat.choice) and not DraftPay.short_suits(Game.state, mat.choice).is_empty()
+	return Draft.phase(Game.state) in ["cards", "badges"] and not Game.state.draft.get("freeBadge") and Game.state.draft.opts.has(mat.choice) and not DraftPay.short_suits(Game.state, mat.choice).is_empty()
 
 
 static func _head_rect(r: Rect2) -> Rect2:
@@ -73,6 +78,8 @@ func take_choice() -> void:
 	if not chosen():
 		if _short() and not mat.playing:
 			mat._show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": mat.choice}).name)
+		elif _no_twin(mat.choice) and not mat.playing:
+			mat._show_toast("That badge can't count twice.")
 		elif swapping() and mat.choice != "" and not mat.playing:
 			mat._show_toast("Tap a badge below to replace.")
 		return
@@ -302,7 +309,9 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 	b.position = Vector2((sz.x - px) / 2, 8)
 	p.add_child(b)
 	var short := DraftPay.short_suits(Game.state, id)
-	for i in row.cost.size():  # what it costs, as on a card: those short faded
+	if _no_twin(id):
+		p.modulate = Color(0.55, 0.55, 0.55)
+	for i in (0 if Game.state.draft.get("freeBadge") else row.cost.size()):  # a Comet's, Collapse's: free  # what it costs, as on a card: those short faded
 		var su := Tok.icon("suitdisc:" + row.cost[i], COST)
 		su.position = Vector2(sz.x + 5 - COST, -5 + i * (COST - 2))
 		su.modulate.a = 0.35 if short.has(row.cost[i]) else 1.0
@@ -481,7 +490,7 @@ func _spotlight(page: Control) -> void:
 		if phase != "sell":  # its cards are in the list below
 			spot.draw_rect(Rect2(0, r.end.y, mat.size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "", "badges": "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "Sell Cards?"}[phase], 26, Tok.GLOW, 900)
+	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "Sell Cards?"}[phase], 26, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -509,7 +518,7 @@ func _action(r: Rect2) -> void:
 	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
 	var sells := phase == "sell"
 	var word: String = ("Done" if sale.is_empty() else "Sell") if sells else "Pass" if skip \
-		else {"pick": "Open", "badges": "Swap" if swapping() else "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
+		else {"pick": "Open", "badges": "Swap" if swapping() else "Pick" if Game.state.draft.has("twin") else "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
 	var b := RoundButton.make(word, Color("#3fb46c") if skip or sells and sale.is_empty() else Color("#8a5ce0"))
 	b.add_theme_font_size_override("font_size", 13 if up else 16)
 	b.disabled = not picked and not skip and not sells or _short()  # with 4 badges and none tapped to go: it says so (take_choice)

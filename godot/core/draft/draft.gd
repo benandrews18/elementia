@@ -260,9 +260,9 @@ static func _badges_after(s: Dictionary) -> Array:
 		var low: Array = played.duplicate()
 		low.sort_custom(func(a, b): return Mat.card(s, a).points < Mat.card(s, b).points)
 		s.cardBonus = Util.get_or(s, "cardBonus", {})
-		s.cardBonus[low[0]] = int(s.cardBonus.get(low[0], 0)) + 2
+		s.cardBonus[low[0]] = int(s.cardBonus.get(low[0], 0)) + 2 * Badges.count(s, "fertilizer")
 	var got := DraftCaps.after(s)  # Homestead's growth, Metropolis' rent
-	if Badges.has(s, "ore_cart"):
+	for i in Badges.count(s, "ore_cart"):
 		got.append(give_element(s, "metal"))
 	return got
 
