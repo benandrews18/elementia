@@ -250,30 +250,19 @@ static func skip(s: Dictionary) -> void:
 	after_cards(s)
 
 
-## What drawing the cards on offer anew takes (the user, 2026-12-14), {suit: n}: 1, 2 or 3 elements by
-## the run's stage, of the colour held most each time, never a "?"; {} without enough, or done already this choice.
+## What drawing the cards on offer anew takes (the user, 2026-12-14): one "?" element, {unknown: 1};
+## {} without one, or done already this choice.
 static func reroll_price(s: Dictionary) -> Dictionary:
-	if Draft.phase(s) != "cards" or s.draft.get("rerolled"):
+	if Draft.phase(s) != "cards" or s.draft.get("rerolled") or int(Util.get_or(s, "emptyElements", 0)) < 1:
 		return {}
-	var left := {}
-	for su in Data.t("ELEMENT_SUIT_LABEL"):
-		left[su] = int(Catalog.count(s, su))
-	var need := {}
-	for i in Draft.stage(s):
-		var su: String = left.keys().reduce(func(a, b): return b if left[b] > left[a] else a)
-		if left[su] == 0:
-			return {}
-		left[su] -= 1
-		need[su] = need.get(su, 0) + 1
-	return need
+	return {"unknown": 1}  # always one ? element (the user, 2026-12-18)
 
 
 ## Other cards in their place; a capstone on offer stays.
 static func reroll(s: Dictionary) -> bool:
-	var need := reroll_price(s)
-	if need.is_empty():
+	if reroll_price(s).is_empty():
 		return false
-	DraftPay.spend(s, need)
+	s.emptyElements = int(s.emptyElements) - 1
 	Draft.note(s, "reroll", "", s.draft.opts)
 	var was: Array = s.draft.opts
 	var kept := was.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")

@@ -183,7 +183,7 @@ func _draw_mat() -> void:
 			_slots(cards, sc, page, room.row, open)
 		_place_ability(page, _edge_ability(choosing))
 		_place_caps(page)
-		_place_badges(page, _edge_badges(choosing))
+		_place_badges(page, _edge_badges(choosing), choosing)
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
 			_draw_choosing(y)
@@ -835,19 +835,20 @@ func _place_ability(page: Control, cap: String) -> void:
 		_ability_w += CAP_PX + 4
 
 
-## The badges on the page's top edge: Draft & Craft's, on the player's own mat, open.
+## The badges on the page's top edge: Draft & Craft's, on the player's own mat, open,
+## and over Draft & Craft's choices, left of Pass (the user, 2026-12-18).
 func _edge_badges(choosing: bool) -> Array:
-	return [] if choosing or _folded() or not rival.is_empty() else Badges.held(Game.state)
+	return [] if not choosing and _folded() or not rival.is_empty() else Badges.held(Game.state)
 
 
 ## The badges peeking out from behind the page's top edge, from its right
 ## corner leftwards (the capstones start at the left; the user, 2026-12-05),
 ## closer together when there are more than fit beside the capstones. A tap: the Badges tab.
-func _place_badges(page: Control, held: Array) -> void:
+func _place_badges(page: Control, held: Array, choosing := false) -> void:
 	if held.is_empty():
 		return
 	var k := CAP_PX / 27.0
-	var right := page.position.x + page.size.x - 10 + 3 * k
+	var right := page.position.x + page.size.x - 10 + 3 * k - (MatChoice.PASS_D + 4 if draft._draft_cards() and Draft.phase(Game.state) in ["galactic", "badges", "cards"] else 0.0)
 	var left := page.position.x + 10 + _ability_w + _cap_chips.size() * CAP_PX + 6
 	var step := minf(CAP_PX, (right - left - CAP_PX) / maxf(1, held.size() - 1))
 	for i in held.size():
@@ -863,6 +864,7 @@ func _place_badges(page: Control, held: Array) -> void:
 			_badge_chips[id] = b
 		b.position = Vector2(right - CAP_PX - i * step, page.position.y - CAP_PX * 0.75 - 6 * k)
 		b.set_meta("cmp", "badgechip:" + id)
+		b.z_index = 1 if choosing else 0  # over the station's title band
 		if not keep(b):
 			_body.add_child(b)
 		_body.move_child(b, page.get_index())

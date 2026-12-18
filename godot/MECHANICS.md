@@ -540,7 +540,7 @@ times, always from challenge 13. A pack's tier came from the score, so a good sc
 | Dice shown first | The dice about to be rolled, in a row under the activities to choose from | The user, 2026-12-14 |
 | Badges cost | 2 elements of the station's colours, each badge its own fixed pair (below). Pass takes none | The user, 2026-12-14; the pairs **proposed** |
 | Skip and Gather | Goes: passing on cards gives nothing. It would pay as much as a challenge now | **proposed** |
-| Reroll | A card choice drawn anew, once a choice, for 1, 2 or 3 elements of any colour by the stage; in Gather's place | **proposed** |
+| Reroll | A card choice drawn anew, once a choice, for one "?" element (was 1-3 of any colour by the stage; the user, 2026-12-18); in Gather's place | **proposed** |
 | Map packs | Gone: single cards (2) and one of your own cards a level up (3) in their 5 places | The user (no packs); mix **proposed** |
 | Station rules | From the middle stage on (was challenge 13) | **proposed** |
 | Choosing a station | A tap opens a second window with the station's challenge: Back to the 3, or Go | The user, 2026-12-14 |
@@ -592,9 +592,9 @@ A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation
    the reward window's die (`more`, and the "?" if one's due); the tapped activity throws them as now. A badge's price is
    its `cost` in `BADGES` (game_data.json), two suits; a test: 2 of its own station's colours each, every pair the station
    has used. Paid with the cards' `payment()` / `_spend()`; `choose_badge("")` is Pass. `gather_suits`/`gather_count` stay
-   only for a find that's all gold already. `DraftPacks.reroll()`: takes from the colour held most, never a "?", flagged in
+   only for a find that's all gold already. `DraftPacks.reroll()`: takes one "?" element (2026-12-18), flagged in
    `s.draft.rerolled` till the choice ends, draws without the cards just shown. `MatChoice`: a badge shows its 2 suits, faded
-   when short (as cards' `dim_suits`), Pass on the round button with nothing picked, Reroll where the Gather panel was.
+   when short (as cards' `dim_suits`), Pass on its own button on the mat's top-right corner (2026-12-18), Reroll where the Gather panel was.
 4. **Map finds.** `_nodes()`: "pack" and "pack2" out, "up" in: an owned card not gold, offered as a prize, so
    `_add` upgrades it and `CardPrize` shows its silver face with no new window.
 5. **Station rules.** The 3 rules: `STATION_RULES`, `STATION_CHALLENGES`, `Orders.KINDS`; scoring in `Mat._ruled_points`

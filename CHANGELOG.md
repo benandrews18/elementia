@@ -2,6 +2,12 @@
 
 ## 2026-12-18
 
+- Draft & Craft: Pass is now its own round button on the display's top-right corner whenever you can pass (cards, badges, galactic packs); the middle button only takes.
+- Draft & Craft: your badges show on the display's top edge while you choose; a new badge flies up into its place there (a swapped-in badge takes the old one's spot).
+- Draft & Craft: tap the picked card, badge or pack again to unpick it (the big card too).
+- Draft & Craft: Reroll costs one "?" element (was 1-3 elements); its button is a smaller arrow with "Reroll" inside.
+- Draft & Craft: tapping a card on offer lights it in your deck list below: where it's used in a recipe, its stations and its colour.
+- Silver and gold cards shine now and then.
 - Draft & Craft: a run now opens with 4 packs (12 cards) instead of 2, so your deck is bigger than your hand from the first challenge.
 - Draft & Craft: after the opening packs, tap to gather 1 of each element, then see your whole deck (tap a card's picture to inspect it) and tap Start.
 

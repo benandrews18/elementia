@@ -27,10 +27,14 @@ static func add(s: Dictionary, id: String, out := "") -> bool:
 	if full(s) and not has(s, out):
 		return false
 	var bs: Array = held(s).duplicate()
-	bs.erase(out)
+	var at := bs.find(out)
 	while Util.get_or(s.draft, "twice", []).has(out):  # Collapse's double goes with it
 		s.draft.twice.erase(out)
-	s.draft.badges = bs + [id]
+	if at >= 0:
+		bs[at] = id  # in the place of the one it replaces (the user, 2026-12-18)
+	else:
+		bs.append(id)
+	s.draft.badges = bs
 	if id == "ice_cream":  # it melts from here
 		s.draft.melt = 0
 	if id == "sprout":  # it grows from here (the user, 2026-12-14)

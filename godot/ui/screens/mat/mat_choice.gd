@@ -83,6 +83,7 @@ func selling() -> bool:
 
 
 const DROP := 24.0  # the round button's middle under the mat's edge: clear of the cards' text (the user, 2026-12-12)
+const PASS_D := 58.0  # Pass, smaller than Take, on the mat's top-right corner
 
 
 ## How far under the mat the deck's list starts: below the round button.
@@ -160,7 +161,7 @@ func _choice(page: Control) -> void:
 			_jump(card, i)
 			continue
 		card.gui_input.connect(func(ev): if Tap.tap(ev):
-			mat.choice = n
+			mat.choice = "" if mat.choice == n else n  # the picked one again: none (the user, 2026-12-18)
 			mat._redraw()
 			if App.current:
 				App.current.sync_hub())
@@ -189,6 +190,12 @@ func _choice(page: Control) -> void:
 		big.set_meta("cmp", "choice:big")
 		big.z_index = 5  # over the beaten station's header (the user, 2026-12-17)
 		Juice._ignore_mouse(big)
+		big.mouse_filter = Control.MOUSE_FILTER_STOP
+		big.gui_input.connect(func(ev): if Tap.tap(ev):  # tapped: none picked
+			mat.choice = ""
+			mat._redraw()
+			if App.current:
+				App.current.sync_hub())
 		page.add_child(big)
 		if Juice.on():
 			big.scale = Vector2.ONE * k * 0.7
@@ -408,7 +415,8 @@ func _chosen() -> void:
 		App.current.draft_flow._draft_next()
 
 
-## The badge taken flies into the Inventory, as what's found does (the user, 2026-12-17).
+## The badge taken flies up to its place on the mat's top edge (the user,
+## 2026-12-18); with no mat left to land on, into the Inventory.
 func _badge_flies(id: String) -> void:
 	var tile := DisplayMatScreen._find_cmp(mat._page, "choice:" + id) if is_instance_valid(mat._page) else null
 	if tile == null or not App.current or not Juice.on():
@@ -418,7 +426,22 @@ func _badge_flies(id: String) -> void:
 	App.current.add_child(fly)
 	fly.global_position = b.global_position
 	Juice._ignore_mouse(fly)
-	Juice.to_inventory([fly], fly.queue_free)
+	fly.pivot_offset = Vector2.ZERO
+	await fly.get_tree().process_frame  # the mat redrawn with it held
+	var chip := DisplayMatScreen._find_cmp(mat._body, "badgechip:" + id) if is_instance_valid(mat) else null
+	if not is_instance_valid(fly):
+		return
+	if chip == null or not chip.is_visible_in_tree():
+		Juice.to_inventory([fly], fly.queue_free)
+		return
+	chip.modulate.a = 0
+	var tw := fly.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(fly, "global_position", chip.global_position, 0.45)
+	tw.tween_property(fly, "scale", Vector2.ONE * chip.size.x / fly.size.x, 0.45)
+	tw.chain().tween_callback(func():
+		if is_instance_valid(chip):
+			chip.modulate.a = 1
+		fly.queue_free())
 
 
 # ---- selling
@@ -571,7 +594,7 @@ func _spotlight(page: Control) -> void:
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.position = Vector2(0, r.position.y - 46)
+	t.position = Vector2(0, r.position.y - 46 - (DisplayMatScreen.CAP_EDGE if not mat._edge_badges(true).is_empty() else 0.0))  # over the badges held
 	t.size = Vector2(mat.size.x, 36)
 	t.set_meta("cmp", "choice:title")
 	if phase == "pick":
@@ -586,34 +609,30 @@ func _spotlight(page: Control) -> void:
 		spot.create_tween().tween_property(spot, "modulate:a", 1.0, 0.3)
 
 
-## The choice's one button, round under the middle of the mat (on its bottom
-## edge when selling; the user, 2026-12-10): what the picked one does (Open, Take, Use, Go), or
-## with none picked Pass; Reroll beside it for cards (the user, 2026-12-14).
+## The choice's button, round under the middle of the mat (on its bottom
+## edge when selling; the user, 2026-12-10): what the picked one does (Open,
+## Take, Use, Go); Reroll beside it for cards (the user, 2026-12-14). Pass is
+## its own button on the mat's top-right corner (the user, 2026-12-18).
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
 	var picked := mat.choice != ""
-	var skip := not picked and phase in ["galactic", "badges", "cards"]
 	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
 	var sells := phase == "sell"
-	var word: String = ("Done" if sale.is_empty() else "Sell") if sells else "Pass" if skip \
+	var word: String = ("Done" if sale.is_empty() else "Sell") if sells \
 		else {"pick": "Open", "badges": "Swap" if swapping() else "Pick" if Game.state.draft.has("twin") else "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
-	var b := RoundButton.make(word, Color("#3fb46c") if skip or sells and sale.is_empty() else Color("#8a5ce0"))
+	var b := RoundButton.make(word, Color("#3fb46c") if sells and sale.is_empty() else Color("#8a5ce0"))
 	b.add_theme_font_size_override("font_size", 13 if up else 16)
-	b.disabled = not picked and not skip and not sells or _short()  # with 4 badges and none tapped to go: it says so (take_choice)
+	b.disabled = not picked and not sells or _short()  # with 4 badges and none tapped to go: it says so (take_choice)
 	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2 + (0.0 if sells else DROP))
-	b.set_meta("cmp", "choice:pass" if skip else "choice:take")
-	b.pressed.connect(func():
-		if skip:
-			if not mat.playing and App.current:
-				App.current.draft_flow.draft_skip()
-		else:
-			take_choice())
+	b.set_meta("cmp", "choice:take")
+	b.pressed.connect(take_choice)
 	mat._body.add_child(b)
-	if swapping() and picked:  # 4 held: keep them, the new one passed up (the user, 2026-12-17)
-		var pass_b := RoundButton.make("Pass", Color("#3fb46c"))
-		pass_b.add_theme_font_size_override("font_size", 16)
-		pass_b.position = Vector2(b.position.x - pass_b.size.x - 14, b.position.y)
+	if phase in ["galactic", "badges", "cards"]:
+		var pass_b := RoundButton.make("Pass", Color("#3fb46c"), PASS_D)
+		pass_b.add_theme_font_size_override("font_size", 14)
+		pass_b.position = Vector2(r.end.x - PASS_D - 4, r.position.y - PASS_D / 2)  # over the station's title band too (_draw_choosing)
 		pass_b.set_meta("cmp", "choice:pass")
+		pass_b.z_index = 1  # over the station's title band
 		pass_b.pressed.connect(func():
 			if not mat.playing and App.current:
 				mat.choice = ""
@@ -621,8 +640,8 @@ func _action(r: Rect2) -> void:
 		mat._body.add_child(pass_b)
 	if phase != "cards" or Game.state.draft.get("rerolled"):
 		return
-	var need := DraftPacks.reroll_price(Game.state)  # beside it, other cards, and the elements they take
-	var re := OrderInfo.reroll_button(Tok.icon("🃏", OrderInfo.SWAP_D * 0.36))
+	var need := DraftPacks.reroll_price(Game.state)  # beside it, other cards for one ? element (the user, 2026-12-18)
+	var re := OrderInfo.reroll_button()
 	re.set_meta("cmp", "choice:reroll")
 	re.modulate.a = 1.0 if not need.is_empty() else 0.45
 	re.position = Vector2(b.position.x - re.size.x - 14, b.position.y + (b.size.y - re.size.y) / 2)
@@ -630,24 +649,16 @@ func _action(r: Rect2) -> void:
 		if mat.playing:
 			return
 		if need.is_empty():
-			mat._show_toast("Not enough elements to reroll.")
+			mat._show_toast("No ? element to reroll.")
 			return
 		mat.choice = ""
 		Game.draft_do(DraftPacks.reroll))
 	mat._body.add_child(re)
-	var pay := []
-	for su in need:
-		for i in need[su]:
-			pay.append("suitdisc:" + su)
-	if pay.is_empty():  # short: that many of any colour
-		for i in Draft.stage(Game.state):
-			pay.append("🎲")
-	for i in pay.size():
-		var ic := Tok.icon(pay[i], COST)
-		ic.position = Vector2(re.position.x - 6 - (pay.size() - i) * (COST + 2), re.position.y + (re.size.y - COST) / 2)
-		ic.modulate.a = re.modulate.a
-		ic.set_meta("cmp", "reroll:cost%d" % i)
-		mat._body.add_child(ic)
+	var ic := LockInReward.unknown_square(COST)
+	ic.position = Vector2(re.position.x - 6 - COST, re.position.y + (re.size.y - COST) / 2)
+	ic.modulate.a = re.modulate.a
+	ic.set_meta("cmp", "reroll:cost0")
+	mat._body.add_child(ic)
 
 
 const SWAP_PX := 64.0
@@ -755,6 +766,32 @@ func _lit_row(n: String) -> void:
 	var on: bool = pack != null and DraftPacks.matches(n, pack)
 	row.modulate = Color.WHITE  # none faded: the matching ones ringed (the user, 2026-12-17)
 	_ring_row(row, on)
+	for g in row.find_children("*", "Panel", true, false):
+		if g.get_meta("cmp", "") == "glow":
+			g.get_parent().remove_child(g)
+			g.queue_free()
+	var keys := _related(mat.choice)
+	if keys.is_empty():
+		return
+	for part: Control in row.find_children("*", "Control", true, false):
+		if keys.has(part.get_meta("glow", "")):
+			mat.hand._glow(part)
+
+
+## A card picked on offer (the user, 2026-12-18): what lights in the deck's rows,
+## the card itself (in a recipe, or its own row), its stations and its colours.
+func _related(n: String) -> Dictionary:
+	if Draft.phase(Game.state) != "cards" or not Game.state.draft.opts.has(n):
+		return {}
+	var c = Mat.card(Game.state, n)
+	if c == null:
+		return {}
+	var keys := {"component:" + n: true}
+	for st in c.stations:
+		keys["station:" + st] = true
+	for su in c.pips:
+		keys["suit:" + su] = true
+	return keys
 
 
 func _ring_row(row: Control, on: bool) -> void:

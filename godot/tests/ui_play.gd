@@ -617,10 +617,12 @@ func _draft(app: App) -> void:
 			check(_find_meta(app.panel_node, "draft:beaten") != null, "draft 1: the station's header over them")
 			var had: float = Game.state.elements.values().reduce(func(a, b): return a + b, 0.0)
 			var shown: Array = Game.state.draft.opts.duplicate()
+			Game.state.emptyElements = 1
+			app.panel_node._redraw()
 			_find_meta(app.panel_node, "choice:reroll").pressed.emit()
 			await get_tree().process_frame
 			await get_tree().process_frame
-			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had - 1 and Game.state.draft.opts != shown and _find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]) != null, "draft 1: rerolled for 1 element, other cards on the mat")
+			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had and int(Game.state.emptyElements) == 0 and Game.state.draft.opts != shown and _find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]) != null, "draft 1: rerolled for a ? element, other cards on the mat")
 			check(_find_meta(app.panel_node, "choice:reroll") == null, "draft 1: once a choice")
 			_find_meta(app.panel_node, "choice:pass").pressed.emit()
 			check(Draft.phase(Game.state) != "cards" and Game.state.draft.log.any(func(e): return e.k == "skip"), "draft 1: Pass, on")

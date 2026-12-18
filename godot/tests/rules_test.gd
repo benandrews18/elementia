@@ -699,8 +699,8 @@ func _ready() -> void:
 	d_re.draft.n = 8
 	d_re.draft.erase("buyer")
 	d_re.draft.merge({"phase": "cards", "opts": ["Glass", "Wire", "Robot"], "from": {"kind": "suit", "name": "metal"}}, true)
-	check(DraftPacks.reroll_price(d_re) == {"metal": 2} and DraftPacks.reroll_price(d_re.merged({"elements": {"metal": 1.0}}, true)).is_empty(), "reroll: 2 in the middle stage, of the colour held most, never a ?")
-	check(DraftPacks.reroll(d_re) and d_re.elements == {"metal": 1.0, "earth": 1.0} and int(d_re.emptyElements) == 1 and d_re.draft.opts.size() == 3 and d_re.draft.opts.has("Robot")
+	check(DraftPacks.reroll_price(d_re) == {"unknown": 1} and DraftPacks.reroll_price(d_re.merged({"emptyElements": 0}, true)).is_empty(), "reroll: one ? element, none without")
+	check(DraftPacks.reroll(d_re) and d_re.elements == {"metal": 3.0, "earth": 1.0} and int(d_re.emptyElements) == 0 and d_re.draft.opts.size() == 3 and d_re.draft.opts.has("Robot")
 		and not d_re.draft.opts.has("Glass") and not d_re.draft.opts.has("Wire") and not DraftPacks.reroll(d_re), "reroll: other cards, a capstone stays, once")
 	DraftPacks.skip(d_re)
 	check(not d_re.draft.has("rerolled"), "reroll: the next choice can be again")
@@ -864,7 +864,7 @@ func _ready() -> void:
 	var d_four: Dictionary = d_swap.duplicate(true)
 	check(DraftStations.choose_badge(d_four, "") and Badges.held(d_four) == ["sprout", "bedrock", "live_wire", "layers"] and Draft.phase(d_four) == "cards", "badges: with 4 held, Pass keeps them")
 	check(not DraftStations.choose_badge(d_swap, d_badge) and not DraftStations.choose_badge(d_swap, d_badge, "high_tide") and DraftStations.choose_badge(d_swap, d_badge, "bedrock")
-		and Badges.held(d_swap) == ["sprout", "live_wire", "layers", d_badge] and d_swap.elements.is_empty(), "badges: 4 at most; a 5th takes the place of one picked, for its price")
+		and Badges.held(d_swap) == ["sprout", d_badge, "live_wire", "layers"] and d_swap.elements.is_empty(), "badges: 4 at most; a 5th takes the place of one picked, for its price")
 	var sp := {"draft": {"badges": [], "stop": 3}}
 	check(Badges.add(sp, "sprout") and sp.draft.sprout == 3 and Badges.mult(sp, [], 0) == 0, "badges: Sprout grows from when it's taken, nothing at first")
 	sp.draft.stop = 5

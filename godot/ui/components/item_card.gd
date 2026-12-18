@@ -115,7 +115,25 @@ func _show_face(level: int) -> void:
 	if level > 0:
 		fs = fs.duplicate()
 		fs.bg_color = LEVELS[level]
+		if shine and Juice.on():
+			_shine()
 	$Face.add_theme_stylebox_override("panel", fs)
+
+
+static var shine := true  # off for the screen tests (a sweep caught mid-way)
+
+
+## Silver and gold: now and then a light passes across the face (the user,
+## 2026-12-18). A tween, not a running shader: the game redraws only on a change.
+func _shine() -> void:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://ui/theme/shine.gdshader")
+	$Face.material = m
+	var t := create_tween().set_loops()
+	t.tween_interval(randf_range(4.0, 9.0))
+	t.tween_method(func(v: float):
+		m.set_shader_parameter("size", $Face.size)
+		m.set_shader_parameter("pos", v), -0.2, 1.2, 0.8)
 
 
 ## Icon over name, centred (a grid mini card starts from the top).

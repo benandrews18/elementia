@@ -552,6 +552,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (2): Choice screens: Pass its own RoundButton (`MatChoice.PASS_D`, z 1 over the station header) on the mat's top-right; `_edge_badges` also while choosing (title raised by CAP_EDGE), `_badge_flies` lands on its `badgechip`; `Badges.add` swaps in place; tap the picked one (or the big card) to unpick; reroll costs 1 "?" (`reroll_price` {unknown: 1}), `OrderInfo.reroll_button()` with no picture; deck rows glow the picked card's component/station/suit (`MatChoice._related`, MatHand._glow); `ItemCard._shine` tween + `shine.gdshader` (off in shot_batch). Side effect: the shot fixtures' draft path moved (new screens accepted).
+
 - 2026-12-18: Opening: `DraftPacks.START` 4 (a pack kind can come twice), packs in one row; `Draft.welcome` gather `{gift: true}` gives 1 of each suit (`DraftPay.gather`), RollPopup `heading`, `act:quark` icon; `Game.ctx.gift` / `deckReview` hold `_draft_next` back; DraftScreen "Your Deck!" list, hub face `begin` (Start). Side effect: a 12-card deck can sell at the first station (LEAST 6 unchanged). Tests updated.
 
 - 2026-12-17 (10): Badge swap: a Pass RoundButton beside Swap (draft_skip; the rules already allowed ""), held badges' text in frames under them (`MatChoice._swap_row`), the Comet reveal shows the badge's text. Rule test: Pass with 4 keeps them.

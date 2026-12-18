@@ -158,19 +158,21 @@ const SWAP_D := 58.0
 
 
 ## The small round Reroll: an arrow round its price (Draft & Craft's cards have it too).
-static func reroll_button(sq: Control) -> RoundButton:
+static func reroll_button(sq: Control = null) -> RoundButton:
 	var sw := RoundButton.make("", Color("#8a5ce0"), SWAP_D)
-	var arrow := Tok.loop_arrow(Color.WHITE, SWAP_D * 0.78, true)
-	arrow.position = Vector2(SWAP_D * 0.11, SWAP_D * 0.02)
+	var a := 0.78 if sq else 0.5  # without a picture in it: a smaller arrow, the word under it, both inside (the user, 2026-12-18)
+	var arrow := Tok.loop_arrow(Color.WHITE, SWAP_D * a, true)
+	arrow.position = Vector2(SWAP_D * (1 - a) / 2, SWAP_D * (0.02 if sq else 0.13))
 	sw.add_child(arrow)
-	sq.position = Vector2(SWAP_D * 0.5 - sq.size.x / 2, SWAP_D * 0.41 - sq.size.y / 2)
-	sq.mouse_filter = MOUSE_FILTER_IGNORE
-	sw.add_child(sq)
-	var word := Tok.label("Reroll", 11, Color.WHITE, 900)
+	if sq:
+		sq.position = Vector2(SWAP_D * 0.5 - sq.size.x / 2, SWAP_D * 0.41 - sq.size.y / 2)
+		sq.mouse_filter = MOUSE_FILTER_IGNORE
+		sw.add_child(sq)
+	var word := Tok.label("Reroll", 11 if sq else 10, Color.WHITE, 900)
 	word.add_theme_color_override("font_shadow_color", Color.BLACK)
 	word.add_theme_constant_override("shadow_offset_y", 1)
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	word.position = Vector2(0, SWAP_D * 0.66)
+	word.position = Vector2(0, SWAP_D * (0.66 if sq else 0.6))
 	word.size = Vector2(SWAP_D, 14)
 	word.mouse_filter = MOUSE_FILTER_IGNORE
 	sw.add_child(word)
