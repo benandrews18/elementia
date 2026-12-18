@@ -438,6 +438,10 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 		ic.accept_event()
 		App.current.show_card(name))
 	row.add_child(ic)
+	var fb := FxBadge.make(name, 24, true)  # a galactic effect's: tapped, what it does (the user, 2026-12-17)
+	if fb:
+		fb.position = ic.position + (Vector2(45, 45) - fb.size) / 2
+		row.add_child(fb)
 	if uses and Game.uses_left(name) >= 0:  # Hard Mode, in lists of what's owned
 		var ut := Tok.uses_tag(Game.uses_left(name), 22)
 		ut.position = Vector2(6 + (45 - ut.size.x) / 2, WIDE_ROW_H - ut.size.y - 3)

@@ -179,7 +179,8 @@ func _inventory(width: float) -> Control:
 				card.set_meta("cmp", "inv:" + c.name)
 				mat._inv_cards[c.name] = card
 				card.gui_input.connect(mat._on_card_input.bind(c.name))
-				list.add_child(card))
+				list.add_child(card)
+				mat._mark_where(card, c.name))
 			x += span
 		y += h + 14
 	mat._inv_ring = DisplayMatScreen._selected_ring(Vector2.ZERO, Vector2.ZERO)
@@ -241,7 +242,8 @@ func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width:
 			if mat.draft._draft_cards():
 				mat.draft._lit_row(c.name)
 			elif mat._spent(c.name):
-				row.modulate = Color(0.6, 0.6, 0.6))
+				row.modulate = Color(0.6, 0.6, 0.6)
+			mat._mark_where.call_deferred(row, c.name))
 	mat._inv_ring = DisplayMatScreen._selected_ring(Vector2.ZERO, Vector2.ZERO)
 	mat._inv_ring.visible = false
 	list.add_child(mat._inv_ring)

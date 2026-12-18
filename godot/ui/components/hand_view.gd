@@ -131,7 +131,7 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 		if nm == top:
 			sz *= maxf(1, NAME_W / cw)
 		var o := {"size": true, "star": starred.get(nm, ""), "hand": true, "no_name": sz.x < SMALL, "zero": zero.has(nm)}
-		var card := _kept_node("fan|%s|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top, zero.has(nm)], func():
+		var card := _kept_node("fan|%s|%s|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top, zero.has(nm), DraftGalactic.effects(Game.state, nm).size()], func():  # an effect gained: built again
 			var made := ItemCard.make(nm, o)
 			made.size = sz
 			made.set_meta("quiet", true)  # its own pick sound, not a button's too

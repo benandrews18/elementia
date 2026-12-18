@@ -1701,7 +1701,10 @@ func _collections(app: App) -> void:
 	_find_meta(dm, "hand:deck").gui_input.emit(_release())
 	dm.inventory.flush()
 	var faded := func(n): return _find_meta(dm, "inv:" + n) != null and _find_meta(dm, "inv:" + n).modulate != Color.WHITE
-	check(faded.call(two[0]) and faded.call(first) and not faded.call(hd.hand[0]), "browsing: the mat's cards and the discards faded, the rest not")
+	var deck_left: Array = Game.state.items.filter(func(n): return not (Game.state.mat.has(n) or hd.hand.has(n) or hd.discards.has(n)) and _find_meta(dm, "inv:" + n) != null and Data.t("ITEM_TIER").get(n) != "CAPSTONE")
+	check(faded.call(two[0]) and faded.call(first) and faded.call(hd.hand[0]) and (deck_left.is_empty() or not faded.call(deck_left[0])), "browsing: the mat's, the hand's and the discards faded, the deck's not")
+	await get_tree().process_frame
+	check(_find_meta(dm, "where:hand") != null and _find_meta(dm, "where:discard") != null and _find_meta(dm, "where:mat") != null, "browsing: each one's place on its corner (the user, 2026-12-17)")
 	app.hub.pressed.emit("home")
 	dm = app.panel_node as DisplayMatScreen
 	dm.hand._lift(hd.hand[0])

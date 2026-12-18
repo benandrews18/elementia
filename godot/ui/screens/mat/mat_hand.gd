@@ -97,6 +97,8 @@ func _show_viewer() -> void:
 	row.set_meta("cmp", "hand:viewer:" + n)
 	Juice._ignore_mouse(row)
 	row.get_child(0).mouse_filter = Control.MOUSE_FILTER_PASS  # its picture opens the full card (wide_row)
+	for b in row.get_children().filter(func(c): return c is FxBadge):
+		b.mouse_filter = Control.MOUSE_FILTER_STOP  # its effect, told
 	mat._viewer.add_child(row)
 
 

@@ -5,6 +5,8 @@
 - Draft & Craft: passing several reward stops on the board at once shows one "You Found" window with everything: the cards on top, all the elements and "?" in a window under them.
 - Cards in your hand no longer show a star for a collection; the "!" on the Collections button is the one sign.
 - Draft & Craft: card, pack, badge and activity choices sit on a full-size (8-card) display mat, the same size all run.
+- Draft & Craft: a card changed by a galactic effect shows the effect's icon in the middle of its picture in the hand; in the viewer above the hand, tap the icon to see what it did to the card.
+- The deck view (the deck's count tapped during a challenge, card or list view): cards in your hand, the discard pile or on the mat are dimmed, with an icon on their corner saying where they are (the Hand button, the red discard pile, the mat's card). Only cards still in the deck are bright.
 - Draft & Craft: galactic effects are shown on their card: Metalize, Petrify and the other planets shake the card's element icons and burst them into the new element; Big Bang bursts the card and its parts settle, then fly into your deck; other effects burst into the changed card. Tap to continue.
 - Draft & Craft: Big Bang now gives all of a card's parts (was up to 2).
 - "You Found" with many elements: they wrap into rows inside the window.

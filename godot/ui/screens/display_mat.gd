@@ -280,6 +280,7 @@ func _draw_list(y: float) -> void:
 	else:
 		for n in _inv_cards:
 			_inv_cards[n].modulate = Color(0.6, 0.6, 0.6) if _spent(n) else Color.WHITE
+			_mark_where(_inv_cards[n], n)
 
 
 ## The mat page's size: as many columns as are open, and one row, a row and a
@@ -496,7 +497,49 @@ func _spent(n: String) -> bool:
 	var h = Game.check_hand()
 	if Data.t("ITEM_TIER").get(n, "") == "CAPSTONE":
 		return Mat.caps_on(Game.state).has(n)
-	return Game.state.mat.has(n) or (browsing and h != null and h.discards.has(n))
+	return Game.state.mat.has(n) or _where(n) != ""
+
+
+## Browsing the deck mid-check: where a card is, if not in the deck (the user, 2026-12-17):
+## "mat", "hand", "discard"; "" in the deck (or not browsing).
+func _where(n: String) -> String:
+	var h = Game.check_hand()
+	if not browsing or h == null or Data.t("ITEM_TIER").get(n, "") == "CAPSTONE":
+		return ""
+	return "mat" if Game.state.mat.has(n) else "hand" if h.hand.has(n) else "discard" if h.discards.has(n) else ""
+
+
+const WHERE := {"hand": ["ui:play", "#1f7a45"], "discard": ["res://assets/ui/cards_scatter.png", "#c0392b"], "mat": ["res://assets/ui/card.png", "#122e3c"]}
+
+
+## Its place's icon in a deck row's top-right corner: the hand's button, the red
+## Discard pile, the mat tab's card. None in the deck.
+func _mark_where(row: Control, n: String) -> void:
+	var list := row.get_parent()
+	if list == null:
+		return
+	var old := list.get_node_or_null("Where " + n.validate_node_name())
+	if old:
+		old.free()
+	var k := _where(n)
+	if k == "":
+		return
+	var px := 24.0
+	var d := Panel.new()
+	d.name = "Where " + n.validate_node_name()  # beside the card, not in it: never faded with it
+	d.add_theme_stylebox_override("panel", Tok.box(Color(WHERE[k][1]), px / 2, 1.5, Tok.GOLD, 0, 2, Color(0, 0, 0, 0.4)))
+	d.size = Vector2(px, px)
+	d.position = row.position + (Vector2(row.size.x - px * 0.6, -px * 0.4) if row is ItemCard else Vector2(row.size.x - px - 5, 5))  # a card: over its corner, its own icons clear; a list row: inside its corner
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	d.z_index = 1
+	var path: String = WHERE[k][0]
+	var ic: TextureRect = Tok.icon("ui:play", px * 0.7)
+	if path.begins_with("res://"):
+		ic.texture = load(path)
+	ic.position = Vector2(px * 0.15, px * 0.15)
+	d.add_child(ic)
+	list.add_child(d)
+	d.set_meta("cmp", "where:" + k)
 
 
 const ROW := 34.0  # a check's buttons under the mat: the "?"'s size

@@ -118,6 +118,20 @@ static func cosmic_done(s: Dictionary) -> void:
 		DraftPacks.after_cards(s)
 
 
+## The galactic effects a card carries, oldest first (its icon in the hand and the viewer:
+## the user, 2026-12-17): from the run's log; a Mirror is one. Not those that replaced it.
+static func effects(s: Dictionary, name: String) -> Array:
+	var out := []
+	if not Draft.on(s):
+		return out
+	for e in s.draft.get("log", []):
+		if e.get("got") == name and Data.t("GALACTIC_BY_ID").has(e.k) and not e.k in ["supernova", "big_bang", "mirror"] and not out.has(e.k):
+			out.append(e.k)
+	if Util.get_or(s, "mirrors", {}).has(name):
+		out.append("mirror")
+	return out
+
+
 ## Big Bang's: the card's own parts that are cards and not in the deck.
 static func _parts(s: Dictionary, name: String) -> Array:
 	return Mat.direct_items(Catalog.mat_card(name)).filter(func(p): return Catalog.mat_card(p) != null and not s.items.has(p))

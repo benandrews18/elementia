@@ -169,6 +169,11 @@ func _show_picture(card: Dictionary) -> void:
 		star.name = "Star"
 		star.position = Vector2(icon_px - star.size.x * 0.6, icon_px * 0.35 if opts.get("hand") else -star.size.x * 0.3)  # in the hand: under the name
 		ic.add_child(star)
+	if opts.get("hand"):  # a galactic effect's icon in the picture's middle, only shown (the user, 2026-12-17)
+		var fb := FxBadge.make(item, icon_px * 0.45)
+		if fb:
+			fb.position = (ic.size - fb.size) / 2
+			ic.add_child(fb)
 	if opts.has("uses"):  # Hard Mode: the uses left, at the star's height, centred (the user, 2026-12-03)
 		var ut := Tok.uses_tag(int(opts.uses), 22.0 if _mini else 26.0)  # the check fan's star size, whatever the picture
 		ut.position = Vector2((icon_px - ut.size.x) / 2, Tok.corner(icon_px, ut).y)
