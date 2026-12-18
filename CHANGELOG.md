@@ -5,6 +5,10 @@
 - Draft & Craft: passing several reward stops on the board at once shows one "You Found" window with everything: the cards on top, all the elements and "?" in a window under them.
 - Cards in your hand no longer show a star for a collection; the "!" on the Collections button is the one sign.
 - Draft & Craft: card, pack, badge and activity choices sit on a full-size (8-card) display mat, the same size all run.
+- Draft & Craft: a showdown ends with a "You Win!" (or the station's) window over the winning display; OK goes on.
+- Draft & Craft: the display mat grows after the board's 1st, 3rd and 5th stations (was every 6 challenges): sooner, and longer at full size.
+- Draft & Craft: Metalize, Petrify and the other planets turn every element icon on the card to their element (a 4-icon card keeps 4).
+- Fixed: a card found on the map could open on top of the next challenge's shutter and the mat's growth.
 - Draft & Craft: the showdown's two Quark Meters look alike (each with its ⚛), and both counts pop on one shared beat; the station's sounds take over once your count is done.
 - Draft & Craft: the showdown moves as one push: the station's display comes down and pushes yours down the screen; two full-width Quark Meters stacked between them count at the same time (the station's combo icons above its meter, yours below yours); at the end yours pushes the station's back up. The challenge icon under the station's display is gone.
 - Draft & Craft: the opening's elements come as its station's 2 activities on the mat ("Tap the Activities!"), 2 each: 4 elements, was 6 given.

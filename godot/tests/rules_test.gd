@@ -870,7 +870,7 @@ func _ready() -> void:
 	check(not DraftStations.choose_badge(ds, "nothing") and DraftStations.choose_badge(ds, d_badge) and d_bcost.keys().all(func(su): return Catalog.count(ds, su) == 2 - d_bcost[su]) and Badges.has(ds, d_badge) and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
 		and (ds.draft.opts.all(func(n): return d_shown.has(n)) or d_shown.filter(func(n): return Draft.can_take(ds, n) and DraftPacks.open_at(n, Draft.stage(ds))).size() < 3) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 of the cards it played")
 	check(int(ds.draft.stop) == 1 and DraftPath.beaten_stations(ds).size() == 2, "board: a station beaten, one stop further")
-	check(Mat.stage(ds) == 0 and Data.t("DRAFT_TIERS").size() == Draft.LAST + 1, "draft: the mat as it was")
+	check(Mat.stage(ds) == 1 and Data.t("DRAFT_TIERS").size() == Draft.LAST + 1, "draft: the board's first station passed: the mat grows (the user, 2026-12-17)")
 	ds.draft.n = 7
 	Draft.set_round(ds)
 	check(Mat.stage(ds) == 1, "draft: the mat grows every 6 challenges")
@@ -1085,7 +1085,7 @@ func _ready() -> void:
 	# One place reads a card (Mat.card): bonus, marks, gained icons, upgrades (Draft & Craft, 2026-12-04).
 	var egg: Dictionary = Catalog.mat_card("Egg")
 	var mcs := {"items": ["Egg"], "ups": {"Egg": 1}, "cardBonus": {"Egg": 2}, "gains": {"Egg": ["metal"]}}
-	check(Mat.card({}, "Egg") == egg and Mat.card(mcs, "Egg").points == (egg.points + 2) * 2 and Mat.card(mcs, "Egg").pips == ["metal"]
+	check(Mat.card({}, "Egg") == egg and Mat.card(mcs, "Egg").points == (egg.points + 2) * 2 and Mat.card(mcs, "Egg").pips.size() == egg.pips.size() and Mat.card(mcs, "Egg").pips.all(func(p): return p == "metal")
 		and Mat.card(mcs, "Egg", 0).points == egg.points + 2, "card: a bonus, a silver upgrade, its icons converted, at another level")
 	mcs.marks = {"Egg": "meteorite"}
 	check(Mat.card(mcs, "Egg").pips.is_empty() and Mat.card(mcs, "Egg").points == (egg.points + 2 + Mat.METEORITE) * 2, "card: Meteorite, more points, no icons")

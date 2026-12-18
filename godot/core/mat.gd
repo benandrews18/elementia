@@ -36,10 +36,10 @@ static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	if lv == 0 and bonus == 0 and mark == "" and gains.is_empty() and grow == 0:
 		return c
 	var pts: float = c.points + bonus + (METEORITE if mark == "meteorite" else 0)  # an old Crystal mark: nothing now
-	# A planet converts all its icons to its colour (the user, 2026-12-16): the last one wins. Older saves' gains
-	# (icons added) read the same way: the card's icons become the last one gained.
+	# A planet converts all its icons to its colour, as many as it had (the user, 2026-12-16/17): the last one wins.
+	var to: String = gains[-1] if not gains.is_empty() else ""
 	var pips: Array = [] if mark == "meteorite" else Data.t("ELEMENT_SUIT_LABEL").keys() if mark == "prism" \
-		else [gains[-1]] if not gains.is_empty() else c.pips
+		else c.pips.map(func(_p): return to) if to != "" else c.pips
 	var prize := 1 if lv > 0 and Badges.has(s, "prize_crop") else 0  # silver x3, gold x4
 	return c.merged({"points": pts * (1 + lv + prize) + grow, "pips": pips, "mark": mark}, true)
 

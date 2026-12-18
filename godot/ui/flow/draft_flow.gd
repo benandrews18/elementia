@@ -58,6 +58,10 @@ func _draft_home() -> void:
 		"start": (app._screen as DraftScreen).begin()
 		"packs": draft_pack()
 		"ready":
+			if not DraftPath.prize(Game.state).is_empty() or app.get_children().any(func(c): return c is CardPrize and not c.is_queued_for_deletion()):  # one thing at a time
+				if not app.get_children().any(func(c): return c is CardPrize):
+					CardPrize.run(app, _draft_next)
+				return
 			if Game.draft_do(Draft.welcome):  # the opening: its station's 2 activities on the mat, as after a beaten station; then straight to its challenge (the user, 2026-12-11/17)
 				app.open_panel("drawer")
 				Game.ctx.gathering = true

@@ -162,7 +162,8 @@ func _end(i: int) -> void:
 	Sfx.play("total")
 	for m in [_rival._tally if won else _mat._qm]:
 		m.modulate.a = 0.45
-	await get_tree().create_timer(HOLD if Juice.on() else 0.0).timeout
+	await get_tree().create_timer(HOLD * 0.5 if Juice.on() else 0.0).timeout
+	await _winner(_mine if won else _theirs, "You Win!" if won else Draft.short(foe.station) + " Wins!")
 	if Juice.on():  # the player's mat pushes the station's back up, home again
 		for m in [_rival._tally, _mat._qm]:
 			m.modulate.a = 1.0
@@ -176,6 +177,34 @@ func _end(i: int) -> void:
 		App.current.hub._build()
 	finished.emit(won)
 	queue_free()
+
+
+## "Winner" over the display that scored higher; OK goes on (the user, 2026-12-17).
+func _winner(over: Control, text: String) -> void:
+	var r := Rect2(over.position, over.size * over.scale)
+	var box := Panel.new()
+	box.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), 16, 3, Tok.GOLD, 10, 4, Color(0, 0, 0, 0.5)))
+	box.size = Vector2(minf(260, size.x - 40), 70 + RoundButton.D / 2)
+	box.position = (r.get_center() - box.size / 2).round()
+	box.set_meta("cmp", "showdown:winner")
+	add_child(box)
+	var t := Tok.label(text, 28, Tok.GLOW, 900)
+	t.add_theme_color_override("font_shadow_color", Color.BLACK)
+	t.add_theme_constant_override("shadow_offset_y", 3)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.size = Vector2(box.size.x, 40)
+	t.position.y = 14
+	box.add_child(t)
+	var ok := RoundButton.make("OK", Color("#1f7a45"), RoundButton.D)
+	ok.name = "Close"  # Android's Back presses it
+	ok.set_meta("cmp", "showdown:ok")
+	ok.position = Vector2((box.size.x - ok.size.x) / 2, box.size.y - ok.size.y / 2 - 6)
+	box.add_child(ok)
+	Juice.pop_in(box)
+	Sfx.play("chime")
+	await ok.pressed
+	remove_child(box)
+	box.queue_free()
 
 
 ## The nodes of a mat's display (its combo chips to its page's foot, under its meter), into a

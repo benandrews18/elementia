@@ -420,7 +420,7 @@ func _tap() -> void:
 		return
 	if _collecting or _choosing:
 		return
-	if not _new.is_empty():
+	if not _new.is_empty() or not DraftPath.prize(Game.state).is_empty():  # its prize opened before anything else (the user, 2026-12-17: You Found under the next challenge)
 		_collect()
 		return
 	if Draft.phase(Game.state) == "stations":

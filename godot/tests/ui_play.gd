@@ -545,8 +545,10 @@ func _draft(app: App) -> void:
 		if n == 0:  # the showdown: both displays, both meters, the station's cards its own
 			var sd: Control = _find_meta(app, "showdown")
 			check(sd != null and app.get_children().filter(func(c): return c is Showdown).size() == 1, "draft 1: the showdown")
-			for i in 8:  # it takes a few seconds
-				if await _until(func(): return not is_instance_valid(sd)):
+			for i in 30:  # it takes a few seconds; then the winner's OK
+				if _find_meta(app, "showdown:ok") != null:
+					_find_meta(app, "showdown:ok").pressed.emit()
+				if await _until(func(): return not is_instance_valid(sd) or _find_meta(app, "showdown:ok") != null) and not is_instance_valid(sd):
 					break
 			check(not is_instance_valid(sd) and app.panel_node._page.get_parent() == app.panel_node._body and app.panel_node._qm.get_parent() == app.panel_node._body, "draft 1: counted, the player's mat put back")
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
@@ -702,8 +704,10 @@ func _draft(app: App) -> void:
 	check(await _until(func(): return their_turn.call() and app.hand_mat() != null and not _busy(app)), "draft 4: the hand")
 	Game.state.draft.rival.score = 1000000.0
 	app.draft_flow._draft_lock_in(true)
-	for i in 8:  # the showdown first
-		if await _until(func(): return _find_meta(app, "draft:board") != null):
+	for i in 30:  # the showdown first, its winner OK'd
+		if _find_meta(app, "showdown:ok") != null:
+			_find_meta(app, "showdown:ok").pressed.emit()
+		if await _until(func(): return _find_meta(app, "draft:board") != null or _find_meta(app, "showdown:ok") != null) and _find_meta(app, "draft:board") != null:
 			break
 	check(_find_meta(app, "draft:board") != null and not Game.state.get("ended") and int(Game.state.draft.n) == 5 and DraftPay.gathering(Game.state).is_empty(),
 		"draft: a miss: no rewards, on to the board")

@@ -150,7 +150,7 @@ static func any_suit() -> String:
 ## The challenge faced (s.draft.n) as the rest of the game knows it: its round, the mat's size.
 static func set_round(s: Dictionary) -> void:
 	s.visits = round_of(int(s.draft.n))
-	s.demoStage = mini(3, (int(s.draft.n) - 1) / 6)  # the mat grows three times, every 6 challenges
+	s.demoStage = mini(3, (int(s.draft.get("stop", 0)) + 1) / 2)  # the mat grows after the board's stations 1, 3 and 5 (the user, 2026-12-17; was every 6 challenges)
 
 
 ## n of these at random.
@@ -168,7 +168,6 @@ static func stage(s: Dictionary) -> int:
 	return stage_at(int(s.draft.n) - 1)
 
 
-## The opening's gift, once: 6 elements, the starting station's 3 suit icons twice. [{face, sym}] for RollPopup; none if it's been given.
 ## The opening's elements: its station's 2 activities to tap, 2 each (the user, 2026-12-17:
 ## was 6 given). True if they wait (DraftPay.gathering()).
 static func welcome(s: Dictionary) -> bool:
