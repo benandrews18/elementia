@@ -838,7 +838,7 @@ Race another player's recorded run, offline: their mats come from a code, compar
 #### Steps (proposed order)
 1. Create a ghost: the race's shared descriptions, recording each round (mat, score, badges) and the final deck; nickname. **Built 2026-12-18** (`DraftRace`, core/draft/draft_race.gd; Draft & Craft asks Solo or Ghost Race (`ModePick.DRAFT_MODES`); a station node's round marked in `race.stations`, then `phase` "stations" on the mat; the finish ends it (`DraftRace.finish`); the ghost kept in `Progress.ghosts`, user://ghosts.json). Ghost Race starts Create directly till step 2 adds the list.
 2. A race against a recorded ghost on this device: the second bar, a showdown every round, red/blue station nodes, the finish screen and deck review.
-3. The code: Share (copy + QR of the link), Load (paste; the web build reads the link).
+3. The code: Share (a 6-letter code), Load (typed in). **Service live 2026-12-18**: `ghost_server/` (a Cloudflare Worker + KV, the user's account): POST /ghost -> {code}, GET /ghost/CODE. It keeps only a ghost's fields and "Word Word" nicknames; the game must still drop unknown card names on load. Game side not built.
 4. Built-in ghosts (the user plays them).
 
 ### G. Adventure Mode: station leaders

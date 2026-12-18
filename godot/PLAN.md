@@ -264,6 +264,8 @@ trimmed", 2026-12-14).
 - GDScript can't infer a type from untyped values (`var x := dict.key ...`
   is a parse error): write `var x: bool = ...`.
 
+- Ghost codes (MECHANICS.md "F12"): https://elementia-ghosts.ben-andrews-18.workers.dev, a Cloudflare Worker with KV storage `GHOSTS`, on the user's account; source in `ghost_server/`. Deploy: `cd ghost_server; npx wrangler deploy` (Wrangler signed in on this PC, 2026-12-18). Free plan: about 1,000 new ghosts a day.
+
 ## Commands
 
 G = `C:/Users/benan/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe`
@@ -554,6 +556,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (3): the ghost code service deployed (`ghost_server/`), tested: store, load, a bad nickname refused, extra fields dropped; the test ghost deleted.
 - 2026-12-18 (2): Ghost Race step 1: `DraftRace` (shared challenges by round from the race's seed: 1-2 none, 3-6 requests, 7-10 restrictions, 11+ restrictions and station rules; station node rounds, then 3 stations on the mat; no cap; the finish ends it), each round recorded, the finished ghost in `Progress.ghosts`. Solo unchanged (rules lock passes). Not played on the phone yet.
 - 2026-12-18: Ghost Race designed (godot-grill): MECHANICS.md F12; queue item 3. Nothing built.
 - 2026-12-18 (8): Station displays: `rival_score` by Draft rules with the station's capstone (`draft.cap`), station passed in (requests can have p null); `station_most` = lerp(2nd, 3rd, 0.5), `station_least` = 2nd (StationDisplay stops once reached). Badge choice's corner badges inside the page (`badge_spot`), no edge room/title lift. Perf: drawer close 27-29 ms vs 25 on this PC with or without the change (machine), choice tap 20-23.

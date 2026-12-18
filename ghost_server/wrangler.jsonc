@@ -1,0 +1,9 @@
+// The Ghost Race's code service (godot/MECHANICS.md "F12"): stores ghosts, hands back 6-letter codes.
+// Deploy: cd ghost_server && npx wrangler deploy
+{
+  "name": "elementia-ghosts",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "kv_namespaces": [{ "binding": "GHOSTS", "id": "fa035732d0fb4a76b84dfe804869da3b" }]
+}
