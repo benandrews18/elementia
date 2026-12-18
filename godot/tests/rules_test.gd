@@ -859,6 +859,8 @@ func _ready() -> void:
 	d_swap.elements = {}
 	for su in d_bcost:
 		d_swap.elements[su] = float(d_bcost[su])
+	var d_four: Dictionary = d_swap.duplicate(true)
+	check(DraftStations.choose_badge(d_four, "") and Badges.held(d_four) == ["sprout", "bedrock", "live_wire", "layers"] and Draft.phase(d_four) == "cards", "badges: with 4 held, Pass keeps them")
 	check(not DraftStations.choose_badge(d_swap, d_badge) and not DraftStations.choose_badge(d_swap, d_badge, "high_tide") and DraftStations.choose_badge(d_swap, d_badge, "bedrock")
 		and Badges.held(d_swap) == ["sprout", "live_wire", "layers", d_badge] and d_swap.elements.is_empty(), "badges: 4 at most; a 5th takes the place of one picked, for its price")
 	var sp := {"draft": {"badges": [], "stop": 3}}

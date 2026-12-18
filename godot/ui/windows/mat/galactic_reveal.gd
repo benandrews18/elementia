@@ -166,6 +166,11 @@ func _comet(badge: String) -> Array:
 	nm.position.y = b.position.y + b.size.y + 10
 	nm.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(nm)
+	var w := size.x * 0.7  # what it does, under its name (the user, 2026-12-17)
+	var said := MatChoice.effect_text(Data.t("BADGE_BY_ID")[badge].text, Rect2((size.x - w) / 2, nm.position.y + 34, w, 70))
+	Juice._ignore_mouse(said)
+	add_child(said)
+	_span.y = said.position.y + said.size.y
 	await get_tree().create_timer(0.3).timeout
 	return [b]
 

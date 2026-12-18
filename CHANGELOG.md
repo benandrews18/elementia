@@ -2,6 +2,7 @@
 
 ## 2026-12-17
 
+- Draft & Craft: with 4 badges, you can now Pass on a new badge and keep yours (a Pass button beside Swap). Each of your 4 badges shows what it does under it while you choose, and a Comet's new badge shows what it does too.
 - Draft & Craft: passing several reward stops on the board at once shows one "You Found" window with everything: the cards on top, all the elements and "?" in a window under them.
 - Cards in your hand no longer show a star for a collection; the "!" on the Collections button is the one sign.
 - Draft & Craft: card, pack, badge and activity choices sit on a full-size (8-card) display mat, the same size all run.

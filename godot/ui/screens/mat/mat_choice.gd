@@ -609,6 +609,16 @@ func _action(r: Rect2) -> void:
 		else:
 			take_choice())
 	mat._body.add_child(b)
+	if swapping() and picked:  # 4 held: keep them, the new one passed up (the user, 2026-12-17)
+		var pass_b := RoundButton.make("Pass", Color("#3fb46c"))
+		pass_b.add_theme_font_size_override("font_size", 16)
+		pass_b.position = Vector2(b.position.x - pass_b.size.x - 14, b.position.y)
+		pass_b.set_meta("cmp", "choice:pass")
+		pass_b.pressed.connect(func():
+			if not mat.playing and App.current:
+				mat.choice = ""
+				App.current.draft_flow.draft_skip())
+		mat._body.add_child(pass_b)
 	if phase != "cards" or Game.state.draft.get("rerolled"):
 		return
 	var need := DraftPacks.reroll_price(Game.state)  # beside it, other cards, and the elements they take
@@ -642,14 +652,29 @@ func _action(r: Rect2) -> void:
 
 const SWAP_PX := 64.0
 
-## With 4 badges held, under the choice: the 4, a tap marks the one the new badge replaces (red, an X).
+## With 4 badges held, under the choice: the 4, a tap marks the one the new badge replaces (red, an X);
+## under each its name and what it does (the user, 2026-12-17).
 func _swap_row(y: float) -> void:
 	var held := Badges.held(Game.state)
-	var gap := 14.0
-	var x := (mat.size.x - held.size() * SWAP_PX - (held.size() - 1) * gap) / 2
+	var gap := 8.0
+	var cw := (mat.size.x - 16 - (held.size() - 1) * gap) / maxf(1, held.size())
+	var x := 8.0
+	var text_y := y + 6 + SWAP_PX + 32
+	var text_h := minf(150.0, mat.size.y - mat._hub_h - 8 - text_y)
 	for id: String in held:
+		if text_h > 30:
+			var frame := Panel.new()  # as on the badges on offer (badge_tile)
+			frame.add_theme_stylebox_override("panel", Tok.box(Color(0.06, 0.08, 0.12, 0.85), 8, 1.5, Tok.GOLD))
+			frame.position = Vector2(x, text_y)
+			frame.size = Vector2(cw, text_h)
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mat._body.add_child(frame)
+			var t := effect_text(Data.t("BADGE_BY_ID")[id].text, Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6)))
+			Juice._ignore_mouse(t)
+			t.set_meta("cmp", "swap:text:" + id)
+			mat._body.add_child(t)
 		var b := BadgeView.make(id, SWAP_PX)
-		b.position = Vector2(x, y + 6)
+		b.position = Vector2(x + (cw - SWAP_PX) / 2, y + 6)
 		b.set_meta("cmp", "swap:" + id)
 		Juice._ignore_mouse(b)
 		b.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -670,10 +695,10 @@ func _swap_row(y: float) -> void:
 		var nm := Tok.label(Data.t("BADGE_BY_ID")[id].name, 11, Tok.GLOW, 800)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nm.position = Vector2(x - gap / 2, y + 6 + SWAP_PX + 2)
-		nm.size = Vector2(SWAP_PX + gap, 30)
+		nm.position = Vector2(x, y + 6 + SWAP_PX + 2)
+		nm.size = Vector2(cw, 30)
 		mat._body.add_child(nm)
-		x += SWAP_PX + gap
+		x += cw + gap
 
 
 ## The deck under them, as rows by points, lowest first (the user, 2026-12-03).
