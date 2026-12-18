@@ -80,11 +80,11 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 			var at: int = s.items.find(name)
 			Draft.drop_card(s, name)
 			s.items.insert(at, to)
-		"big_bang":  # up to 2 of its parts not held, at random, in its place
+		"big_bang":  # all its parts not held, in its place (the user, 2026-12-17: was 2 at random)
 			var at: int = s.items.find(name)
 			var parts: Array = _parts(s, name)
 			Draft.drop_card(s, name)
-			for p in Draft.pick_some(parts, 2):
+			for p in parts:
 				s.items.insert(at, p)
 		"mirror":  # a copy of it next to it in the deck, as a Mirror (Catalog.mat_card)
 			s.mirrors = Util.get_or(s, "mirrors", {})

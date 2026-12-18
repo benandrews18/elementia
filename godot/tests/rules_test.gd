@@ -1404,8 +1404,8 @@ func _badge_tests() -> void:
 	if not bangs.is_empty():
 		var parts: Array = DraftGalactic._parts(bang, bangs[0])
 		DraftGalactic.cosmic_card(bang, bangs[0])
-		check(not bang.items.has(bangs[0]) and bang.items.size() == deck.size() - 1 + mini(2, parts.size())
-			and bang.items.filter(func(n): return parts.has(n)).size() == mini(2, parts.size()), "galactic: Big Bang, a card into up to 2 of its parts")
+		check(not bang.items.has(bangs[0]) and bang.items.size() == deck.size() - 1 + parts.size()
+			and parts.all(func(n): return bang.items.has(n)), "galactic: Big Bang, a card into all its parts")
 	var dock: Dictionary = hs.call(["sprout", "bedrock", "live_wire", "layers"])
 	dock.draft.merge({"phase": "galactic", "opts": ["space_dock"]}, true)
 	DraftGalactic.choose_galactic(dock, "space_dock")

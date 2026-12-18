@@ -98,22 +98,27 @@ func _build() -> void:
 ## The elements in a parchment window, centred or at top. Returns the button's top: on its bottom edge.
 func _window(top := -1.0) -> float:
 	var px := DISC * Tok.up(1.35)
+	var gap := 12.0
+	var w := minf(340 * Tok.up(1.2), size.x - 40)
+	var per := maxi(1, int((w - 40 + gap) / (px + gap)))  # rows inside the box, never past it (the user, 2026-12-17)
+	var rows := ceili(suits.size() / float(per)) if not suits.is_empty() else 1
 	var win: ParchmentWindow = Tok.make("res://ui/pieces/parchment_window.tscn")
 	win.title = "You Found:" if cards.is_empty() else "Elements"
-	win.size = Vector2(minf(340 * Tok.up(1.2), size.x - 40), 72 + px + 22 + RoundButton.D / 2 + 22)
+	win.size = Vector2(w, 72 + rows * px + (rows - 1) * gap + 22 + RoundButton.D / 2 + 22)
 	win.position = ((size - Vector2(0, HubBar.H) - win.size) / 2).round()
 	if top >= 0:
-		win.position.y = top
+		win.position.y = minf(top, size.y - HubBar.H - win.size.y - 10)
 	win.set_meta("cmp", "prize:found")
 	add_child(win)
-	var x := (size.x - suits.size() * px - (suits.size() - 1) * 12) / 2
-	for su in suits:
+	for i in suits.size():
+		var su: String = suits[i]
+		var row := i / per
+		var in_row := mini(per, suits.size() - row * per)
 		var c: Control = LockInReward.unknown_square(px) if su == "?" else Tok.icon("suitdisc:" + su, px)
-		c.position = Vector2(x, win.position.y + 76)
+		c.position = Vector2((size.x - in_row * px - (in_row - 1) * gap) / 2 + (i % per) * (px + gap), win.position.y + 76 + row * (px + gap))
 		c.size = Vector2(px, px)
 		add_child(c)
 		_things.append(c)
-		x += px + 12
 	return win.position.y + win.size.y - RoundButton.D / 2 - 10  # the frame draws 10px inside its box
 
 

@@ -156,8 +156,19 @@ func _process(_d: float) -> void:
 
 func _take(name: String) -> void:
 	if deck != "":  # one changed: its place goes; done when there are no more to pick
+		var reveal: GalacticReveal = null
+		var had: Array = Game.state.items.duplicate()
+		if deck == "cosmic":  # the card as it was, then the change shown on it (the user, 2026-12-17)
+			reveal = GalacticReveal.open(App.current, String(Game.state.draft.cosmic.id), name)
 		if not Game.draft_do(DraftCaps.press_pick if deck == "press" else DraftGalactic.cosmic_card, [name]):
+			if reveal:
+				reveal.queue_free()
 			return
+		if reveal:
+			reveal.play(Game.state.items.filter(func(n): return not had.has(n)))
+			await reveal.done
+			if not is_instance_valid(self):
+				return
 		for slot in find_children("*", "Control", true, false).filter(func(c): return c.get_meta("card", "") == name):
 			slot.queue_free()
 		if not Game.state.draft.has(deck):

@@ -68,7 +68,7 @@ trimmed", 2026-12-14).
    d. **Keyword styling:** one rich-text helper for every effect text: the keywords bold/coloured, the
       4 colours with their icon on the left, Plays with the card icon, Collection with the star.
    e. **New galactic cards:** Mirror, Echo, Asteroid Mine (pays the card's element cost when played),
-      Gravity (+1 multiplier while in hand), Big Bang (a card explodes into up to 2 of its parts),
+      Gravity (+1 multiplier while in hand), Big Bang (a card explodes into all of its parts; 2026-12-17, was up to 2),
       Collapse, Space Dock (+1 badge slot, 1 card fewer in the first hand). Planets renamed.
    f. **New badges:** Ice Cream (+6 multiplier, 1 less each challenge), Synthesis (Organic counts as
       Earth), Fusion (Reactive counts as Metal), Carbon Copy (a copy of a badge you hold).
@@ -545,6 +545,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-17 (6): 1d started: `GalacticReveal` (planets: pips shake + burst; Big Bang: parts settle, fly to the deck header; others: generic burst); unique animations for the other effects still to do. Big Bang: all parts (rule; may move the balance, no sim). CardPrize elements wrap into rows. `DraftFlow._draft_next` waits while `_showing()` (CardPrize, GalacticReveal, LockInReward, UnlockReveal, OrderInfo, Shutter, MatExpand, Showdown, DraftBoard, CardPick; 20 s cap), one waiting at a time.
 - 2026-12-17 (5): Showdown `_winner` (OK, then the push back). `Draft.set_round`: demoStage = (stop+1)/2, max 3 (the user: grows after stations 1, 3, 5; may move the balance, no sim). Planets: `Mat.card` keeps the pip count, all the new colour. The board collects a pending prize before `done`; draft_flow 'ready' runs a pending CardPrize first (the user's stacked You Found + shutter + Expansion).
 - 2026-12-17 (4): `Draft.welcome` sets the opening's gather (2 acts, n 2; was 6 given), shown on the mat page (`_gather(..., on_mat)`); balance: 2 fewer elements at the start (no sim run). Deck list never dimmed (`_spotlight`, `_lit_row`); `CardPop.level` (face tint, `Mat.card` at that level; the choice's big card at `next_level`); `_deal_hand` waits for Shutter/OrderInfo; no deal flicks for 3+ cards. Badge ring back to the full box (the user). Showdown: `Showdown.tick` (0.22 s Timer) is both counts' `MatCount.clock`; the station's `quiet_until` = the player's beat count; both meters `show_icon(true)`.
 - 2026-12-17 (3): capstone pick: `Ability.rows` stacked, left-aligned, the pair centred, rows 38 (were 34); Metropolis' buildings off the pick screen (`DraftScreen._capstones`).

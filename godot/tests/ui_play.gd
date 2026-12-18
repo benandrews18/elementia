@@ -773,6 +773,9 @@ func _draft(app: App) -> void:
 	check(gpick.size() == 1, "galactic: its card to pick")
 	if gpick.size() == 1:
 		gpick[0]._take(DraftGalactic.cosmic_cards(Game.state)[0])
+	check(await _until(func(): return app.get_children().any(func(c): return c is GalacticReveal and c._end_ok)), "galactic: the change shown on its card, then a tap")
+	for r in app.get_children().filter(func(c): return c is GalacticReveal):
+		r._close()
 	check(await _until(func(): return _find_meta(app, "draft:board") != null), "galactic: then the board, never stuck on the mat")
 	app.end_run()
 	await get_tree().process_frame

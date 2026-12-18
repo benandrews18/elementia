@@ -145,7 +145,22 @@ func _catch_up() -> void:
 
 
 ## Straight on to the next challenge when nothing else is to choose (the user, 2026-12-03).
+var _waiting := false  # a next step waiting its turn: one at a time
+
+
+## After a station, everything in one order, each waiting its turn (the user,
+## 2026-12-17: windows piled up): the next step only once nothing is showing.
 func _draft_next() -> void:
+	if _waiting:
+		return
+	_waiting = true
+	var s := Game.state
+	var until := Time.get_ticks_msec() + 20000  # never stuck behind a window left open
+	while is_inside_tree() and _showing() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	_waiting = false
+	if not is_same(Game.state, s):  # the run was left meanwhile
+		return
 	if is_inside_tree() and Draft.phase(Game.state) == "map":  # the rewards all taken: the score on the board first (the user, 2026-12-13)
 		if app.panel_node is DisplayMatScreen:
 			app.panel_node.playing = true
@@ -158,6 +173,13 @@ func _draft_next() -> void:
 		app.panel_node.playing = false
 		app.panel_node._redraw()
 		app.sync_hub()
+
+
+## A window, reveal or transition on screen (not a passing effect): the next waits.
+func _showing() -> bool:
+	return app.get_children().any(func(c): return not c.is_queued_for_deletion() and not App._is_fx(c) and (
+		c is CardPrize or c is GalacticReveal or c is LockInReward or c is UnlockReveal or c is OrderInfo
+		or c is Shutter or c is MatExpand or c is Showdown or c is DraftBoard or c is CardPick))
 
 
 ## A starting pack opened: its cards.

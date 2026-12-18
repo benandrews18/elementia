@@ -5,6 +5,10 @@
 - Draft & Craft: passing several reward stops on the board at once shows one "You Found" window with everything: the cards on top, all the elements and "?" in a window under them.
 - Cards in your hand no longer show a star for a collection; the "!" on the Collections button is the one sign.
 - Draft & Craft: card, pack, badge and activity choices sit on a full-size (8-card) display mat, the same size all run.
+- Draft & Craft: galactic effects are shown on their card: Metalize, Petrify and the other planets shake the card's element icons and burst them into the new element; Big Bang bursts the card and its parts settle, then fly into your deck; other effects burst into the changed card. Tap to continue.
+- Draft & Craft: Big Bang now gives all of a card's parts (was up to 2).
+- "You Found" with many elements: they wrap into rows inside the window.
+- Draft & Craft: after a station, each window, reveal and transition waits for the one before to finish: nothing piles up.
 - Draft & Craft: a showdown ends with a "You Win!" (or the station's) window over the winning display; OK goes on.
 - Draft & Craft: the display mat grows after the board's 1st, 3rd and 5th stations (was every 6 challenges): sooner, and longer at full size.
 - Draft & Craft: Metalize, Petrify and the other planets turn every element icon on the card to their element (a 4-icon card keeps 4).

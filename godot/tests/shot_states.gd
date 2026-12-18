@@ -533,9 +533,9 @@ func _ready() -> void:
 				var of := ["Solar Panel"] if one else ["Glass", "Battery", "Wire"]
 				Game.state.draft.prize = {"node": 0, "cards": of, "from": {"kind": "suit", "name": "earth"}, "shine": {of[0]: 2}}
 				CardPrize.run(app)
-			elif state == "draft_found":  # a node's elements
+			elif state == "draft_found":  # several nodes' elements at once: rows inside the box
 				app.open_panel("drawer")
-				CardPrize.run(app, Callable(), CardPrize.node_suits({"k": "elements", "suit": "metal", "n": 2}))
+				CardPrize.run(app, Callable(), ["organic", "organic", "organic", "metal", "metal", "metal", "earth", "earth", "?"])
 			elif state == "draft_over":
 				Game.start_draft_check()
 				Game.finish_draft_check()
