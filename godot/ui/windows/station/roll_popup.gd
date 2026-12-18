@@ -98,7 +98,7 @@ func _ready() -> void:
 		pick.position = Vector2((bw - pick.size.x) / 2, top + (row_h - pick.size.y - SOON - 8) / 2)
 		$Box/Chips.add_child(pick)
 		var soon := _soon(bw, pick.position.y + pick.size.y + 8)
-		_title(heading if heading != "" else "Choose an Activity!")
+		_title(heading if heading != "" else "Tap the Activities!" if each else "Choose an Activity!")
 		pick.picked.connect(func(st: String):
 			_title("Gathering")
 			soon.queue_free()
