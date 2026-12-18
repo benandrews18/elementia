@@ -156,7 +156,7 @@ func _draw_mat() -> void:
 		_cap_chips = []  # the title's there instead (_spotlight)
 	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w)
 	_qm.show_icon(not _chip_nodes.has("order"))
-	var edge := CAP_EDGE if not (_cap_chips.is_empty() and _edge_badges(choosing).is_empty() and _edge_ability(choosing) == "") else 0.0  # the capstones and badges ride the page's top edge
+	var edge := CAP_EDGE if not (_cap_chips.is_empty() and (choosing or _edge_badges(choosing).is_empty()) and _edge_ability(choosing) == "") else 0.0  # a badge choice's: inside the page  # the capstones and badges ride the page's top edge
 	y += chips_h + 6 + edge
 	var L := Mat.layout(cards, _stage(), _mods())
 	var open: int = L.kinds.slice(0, L.cols).filter(func(k): return k != "locked").size()
@@ -371,7 +371,7 @@ func _shown() -> Array:
 
 
 func _score(cards: Array) -> Dictionary:
-	return Mat.score(cards, Game.state, Game.ctx) if rival.is_empty() else DraftStations.rival_score(Game.state, cards, rival.get("order"))
+	return Mat.score(cards, Game.state, Game.ctx) if rival.is_empty() else DraftStations.rival_score(Game.state, cards, rival.get("order"), str(rival.get("station", "")))
 
 
 const CHOICE_GAP := 10.0
@@ -887,6 +887,8 @@ func badge_spot(i: int, n: int) -> Vector2:
 	var right := page.position.x + page.size.x - 10 + 3 * k - (MatChoice.PASS_D + 4 if draft._draft_cards() and Draft.phase(Game.state) in ["galactic", "badges", "cards"] else 0.0)
 	var left := page.position.x + 10 + _ability_w + _cap_chips.size() * CAP_PX + 6
 	var step := minf(CAP_PX, (right - left - CAP_PX) / maxf(1, n - 1))
+	if draft._draft_cards():  # a badge choice: just inside the page's top border, under the banner (the user, 2026-12-18)
+		return Vector2(right - CAP_PX - i * step, page.position.y + 5)
 	return Vector2(right - CAP_PX - i * step, page.position.y - CAP_PX * 0.75 - 6 * k)
 
 

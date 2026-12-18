@@ -787,7 +787,8 @@ func _ready() -> void:
 		for st in Data.t("STATION_BY_NAME"):
 			var r_sc: float = StationDisplay.new(ds, st, DraftStations.station_most(ds)).best().score
 			var r_two: float = Data.t("DRAFT_TIERS")[n - 1][1]
-			check(r_sc <= r_two and r_sc >= r_two / 2, "draft: %s's score at %d is near the 2nd breakpoint, not over it (%d of %d)" % [st, n, r_sc, r_two])
+			var r_top: float = lerpf(r_two, Data.t("DRAFT_TIERS")[n - 1][2], 0.5)
+			check(r_sc <= r_top and r_sc >= r_two / 2, "draft: %s's score at %d is from about the 2nd breakpoint to 2.5, not over (%d of %d-%d)" % [st, n, r_sc, r_two, r_top])
 	ds.draft.n = 4
 	ds.draft.stop = 0
 	Draft.set_round(ds)
@@ -820,6 +821,9 @@ func _ready() -> void:
 	check(Hand.play(r_hand, r_short, ["Water"]) == "" and r_hand.discards.size() == 2 and r_hand.discards.all(func(n): return n in ["Sand", "Wire", "Glass"]) and r_hand.hand.size() == 4 and r_hand.tosses == 1 and r_hand.deck.size() == 1,
 		"station rule: Short Circuit, a play discards 2 of the cards held, the hand refills")
 	var r_deck := {"items": ["Water", "Robot"] + Data.t("ITEM_TIER").keys().filter(r_is_react).slice(0, 3)}
+	var r_pass: Array = ["Sugar", "Water", "Yeast"].map(func(n): return Catalog.mat_card(n))
+	var r_plain: float = Mat.score(r_pass, {"visits": ds.visits, "order": null}, {}).total
+	check(DraftStations.rival_score(ds, r_pass, {"id": "fullRecipe", "p": "The Bakery", "round": int(ds.visits)}, "The Bakery").total >= r_plain, "station display: its capstone's passive on (The Bakery: Fruit Cake)")
 	check(DraftStations.main_suit(r_deck) == "reactive" and DraftStations.rival_score(ds, [r_react], {"id": "eclipse", "p": "The City", "of": "reactive", "round": int(ds.visits)}).total > 0, "station rule: Eclipse takes the deck's main colour, never the station's own")
 	check(Mat.score([r_react], r_of.call("keepOffGrass"), {}).base == r_react.points * 0.5, "station rule: Keep Off the Grass, Reactive cards half")
 	var r_three := [r_react, r_react, r_react]

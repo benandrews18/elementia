@@ -6,11 +6,13 @@ class_name StationDisplay
 extends RefCounted
 
 const TRIES := 4  # full boards tried, the best kept; under a limit, up to 10 times as many till one is NEAR it
-const NEAR := 0.75  # of the limit: a station's score is a challenge, never a gimme (the user, 2026-12-13)
+const NEAR := 0.75  # of the limit, the least it looks for when there's no floor (the opening's)
 
 var _run: Dictionary
 var _most: float  # a score it stays under, by fewer cards
+var _least: float  # one it tries to reach (DraftStations.station_least(), or NEAR the limit)
 var _order: Dictionary  # the station's challenge: its display faces it too
+var _station: String
 var _own: Array  # the station's cards: the reward once it's beaten
 var _with_cap: Array  # in the late stage its capstone, played to make the most of it (the user, 2026-12-10)
 var _scores := {}  # {card names: score}: the tries come to the same boards again and again
@@ -21,7 +23,9 @@ var _best := {}
 func _init(s: Dictionary, station: String, most := INF) -> void:
 	_run = s
 	_most = most
+	_least = minf(DraftStations.station_least(s), most) if most != DraftStations.OPENING else most * NEAR
 	_order = DraftStations.station_order(s, station)
+	_station = station
 	_own = DraftPacks.pool(s, DraftPacks.PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station))
 	_with_cap = [Catalog.mat_card(Catalog.station(station).capstone[1])] if int(s.draft.n) >= Draft.LATE else []
 
@@ -48,7 +52,7 @@ func best() -> Dictionary:
 func _done() -> bool:
 	if _most == INF:
 		return _tried >= TRIES
-	return _tried >= TRIES * 10 or _tried >= TRIES and _best.score >= _most * NEAR
+	return _tried >= TRIES * 10 or _tried >= TRIES and _best.score >= _least
 
 
 ## Its cards in a random order, each one that fits (and stays under the limit).
@@ -70,5 +74,5 @@ func _score(cards: Array) -> float:
 	var key := cards.map(func(c): return c.name)
 	key.sort()
 	if not _scores.has(key):
-		_scores[key] = DraftStations.rival_score(_run, cards, _order).total
+		_scores[key] = DraftStations.rival_score(_run, cards, _order, _station).total
 	return _scores[key]

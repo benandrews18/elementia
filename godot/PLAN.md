@@ -323,6 +323,8 @@ godot/
 
 ## Decisions
 
+- 2026-12-18: Station displays score from the 2nd breakpoint to halfway to the 3rd, with their own capstone's passive (the user).
+
 Recorded so they aren't re-argued. Add new ones with the date.
 
 - 2026-12-18: **Draft & Craft opens with 4 packs** (12 cards; `DraftPacks.START`), so the deck is bigger than a hand (7) from challenge 1: the same 6 cards were played every challenge for half the run. Then "Tap to Gather Elements!" (1 of each suit, one tap; was its station's 2 activities, 2 each), then the deck list with Start. A trial: if it feels random, Work queue 1d.e.
@@ -551,6 +553,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 ## Log
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
+
+- 2026-12-18 (8): Station displays: `rival_score` by Draft rules with the station's capstone (`draft.cap`), station passed in (requests can have p null); `station_most` = lerp(2nd, 3rd, 0.5), `station_least` = 2nd (StationDisplay stops once reached). Badge choice's corner badges inside the page (`badge_spot`), no edge room/title lift. Perf: drawer close 27-29 ms vs 25 on this PC with or without the change (machine), choice tap 20-23.
 
 - 2026-12-18 (7): Soft lock (user's snapshot): StationPick's shared picked_i was overwritten by a quick second tap, so one activity was gathered twice (2nd gave nothing) and the popup ended with one left; each pop now keeps its own index/at. _draft_gather's then re-offers any gather left (_catch_up). Play test taps both at once.
 

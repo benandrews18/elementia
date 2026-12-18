@@ -622,7 +622,7 @@ func _spotlight(page: Control) -> void:
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.position = Vector2(0, r.position.y - 46 - (DisplayMatScreen.CAP_EDGE if not mat._edge_badges(true).is_empty() else 0.0))  # over the badges held
+	t.position = Vector2(0, r.position.y - 46)
 	t.size = Vector2(mat.size.x, 36)
 	t.set_meta("cmp", "choice:title")
 	if phase == "pick":

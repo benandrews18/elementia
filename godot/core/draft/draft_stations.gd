@@ -6,7 +6,7 @@ class_name DraftStations
 
 const OFFERED := 3  # stations to choose from, all as hard as each other: from all their cards, small ones too, they fill the mat and come nearest the goal (2026-12-14; was the better two thirds)
 const BITING := 5  # the stations offered are of these many whose rules would have cost the last mat the most
-const MOST := 1.0  # a station's display scores at most this far from the first breakpoint to the second: up to it (the user, 2026-12-13; was 0.3)
+const MOST := 0.5  # a station's display scores at most this far from the 2nd breakpoint to the 3rd (the user, 2026-12-18: 2 to 2.5; was up to the 2nd)
 const OPENING := 50.0  # the opening station's display: at most this (the user, 2026-12-16; was 120, 30 before)
 
 
@@ -52,10 +52,14 @@ static func rule(s: Dictionary) -> String:
 	return o.id if Orders.is_rule(o) else ""
 
 
-## A display's score, with the station's request on it. Its own rule never holds it back: under Flood
-## or Cave-In it would be a quarter of the score to beat meant.
-static func rival_score(s: Dictionary, cards: Array, order) -> Dictionary:
-	return Mat.score(cards, {"visits": s.visits, "order": null if Orders.is_rule(order) else order}, {})
+## A display's score, with the station's request on it, by Draft & Craft's rules with the station's own
+## capstone's passive on (the user, 2026-12-18; was Classic's, none): no badges, no upgrades. Its own rule
+## never holds it back: under Flood or Cave-In it would be a quarter of the score to beat meant.
+static func rival_score(s: Dictionary, cards: Array, order, st := "") -> Dictionary:
+	var cap: String = Catalog.station(st).capstone[1] if Data.t("STATION_BY_NAME").has(st) else ""
+	var t := {"mode": "draft", "visits": s.visits, "items": [], "order": null if Orders.is_rule(order) else order,
+		"draft": {"cap": cap, "n": Util.get_or(s.get("draft", {}), "n", 1), "badges": []}}
+	return Mat.score(cards, t, {})
 
 
 ## Collapse's or Carbon Copy's pick (s.draft.twin): a held badge that counts once more; "": none.
@@ -171,10 +175,15 @@ static func rival(s: Dictionary, round: int) -> Variant:
 	return r if r != null and int(r.round) == round else null
 
 
-## The score a station's display stays under.
+## The score a station's display stays under: halfway from the challenge's 2nd mark to its 3rd.
 static func station_most(s: Dictionary) -> float:
 	var t := Draft.breakpoints(int(s.draft.n))
-	return lerpf(t[0], t[1], MOST)
+	return lerpf(t[1], t[2], MOST)
+
+
+## The score a station's display reaches if it can: the challenge's 2nd mark (the user, 2026-12-18: 2 to 2.5).
+static func station_least(s: Dictionary) -> float:
+	return Draft.breakpoints(int(s.draft.n))[1]
 
 
 ## The station to face next; then its challenge.
