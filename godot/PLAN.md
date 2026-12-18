@@ -552,6 +552,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (4): Review fixes: `beaten_cards` never a capstone (rule change, MECHANICS updated); `_badge_flies` hides the chip via meta "alpha" (keep()); `ItemCard._shine` on a shared 7 s beat from the clock, skipped while hidden; `_lit_row` erases glows from `mat._glows`; edge badges ignore taps while choosing.
+
 - 2026-12-18 (3): Selling: `DraftPay.SELL_ROOM` 4 (`sell_room`: tier 1 one, else two; `sale_fits` in `sell()`), `MatChoice._pays` header band + suit discs, 2 dashed columns of mini ItemCards (points hidden, tap: back), payout box right; Draft draw with no suit card: a random tier 1 (`Hand.suit_card`); `_mark_where` row icon 29px over the corner, no z_index; `card_pass.png` box cut out; no `star` on mat cards.
 
 - 2026-12-18 (2): Choice screens: Pass its own RoundButton (`MatChoice.PASS_D`, z 1 over the station header) on the mat's top-right; `_edge_badges` also while choosing (title raised by CAP_EDGE), `_badge_flies` lands on its `badgechip`; `Badges.add` swaps in place; tap the picked one (or the big card) to unpick; reroll costs 1 "?" (`reroll_price` {unknown: 1}), `OrderInfo.reroll_button()` with no picture; deck rows glow the picked card's component/station/suit (`MatChoice._related`, MatHand._glow); `ItemCard._shine` tween + `shine.gdshader` (off in shot_batch). Side effect: the shot fixtures' draft path moved (new screens accepted).

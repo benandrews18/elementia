@@ -125,15 +125,30 @@ static var shine := true  # off for the screen tests (a sweep caught mid-way)
 
 ## Silver and gold: now and then a light passes across the face (the user,
 ## 2026-12-18). A tween, not a running shader: the game redraws only on a change.
+## Every card on one beat, so the screen redraws for one sweep every SHINE_EVERY s.
+const SHINE_EVERY := 7.0
 func _shine() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://ui/theme/shine.gdshader")
 	$Face.material = m
-	var t := create_tween().set_loops()
-	t.tween_interval(randf_range(4.0, 9.0))
+	_next_sweep(m)
+
+
+## At the next beat (a few frames' drift never adds up: always from the clock).
+func _next_sweep(m: ShaderMaterial) -> void:
+	var wait := SHINE_EVERY - fmod(Time.get_ticks_msec() / 1000.0, SHINE_EVERY)
+	create_tween().tween_callback(func(): _sweep(m)).set_delay(wait if wait > 0.2 else wait + SHINE_EVERY)
+
+
+func _sweep(m: ShaderMaterial) -> void:
+	if not is_visible_in_tree():  # hidden: no redraw for it
+		_next_sweep(m)
+		return
+	var t := create_tween()
 	t.tween_method(func(v: float):
 		m.set_shader_parameter("size", $Face.size)
 		m.set_shader_parameter("pos", v), -0.2, 1.2, 0.8)
+	t.tween_callback(func(): _next_sweep(m))
 
 
 ## Icon over name, centred (a grid mini card starts from the top).

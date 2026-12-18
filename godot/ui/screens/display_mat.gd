@@ -864,6 +864,7 @@ func _place_badges(page: Control, held: Array, choosing := false) -> void:
 		b.position = Vector2(right - CAP_PX - i * step, page.position.y - CAP_PX * 0.75 - 6 * k)
 		b.set_meta("cmp", "badgechip:" + id)
 		b.z_index = 1 if choosing else 0  # over the station's title band
+		b.mouse_filter = MOUSE_FILTER_IGNORE if choosing else MOUSE_FILTER_STOP  # the Badges tab waits till the choice is made
 		if not keep(b):
 			_body.add_child(b)
 		_body.move_child(b, page.get_index())

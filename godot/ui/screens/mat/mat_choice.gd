@@ -435,12 +435,14 @@ func _badge_flies(id: String) -> void:
 		Juice.to_inventory([fly], fly.queue_free)
 		return
 	chip.modulate.a = 0
+	chip.set_meta("alpha", 0.0)  # a redraw meanwhile keeps it hidden (DisplayMatScreen.keep)
 	var tw := fly.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(fly, "global_position", chip.global_position, 0.45)
 	tw.tween_property(fly, "scale", Vector2.ONE * chip.size.x / fly.size.x, 0.45)
 	tw.chain().tween_callback(func():
 		if is_instance_valid(chip):
 			chip.modulate.a = 1
+			chip.set_meta("alpha", 1.0)
 		fly.queue_free())
 
 
@@ -788,6 +790,7 @@ func _lit_row(n: String) -> void:
 	_ring_row(row, on)
 	for g in row.find_children("*", "Panel", true, false):
 		if g.get_meta("cmp", "") == "glow":
+			mat._glows.erase(g)
 			g.get_parent().remove_child(g)
 			g.queue_free()
 	var keys := _related(mat.choice)

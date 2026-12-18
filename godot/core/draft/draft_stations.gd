@@ -125,10 +125,11 @@ static func offer_display_cards(s: Dictionary) -> void:
 		DraftPacks.after_cards(s)
 
 
-## The cards a beaten station's display played that can be taken at this stage.
+## The cards a beaten station's display played that can be taken at this stage; never a
+## capstone (the user, 2026-12-18: capstones are never a card choice).
 static func beaten_cards(s: Dictionary) -> Array:
 	var at := Draft.stage(s)
-	return s.draft.rival.cards.filter(func(c): return Draft.can_take(s, c) and (at == 1 or not Mat.is_tier1(Catalog.mat_card(c))) and (Data.t("ITEM_TIER")[c] == "CAPSTONE" or DraftPacks.open_at(c, at)
+	return s.draft.rival.cards.filter(func(c): return (Data.t("ITEM_TIER")[c] != "CAPSTONE" and Draft.can_take(s, c) and (at == 1 or not Mat.is_tier1(Catalog.mat_card(c))) and DraftPacks.open_at(c, at)
 		and (at != 2 or Data.t("ITEM_TIER")[c] != "CREATION" or Rng.next() < DraftPacks.ODDS[1][2])))
 
 

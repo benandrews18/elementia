@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Draft & Craft: capstones are never offered as a card choice (they still appear on rival displays).
+- Fixes: a new badge's spot stays empty until the badge lands there; silver and gold cards all shine together on one beat (easier on the battery); your badges along the top ignore taps during a choice; taps on choice screens stay quick.
 - Draft & Craft selling: a "Sell Items" header; a station takes at most a display of 4 squares (4 tier 1 cards, or 2 bigger ones, or 1 bigger and 2 tier 1). The picked cards fill those squares on the left (picture and icons); tap one there or in the deck list to put it back. Payout sits on the right.
 - Draft & Craft: drawing by an element with none of its colour left in the deck draws a random tier 1 card instead.
 - The deck list's hand/discard/mat icons are a bit bigger, sit over the row's corner and go behind the buttons.
