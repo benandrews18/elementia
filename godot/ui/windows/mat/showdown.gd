@@ -86,7 +86,7 @@ func _ready() -> void:
 	theirs.size.y = foot + 2 + page_top
 	# Where it all goes, top down: the header, their mat, their meter, the player's meter, the player's mat.
 	var band_h := _mat.top + 52.0
-	_band = MatChoice.station_head(Rect2(0, _mat.top, w, band_h - _mat.top), w, band_h, foe.station)
+	_band = MatChoice.station_head(Rect2(0, _mat.top, w, band_h - _mat.top), w, band_h, foe.station, foe if foe.has("ghost") else {})
 	add_child(_band)
 	var H := QuarkMeter.H
 	_k = minf(1.0, (hub_top - band_h - 4 * GAP - 2 * H - 2) / (theirs.size.y + mine.size.y))
@@ -163,7 +163,7 @@ func _end(i: int) -> void:
 	for m in [_rival._tally if won else _mat._qm]:
 		m.modulate.a = 0.45
 	await get_tree().create_timer(HOLD * 0.5 if Juice.on() else 0.0).timeout
-	await _winner(_mine if won else _theirs, "You Win!" if won else Draft.short(foe.station) + " Wins!")
+	await _winner(_mine if won else _theirs, "You Win!" if won else str(foe.get("nick", Draft.short(foe.station))) + " Wins!")
 	if Juice.on():  # the player's mat pushes the station's back up, home again
 		for m in [_rival._tally, _mat._qm]:
 			m.modulate.a = 1.0

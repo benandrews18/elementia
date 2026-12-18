@@ -89,12 +89,10 @@ static func advance(s: Dictionary, ahead := {}) -> void:
 	s.draft.erase("unmapped")
 	s.draft.phase = "ready"
 	DraftPath.pay_nodes(s)
-	if DraftPath.finish_due(s) and DraftRace.on(s):  # a race ends at the finish (MECHANICS.md "F12")
-		DraftRace.finish(s)
+	if DraftRace.on(s):  # a race: its finish, a ghost's, or a station node next (MECHANICS.md "F12")
+		DraftRace.advance(s)
 	elif DraftPath.finish_due(s):
 		s.draft.grand = true
-	elif DraftPath.station_due(s) and DraftRace.on(s):  # its next round is played at the station node
-		s.draft.race.stations.append(int(s.draft.n))
 	elif DraftPath.station_due(s):
 		DraftStations.offer_stations(s, ahead)
 

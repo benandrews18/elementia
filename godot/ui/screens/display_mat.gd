@@ -371,6 +371,8 @@ func _shown() -> Array:
 
 
 func _score(cards: Array) -> Dictionary:
+	if rival.has("ghost"):  # a Ghost Race's: the ghost's own (MECHANICS.md "F12")
+		return DraftRace.ghost_score(Game.state, cards, rival)
 	return Mat.score(cards, Game.state, Game.ctx) if rival.is_empty() else DraftStations.rival_score(Game.state, cards, rival.get("order"), str(rival.get("station", "")))
 
 
@@ -970,7 +972,7 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 	var card_opts := func(c: Dictionary, mini: bool) -> Dictionary:
 		return {"mini": mini, "in_grid": false, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
 			"combo": in_combo.has(c.name), "zero": zero.has(c.name), "no_name": true,  # no collection star: the Collections button's "!" is the sign (the user, 2026-12-18)
-			"level": Mat.level(Game.state, c.name) if rival.is_empty() else 0, "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
+			"level": Mat.level(Game.state, c.name) if rival.is_empty() else int(rival.get("ghost", {}).get("u", {}).get(c.name, 0)), "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
 	for i in pack.slot.size():
 		var sl: Dictionary = pack.slot[i]
 		if sl.kind == "locked":

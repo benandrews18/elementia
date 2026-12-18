@@ -410,10 +410,10 @@ func mission_done(id: String, stars: int) -> void:
 ## A Ghost Race just finished: kept as a ghost, once (a dev run's never).
 func keep_ghost() -> void:
 	var s := Game.state
-	if not DraftRace.on(s) or not s.get("ended") or s.draft.race.get("kept") or s.get("dev"):
+	if not DraftRace.on(s) or not s.draft.race.get("done") or s.draft.race.get("kept") or s.get("dev"):  # only a run that reached the finish
 		return
 	s.draft.race.kept = true
-	ghosts.push_front(DraftRace.ghost(s))
+	ghosts.push_front(DraftRace.to_ghost(s))
 	if autosave:
 		_write(GHOSTS_PATH, ghosts)
 

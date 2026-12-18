@@ -28,8 +28,13 @@ static func make() -> EndGame:
 
 static func title_text() -> String:
 	var s := Game.state
+	if DraftRace.on(s):  # a Ghost Race (MECHANICS.md "F12")
+		var g := DraftRace.ghost_of(s)
+		if g.is_empty():
+			return "You Finished!"
+		return {"won": "You Won!", "lost": "%s Won!" % g.nick, "tie": "It's a Tie!"}.get(s.draft.race.get("result", ""), "Game Over")
 	if Draft.on(s):
-		return ("You Finished!" if DraftRace.on(s) else "You Won!") if s.draft.get("won") else "Game Over"
+		return "You Won!" if s.draft.get("won") else "Game Over"
 	if s.get("runComplete") and not s.ended:
 		return "Run Complete!"
 	if s.get("craftedEverything"):
@@ -45,8 +50,13 @@ static func sub_text() -> String:
 		var foe = DraftStations.rival(s, int(s.visits))
 		if foe != null and not s.draft.get("won"):
 			return "%s's display beat yours on challenge %d." % [foe.station, int(s.draft.n)]
-		if DraftRace.on(s) and s.draft.get("won"):
-			return "Finished in %d rounds. Ghost saved: %s." % [s.draft.race.rounds.size(), s.draft.race.nick]
+		if DraftRace.on(s):
+			var g := DraftRace.ghost_of(s)
+			var k: int = s.draft.race.rounds.size()
+			var saved: String = " Your ghost: %s." % s.draft.race.nick if s.draft.race.get("done") else ""
+			if g.is_empty():
+				return "Finished in %d rounds.%s" % [k, saved]
+			return "Round %d. You: %s Quarks. %s: %s.%s" % [k, Util.thousands(int(Draft.quarks(s))), g.nick, Util.thousands(int(DraftRace.ghost_quarks(g, k))), saved]
 		return _won(Orders.medal(float(s.lastCheck.total))) if s.draft.get("won") else "Your display missed the first breakpoint on challenge %d." % int(s.draft.n)
 	if s.get("runComplete") and not s.ended:
 		return ""
@@ -85,6 +95,7 @@ func _ready() -> void:
 	none.custom_minimum_size.x = inner
 	for n in caps:
 		$Window/Scroll/Body/Capstones/Pills.add_child(_cap_pill(n))
+	_ghost_deck(inner)
 	var turn := _biggest_turn()
 	$Window/Scroll/Body/BiggestTurn.visible = not turn.is_empty()
 	if not turn.is_empty():
@@ -194,6 +205,15 @@ func _foot(inner: float) -> Control:
 	review.gui_input.connect(func(ev): if Tap.tap(ev):
 		queue_free()
 		App.current.open_panel("drawer"))
+	var g := DraftRace.ghost_of(Game.state)
+	if not g.is_empty():  # the same ghost again (MECHANICS.md "F12")
+		var again: Control = $Window/Foot/MainMenu.duplicate()
+		again.name = "Rematch"
+		again.text = "Rematch"
+		foot.add_child(again)
+		again.gui_input.connect(func(ev): if Tap.tap(ev):
+			queue_free()
+			App.current.run_flow.race(g))
 	$Window/Foot/MainMenu.gui_input.connect(func(ev): if Tap.tap(ev):  # the run ends: Play starts a new one (the user, 2026-11-26)
 		queue_free()
 		App.current.end_run()
@@ -211,6 +231,25 @@ func _foot(inner: float) -> Control:
 			x = half + 8
 	foot.size = Vector2(inner, y + (46 if x > 0 else -8))
 	return foot
+
+
+## A Ghost Race's: the ghost's whole deck, to look through (the user, 2026-12-18), under the stats.
+func _ghost_deck(inner: float) -> void:
+	var g := DraftRace.ghost_of(Game.state)
+	if g.is_empty():
+		return
+	var body: VBoxContainer = $Window/Scroll/Body
+	var head := Tok.label("%s's Deck" % g.nick, 13, Tok.PARCH_TEXT, 900)
+	head.set_meta("cmp", "end:ghostdeck")
+	var flow := HFlowContainer.new()
+	flow.custom_minimum_size.x = inner
+	for n in g.get("deck", []):
+		if n is String and Data.t("ITEM_TIER").has(n):  # only real cards
+			flow.add_child(Tok.icon(Data.t("ITEM_EMOJI").get(n, ""), 28))
+	body.add_child(head)
+	body.add_child(flow)
+	body.move_child(head, $Window/Scroll/Body/Stats.get_index() + 1)
+	body.move_child(flow, head.get_index() + 1)
 
 
 ## biggestTurn(): the visit whose crafts scored most.

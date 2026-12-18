@@ -94,14 +94,24 @@ func _start_mode(mode := "classic") -> void:
 		app._opening = true
 		MissionsWindow.show_on(app)
 		return
-	if mode in ["draft", "race"]:
+	if mode == "race":  # the ghosts to race, or Create a Ghost (MECHANICS.md "F12")
+		HistoryWindow.show_ghosts(app)
+		return
+	if mode == "draft":
 		app._opening = false
-		Game.start_draft(mode == "race")
+		Game.start_draft()
 		return
 	var c := CapstoneChoice.make()
 	c.mode = mode
 	c.size = app.size
 	app.add_child(c)
+
+
+## A Ghost Race against g ({}: Create a Ghost); the run before ends first (Rematch, the ghost list).
+func race(g := {}) -> void:
+	app.end_run()
+	app._opening = false
+	Game.start_draft(true, g)
 
 
 ## A mission's curtain, its name and goal on it.

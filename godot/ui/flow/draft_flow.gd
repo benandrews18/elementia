@@ -240,6 +240,8 @@ Lock in now and you get no rewards.
 Are you sure?", _draft_lock_in.bind(true))
 		return
 	var station = DraftStations.rival(s, int(s.visits))
+	if station == null and not final:  # a Ghost Race's: a showdown every round (MECHANICS.md "F12")
+		station = DraftRace.foe(s, int(s.draft.n))
 	var counted := func():
 		if final:
 			app.check_flow._medal(func():

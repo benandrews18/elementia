@@ -33,6 +33,8 @@ const FLIP := 0.44
 @export var groove := Color("#0c2029")
 @export var fill := Color("#ffb31f")
 @export var shine := Color("#ffe9a3")
+@export var ghost_fill := Color("#4f9dff")  # a Ghost Race's other bar (MECHANICS.md "F12")
+@export var won_ring := Color("#e0463a")  # a station round won: red; the ghost's: blue
 
 var at := 0.0  # along the board: 0 the start, 1 the first station, ...
 var total := 0.0
@@ -53,6 +55,9 @@ var _ended := false
 var _choosing := false  # the next station
 var _face_down := -1  # the stop just beaten, empty till it flips over
 var _k := 1.0  # a tablet's bigger
+var ghost := -1.0  # the ghost's bar, along the board as `at` (-1: no ghost)
+var _ghost_from := -1.0
+var _ghost_to := -1.0
 
 
 ## The board as it is, over everything; score: poured in first. then: called once it's closed.
@@ -71,6 +76,12 @@ func _ready() -> void:
 	at = score.get("from", DraftPath.board_at(Game.state))
 	var late := DraftPath.unmapped(Game.state)  # looked at before the last score is in: as it was
 	total = score.get("was", Draft.quarks(Game.state) - (float(Game.state.checkLog[-1].q) if late else 0.0))
+	var g := DraftRace.ghost_of(Game.state)
+	if not g.is_empty():  # its bar beside the player's, to the same round
+		var k: int = Game.state.draft.race.rounds.size()
+		_ghost_to = DraftRace.ghost_at(g, k - (1 if late and score.is_empty() else 0))
+		_ghost_from = DraftRace.ghost_at(g, k - 1) if not score.is_empty() else _ghost_to
+		ghost = _ghost_from
 	$Track.draw.connect(_draw_track)  # drawn once; only Fill again as the Quarks run in
 	$Fill.draw.connect(_draw_fill)
 	_face_down = score.get("beat", DraftPath.beaten_stations(Game.state).size() - 1 if DraftPath.stop_unmapped(Game.state) else -1)
@@ -154,18 +165,41 @@ func _draw_track() -> void:
 
 func _draw_fill() -> void:
 	var t: Control = $Fill
-	var d := _dist(at)
+	if ghost < 0:
+		_bar(t, at, fill, 0.0, 1.0)
+		return
+	_bar(t, ghost, ghost_fill, 4.5 * _k, 0.62)  # side by side, like a crib board's two tracks
+	_bar(t, at, fill, -4.5 * _k, 0.62)
+
+
+## One bar along the track to x, `off` to the side of the groove's middle, `k` as thick.
+func _bar(t: Control, x: float, c: Color, off: float, k: float) -> void:
+	var d := _dist(x)
 	var n := _len.bsearch(d)
-	var full := _pts.slice(0, n)
-	var head := point(at)
+	var full := _side(_pts.slice(0, n), off)
+	var head := point(x) + _normal(_pts[clampi(n - 1, 0, _pts.size() - 1)], point(x)) * off
 	full.append(head)
 	if full.size() > 1 and d > 0.5:
-		_line(t, full, 22 * _k, Color(fill, 0.28))
-		_line(t, full, 13 * _k, fill)
-		_line(t, full, 4 * _k, shine)
-	t.draw_circle(head, 15 * _k, Color(fill, 0.35), true, -1, true)
-	t.draw_circle(head, 9.5 * _k, Color.WHITE, true, -1, true)
-	t.draw_circle(head, 6.5 * _k, fill, true, -1, true)
+		_line(t, full, 22 * _k * k, Color(c, 0.28))
+		_line(t, full, 13 * _k * k, c)
+		_line(t, full, 4 * _k * k, shine if c == fill else Color.WHITE.lerp(c, 0.4))
+	t.draw_circle(head, 15 * _k * k, Color(c, 0.35), true, -1, true)
+	t.draw_circle(head, 9.5 * _k * k, Color.WHITE, true, -1, true)
+	t.draw_circle(head, 6.5 * _k * k, c, true, -1, true)
+
+
+## The points moved `off` to the side (0: as they are).
+func _side(pts: PackedVector2Array, off: float) -> PackedVector2Array:
+	if off == 0.0:
+		return pts
+	var out := PackedVector2Array()
+	for i in pts.size():
+		out.append(pts[i] + _normal(pts[maxi(i - 1, 0)], pts[mini(i + 1, pts.size() - 1)]) * off)
+	return out
+
+
+static func _normal(a: Vector2, b: Vector2) -> Vector2:
+	return (b - a).orthogonal().normalized() if a.distance_to(b) > 0.001 else Vector2.ZERO
 
 
 func _line(t: Control, pts: PackedVector2Array, w: float, c: Color) -> void:
@@ -197,6 +231,7 @@ func _place_stops() -> void:
 		disc.name = "Disc"
 		disc.position = Vector2.ONE * d * 0.07
 		disc.size = Vector2.ONE * d * 0.86
+		var who := DraftRace.stop_won(Game.state, i) if won else 0  # a race's: who won its round
 		disc.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(names[i]).darkened(0.25) if won and names[i] != "" else Color("#122e3c"), d / 2, 0, Color.BLACK, 6, 3, Color(0, 0, 0, 0.5)))
 		s.add_child(disc)
 		var key: String = "🏛️" if last else Catalog.station(names[i]).emoji if won and names[i] != "" else "✅" if won else ""
@@ -213,6 +248,15 @@ func _place_stops() -> void:
 		rim.size = s.size
 		rim.modulate = Color.WHITE if won or last else Color(0.72, 0.72, 0.78)
 		s.add_child(rim)
+		if who != 0:  # a ring round it in the winner's colour
+			var ring := Panel.new()
+			var sb := Tok.box(Color.TRANSPARENT, d * 0.6, 4 * _k, won_ring if who > 0 else ghost_fill)
+			sb.draw_center = false
+			ring.add_theme_stylebox_override("panel", sb)
+			ring.size = Vector2.ONE * d * 1.2
+			ring.position = -Vector2.ONE * d * 0.1
+			ring.set_meta("cmp", "board:won%d" % i)
+			s.add_child(ring)
 		Juice._ignore_mouse(s)
 		$Stops.add_child(s)
 		_stops.append(s)
@@ -357,6 +401,8 @@ func _flip() -> void:
 
 func _step(p: float) -> void:
 	_meter.show_score(score.q * (1 - p), score.tiers)
+	if _ghost_to >= 0:
+		ghost = lerpf(_ghost_from, _ghost_to, p)
 	_show(lerpf(score.from, score.to, p), score.was + score.q * p)
 
 
@@ -383,6 +429,8 @@ func _drops(long: float) -> void:
 
 
 func _finish() -> void:
+	if _ghost_to >= 0:
+		ghost = _ghost_to
 	if _ended:
 		return
 	_ended = true

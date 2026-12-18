@@ -54,7 +54,8 @@ static func _head_rect(r: Rect2) -> Rect2:
 ## display, cards sold to it (the user, 2026-12-13). Its colour across the screen's top, w
 ## wide, down to `bottom` (the user, 2026-12-16): its icon and name as big as a station's
 ## own header, on the Quark Meter's row (r); the title and the gear go over it. null: none.
-static func station_head(r: Rect2, w: float, bottom: float, st := "") -> Control:
+## A ghost's (MECHANICS.md "F12"): its nickname and capstone instead, its badges after them.
+static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {}) -> Control:
 	st = st if st != "" else str(Game.state.draft.get("buyer", "")) if Draft.on(Game.state) else ""
 	if st == "":
 		return null
@@ -63,21 +64,27 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "") -> Control
 	sb.border_width_bottom = 3
 	bar.add_theme_stylebox_override("panel", sb)
 	bar.size = Vector2(w, bottom)
-	var ic := Tok.icon(Catalog.station(st).emoji, 44)
-	var text: String = Catalog.station(st).name
-	var px := Tok.fit_px(text, Tok.font(900), 31, w - 76 - StationScreen.GEAR_ROOM - 6)
+	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(ghost.get("ghost", {}).get("cap", ""), "👻") if not ghost.is_empty() else Catalog.station(st).emoji, 44)
+	var text: String = str(ghost.nick) if not ghost.is_empty() else Catalog.station(st).name
+	var marks: Array = ghost.get("ghost", {}).get("b", []) if not ghost.is_empty() else []
+	var room := marks.size() * 28.0
+	var px := Tok.fit_px(text, Tok.font(900), 31, w - 76 - StationScreen.GEAR_ROOM - 6 - room)
 	var l := Tok.label(text, px, Color.WHITE, 900)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var mid := clampf(r.get_center().y, 26, bottom - 26)
 	var tw := Tok.font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var x := maxf(16, minf((w - 58 - tw) / 2, w - StationScreen.GEAR_ROOM - 6 - 58 - tw))  # centred, clear of the gear
+	var x := maxf(16, minf((w - 58 - tw - room) / 2, w - StationScreen.GEAR_ROOM - 6 - 58 - tw - room))  # centred, clear of the gear
 	ic.position = Vector2(x, mid - 22)
 	l.position = Vector2(x + 58, mid - 22)
 	l.size = Vector2(tw + 4, 44)
 	bar.add_child(ic)
 	bar.add_child(l)
+	for i in marks.size():  # the ghost's badges as they were that round
+		var b := Tok.icon("badge:" + str(marks[i]), 26)
+		b.position = Vector2(x + 58 + tw + 6 + i * 28, mid - 13)
+		bar.add_child(b)
 	Juice._ignore_mouse(bar)
 	bar.set_meta("cmp", "draft:beaten")
 	return bar

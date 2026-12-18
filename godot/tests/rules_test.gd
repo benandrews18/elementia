@@ -1651,4 +1651,26 @@ func _race_tests() -> void:
 	Game.draft_do(Draft.advance)
 	check(Progress.ghosts.size() == had + 1, "race: kept once")
 	Progress.ghosts.pop_front()
+	# Racing a ghost: its seed, its rounds as rivals (only real cards), first to the finish.
+	var g := {"nick": "Brave Otter", "cap": "Coral Reef", "seed": 5, "deck": ["Glass"], "rounds": [{"m": ["Glass", "Bogus"], "q": 50.0, "b": []}, {"m": [], "q": 60.0}]}
+	var at_end := func(k: int, mine: float, done: bool) -> Dictionary:
+		Game.start_draft(true, g)
+		var r := Game.state
+		r.draft.race.rounds = range(k).map(func(i): return {"q": 0.0})
+		r.checkLog = [{"v": Draft.round_of(1), "q": mine}]
+		r.draft.merge({"n": k + 1, "phase": "map", "stop": DraftPath.STATIONS - 1 if done else 0, "leg": {"from": 0.0, "to": 0.0 if done else 9999.0}}, true)
+		Draft.advance(r)
+		return r
+	var f = DraftRace.foe(at_end.call(0, 0, false), 1)
+	check(f != null and f.cards == ["Glass"] and f.score == 50.0 and f.nick == "Brave Otter" and DraftRace.foe(Game.state, 3) == null and int(Game.state.draft.race.seed) == 5, "race: a ghost's round as the rival, its seed")
+	check(is_equal_approx(DraftRace.ghost_at(g, 1), DraftPath.STATIONS * 50.0 / 110.0) and DraftRace.ghost_quarks(g, 2) == 110.0, "race: the ghost's bar and Quarks by round")
+	var lost: Dictionary = at_end.call(2, 0, false)
+	check(lost.ended and not lost.draft.won and lost.draft.race.result == "lost" and not lost.draft.race.get("done"), "race: the ghost finished first: lost")
+	var won: Dictionary = at_end.call(1, 0, true)
+	check(won.ended and won.draft.won and won.draft.race.result == "won" and won.draft.race.done and won.draft.race.rounds[0].a == DraftPath.STATIONS, "race: finished first: won")
+	check(at_end.call(2, 110, true).draft.race.result == "tie" and at_end.call(2, 111, true).draft.race.result == "won" and at_end.call(2, 109, true).draft.race.result == "lost", "race: the same round: more Quarks wins, the same a tie")
+	var w: Dictionary = at_end.call(1, 0, false)
+	w.draft.race.stations = [1]
+	w.draft.race.rounds[0].w = false
+	check(DraftRace.stop_won(w, 1) == -1 and DraftRace.stop_won(w, 2) == 0, "race: a station round lost: the ghost's")
 	Progress.autosave = keep_auto

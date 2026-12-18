@@ -23,9 +23,12 @@ func fill(h: Dictionary, open: bool) -> void:
 	var row := $Body/Line/Row/Pad/H
 	var v := int(h.get("visits", 0))
 	row.get_node("Visits").text = "%d turn%s" % [v, "" if v == 1 else "s"]
-	if h.get("mode") in ["hard", "zen", "draft"]:  # the mode's badge after the turns (MECHANICS.md)
-		var badge := Tok.label(String(h.mode).to_upper(), 11, Color("#fff4dc"), 900)
-		var sb := Tok.box({"hard": Tok.NEED_INK, "zen": Color("#2c7a5c"), "draft": Color("#6a3fb5")}[h.mode], 6)
+	var ghost: bool = h.has("nick")  # a Ghost Race's ghost (HistoryWindow.show_ghosts): its nickname, its rounds in the badge
+	if ghost:
+		row.get_node("Visits").text = h.nick
+	if h.get("mode") in ["hard", "zen", "draft", "ghost"]:  # the mode's badge after the turns (MECHANICS.md)
+		var badge := Tok.label("%d ROUNDS" % v if ghost else String(h.mode).to_upper(), 11, Color("#fff4dc"), 900)
+		var sb := Tok.box({"hard": Tok.NEED_INK, "zen": Color("#2c7a5c"), "draft": Color("#6a3fb5"), "ghost": Color("#3a6fc4")}[h.mode], 6)
 		sb.content_margin_left = 6
 		sb.content_margin_right = 6
 		badge.add_theme_stylebox_override("normal", sb)
@@ -48,6 +51,8 @@ func fill(h: Dictionary, open: bool) -> void:
 	arrow.position = Vector2(0, 5)
 	row.get_node("Arrow").add_child(arrow)
 	$Body/Line/Copy/Glyph.add_child(Tok.copy_glyph(MUTE, 14))
+	row.get_node("Arrow").visible = not ghost
+	$Body/Line/Copy.visible = not ghost  # shared by its code (MECHANICS.md "F12", step 3)
 	$Body/Line/Row.gui_input.connect(func(ev): if Tap.tap(ev): toggled.emit())
 	$Body/Line/Copy.gui_input.connect(func(ev): if Tap.tap(ev): copied.emit(JSON.stringify(h, "  ")))
 	$Body/Detail.visible = open

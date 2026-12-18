@@ -2,7 +2,9 @@
 ## one shared list (the same for whoever races it), no station displays (a station node's round
 ## is played as usual, then 1 of 3 stations is visited, win or lose), no round cap, and an end at
 ## the board's finish. Each round is recorded: the finished run is a ghost others can race.
-## s.draft.race: {seed, nick, rounds: [{m, u, k, q, b}], stations: [the rounds played at a station node]}
+## s.draft.race: {seed, nick, rounds: [{m, u, k, q, b, w, a}], stations: [the rounds played at a station node],
+##   ghost: the one raced (to_ghost()'s form) or none, done: the finish reached, result: "won", "lost" or "tie"}
+## A round's w: it beat the ghost's (a tie is the player's, as a station's); a: where the board stood after it.
 class_name DraftRace
 
 const REQUESTS := ["stationWeek", "collector", "fullRecipe", "suitSet", "commonThread", "rainbow", "grandTour"]
@@ -16,10 +18,90 @@ static func on(s: Dictionary) -> bool:
 	return Draft.on(s) and s.draft.get("race") is Dictionary
 
 
-## A new race: its seed (the shared challenges) and a nickname.
-static func begin(s: Dictionary) -> void:
+## A new race: its seed (the shared challenges; a ghost's own, racing one) and a nickname.
+static func begin(s: Dictionary, ghost := {}) -> void:
 	var w: Array = Data.t("GHOST_NICK_WORDS")
 	s.draft.race = {"seed": int(Rng.next() * 2147483647), "nick": "%s %s" % [Rng.pick(w[0]), Rng.pick(w[1])], "rounds": [], "stations": []}
+	if not ghost.is_empty():
+		s.draft.race.seed = int(ghost.seed)
+		s.draft.race.ghost = ghost.duplicate(true)
+
+
+static func ghost_of(s: Dictionary) -> Dictionary:
+	return s.draft.race.get("ghost", {}) if on(s) else {}
+
+
+## The ghost's round n as a rival display for the showdown, or null: its mat (only real cards:
+## a ghost from elsewhere could hold anything), its score as it was, its nickname, capstone, badges,
+## card levels and marks. The colours are its capstone's station's.
+static func foe(s: Dictionary, n: int) -> Variant:
+	var g := ghost_of(s)
+	if g.is_empty() or n < 1 or n > g.rounds.size():
+		return null
+	var r: Dictionary = g.rounds[n - 1]
+	var cap: String = str(g.get("cap", ""))
+	var st: String = Catalog.entry(cap).station if Data.t("ITEM_TIER").has(cap) else "The Ocean"
+	return {"station": st, "cards": r.get("m", []).filter(func(c): return c is String and Data.t("ITEM_TIER").has(c) and Catalog.mat_card(c) != null),
+		"score": float(r.get("q", 0)), "round": -1, "nick": str(g.nick), "ghost": r.merged({"cap": cap})}
+
+
+## The ghost's Quarks after its first k rounds.
+static func ghost_quarks(g: Dictionary, k: int) -> float:
+	return 0.0 if g.is_empty() else g.rounds.slice(0, k).reduce(func(a, r): return a + float(r.get("q", 0)), 0.0)
+
+
+## Where the ghost's bar stood after its first k rounds (DraftPath.board_at()'s units). A ghost
+## without it (made before 2026-12-18 (4)): its share of its own total Quarks.
+static func ghost_at(g: Dictionary, k: int) -> float:
+	if g.is_empty() or k <= 0:
+		return 0.0
+	var r: Dictionary = g.rounds[mini(k, g.rounds.size()) - 1]
+	if r.has("a"):
+		return float(r.a)
+	return DraftPath.STATIONS * ghost_quarks(g, k) / maxf(1.0, ghost_quarks(g, g.rounds.size()))
+
+
+## The ghost's display scored as the showdown counts it: its own badges, capstone, card levels
+## and marks, this round's challenge. The total is the one it had (a rules change since, or
+## something only its run knew, like Fertilizer's growth, can move the beats, never the result).
+## shortcut: the beats are rebuilt, not recorded; record them in record() if they ever look wrong.
+static func ghost_score(s: Dictionary, cards: Array, f: Dictionary) -> Dictionary:
+	var r: Dictionary = f.ghost
+	var t := {"mode": "draft", "visits": s.visits, "items": r.get("m", []) + [r.cap], "ups": r.get("u", {}), "marks": r.get("k", {}),
+		"order": Orders.current(s), "capsOn": [], "draft": {"cap": r.cap, "n": Util.get_or(s.get("draft", {}), "n", 1), "badges": r.get("b", [])}}
+	var sc := Mat.score(cards, t, {})
+	sc.total = float(f.score)
+	return sc
+
+
+## Who won the round played at board stop i (1 on): 1 the player, -1 the ghost, 0 none yet or no ghost.
+static func stop_won(s: Dictionary, i: int) -> int:
+	if ghost_of(s).is_empty() or i < 1 or i > s.draft.race.stations.size():
+		return 0
+	var n: int = s.draft.race.stations[i - 1]
+	if n > s.draft.race.rounds.size():
+		return 0
+	return 1 if s.draft.race.rounds[n - 1].get("w", true) else -1
+
+
+## The score on the board (Draft.advance()): first to the finish wins (same round: more Quarks,
+## the same: a tie); the ghost finished and the player not: lost. Else a station node reached
+## marks the next round as its. The round's place on the board is kept for its ghost.
+static func advance(s: Dictionary) -> void:
+	var k: int = s.draft.race.rounds.size()
+	var done := DraftPath.finish_due(s)
+	var g := ghost_of(s)
+	var gn: int = g.rounds.size() if not g.is_empty() else 0
+	if done:
+		s.draft.race.done = true
+	if done or not g.is_empty() and k >= gn:
+		var mine := Draft.quarks(s)
+		var theirs := ghost_quarks(g, k)
+		finish(s, "won" if done and (g.is_empty() or k < gn or mine > theirs) else "tie" if done and k == gn and mine == theirs else "lost")
+	elif DraftPath.station_due(s):
+		s.draft.race.stations.append(int(s.draft.n))
+	if k > 0:
+		s.draft.race.rounds[k - 1].a = float(DraftPath.STATIONS) if done else DraftPath.board_at(s)
 
 
 ## The challenge ids round n draws from.
@@ -98,6 +180,9 @@ static func record(s: Dictionary, total: float) -> void:
 		return
 	var mat: Array = Util.get_or(s, "mat", []).duplicate()
 	var e := {"m": mat, "q": total, "b": Util.get_or(s.draft, "badges", []).duplicate()}
+	var f = foe(s, int(s.draft.n))
+	if f != null:
+		e.w = total >= float(f.score)
 	var ups := {}
 	var marks := {}
 	for n in mat:
@@ -145,14 +230,15 @@ static func visit(s: Dictionary, station: String) -> void:
 		DraftStations.offer_display_cards(s)
 
 
-## The board's finish reached: the race is over, no Grand Exhibition (the user, 2026-12-18).
-static func finish(s: Dictionary) -> void:
+## The race is over, no Grand Exhibition (the user, 2026-12-18): "won", "lost" or "tie".
+static func finish(s: Dictionary, result := "won") -> void:
 	s.ended = true
-	s.draft.won = true
+	s.draft.won = result != "lost"
+	s.draft.race.result = result
 
 
 ## The finished run as a ghost to keep: {nick, date, cap, rounds, quarks, seed, race rounds, deck, ups}.
-static func ghost(s: Dictionary) -> Dictionary:
+static func to_ghost(s: Dictionary) -> Dictionary:
 	return {"nick": s.draft.race.nick, "date": Time.get_datetime_string_from_system(true) + "Z", "cap": s.draft.get("cap", ""),
 		"n": s.draft.race.rounds.size(), "quarks": Draft.quarks(s), "seed": int(s.draft.race.seed),
 		"rounds": s.draft.race.rounds.duplicate(true), "stations": s.draft.race.stations.duplicate(),
