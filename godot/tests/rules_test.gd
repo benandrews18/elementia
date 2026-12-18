@@ -570,26 +570,28 @@ func _ready() -> void:
 	for st in Data.t("STATION_BY_NAME"):
 		for t in 20:
 			var sp := DraftPacks.start_packs(ds, st)
-			if sp.size() != 2 or sp.any(func(p): return p.cards.size() != 3 or p.cards.any(func(n): return not DraftPacks.shows(n, p)) or p.kind == "item" and not p.cards.has(p.name)):
+			if sp.size() != DraftPacks.START or sp.any(func(p): return p.cards.size() != 3 or p.cards.any(func(n): return not DraftPacks.shows(n, p)) or p.kind == "item" and not p.cards.has(p.name)):
 				check(false, "draft: %s's starting packs: %s" % [st, sp])
 	ds.draft.opts = ["Coral Reef", "Robot", "Homestead"]
 	check(not Draft.begin(ds, "Fruit Cake") and Draft.begin(ds, "Coral Reef") and ds.items == ["Coral Reef"]
 		and Mat.caps_owned(ds) == ["Coral Reef"] and Mat.caps_on(ds).is_empty(), "draft: the capstone chosen is owned (off the board till activated); its station's packs to open")
 	check(ds.draft.opts.all(func(p): return p.kind != "station" or p.name == "The Ocean"), "draft: the packs are its station's")
-	var first: Array = Game.draft_do(DraftPacks.open_start_pack) + Game.draft_do(DraftPacks.open_start_pack)
+	var first: Array = []
+	for i in DraftPacks.START:
+		first += Game.draft_do(DraftPacks.open_start_pack)
 	check(first.all(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" or Catalog.mat_card(n).points <= 12), "draft: the first packs are tier I")
-	check(first.size() == 6 and ds.items == ["Coral Reef"] + first and Draft.phase(ds) == "ready" and DraftPacks.open_start_pack(ds).is_empty(), "draft: two packs of 3 different cards")
+	check(first.size() == 3 * DraftPacks.START and first.duplicate().all(func(n): return first.count(n) == 1) and ds.items == ["Coral Reef"] + first and Draft.phase(ds) == "ready" and DraftPacks.open_start_pack(ds).is_empty(), "draft: 4 packs of 3 different cards")
 	var d_foe = DraftStations.rival(ds, int(ds.visits))
 	check(d_foe != null and d_foe.station == "The Ocean" and d_foe.score > 0 and d_foe.score <= DraftStations.OPENING, "draft: the first challenge is the starting capstone's station's, an easy display")
 	var d_wait := Draft.welcome(ds)
 	var d_first_acts: Array = DraftPay.offer(ds)
-	var d_gift: Array = DraftPay.gather(ds, "The Ocean") + DraftPay.gather(ds, "The Ocean")
-	check(d_wait and d_first_acts.size() == 2 and d_gift.size() == 4 and d_gift.all(func(g): return DraftPay.station_suits("The Ocean").has(g.sym) and Catalog.count(ds, g.sym) >= 1)
-		and DraftPay.gathering(ds).is_empty() and not Draft.welcome(ds), "draft: first 4 elements, its 2 activities tapped, 2 each, once")
+	var d_gift: Array = DraftPay.gather(ds, "The Ocean")
+	check(d_wait and d_first_acts.size() == 1 and d_gift.map(func(g): return g.sym) == Data.t("ELEMENT_SUIT_LABEL").keys() and Data.t("ELEMENT_SUIT_LABEL").keys().all(func(su): return Catalog.count(ds, su) == 1)
+		and DraftPay.gathering(ds).is_empty() and not Draft.welcome(ds), "draft: first 1 of each element, one tap, once")
 	check(ds.elements.keys().all(func(k): return Data.t("ELEMENT_SUIT_LABEL").has(k)), "draft: only suits held, no single elements")
 	Game.start_draft_check()
 	Game.deal_hand()
-	check(Game.check_hand() != null and ds.hand.hand.size() == 6 and Orders.current(ds).hash() == d_foe.order.hash() and Orders.tiers(int(ds.visits)).one == d_foe.score,
+	check(Game.check_hand() != null and ds.hand.hand.size() == Hand.start() and Orders.current(ds).hash() == d_foe.order.hash() and Orders.tiers(int(ds.visits)).one == d_foe.score,
 		"draft: challenge 1, the station's score to beat")
 	ds.erase("hand")
 	var d_open: Dictionary = ds.duplicate(true)

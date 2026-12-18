@@ -59,7 +59,8 @@ static func gather(s: Dictionary, station: String, act := -1) -> Array:
 			s.draft.erase("gather")
 	else:
 		s.draft.erase("gather")
-	var got := range(int(g.n)).map(func(_i): return Draft.give_element(s, Rng.pick(station_suits(station))))
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys() if g.get("gift") else range(int(g.n)).map(func(_i): return Rng.pick(station_suits(station)))  # the opening's: 1 of each
+	var got := suits.map(func(su): return Draft.give_element(s, su))
 	Draft.note(s, "gather", station, g.opts, {"pay": ",".join(got.map(func(x): return x.sym))})
 	return got
 

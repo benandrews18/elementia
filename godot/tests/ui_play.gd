@@ -304,7 +304,7 @@ func _draft_takes(app: App) -> void:
 		while Draft.phase(s) == "packs":
 			DraftPacks.open_start_pack(s)
 		Draft.welcome(s)
-		while not DraftPay.gathering(s).is_empty():  # its 2 activities
+		while not DraftPay.gathering(s).is_empty():  # the opening's gift
 			DraftPay.gather(s, DraftPay.gathering(s).opts[0])
 		Game.start_draft_check()
 		s.checkLog = [{"v": s.visits, "q": 300.0}]
@@ -348,6 +348,10 @@ func _draft_takes(app: App) -> void:
 func _draft_sells(app: App) -> void:
 	var s := Game.state
 	var dm: DisplayMatScreen = app.panel_node
+	var plain: Array = s.items.filter(func(n): return not Data.t("CAPSTONES").has(n) and n != "Wire")
+	s.items = s.items.filter(func(n): return Data.t("CAPSTONES").has(n)) + ["Wire"] + plain.slice(0, 6)  # 7 cards: one can go
+	dm._redraw()
+	await get_tree().process_frame
 	check(app.hub.face == "done" and not app.hub.muted and _find_meta(dm, "choice:take").text == "Done", "sell: none picked, Done")
 	var of: Array = s.items.filter(func(n): return not Data.t("CAPSTONES").has(n))
 	of.erase("Wire")
@@ -396,8 +400,9 @@ func _draft(app: App) -> void:
 	_map_looked_at(app, "choosing a capstone")
 	app._on_hub("home")
 	await get_tree().process_frame
-	check(app.home_face() == "open", "draft: its two packs to open")
-	for k in 2:
+	check(app.home_face() == "open", "draft: its packs to open")
+	check(app._screen.find_children("*", "", true, false).filter(func(c): return c.has_meta("cmp") and c.get_meta("cmp") == "draft:pack").all(func(c): return (c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).end.x <= app.size.x), "draft: the 4 packs fit across")
+	for k in DraftPacks.START:
 		app._on_hub("home")
 		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") != null), "draft: a pack fans out its cards")
 		for f in 4:  # its cards are built one a frame
@@ -413,18 +418,30 @@ func _draft(app: App) -> void:
 				low = maxf(low, (c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).end.y)
 		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") == null), "draft: tapped, they fly into the deck's list")
 		check(low > 0 and low <= app.size.y - HubBar.H + 1, "draft: they never go below the hub's top (%d of %d)" % [low, app.size.y - HubBar.H])
-	check(Game.state.items.size() == 7 and Mat.caps_owned(Game.state) == [cap], "draft: 6 cards and the capstone owned, then straight to the first challenge")
-	check(await _until(func(): return app.home_face() == "gather"), "draft: first its station's elements")
+	check(Game.state.items.size() == 1 + 3 * DraftPacks.START and Mat.caps_owned(Game.state) == [cap], "draft: 12 cards and the capstone owned")
+	check(await _until(func(): return app.home_face() == "gather"), "draft: first the opening's elements")
 	var home_st: String = DraftStations.rival(Game.state, int(Game.state.visits)).station
-	check(DraftPay.offer(Game.state).size() == 2, "draft: its 2 activities to tap")
+	check(DraftPay.offer(Game.state).size() == 1, "draft: one thing to tap")
 	var open_pop: RollPopup = app.get_children().filter(func(c): return c is RollPopup)[0]
-	for i in 2:
-		check(await _until(func(): return _find_meta(open_pop, "station:" + home_st) != null), "draft: activity %d to tap" % (i + 1))
-		_find_meta(open_pop, "station:" + home_st).gui_input.emit(_release())
+	check(await _until(func(): return _find_meta(open_pop, "station:" + home_st) != null), "draft: Gather Elements to tap")
+	_find_meta(open_pop, "station:" + home_st).gui_input.emit(_release())
+	for t in get_tree().get_processed_tweens():
+		t.custom_step(0.5)
+	await get_tree().process_frame
+	check(DraftPay.gathering(Game.state).is_empty() and Data.t("ELEMENT_SUIT_LABEL").keys().all(func(su): return Catalog.count(Game.state, su) == 1), "draft: tapped, 1 of each element")
+	for f in 30:
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(0.5)
 		await get_tree().process_frame
-	check(DraftPay.gathering(Game.state).is_empty() and Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) >= 4, "draft: both tapped, 4 elements")
+	check(app.home_face() == "gather", "draft: Gather on the middle button")
+	app._on_hub("home")  # Gather collects them
+	for f in 10:
+		for t in get_tree().get_processed_tweens():
+			t.custom_step(0.5)
+		await get_tree().process_frame
+	var _ok_begin: bool = await _until(func(): return app.home_face() == "begin")
+	check(_ok_begin, "draft: then the deck, Start on the middle button")
+	check(app._screen is DraftScreen and app._screen._rows.size() == 3 * DraftPacks.START, "draft: the whole deck listed")
 	for t in get_tree().get_processed_tweens():
 		t.custom_step(10)
 	app._on_hub("home")
@@ -607,7 +624,8 @@ func _draft(app: App) -> void:
 			check(_find_meta(app.panel_node, "choice:reroll") == null, "draft 1: once a choice")
 			_find_meta(app.panel_node, "choice:pass").pressed.emit()
 			check(Draft.phase(Game.state) != "cards" and Game.state.draft.log.any(func(e): return e.k == "skip"), "draft 1: Pass, on")
-			# 6 cards: none to sell (_draft_sells does), so the map next (the user, 2026-12-12)
+			check(await _until(func(): return Draft.phase(Game.state) == "sell" and app.home_face() == "done"), "draft 1: 12 cards: some to sell, Done with none picked")
+			app._on_hub("home")
 		if n > 0:
 			check(await _until(func(): return app.panel_node.draft._draft_cards()) and _find_meta(app, "draft:board") == null and DraftPath.unmapped(Game.state), "draft %d: gathered, then the choices, no map yet" % (n + 1))
 			await get_tree().process_frame
@@ -657,11 +675,11 @@ func _draft(app: App) -> void:
 			check(["metal", "organic", "reactive", "earth"].filter(func(x): return _find_meta(app.panel_node, "suits:ring:" + x).has_node("Lit")).size() == cost.size(), "draft %d: the counter lights what it costs" % (n + 1))
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
 			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == 16.0 - cost.values().reduce(func(a, b): return a + b, 0), "draft %d: paid" % (n + 1))
-			check(Game.state.items.size() == 7 + n + kept, "draft %d: one taken" % (n + 1))
+			check(Game.state.items.size() == 1 + 3 * DraftPacks.START + n + kept, "draft %d: one taken" % (n + 1))
 			var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)
 			var sorted := rows.duplicate()
 			sorted.sort()
-			check(rows.size() == 6 + n + kept and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
+			check(rows.size() == 3 * DraftPacks.START + n + kept and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
 			await get_tree().create_timer(1.9).timeout  # it flies into the deck, then the board
 		check(await _until(func(): return _find_meta(app, "draft:board") != null), "draft %d: the rewards taken, then the board" % (n + 1))
 		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before the board" % (n + 1))
@@ -720,10 +738,10 @@ func _draft(app: App) -> void:
 	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 4, "draft: in History; the map again after it")
 	Game.start_draft()  # the finish reached at challenge 20: the board, the Grand Exhibition, the medal, then the end
 	Draft.begin(Game.state, Game.state.draft.opts[0])
-	for i in 2:
+	while Draft.phase(Game.state) == "packs":
 		Game.draft_do(DraftPacks.open_start_pack)
 	Draft.welcome(Game.state)
-	while not DraftPay.gathering(Game.state).is_empty():  # its 2 activities
+	while not DraftPay.gathering(Game.state).is_empty():  # the opening's gift
 		DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
 	Game.state.draft.merge({"n": 20, "phase": "map", "unmapped": true, "stop": DraftPath.STATIONS - 1, "leg": {"from": 0.0, "to": 900.0}, "nodes": []}, true)
 	Game.state.checkLog = [{"v": Draft.round_of(18), "q": 700.0}, {"v": Draft.round_of(19), "q": 300.0}]
@@ -757,10 +775,10 @@ func _draft(app: App) -> void:
 	# A galactic choice, its card picked: on to the board by itself (it stopped on the mat; the user, 2026-12-16)
 	Game.start_draft()
 	Draft.begin(Game.state, Game.state.draft.opts[0])
-	for i in 2:
+	while Draft.phase(Game.state) == "packs":
 		Game.draft_do(DraftPacks.open_start_pack)
 	Draft.welcome(Game.state)
-	while not DraftPay.gathering(Game.state).is_empty():  # its 2 activities
+	while not DraftPay.gathering(Game.state).is_empty():  # the opening's gift
 		DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
 	Game.state.draft.merge({"n": 3, "phase": "galactic", "opts": ["pulsar"], "unmapped": true, "stop": 1, "leg": {"from": 0.0, "to": 300.0}}, true)
 	Game.state.draft.erase("rival")

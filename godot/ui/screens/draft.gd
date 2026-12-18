@@ -45,12 +45,20 @@ func _redraw() -> void:
 	var phase := Draft.phase(Game.state)
 	var packs := phase == "packs" or not _arriving.is_empty()  # the last pack's cards still landing
 	$Stations.visible = phase == "start"
-	$Packs.visible = packs
+	var review: bool = phase == "ready" and Game.ctx.get("deckReview", false)  # the opening's deck, then Start (the user, 2026-12-18)
+	$Packs.visible = packs or review
+	$Packs/Wood.visible = packs
+	$Packs/Title.position.y = 58  # high: 4 packs, then the deck, under it
 	if phase == "start":
 		_capstones()
 	elif packs:
 		TierNumeral.in_title($Packs/Title, "Open Your Tier", 1, "Packs!")
 		_packs()
+	elif review:
+		for c in $Packs/Title.get_children():
+			c.free()
+		$Packs/Title.text = "Your Deck!"
+		_deck_list($Packs/Title.get_rect().end.y + 10, 56)  # its title says it; clear of the element counters
 	StationScreen.corner_buttons($Corners, true, phase != "start")
 
 
@@ -131,16 +139,24 @@ func begin() -> void:
 		Game.draft_do(Draft.begin, [choice])
 
 
-## The first two packs, on the mat as every later choice of packs is; they
+## The first packs, 2 to a row, on the wood as every later choice of packs is; they
 ## swoop in from the right (the user, 2026-12-10). The deck's list under them.
 func _packs() -> void:
 	var left: Array = Game.state.draft.opts
-	var sz := Vector2(130, 182)
 	var page: Panel = $Packs/Wood
+	const GAP := 12.0
+	const SZ := Vector2(130, 182)
+	const K := 0.86  # 4 packs (the user, 2026-12-18): two rows, their names still readable
+	var sz := SZ * K
+	var rows := ceili(DraftPacks.START / 2.0)
+	page.position.y = $Packs/Title.get_rect().end.y + 10
+	page.size.y = rows * sz.y + (rows - 1) * GAP + 28
 	for i in left.size():
-		var p := MatChoice.choice_tile(left[i], sz, 1)
-		p.size = sz
-		p.position = Vector2((page.size.x - left.size() * sz.x - (left.size() - 1) * 24) / 2 + i * (sz.x + 24), 18)
+		var p := MatChoice.choice_tile(left[i], SZ, 1)
+		p.size = SZ
+		p.scale = Vector2.ONE * K
+		var in_row := mini(2, left.size() - i / 2 * 2)
+		p.position = Vector2((page.size.x - in_row * sz.x - (in_row - 1) * GAP) / 2 + i % 2 * (sz.x + GAP), 14 + i / 2 * (sz.y + GAP))
 		Juice._ignore_mouse(p)
 		p.mouse_filter = MOUSE_FILTER_STOP
 		p.set_meta("cmp", "draft:pack")
@@ -156,11 +172,11 @@ func _packs() -> void:
 
 
 ## The deck as rows by points, lowest first, as on the mat's choices.
-func _deck_list(y: float) -> void:
+func _deck_list(y: float, under := 0.0) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.position = Vector2(0, y)
-	scroll.size = Vector2(size.x, size.y - HubBar.H - 30 - y)
+	scroll.size = Vector2(size.x, size.y - HubBar.H - 30 - y - under)
 	var list := Control.new()
 	var names: Array = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))
 	names = Util.stable_sort(names, func(a, b): return Mat.card(Game.state, a).points - Mat.card(Game.state, b).points if Mat.card(Game.state, a).points != Mat.card(Game.state, b).points else a.nocasecmp_to(b))

@@ -146,6 +146,11 @@ trimmed", 2026-12-14).
    c. Draft & Craft: a single gathering option says "Tap to gather elements!", not "Choose an
       Activity!"; the run's start (after the opening packs) shows it too, the player taps the
       activity instead of getting the elements for free; that fly-in goes to the strip too (a).
+      (The run's start: done 2026-12-18, its own window; the later single options still say "Choose".)
+   d. Draft & Craft (the user, 2026-12-18): **build your own starter deck**, or pick a pre-made one per
+      capstone (a "constructed" feel). Parked: needs a card collection across runs and a deck builder.
+   e. Draft & Craft, if 4 opening packs feel random (2026-12-18): the 2 gift packs plus 6 picks of 1 of 3
+      leaning to the capstone's station (12 cards); a full 12-pick draft was the other option.
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
    balance, `tools/make_sounds.py` makes the files; the style is written there).
    Music: the user brings their own later.
@@ -319,6 +324,8 @@ godot/
 ## Decisions
 
 Recorded so they aren't re-argued. Add new ones with the date.
+
+- 2026-12-18: **Draft & Craft opens with 4 packs** (12 cards; `DraftPacks.START`), so the deck is bigger than a hand (7) from challenge 1: the same 6 cards were played every challenge for half the run. Then "Tap to Gather Elements!" (1 of each suit, one tap; was its station's 2 activities, 2 each), then the deck list with Start. A trial: if it feels random, Work queue 1d.e.
 
 - 2026-12-16: **F1 dev chat** (the user): desktop debug runs only (`tools/view.py`, the editor); `godot/dev/dev_chat.gd`, loaded by App when `OS.is_debug_build()`, `dev/*` excluded from every export. An exclusive Window blocks the game's input; notes in `<repo>/.devnotes/` (png + json with the run state, git-ignored). Processed with the `/devnotes` slash command in the desktop app (not a headless `claude -p` watcher: usage), one commit per note.
 - 2026-11-27 (the user, Quick Rules grill): **a second tutorial, Quick
@@ -544,6 +551,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 ## Log
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
+
+- 2026-12-18: Opening: `DraftPacks.START` 4 (a pack kind can come twice), packs in one row; `Draft.welcome` gather `{gift: true}` gives 1 of each suit (`DraftPay.gather`), RollPopup `heading`, `act:quark` icon; `Game.ctx.gift` / `deckReview` hold `_draft_next` back; DraftScreen "Your Deck!" list, hub face `begin` (Start). Side effect: a 12-card deck can sell at the first station (LEAST 6 unchanged). Tests updated.
 
 - 2026-12-17 (10): Badge swap: a Pass RoundButton beside Swap (draft_skip; the rules already allowed ""), held badges' text in frames under them (`MatChoice._swap_row`), the Comet reveal shows the badge's text. Rule test: Pass with 4 keeps them.
 - 2026-12-17 (9): `GalacticReveal.open_free()` / `play_free()`: Comet, Solar Flare, Lucky Star, Collapse, Space Dock animated (MatChoice._chosen awaits it); the play test doesn't go through a card-less one.

@@ -168,14 +168,14 @@ static func stage(s: Dictionary) -> int:
 	return stage_at(int(s.draft.n) - 1)
 
 
-## The opening's elements: its station's 2 activities to tap, 2 each (the user, 2026-12-17:
-## was 6 given). True if they wait (DraftPay.gathering()).
+## The opening's elements: one tap gathers 1 of each suit (the user, 2026-12-18; was its
+## station's 2 activities, 2 each). True if they wait (DraftPay.gathering()).
 static func welcome(s: Dictionary) -> bool:
 	var st = s.draft.get("welcome")
 	if st == null:
 		return false
 	s.draft.erase("welcome")
-	s.draft.gather = {"n": 2, "opts": [st], "acts": range(Data.t("DRAFT_ACTIONS")[st].size())}
+	s.draft.gather = {"n": Data.t("ELEMENT_SUIT_LABEL").size(), "opts": [st], "gift": true}
 	return true
 
 

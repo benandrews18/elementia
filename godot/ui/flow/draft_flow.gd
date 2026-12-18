@@ -62,13 +62,15 @@ func _draft_home() -> void:
 				if not app.get_children().any(func(c): return c is CardPrize):
 					CardPrize.run(app, _draft_next)
 				return
-			if Game.draft_do(Draft.welcome):  # the opening: its station's 2 activities on the mat, as after a beaten station; then straight to its challenge (the user, 2026-12-11/17)
-				app.open_panel("drawer")
-				Game.ctx.gathering = true
+			if Game.draft_do(Draft.welcome):  # the opening: 1 of each element in a window, then the whole deck with Start (the user, 2026-12-18)
+				Game.ctx.gift = true
 				_gather([], func():
-					Game.ctx.erase("gathering")
-					_draft_home(), "", null, true)
+					Game.ctx.erase("gift")
+					Game.ctx.deckReview = true
+					Game.state_changed.emit()
+					app.sync_hub())
 				return
+			Game.ctx.erase("deckReview")  # its Start
 			Game.start_draft_check()
 			var foe = DraftStations.rival(Game.state, int(Game.state.visits))
 			var final := Draft.grand(Game.state)
@@ -166,6 +168,8 @@ func _draft_next() -> void:
 			app.panel_node.playing = true
 		DraftBoard.show_on(app, _to_pour(_advance), _draft_next)
 	elif is_inside_tree() and Draft.phase(Game.state) == "ready":
+		if Game.ctx.get("deckReview") or Game.ctx.get("gift"):
+			return  # the opening's gift and deck: only its Start goes on
 		if app.panel_node is DisplayMatScreen:
 			app.panel_node.playing = true  # as it is until the curtain covers it
 		_draft_home()
@@ -327,6 +331,9 @@ func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = 
 		pop.offer = offer.map(func(o): return o[0])
 		pop.actions = offer.map(func(o): return o[1])
 		pop.each = g.has("acts")
+		if g.get("gift"):  # the opening's: one big tap, the Convert button's picture
+			pop.actions = [["Gather Elements", "act:quark"]]
+			pop.heading = "Tap to Gather Elements!"
 		pop.more = int(g.n) * (offer.size() if pop.each else 1)
 		pop.on_pick = func(st: String, i: int) -> Array: return Game.draft_do(DraftPay.gather, [st, offer[i][2]])
 		if (reward != null or on_mat) and app.panel_node is DisplayMatScreen and is_instance_valid(app.panel_node._page):

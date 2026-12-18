@@ -6,10 +6,11 @@
 class_name DraftPacks
 
 const PACK := 3  # cards in a pack
+const START := 4  # packs a run opens with: 12 cards, more than a hand (the user, 2026-12-18; was 2)
 const ITEM_MOST := 12  # points: the most an item pack's tier 2 cards have (every station has an item then)
 
 
-## The deck's first two packs, each with its cards: tier I, of two of the
+## The deck's first START packs, each with its cards: tier I, of two of the
 ## station's colours, the station itself and a tier 1 item found there that
 ## other cards need (that pack holds the item and cards made with it).
 static func start_packs(s: Dictionary, station: String) -> Array:
@@ -21,8 +22,9 @@ static func start_packs(s: Dictionary, station: String) -> Array:
 	var out := []
 	var own: Array = s.items
 	s.items = own.duplicate()
-	for p in Hand._shuffled(kinds):
-		if out.size() == 2 or pack_pool(s, p, 1).size() < PACK or p.kind == "item" and s.items.has(p.name):
+	for k in Hand._shuffled(kinds) + Hand._shuffled(kinds):  # a kind can come twice: none of the same cards
+		var p: Dictionary = k.duplicate()
+		if out.size() == START or pack_pool(s, p, 1).size() < PACK or p.kind == "item" and s.items.has(p.name):
 			continue
 		p.cards = [p.name] if p.kind == "item" else []
 		s.items.append_array(p.cards)
@@ -218,7 +220,7 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 			s.ups = Util.get_or(s, "ups", {})
 			s.ups[n] = DraftCaps.join_level(s, n, 0)
 	s.items.append_array(got)
-	if s.draft.opts.is_empty():  # then its station's elements (Draft.welcome()) and its challenge, the first (the user, 2026-12-11)
+	if s.draft.opts.is_empty():  # then the opening's elements (Draft.welcome()), the deck, and its challenge, the first (the user, 2026-12-11/18)
 		var cap: Array = s.items.filter(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE")
 		if not cap.is_empty():
 			var st: String = Catalog.entry(cap[0]).station

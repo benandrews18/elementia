@@ -32,6 +32,7 @@ var more := 0
 var on_pick: Callable  # (station, i: which of `offer`) -> the elements
 var actions: Array = []  # each of offer's [name, icon]; none: DraftPay.action()'s
 var each := false  # all of them tapped in turn (a beaten station's activities)
+var heading := ""  # the title over `offer` ("": Choose an Activity!)
 var page: Control  # Draft & Craft's challenge reward: the activities on this mat page, the elements
 	# shown where the tapped one was, flying into the mat's counter by themselves; no Gather (the user, 2026-12-16)
 var _strip: Control  # the counter, over the dark
@@ -97,7 +98,7 @@ func _ready() -> void:
 		pick.position = Vector2((bw - pick.size.x) / 2, top + (row_h - pick.size.y - SOON - 8) / 2)
 		$Box/Chips.add_child(pick)
 		var soon := _soon(bw, pick.position.y + pick.size.y + 8)
-		_title("Choose an Activity!")
+		_title(heading if heading != "" else "Choose an Activity!")
 		pick.picked.connect(func(st: String):
 			_title("Gathering")
 			soon.queue_free()

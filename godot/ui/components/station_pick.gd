@@ -48,7 +48,7 @@ static func make(stations: Array, w: float, ink: Color, actions: Array = []) -> 
 		b.name = "Disc"
 		b.position = Vector2(0, top)
 		c.add_child(b)
-		var suits := DraftPay.station_suits(st)
+		var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys() if actions and actions[i][1] == "act:quark" else DraftPay.station_suits(st)  # the opening's gift: 1 of each
 		var step := 2 * asin((SUIT + 0.02) / 2 / ARC)  # side by side along the arc
 		for j in suits.size():
 			var ic := Tok.icon("suitdisc:" + suits[j], suit)

@@ -231,7 +231,7 @@ Replaces the first version's start, shops, selling and station rewards.
 
 | Decision | Choice | Why | Revisit when |
 |---|---|---|---|
-| Start | Choose 1 of 3 capstones, unbuilt, in the mat's Capstones tab; its station gives the starting packs | A plan and an identity from turn one | |
+| Start | Choose 1 of 3 capstones, unbuilt, in the mat's Capstones tab; its station gives the starting packs: 4 tier I packs, 12 cards (the user, 2026-12-18; was 2), then "Tap to Gather Elements!" (1 of each), then the deck shown with Start | A plan and an identity from turn one; a deck bigger than the hand from challenge 1 | the same cards every challenge |
 | Building a capstone | Pay its usual suit cost (3 elements) from the Capstones tab, any time outside a challenge's plays; then its power, points and icons count | The user: elements need a job without shops | builds come too early (sims: one capstone takes 13% to 90%+) |
 | One-time bonus on building | None (the user, 2026-12-12: removed; they were never shown, and moving them to the stations was turned down) | A capstone is one card with one power | |
 | More capstones | On rival displays in later rounds (their own station's), and now and then in the card choice after a challenge, where one takes 2 of the 3 places; taken free, unbuilt, into the Capstones tab and built there for its 3 elements (the user, 2026-12-04); 2 on the mat at most (the toggle picks) | 7 Wonders Duel's wonders | |

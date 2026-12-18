@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18
+
+- Draft & Craft: a run now opens with 4 packs (12 cards) instead of 2, so your deck is bigger than your hand from the first challenge.
+- Draft & Craft: after the opening packs, tap to gather 1 of each element, then see your whole deck (tap a card's picture to inspect it) and tap Start.
+
 ## 2026-12-17
 
 - Draft & Craft: with 4 badges, you can now Pass on a new badge and keep yours (a Pass button beside Swap). Each of your 4 badges shows what it does under it while you choose, and a Comet's new badge shows what it does too.

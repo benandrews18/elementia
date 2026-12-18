@@ -31,7 +31,7 @@ func _ready() -> void:
 		while Draft.phase(s) == "packs":
 			DraftPacks.open_start_pack(s)
 		Draft.welcome(s)
-		while not DraftPay.gathering(s).is_empty():  # its 2 activities
+		while not DraftPay.gathering(s).is_empty():  # the opening's gift
 			DraftPay.gather(s, DraftPay.gathering(s).opts[0])
 		var since := 0
 		var raw := []
