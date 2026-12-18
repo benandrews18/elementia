@@ -2,6 +2,11 @@
 
 ## 2026-12-18
 
+- Draft & Craft selling: a "Sell Items" header; a station takes at most a display of 4 squares (4 tier 1 cards, or 2 bigger ones, or 1 bigger and 2 tier 1). The picked cards fill those squares on the left (picture and icons); tap one there or in the deck list to put it back. Payout sits on the right.
+- Draft & Craft: drawing by an element with none of its colour left in the deck draws a random tier 1 card instead.
+- The deck list's hand/discard/mat icons are a bit bigger, sit over the row's corner and go behind the buttons.
+- The Pass button's flag has no dark box behind it.
+- Cards on the display mat no longer show a collection star (as in the hand).
 - Draft & Craft: Pass is now its own round button on the display's top-right corner whenever you can pass (cards, badges, galactic packs); the middle button only takes.
 - Draft & Craft: your badges show on the display's top edge while you choose; a new badge flies up into its place there (a swapped-in badge takes the old one's spot).
 - Draft & Craft: tap the picked card, badge or pack again to unpick it (the big card too).

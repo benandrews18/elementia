@@ -524,14 +524,13 @@ func _mark_where(row: Control, n: String) -> void:
 	var k := _where(n)
 	if k == "":
 		return
-	var px := 24.0
+	var px := 24.0 if row is ItemCard else 29.0  # a list row's: bigger, over its corner (the user, 2026-12-18)
 	var d := Panel.new()
 	d.name = "Where " + n.validate_node_name()  # beside the card, not in it: never faded with it
 	d.add_theme_stylebox_override("panel", Tok.box(Color(WHERE[k][1]), px / 2, 1.5, Tok.GOLD, 0, 2, Color(0, 0, 0, 0.4)))
 	d.size = Vector2(px, px)
-	d.position = row.position + (Vector2(row.size.x - px * 0.6, -px * 0.4) if row is ItemCard else Vector2(row.size.x - px - 5, 5))  # a card: over its corner, its own icons clear; a list row: inside its corner
-	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	d.z_index = 1
+	d.position = row.position + (Vector2(row.size.x - px * 0.6, -px * 0.4) if row is ItemCard else Vector2(row.size.x - px * 0.75, -px * 0.25))  # over the corner, its own icons clear
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE  # no z_index: under the screen's buttons and the hub
 	var path: String = WHERE[k][0]
 	var ic: TextureRect = Tok.icon("ui:play", px * 0.7)
 	if path.begins_with("res://"):
@@ -947,11 +946,10 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 	var lit_suits: Array = sc.combos.suit.map(func(g): return g.name)
 	var lit_st: Array = sc.combos.station.map(func(g): return g.name)
 	var in_combo := MatChips.combo_members(cards, sc)
-	var stars := MatChips.starred(Game.check_hand()) if Game.check_hand() != null else {}
 	var zero := Mat.zeroes(Game.state, cards) if rival.is_empty() else []
 	var card_opts := func(c: Dictionary, mini: bool) -> Dictionary:
 		return {"mini": mini, "in_grid": false, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
-			"combo": in_combo.has(c.name), "zero": zero.has(c.name), "star": stars.get(c.name, ""), "no_name": true,
+			"combo": in_combo.has(c.name), "zero": zero.has(c.name), "no_name": true,  # no collection star: the Collections button's "!" is the sign (the user, 2026-12-18)
 			"level": Mat.level(Game.state, c.name) if rival.is_empty() else 0, "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
 	for i in pack.slot.size():
 		var sl: Dictionary = pack.slot[i]

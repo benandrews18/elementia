@@ -360,7 +360,7 @@ player was saving. The lit "?" ring is the only warning before Play.
 | The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 4 tier 1 packs, 1 tier 2 pack (second half), 2 single cards (one in each half) | **assumed** |
 | Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`DraftPacks.top_cards`) | **assumed** |
 | Nothing it can give | Every card gold already: Skip and Gather's 2 or 3 elements instead | **assumed** |
-| Selling | After a station challenge, once every reward and choice is taken, sell any number of cards to the station just beaten; replaces "no selling" (F2, 2026-12-04) | The user |
+| Selling | After a station challenge, once every reward and choice is taken, sell cards to the station just beaten, up to a display of 4 squares (tier 1 one, the rest two; the user, 2026-12-18); replaces "no selling" (F2, 2026-12-04) | The user |
 | After a beaten station | Its elements, its badge, 1 of 3 of its cards, selling to it, and only then the map: the score pours in, the nodes passed are collected, then the next challenge (2026-12-12). After any other challenge the map still comes right after gathering | The user (the badge right after the elements: as it was) |
 | Sale price | (Tier 1: changed by F6.) 1 element of the card's suit, tier 1 too. Silver pays 2, gold 3. Double for a card that belongs to the station buying | The user, 2026-12-12 (several suits on a card: each element one of them at random: **assumed**) |
 | Not for sale | Capstones; a deck keeps 6 cards, as when there were shops | The user, 2026-12-12 |

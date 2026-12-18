@@ -360,7 +360,7 @@ func _draft_sells(app: App) -> void:
 	var pays := DraftPay.sale(s, [of[0]])
 	tap.call(of[0])
 	await get_tree().process_frame
-	check(dm.draft.sale == [of[0]] and pays == {"any": 1} and _find_meta(dm, "sell:card:Wire").has_node("Station") and _find_meta(dm, "inv:" + of[0]).has_node("Lit") and _find_meta(dm, "sell:" + pays.keys()[0]) != null and _find_meta(dm, "sell:card:" + of[0]) != null, "sell: a row tapped is picked, its icon and what it pays on the mat")
+	check(dm.draft.sale == [of[0]] and pays == {"any": 1} and _find_meta(dm, "inv:" + of[0]).has_node("Lit") and _find_meta(dm, "sell:" + pays.keys()[0]) != null and _find_meta(dm, "sell:card:" + of[0]) != null, "sell: a row tapped is picked, its icon and what it pays on the mat")
 	check(app.hub.face == "sell" and _find_meta(dm, "choice:take").text == "Sell", "sell: then Sell")
 	tap.call(of[1])
 	check(dm.draft.sale == [of[0]] and is_instance_valid(dm._toast), "sell: 6 cards stay")

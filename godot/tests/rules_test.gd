@@ -658,6 +658,11 @@ func _ready() -> void:
 	var d_t2: String = DraftPacks.pool(ds, ["COMPONENT"]).filter(func(n): return Catalog.mat_card(n).pips.size() == 1)[0]
 	var d_t2su: String = Catalog.mat_card(d_t2).pips[0]
 	var d_other := "metal" if d_t2su != "metal" else "organic"
+	var d_dr: Dictionary = ds.duplicate(true)
+	var d_sym: String = Data.t("ELEMENT_SUIT").keys().filter(func(k): return not Catalog.mat_card("Engine").pips.has(Data.t("ELEMENT_SUIT")[k]))[0]
+	d_dr.elements = {d_sym: 1.0}
+	var d_dhand := {"deck": ["Engine", "Water"], "hand": []}
+	check(Hand.suit_draw(d_dhand, d_dr, d_sym) == "" and d_dhand.hand == ["Water"], "draw: none of its colour left, a tier 1 card")
 	ds.draft.merge({"phase": "cards", "opts": [d_t2], "shine": {}}, true)
 	ds.elements = {d_other: 1.0}
 	check(not DraftPay.can_buy(ds, d_t2) and not DraftPacks.choose_card(ds, d_t2) and not ds.items.has(d_t2) and Draft.phase(ds) == "cards", "draft: a card isn't bought without an element of its colour")
@@ -1012,6 +1017,7 @@ func _ready() -> void:
 	for bad in [["Robot"], ["Sand", "Sand"], ["Nope"], ["Water", "Sand", "Wire"]]:
 		DraftPay.sell(d_sell, bad)
 	check(d_sell.items == d_kept and d_sell.elements.is_empty() and Draft.phase(d_sell) == "sell", "sell: no capstones, nothing twice, 6 cards stay")
+	check(DraftPay.sale_fits(["Water", "Sand", "Water", "Sand"]) and DraftPay.sale_fits(["Engine", "Water", "Sand"]) and not DraftPay.sale_fits(["Engine", "Clock", "Water"]), "sell: a display of 4: tier 1 one square, the rest two")
 	var d_got := DraftPay.sell(d_sell, ["Water", d_one])
 	check(d_got.size() == 3 and d_got.all(func(g): return g.sym == d_suit) and d_sell.elements.values().reduce(func(a, b): return a + b, 0.0) == 3
 		and d_sell.items.size() == 7 and d_sell.ups.is_empty() and d_sell.cardBonus == {"Sand": 2.0} and Draft.phase(d_sell) == "ready" and not d_sell.draft.has("buyer")

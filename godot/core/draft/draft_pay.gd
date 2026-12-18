@@ -68,6 +68,17 @@ static func gather(s: Dictionary, station: String, act := -1) -> Array:
 # ---- selling to a beaten station (the user, 2026-12-12)
 
 const LEAST := 6  # cards a deck keeps
+const SELL_ROOM := 4  # a station takes a display this big: 4 tier 1 cards or 2 others (the user, 2026-12-18)
+
+
+## The display room a card sold takes: tier 1 one square, the rest two.
+static func sell_room(name: String) -> int:
+	return 1 if Mat.is_tier1(Catalog.mat_card(name)) else 2
+
+
+## These fit the station's display.
+static func sale_fits(names: Array) -> bool:
+	return names.reduce(func(a, n): return a + sell_room(n), 0) <= SELL_ROOM
 
 
 ## How many cards can be sold: never a capstone, LEAST stay.
@@ -116,7 +127,7 @@ static func _sale_suits(s: Dictionary, name: String) -> Array:
 ## Sells these, none too: then on to the next challenge. Returns the elements, [{face, sym}] for RollPopup.
 static func sell(s: Dictionary, names: Array) -> Array:
 	if Draft.phase(s) != "sell" or names.size() > most_sold(s) \
-			or names.any(func(n): return not s.items.has(n) or not DraftPacks.PLAIN.has(Data.t("ITEM_TIER")[n]) or names.count(n) > 1):
+			or names.any(func(n): return not s.items.has(n) or not DraftPacks.PLAIN.has(Data.t("ITEM_TIER")[n]) or names.count(n) > 1) or not sale_fits(names):
 		return []
 	var got := []
 	for n in names:

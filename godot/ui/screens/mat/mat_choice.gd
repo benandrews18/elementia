@@ -457,69 +457,86 @@ func _sell_page(page: Control) -> void:
 	_pays(DraftPay.sale(Game.state, sale))
 
 
-## "Tap cards to sell" over the picked cards' icons (the user, 2026-12-12/17), each with its station
-## on its corner, lit if that's the one buying; under them a darker "Payout" box with the elements
-## they pay ({suit: n}, "any": one of a card's several suits) in a row.
+## "Sell Items" in a band, the 4 colours on its foot (the user, 2026-12-18); under it on
+## the left the station's display of 4 squares (DraftPay.SELL_ROOM), the picked cards
+## filling it (tier 1 one square, the rest a column; picture and icons, a tap: back),
+## on the right a darker "Payout" box with the elements they pay ({suit: n}, "any").
 var _discs: Array = []
 func _pays(of: Dictionary) -> void:
 	for c in _tally.get_children():
 		_tally.remove_child(c)
 		c.queue_free()
 	_discs.clear()
-	const GAP := 14.0
+	const GAP := 12.0
+	const BAND := 34.0
+	const SUIT := 24.0
 	var w := _tally.size.x - 2 * GAP
-	var l := Tok.label("Tap cards to sell", 16, Tok.CARD_INK, 800)
+	var band := Panel.new()
+	band.add_theme_stylebox_override("panel", Tok.box(Color("#5a3d1e"), 10, 3, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.35)))
+	band.position = Vector2(GAP, 8)
+	band.size = Vector2(w, BAND)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.set_meta("cmp", "sell:head")
+	_tally.add_child(band)
+	var l := Tok.label("Sell Items", 19, Color.WHITE, 900)
+	l.add_theme_color_override("font_shadow_color", Color.BLACK)
+	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.size = Vector2(_tally.size.x, 26)
-	l.position.y = 8
-	_tally.add_child(l)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = Vector2(w, BAND - SUIT / 2 + 4)
+	band.add_child(l)
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
+	for i in suits.size():  # over the band's bottom border
+		var ic := Tok.icon("suitdisc:" + suits[i], SUIT)
+		ic.position = Vector2(_tally.size.x / 2 + (i - suits.size() / 2.0) * (SUIT + 4) + 2, band.position.y + BAND - SUIT / 2)
+		_tally.add_child(ic)
+	var top := band.position.y + BAND + SUIT / 2 + 6
 	var foot := _tally.size.y - RoundButton.D / 2 - 6  # the round button on the page's foot
-	var box_h := minf(Tok.up(1.35) * 46 + 34, foot * 0.45)
+	var h := foot - top
+	var col := minf(h * 0.72, (w - GAP) * 0.3)  # a card's width; a column is a card's height
+	var cols := 2
+	for c in cols:
+		_tally.add_child(DisplayMatScreen._dashed(Rect2(GAP + c * (col + 6), top, col, h), 10))
+	var half := (h - 6) / 2
+	var used := [0, 0]  # each column's squares
+	for n in sale:
+		var big := DraftPay.sell_room(n) == 2
+		var c := used.find(1) if not big and used.has(1) else used.find(0)
+		if c < 0:
+			continue
+		var card := ItemCard.make(n, {"mini": true, "in_grid": false})
+		card.size = Vector2(col, h if big else half)
+		card.position = Vector2(GAP + c * (col + 6), top + (half + 6 if used[c] == 1 else 0.0))
+		used[c] += 2 if big else 1
+		card.set_meta("cmp", "sell:card:" + n)
+		Juice._ignore_mouse(card)
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.gui_input.connect(func(ev): if Tap.tap(ev):
+			pick_sale(n))
+		_tally.add_child(card)
+		var pts := card.get_node_or_null("Badge")  # no points here: what it pays is on the right
+		if pts:
+			pts.visible = false
+	var bx := GAP + cols * (col + 6)
 	var box := Panel.new()
 	box.add_theme_stylebox_override("panel", Tok.box(Color(0, 0, 0, 0.18), 10))
-	box.position = Vector2(GAP, foot - box_h)
-	box.size = Vector2(w, box_h)
+	box.position = Vector2(bx, top)
+	box.size = Vector2(GAP + w - bx, h)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tally.add_child(box)
 	var pl := Tok.label("Payout", 14, Tok.CARD_INK, 900)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pl.size = Vector2(w, 22)
+	pl.size = Vector2(box.size.x, 22)
 	pl.position.y = 4
 	box.add_child(pl)
-	var top := l.position.y + l.size.y + 4
-	var room := box.position.y - 6 - top  # the icons' part
-	var side := 40.0 * Tok.up(1.35)  # as big as they all fit
-	while side > 10 and ceili(sale.size() / floorf(w / side)) * side > room:
-		side -= 1
-	var cols := maxi(1, int(w / side))
-	var rows := ceili(sale.size() / float(cols))
-	for i in sale.size():
-		var ic := Tok.icon(Data.t("ITEM_EMOJI")[sale[i]], side - 4)
-		var in_row := mini(cols, sale.size() - i / cols * cols)
-		ic.position = Vector2((_tally.size.x - in_row * side) / 2 + i % cols * side + 2, top + (room - rows * side) / 2 + i / cols * side)
-		ic.set_meta("cmp", "sell:card:" + sale[i])
-		_tally.add_child(ic)
-		var home := DraftPay.sells_home(Game.state, sale[i])
-		var st: String = Game.state.draft.buyer if home else Catalog.mat_card(sale[i]).stations[0]
-		var b := Panel.new()  # its station
-		var px_st := maxf(18, side * 0.5)
-		b.name = "Station"
-		b.size = Vector2(px_st, px_st)
-		b.position = Vector2(side - 4 - px_st * 0.7, -px_st * 0.3)
-		b.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(st).darkened(0.25), px_st / 2, 2, Tok.GLOW if home else Color(0, 0, 0, 0.5), 5 if home else 0, 0, Tok.GOLD_BRIGHT))
-		var si := Tok.icon(Catalog.station(st).emoji, px_st * 0.68)
-		si.position = Vector2.ONE * px_st * 0.16
-		b.add_child(si)
-		if not home:
-			b.modulate = Color(0.85, 0.85, 0.85, 0.75)
-		Juice._ignore_mouse(b)
-		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ic.add_child(b)
-	var keys: Array = (Data.t("ELEMENT_SUIT_LABEL").keys() + ["any"]).filter(func(k): return of.has(k))
-	var px := minf(minf(Tok.up(1.35) * 46, box_h - 30), (w - GAP) / maxf(1, keys.size()) - GAP)
+	var keys: Array = (suits + ["any"]).filter(func(k): return of.has(k))
+	var per := 2 if keys.size() > 2 else 1  # a column, or two
+	var px := minf(Tok.up(1.35) * 46, minf((box.size.x - GAP) / per - GAP, (h - 30) / ceilf(keys.size() / float(per)) - 6))
 	for i in keys.size():  # none (tier 1 cards, not its own): for nothing
 		var d := DraftBoard.element_disc(keys[i], int(of[keys[i]]), px)
-		d.position = box.position + Vector2((w - keys.size() * (px + GAP) + GAP) / 2 + i * (px + GAP), 26 + (box_h - 30 - px) / 2)
+		var in_row := mini(per, keys.size() - i / per * per)
+		var rows := ceili(keys.size() / float(per))
+		d.position = box.position + Vector2((box.size.x - in_row * (px + GAP) + GAP) / 2 + i % per * (px + GAP), 26 + (h - 30 - rows * (px + 6) + 6) / 2 + i / per * (px + 6))
 		d.set_meta("cmp", "sell:" + keys[i])
 		_tally.add_child(d)
 		_discs.append(d)
@@ -534,6 +551,9 @@ func pick_sale(n: String) -> void:
 		Sfx.play("unpick")
 	elif sale.size() >= DraftPay.most_sold(Game.state):
 		mat._show_toast("Your deck keeps at least %d cards." % DraftPay.LEAST)
+		return
+	elif not DraftPay.sale_fits(sale + [n]):
+		mat._show_toast("The display holds %d squares." % DraftPay.SELL_ROOM)
 		return
 	else:
 		sale.append(n)

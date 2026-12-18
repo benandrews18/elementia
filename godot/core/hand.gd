@@ -222,7 +222,7 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 	if card == "":
 		card = suit_card(h, sym, s)
 	if card == "":
-		return ("No %s cards left in the deck." if Draft.on(s) else "No %s or tier 1 cards left in the deck.") % Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)
+		return "No %s or tier 1 cards left in the deck." % Data.t("ELEMENT_SUIT_LABEL").get(suit, suit)
 	s.elements[sym] = Catalog.count(s, sym) - 1
 	if s.elements[sym] <= 0:
 		s.elements.erase(sym)
@@ -232,10 +232,13 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 
 
 ## The deck's first card with this element's suit pip, else its first tier 1
-## card ("" if neither). Draft & Craft: one of its suit's at random, never a tier 1 (the user, 2026-12-14).
+## card ("" if neither). Draft & Craft: one of its suit's at random (the user, 2026-12-14); none
+## left, a tier 1 card at random (the user, 2026-12-18).
 static func suit_card(h: Dictionary, sym: String, s := {}) -> String:
 	if Draft.on(s):
 		var some := suit_cards(h, sym, s)
+		if some.is_empty():
+			some = h.deck.filter(func(n): return Mat.card(s, n) != null and Mat.is_tier1(Mat.card(s, n)))
 		return "" if some.is_empty() else Rng.pick(some)
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
 	for n in h.deck:
