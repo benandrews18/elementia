@@ -33,6 +33,281 @@ static func open(on: Control, effect: String, name: String) -> GalacticReveal:
 	return r
 
 
+## A card-less effect (Comet, Solar Flare, Lucky Star, Collapse, Space Dock; the user,
+## 2026-12-17): call before it's applied, then play_free() with what it changed.
+static func open_free(on: Control, effect: String) -> GalacticReveal:
+	var r := GalacticReveal.new()
+	r.id = effect
+	r.size = on.size
+	r.set_meta("cmp", "galactic:reveal")
+	var bg := ColorRect.new()
+	bg.color = Color(0, 0, 0, 0.72)
+	bg.size = r.size
+	bg.mouse_filter = MOUSE_FILTER_IGNORE
+	r.add_child(bg)
+	r._was = {"badges": Badges.held(Game.state).duplicate(), "elements": Game.state.elements.duplicate(), "ups": Util.get_or(Game.state, "ups", {}).duplicate()}
+	on.add_child(r)
+	return r
+
+
+var _was := {}  # a card-less effect's: the run before it
+var _span := Vector2(0, 0)  # what it shows, top and bottom: its heading over it, the hint under it
+
+
+## What a card-less effect did, shown; then a tap (Comet's badge and Solar Flare's elements fly to the Inventory).
+func play_free() -> void:
+	var s := Game.state
+	var heading := ""
+	var flying: Array = []
+	if not Juice.on():
+		_finish()
+		return
+	await get_tree().create_timer(0.2).timeout
+	match id:
+		"comet":
+			var got: Array = Badges.held(s).filter(func(b): return not _was.badges.has(b))
+			if got.is_empty() and s.draft.get("freeBadge") and not s.draft.opts.is_empty():  # full: offered in one's place
+				got = [s.draft.opts[0]]
+			heading = "New Badge!"
+			if not got.is_empty():
+				flying = await _comet(got[0])
+				if not Badges.has(s, got[0]):  # yours once you've picked one to swap out
+					flying = []
+		"solar_flare":
+			var more := []
+			for sym in s.elements:
+				for i in int(Catalog.count(s, sym) - float(_was.elements.get(sym, 0))):
+					more.append(sym)
+			heading = "+%d Elements!" % more.size()
+			flying = await _flare(more)
+		"lucky_star":
+			var ups: Dictionary = Util.get_or(s, "ups", {})
+			var to := ""
+			for n in ups:
+				if int(ups[n]) != int(_was.ups.get(n, 0)):
+					to = n
+			heading = "Gold-Plated!"
+			if to != "":
+				await _lucky(to)
+		"collapse":
+			heading = "Pick 1 badge to count twice"
+			await _collapse()
+		"space_dock":
+			heading = "+1 Badge Slot"
+			await _dock()
+	if is_instance_valid(_card):
+		_span = Vector2(_card.position.y, _card.position.y + _card.size.y)
+	_title(heading)
+	_end_ok = true
+	_hint()
+	await done
+	if not flying.is_empty():
+		var live := flying.filter(func(c): return is_instance_valid(c))
+		for c in live:
+			c.reparent(App.current)
+		Juice.to_inventory(live, func(): pass)
+
+
+func _title(text: String) -> void:
+	if text == "":
+		return
+	var t := Tok.label(text, 30, Tok.GLOW, 900)
+	t.add_theme_color_override("font_shadow_color", Color.BLACK)
+	t.add_theme_constant_override("shadow_offset_y", 3)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.size = Vector2(size.x, 44)
+	t.position.y = maxf(10, _span.x - 56)
+	t.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(t)
+	t.pivot_offset = t.size / 2
+	t.scale = Vector2.ONE * 0.6
+	t.create_tween().tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _hint() -> void:
+	var hint := Tok.label("Tap to continue", 20, Color.WHITE, 700)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.size = Vector2(size.x, 30)
+	hint.position.y = minf(size.y - 40, _span.y + 40)
+	hint.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(hint)
+
+
+func _centre() -> Vector2:
+	return Vector2(size.x / 2, size.y * 0.45)
+
+
+## Comet: a streak from the top corner; where it lands, the badge.
+func _comet(badge: String) -> Array:
+	var px := size.x * 0.12
+	var c := Tok.icon(Data.t("GALACTIC_BY_ID")["comet"].emoji, px)
+	c.pivot_offset = c.size / 2
+	c.position = Vector2(-px, size.y * 0.08)
+	add_child(c)
+	var t := create_tween()
+	t.tween_property(c, "position", _centre() - c.size / 2, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(c, "scale", Vector2.ONE * 1.6, 0.45)
+	for i in 6:  # its tail
+		t.parallel().tween_callback(_spark.bind(c)).set_delay(i * 0.06)
+	await t.finished
+	c.queue_free()
+	Juice.firework(self, _centre())
+	Sfx.play("fanfare")
+	var b := BadgeView.make(badge, size.x * 0.32)
+	_span = Vector2(_centre().y - b.size.y * 0.7, _centre().y + b.size.y / 2 + 40)  # its art spills past its box
+	b.position = _centre() - b.size / 2
+	b.pivot_offset = b.size / 2
+	Juice._ignore_mouse(b)
+	add_child(b)
+	_pop(b)
+	var nm := Tok.label(String(Data.t("BADGES").filter(func(r): return r.id == badge)[0].name), 20, Color.WHITE, 800)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.size = Vector2(size.x, 30)
+	nm.position.y = b.position.y + b.size.y + 10
+	nm.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(nm)
+	await get_tree().create_timer(0.3).timeout
+	return [b]
+
+
+func _spark(from: Control) -> void:
+	if not is_instance_valid(from):
+		return
+	var d := ColorRect.new()
+	d.color = Color(1, 0.9, 0.5)
+	d.size = Vector2(6, 6)
+	d.position = from.position + from.size / 2
+	d.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(d)
+	var t := d.create_tween()
+	t.tween_property(d, "modulate:a", 0.0, 0.35)
+	t.parallel().tween_property(d, "scale", Vector2.ONE * 0.2, 0.35)
+	t.tween_callback(d.queue_free)
+
+
+## Solar Flare: a sun swells and turns, and the elements gained burst out of it into a ring.
+func _flare(syms: Array) -> Array:
+	var px := size.x * 0.3
+	var sun := Tok.icon(Data.t("GALACTIC_BY_ID")["solar_flare"].emoji, px)
+	sun.pivot_offset = sun.size / 2
+	sun.position = _centre() - sun.size / 2
+	sun.scale = Vector2.ONE * 0.2
+	add_child(sun)
+	var t := create_tween()
+	t.tween_property(sun, "scale", Vector2.ONE * 1.15, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(sun, "rotation", 1.2, 0.8)
+	await t.finished
+	Juice.firework(self, _centre())
+	Sfx.play("fanfare")
+	var out := []
+	var dpx := size.x * 0.11
+	_span = Vector2(_centre().y - px * 0.95 - dpx / 2, _centre().y + px * 0.95 + dpx / 2)
+	for i in syms.size():
+		var g := Tok.icon("suitdisc:" + String(syms[i]), dpx)
+		g.position = _centre() - g.size / 2
+		g.pivot_offset = g.size / 2
+		add_child(g)
+		var a := TAU * i / maxf(1, syms.size()) - PI / 2
+		var mv := g.create_tween()
+		mv.tween_property(g, "position", _centre() + Vector2(cos(a), sin(a)) * px * 0.95 - g.size / 2, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(i * 0.04)
+		mv.tween_callback(Sfx.play.bind("plink", i))
+		out.append(g)
+	sun.create_tween().tween_property(sun, "scale", Vector2.ONE * 0.8, 0.4)
+	await get_tree().create_timer(0.45 + syms.size() * 0.04).timeout
+	return out
+
+
+## Lucky Star: a star strikes the card it picked; the card turns gold.
+func _lucky(name: String) -> void:
+	_card = _make(name, W * size.x)
+	_card.position = (size - _card.size) / 2 - Vector2(0, 20)
+	var lv: Dictionary = Game.state.ups
+	var now_lv: int = int(lv.get(name, 0))
+	lv[name] = int(_was.ups.get(name, 0))  # drawn as it was
+	add_child(_card)
+	lv[name] = now_lv
+	var star := Tok.icon(Data.t("GALACTIC_BY_ID")["lucky_star"].emoji, size.x * 0.16)
+	star.pivot_offset = star.size / 2
+	star.position = Vector2(size.x, -star.size.y)
+	add_child(star)
+	var t := create_tween()
+	t.tween_property(star, "position", _mid() - star.size / 2, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(star, "rotation", -TAU, 0.4)
+	for i in 6:
+		t.parallel().tween_callback(_spark.bind(star)).set_delay(i * 0.06)
+	await t.finished
+	star.queue_free()
+	await _nebula("")  # its heading says it
+
+
+## Collapse: the badges held spiral into the middle and vanish into a point.
+func _collapse() -> void:
+	var held: Array = _was.badges
+	var px := size.x * 0.18
+	var hole := Tok.icon(Data.t("GALACTIC_BY_ID")["collapse"].emoji, size.x * 0.3)
+	hole.pivot_offset = hole.size / 2
+	hole.position = _centre() - hole.size / 2
+	hole.scale = Vector2.ONE * 0.3
+	add_child(hole)
+	hole.create_tween().tween_property(hole, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var bs := []
+	_span = Vector2(_centre().y - size.x * 0.34 - px / 2, _centre().y + size.x * 0.34 + px / 2)
+	for i in held.size():
+		var b := BadgeView.make(held[i], px)
+		b.pivot_offset = b.size / 2
+		var a := TAU * i / held.size()
+		b.position = _centre() + Vector2(cos(a), sin(a)) * size.x * 0.34 - b.size / 2
+		Juice._ignore_mouse(b)
+		add_child(b)
+		bs.append([b, a])
+	await get_tree().create_timer(0.45).timeout
+	var t := create_tween().set_parallel()
+	for e in bs:
+		var b: Control = e[0]
+		t.tween_method(func(k: float):
+			var r := size.x * 0.34 * (1.0 - k)
+			var a: float = e[1] + k * TAU * 0.75
+			b.position = _centre() + Vector2(cos(a), sin(a)) * r - b.size / 2
+			b.scale = Vector2.ONE * (1.0 - 0.8 * k), 0.0, 1.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(hole, "rotation", TAU, 0.7)
+	await t.finished
+	for e in bs:
+		e[0].queue_free()
+	Juice.firework(self, _centre())
+	Sfx.play("pop_out")
+	Juice.buzz(true)
+
+
+## Space Dock: the badges held in a row, and a new empty slot pops in at its end.
+func _dock() -> void:
+	var held: Array = _was.badges
+	var px := minf(size.x * 0.16, (size.x - 40) / (held.size() + 1) - 8)
+	var n := held.size() + 1
+	var x0 := (size.x - n * px - (n - 1) * 8) / 2
+	for i in held.size():
+		var b := BadgeView.make(held[i], px)
+		b.position = Vector2(x0 + i * (px + 8), _centre().y - px / 2)
+		Juice._ignore_mouse(b)
+		add_child(b)
+	var dock := Tok.icon(Data.t("GALACTIC_BY_ID")["space_dock"].emoji, px * 1.4)
+	dock.pivot_offset = dock.size / 2
+	dock.position = Vector2(size.x / 2 - dock.size.x / 2, _centre().y - px * 2.4)
+	add_child(dock)
+	_pop(dock)
+	_span = Vector2(dock.position.y, _centre().y + px)
+	await get_tree().create_timer(0.4).timeout
+	var slot := Panel.new()
+	slot.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.08), px / 2, 3, Tok.GOLD))
+	slot.size = Vector2(px, px)
+	slot.pivot_offset = slot.size / 2
+	slot.position = Vector2(x0 + held.size() * (px + 8), _centre().y - px / 2)
+	slot.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(slot)
+	_pop(slot)
+	Juice.firework(self, slot.position + slot.size / 2)
+	_float("+1", slot.position + slot.size / 2 + Vector2(0, -px))
+
+
 func _make(name: String, w: float) -> ItemCard:
 	var c := ItemCard.make(name, {"size": true})
 	c.size = Vector2(w, w * 1.4)  # CardPick's shape
@@ -104,7 +379,7 @@ func _mid() -> Vector2:
 
 
 ## Nebula (and Lucky Star): a glow sweeps up the card, its face turns silver or gold.
-func _nebula() -> void:
+func _nebula(word := "Upgraded!") -> void:
 	var glow := ColorRect.new()
 	glow.color = Color(1, 1, 1, 0.0)
 	glow.size = _card.size
@@ -127,7 +402,8 @@ func _nebula() -> void:
 	t2.tween_property(g2, "color:a", 0.0, 0.4)
 	t2.parallel().tween_property(now, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t2.tween_callback(g2.queue_free)
-	_float("Upgraded!", _card.position + Vector2(_card.size.x / 2, -10))
+	if word != "":
+		_float(word, _card.position + Vector2(_card.size.x / 2, -10))
 	await t2.finished
 
 

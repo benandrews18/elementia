@@ -545,6 +545,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-17 (9): `GalacticReveal.open_free()` / `play_free()`: Comet, Solar Flare, Lucky Star, Collapse, Space Dock animated (MatChoice._chosen awaits it); the play test doesn't go through a card-less one.
 - 2026-12-17 (8): 1d done: `GalacticReveal` animations per effect (nebula/lucky_star, supernova, pulsar, meteorite, prism, mirror, marks stamp). Card-less effects (Comet, Solar Flare, Lucky Star's random card, Collapse, Space Dock) don't go through it.
 - 2026-12-17 (7): 1e done: `DraftGalactic.effects()` (from the run's log; Mirror), `FxBadge` (hand: shown in the picture's middle; viewer row: tappable, pop-out with `FxBadge.said()`), hand cards rebuilt when their effects change. Deck view: `DisplayMatScreen._where()` / `_mark_where()` (hand / discard / mat icon beside each card, unfaded; hand cards now dimmed too), card and list views, Classic too.
 - 2026-12-17 (6): 1d started: `GalacticReveal` (planets: pips shake + burst; Big Bang: parts settle, fly to the deck header; others: generic burst); unique animations for the other effects still to do. Big Bang: all parts (rule; may move the balance, no sim). CardPrize elements wrap into rows. `DraftFlow._draft_next` waits while `_showing()` (CardPrize, GalacticReveal, LockInReward, UnlockReveal, OrderInfo, Shutter, MatExpand, Showdown, DraftBoard, CardPick; 20 s cap), one waiting at a time.

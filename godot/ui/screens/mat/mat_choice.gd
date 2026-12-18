@@ -381,7 +381,15 @@ func _chosen() -> void:
 		Game.draft_do(DraftPacks.choose_pack, [n])
 		return
 	if Draft.phase(Game.state) == "galactic":  # done, or its cards to pick
-		Game.draft_do(DraftGalactic.choose_galactic, [n])
+		var free: bool = int(Data.t("GALACTIC_BY_ID")[n].cards) == 0 and App.current != null
+		var reveal: GalacticReveal = GalacticReveal.open_free(App.current, n) if free else null  # the card-less: shown (the user, 2026-12-17)
+		if not Game.draft_do(DraftGalactic.choose_galactic, [n]):
+			if reveal:
+				reveal.queue_free()
+			return
+		if reveal:
+			reveal.play_free()
+			await reveal.done
 		if not App.current:
 			return
 		if Game.state.draft.has("cosmic"):  # its cards picked (or fewer): on (it stopped on the mat, the user 2026-12-16)
