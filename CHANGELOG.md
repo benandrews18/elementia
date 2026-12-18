@@ -6,6 +6,7 @@
 - Cards in your hand no longer show a star for a collection; the "!" on the Collections button is the one sign.
 - Draft & Craft: card, pack, badge and activity choices sit on a full-size (8-card) display mat, the same size all run.
 - Draft & Craft: the showdown moves as one push: the station's display comes down and pushes yours down the screen; two full-width Quark Meters stacked between them count at the same time (the station's combo icons above its meter, yours below yours); at the end yours pushes the station's back up. The challenge icon under the station's display is gone.
+- Draft & Craft: a capstone's two abilities are a little bigger and stacked one over the other (icons lined up), centred on the card; Metropolis's buildings show only in its ability box, not under its card on the pick screen.
 - Draft & Craft: the deck's list has a "Your Item Card Deck" header wherever it shows (choices, selling, the starting packs).
 - Draft & Craft: selling has no big station card: "Tap cards to sell" at the top, the picked cards' icons under it, and a darker "Payout" box with the elements you'll get.
 - Draft & Craft: picking a badge rings only the badge, not its text; the badge you take flies into the Inventory.

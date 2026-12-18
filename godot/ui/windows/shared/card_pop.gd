@@ -358,7 +358,7 @@ func _show_rule(name: String, w: float) -> float:
 	if Ability.has(name):  # Draft & Craft: its two abilities, a row each, no sentence (the user, 2026-12-15)
 		sig.text = ""
 		sig.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-		var rows := Ability.rows(name, w, 34, sig.get_theme_color("font_color"))
+		var rows := Ability.rows(name, w, 38, sig.get_theme_color("font_color"))  # a little bigger (the user, 2026-12-17)
 		sig.add_child(rows)
 		return rows.size.y
 	sig.text = Data.t("CAPSTONE_SIGNATURES")[name]

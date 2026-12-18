@@ -55,20 +55,16 @@ static func row(cap: String, kind: String, h: float, ink: Color) -> Control:
 	return r
 
 
-## Both rows, w wide: side by side when they fit, else one under the other.
+## Both rows, w wide: one over the other, left-aligned (their icons stacked), the pair centred (the user, 2026-12-17).
 static func rows(cap: String, w: float, h: float, ink: Color) -> Control:
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var a := row(cap, "always", h, ink)
-	var b := row(cap, "button", h, ink)
-	box.add_child(a)
-	box.add_child(b)
-	if a.size.x + 24 + b.size.x <= w:
-		b.position.x = maxf(w / 2, a.size.x + 24)
-		box.size = Vector2(w, h)
-	else:
-		b.position.y = h + 6
-		box.size = Vector2(w, 2 * h + 6)
+	var rs: Array = KINDS.map(func(kind): return row(cap, kind, h, ink))
+	var x := maxf(0, (w - rs.map(func(r): return r.size.x).max()) / 2)
+	for i in rs.size():
+		rs[i].position = Vector2(x, i * (h + 6))
+		box.add_child(rs[i])
+	box.size = Vector2(w, rs.size() * (h + 6) - 6)
 	return box
 
 
