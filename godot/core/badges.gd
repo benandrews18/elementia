@@ -18,7 +18,12 @@ const MOST := 4  # badges held at once (the user, 2026-12-14): a 5th replaces on
 
 
 static func full(s: Dictionary) -> bool:
-	return held(s).size() >= MOST + int(Util.get_or(s.get("draft", {}), "dock", 0))  # Space Dock: +1 each
+	return held(s).size() >= room(s)
+
+
+## How many badges can be held: MOST, +1 each Space Dock.
+static func room(s: Dictionary) -> int:
+	return MOST + int(Util.get_or(s.get("draft", {}), "dock", 0))
 
 
 ## Takes a badge, in `out`'s place when it's full (an older run with more keeps them till then).

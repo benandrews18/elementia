@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Draft & Craft badge choices: your badges show in the display's top corner only while you choose a badge (no longer during card, pack or selling choices). A new badge now flies there and lands before the screen moves on.
+- Every badge choice shows "Your Badges 2/4" underneath: the badges you hold with what they do, and an empty place for each free slot.
 - Draft & Craft galactic effects: Metalize, Petrify, Organification and Supercharge on a tier 1 card now give it that element icon (it used to freeze the game).
 - Nebula now turns each card into a card of the next item tier (tier 1 to tier 2, tier 2 to tier 3) from the same station, instead of silver/gold plating.
 - Effects you can see on the card (the element conversions, Nebula, Lucky Star, Prism, Supernova, Big Bang) no longer add an effect icon to it; hidden ones (Echo, Quasar, Gravity, Asteroid Mine, Pulsar, Meteorite, Mirror) still do.

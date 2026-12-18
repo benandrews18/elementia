@@ -32,6 +32,11 @@ static func _no_twin(id: String) -> bool:
 
 
 ## A badge on offer with 4 held: the one it replaces is tapped on the page's edge.
+## A badge on offer (not a Count Twice pick): the badges held shown under it, with room for more.
+func yours() -> bool:
+	return Draft.phase(Game.state) == "badges" and not Game.state.draft.has("twin") and _draft_cards()
+
+
 func swapping() -> bool:
 	return Draft.phase(Game.state) == "badges" and Badges.full(Game.state) and not Game.state.draft.has("twin") and _draft_cards()
 
@@ -408,41 +413,43 @@ func _chosen() -> void:
 		return
 	var out := mat.swap_out
 	mat.swap_out = ""
-	_badge_flies(n)
+	var fly: Control = null
+	if not Badges.has(Game.state, n):  # a new one (take_choice checked it can be had): it lands first
+		mat.playing = true
+		fly = await _badge_flies(n, out)
+		if not is_instance_valid(mat):
+			return
+		mat.playing = false
 	Game.draft_do(DraftStations.choose_badge, [n, out])  # then the display's cards, on the same mat; a Comet's: on
+	if fly:
+		fly.queue_free()
 	if Draft.phase(Game.state) in ["ready", "map"] and App.current:
 		App.current.draft_flow._draft_next()
 
 
-## The badge taken flies up to its place on the mat's top edge (the user,
-## 2026-12-18); with no mat left to land on, into the Inventory.
-func _badge_flies(id: String) -> void:
+## The badge taken flies up to its place on the mat's top edge, on the one it replaces
+## (the user, 2026-12-18), before the screen moves on. Returns it, landed (the caller frees it).
+func _badge_flies(id: String, out: String) -> Control:
 	var tile := DisplayMatScreen._find_cmp(mat._page, "choice:" + id) if is_instance_valid(mat._page) else null
 	if tile == null or not App.current or not Juice.on():
-		return
+		return null
 	var b: Control = tile.get_child(0)
 	var fly := BadgeView.make(id, b.size.x)
 	App.current.add_child(fly)
 	fly.global_position = b.global_position
-	Juice._ignore_mouse(fly)
 	fly.pivot_offset = Vector2.ZERO
-	await fly.get_tree().process_frame  # the mat redrawn with it held
-	var chip := DisplayMatScreen._find_cmp(mat._body, "badgechip:" + id) if is_instance_valid(mat) else null
-	if not is_instance_valid(fly):
-		return
-	if chip == null or not chip.is_visible_in_tree():
-		Juice.to_inventory([fly], fly.queue_free)
-		return
-	chip.modulate.a = 0
-	chip.set_meta("alpha", 0.0)  # a redraw meanwhile keeps it hidden (DisplayMatScreen.keep)
+	Juice._ignore_mouse(fly)
+	var held := Badges.held(Game.state)
+	var gone := DisplayMatScreen._find_cmp(mat._body, "badgechip:" + out) if out != "" else null
+	var to: Vector2 = gone.global_position if gone else mat.global_position + mat.badge_spot(held.size(), held.size() + 1)
 	var tw := fly.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(fly, "global_position", chip.global_position, 0.45)
-	tw.tween_property(fly, "scale", Vector2.ONE * chip.size.x / fly.size.x, 0.45)
-	tw.chain().tween_callback(func():
-		if is_instance_valid(chip):
-			chip.modulate.a = 1
-			chip.set_meta("alpha", 1.0)
-		fly.queue_free())
+	tw.tween_property(fly, "global_position", to, 0.45)
+	tw.tween_property(fly, "scale", Vector2.ONE * DisplayMatScreen.CAP_PX / fly.size.x, 0.45)
+	if gone:
+		tw.tween_property(gone, "modulate:a", 0.0, 0.3)
+	Sfx.play("pick")
+	await tw.finished
+	return fly
 
 
 # ---- selling
@@ -683,15 +690,24 @@ func _action(r: Rect2) -> void:
 
 const SWAP_PX := 64.0
 
-## With 4 badges held, under the choice: the 4, a tap marks the one the new badge replaces (red, an X);
+## Under a badge choice (the user, 2026-12-18: always, was with 4 held): "Your Badges 2/4", the ones held
+## and an empty place for each still free; full, a tap marks the one the new badge replaces (red, an X);
 ## under each its name and what it does (the user, 2026-12-17).
 func _swap_row(y: float) -> void:
 	var held := Badges.held(Game.state)
+	var room := maxi(Badges.room(Game.state), held.size())
+	var head := deck_head(Vector2(0, y), mat.size.x)
+	head.text = "Your Badges  %d/%d" % [held.size(), Badges.room(Game.state)]
+	head.set_meta("cmp", "badges:head")
+	mat._body.add_child(head)
+	y += DECK_HEAD
 	var gap := 8.0
-	var cw := (mat.size.x - 16 - (held.size() - 1) * gap) / maxf(1, held.size())
+	var cw := (mat.size.x - 16 - (room - 1) * gap) / room
 	var x := 8.0
 	var text_y := y + 6 + SWAP_PX + 32
 	var text_h := minf(150.0, mat.size.y - mat._hub_h - 8 - text_y)
+	for i in room - held.size():  # room for more: an empty place
+		mat._body.add_child(DisplayMatScreen._dashed(Rect2(8 + (held.size() + i) * (cw + gap) + (cw - SWAP_PX) / 2, y + 6, SWAP_PX, SWAP_PX), SWAP_PX * 0.25))
 	for id: String in held:
 		if text_h > 30:
 			var frame := Panel.new()  # as on the badges on offer (badge_tile)
@@ -709,7 +725,7 @@ func _swap_row(y: float) -> void:
 		b.set_meta("cmp", "swap:" + id)
 		Juice._ignore_mouse(b)
 		b.mouse_filter = Control.MOUSE_FILTER_STOP
-		b.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing:
+		b.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing and swapping():  # full: the one to replace
 			mat.swap_out = "" if mat.swap_out == id else id
 			mat._redraw()
 			if App.current:

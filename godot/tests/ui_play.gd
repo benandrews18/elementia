@@ -610,7 +610,7 @@ func _draft(app: App) -> void:
 			Game.state.elements = DraftPay.price([badge]).merged({"metal": 4.0}, true)
 			app.panel_node._redraw()
 			_find_meta(app.panel_node, "choice:take").pressed.emit()
-			check(Badges.has(Game.state, badge), "draft 1: the badge bought")
+			check(await _until(func(): return Badges.has(Game.state, badge)), "draft 1: the badge bought (once it lands in the corner)")
 			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:reroll") != null), "draft 1: the station's cards to choose from")
 			var played: Array = Game.state.draft.rival.cards
 			check(Game.state.draft.opts.all(func(x): return played.has(x)) or played.filter(func(x): return Draft.can_take(Game.state, x) and DraftPacks.open_at(x, 1)).size() < DraftPacks.choice_size(Game.state), "draft 1: from the display it played")

@@ -241,8 +241,8 @@ func _draw_meter(sc: Dictionary, y: float, lab: bool) -> void:
 ## Draft & Craft's choice under the mat page: the deck's list, and over the dark what there is to spend.
 func _draw_choosing(y: float) -> void:
 	var s := Game.state
-	_scroll.visible = not draft.swapping()
-	if draft.swapping():  # the badges held instead of the deck: one to replace
+	_scroll.visible = not draft.yours()
+	if draft.yours():  # the badges held instead of the deck (one to replace when full)
 		draft._swap_row(y + MatChoice.under())
 	else:
 		_body.add_child(MatChoice.deck_head(Vector2(0, y + MatChoice.under()), size.x))
@@ -845,9 +845,11 @@ func _place_ability(page: Control, cap: String) -> void:
 
 
 ## The badges on the page's top edge: Draft & Craft's, on the player's own mat, open,
-## and over Draft & Craft's choices, left of Pass (the user, 2026-12-18).
+## and over a badge choice, left of Pass (the user, 2026-12-18).
 func _edge_badges(choosing: bool) -> Array:
-	return [] if not choosing and _folded() or not rival.is_empty() else Badges.held(Game.state)
+	if choosing:  # only while a badge is chosen (the user, 2026-12-18)
+		return Badges.held(Game.state) if Draft.phase(Game.state) == "badges" else []
+	return [] if _folded() or not rival.is_empty() else Badges.held(Game.state)
 
 
 ## The badges peeking out from behind the page's top edge, from its right
@@ -856,10 +858,6 @@ func _edge_badges(choosing: bool) -> Array:
 func _place_badges(page: Control, held: Array, choosing := false) -> void:
 	if held.is_empty():
 		return
-	var k := CAP_PX / 27.0
-	var right := page.position.x + page.size.x - 10 + 3 * k - (MatChoice.PASS_D + 4 if draft._draft_cards() and Draft.phase(Game.state) in ["galactic", "badges", "cards"] else 0.0)
-	var left := page.position.x + 10 + _ability_w + _cap_chips.size() * CAP_PX + 6
-	var step := minf(CAP_PX, (right - left - CAP_PX) / maxf(1, held.size() - 1))
 	for i in held.size():
 		var id: String = held[i]
 		var b: BadgeView = _badge_chips.get(id) if is_instance_valid(_badge_chips.get(id)) and not _badge_chips[id].is_queued_for_deletion() else null
@@ -871,7 +869,7 @@ func _place_badges(page: Control, held: Array, choosing := false) -> void:
 				view = "badges"
 				_redraw())
 			_badge_chips[id] = b
-		b.position = Vector2(right - CAP_PX - i * step, page.position.y - CAP_PX * 0.75 - 6 * k)
+		b.position = badge_spot(i, held.size())
 		b.set_meta("cmp", "badgechip:" + id)
 		b.mouse_filter = MOUSE_FILTER_IGNORE if choosing else MOUSE_FILTER_STOP  # the Badges tab waits till the choice is made
 		if not keep(b):
@@ -880,6 +878,16 @@ func _place_badges(page: Control, held: Array, choosing := false) -> void:
 
 
 var _badge_chips := {}  # id: its BadgeView on the page's edge, kept between redraws
+
+
+## Where the i-th of n badges sits on the page's top edge, from its right corner leftwards.
+func badge_spot(i: int, n: int) -> Vector2:
+	var page := _page
+	var k := CAP_PX / 27.0
+	var right := page.position.x + page.size.x - 10 + 3 * k - (MatChoice.PASS_D + 4 if draft._draft_cards() and Draft.phase(Game.state) in ["galactic", "badges", "cards"] else 0.0)
+	var left := page.position.x + 10 + _ability_w + _cap_chips.size() * CAP_PX + 6
+	var step := minf(CAP_PX, (right - left - CAP_PX) / maxf(1, n - 1))
+	return Vector2(right - CAP_PX - i * step, page.position.y - CAP_PX * 0.75 - 6 * k)
 
 
 ## The Badges tab: the badges held, their pictures, names and what they do.
