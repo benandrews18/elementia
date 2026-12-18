@@ -154,7 +154,7 @@ trimmed", 2026-12-14).
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
    balance, `tools/make_sounds.py` makes the files; the style is written there).
    Music: the user brings their own later.
-3. **Missions: ghosts** (MECHANICS.md "Missions").
+3. **Draft & Craft: Ghost Race** (MECHANICS.md "F12", designed with the user 2026-12-18). Waits for the user's go; 4 steps there.
 4. To talk through first: **Mega Projects** and **Adventure Mode**.
 5. **New mechanics, designed first with godot-grill** (draft ideas: MECHANICS.md):
    Catalysts (a choice of 2-4 passive rule-benders, awarded at points in the
@@ -554,6 +554,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18: Ghost Race designed (godot-grill): MECHANICS.md F12; queue item 3. Nothing built.
 - 2026-12-18 (8): Station displays: `rival_score` by Draft rules with the station's capstone (`draft.cap`), station passed in (requests can have p null); `station_most` = lerp(2nd, 3rd, 0.5), `station_least` = 2nd (StationDisplay stops once reached). Badge choice's corner badges inside the page (`badge_spot`), no edge room/title lift. Perf: drawer close 27-29 ms vs 25 on this PC with or without the change (machine), choice tap 20-23.
 
 - 2026-12-18 (7): Soft lock (user's snapshot): StationPick's shared picked_i was overwritten by a quick second tap, so one activity was gathered twice (2nd gave nothing) and the popup ended with one left; each pop now keeps its own index/at. _draft_gather's then re-offers any gather left (_catch_up). Play test taps both at once.

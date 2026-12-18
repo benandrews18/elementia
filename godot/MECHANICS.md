@@ -809,6 +809,38 @@ then count with Rent.
    - Risk to check first: a second `DisplayMatScreen` (it connects `Game.state_changed`, assumes `App.current.panel_node`).
      Fallback: draw the station's cards as `ItemCard`s in slots from `Mat.layout`, counted with `MatCount.score_beats`.
 
+### F12. Draft & Craft: Ghost Race (godot-grill with the user, 2026-12-18; not built, design only)
+Race another player's recorded run, offline: their mats come from a code, compared with yours after every round.
+
+| Decision | Choice | By |
+|---|---|---|
+| Where | Draft & Craft asks Solo or Ghost Race. Ghost Race: built-in ghosts, Load (paste / an opened link), Create a ghost | The user (recommended) |
+| Solo | Unchanged (station displays, station-only rules) | The user (recommended) |
+| A ghost | Any Ghost Race run. "Create a ghost" = a race with no opponent yet; a race against a ghost can be shared back (rematch chain). Solo runs can't be ghosts (different schedule) | The user / derived |
+| Shared rounds | Every round's challenge description comes from one random list in the code, the same for both: rounds 1-2 none, 3-6 requests, 7-10 restrictions, 11+ restrictions and station rules mixed at random | The user |
+| Comparing | After every round, a showdown: your mat against the ghost's mat of the same round (not the same map node). Winning an ordinary round gives nothing extra; rewards come from your own breakpoints as in solo | The user |
+| Map | Solo's map (F11): your own Quark stops and finds. The opponent's finds never shown. A second bar beside yours, like a cribbage board: the ghost's Quark total by round | The user |
+| Station nodes | Reached at your own stops; no station display to beat. Win or lose, you pick the station you want and take its rewards. The node turns red or blue for whoever won that round's showdown, for show only | The user |
+| Winner | First to the finish; same round: more Quarks. Ends at once: winner screen with both bars, both full decks to look through, Rematch, Share. No Grand Exhibition | The user (recommended) |
+| Ghost info | Nickname, capstone and badges (as they stood at that round); its mats in showdowns; its full deck at the end | The user |
+| Sharing | A QR code (holding a website link: any phone camera opens the web game with the ghost) | The user (QR); link inside: derived |
+
+#### Open / deferred (assumed until the user says otherwise)
+- **assumed** "Restrictions" = Classic's restriction challenges; "station challenges" in round 11+ = the 8 station rules (Flood, Cave-In, ...).
+- **assumed** A station node lets you pick any of the 8 stations; then 1 of its 3 badges and 1 of 3 cards from its (unplayed) display, as solo.
+- **assumed** The code holds: version, nickname, the descriptions' seed, per round the mat (cards, silver/gold, effect marks, slots), its score and any badge gained, and the final deck. Scores are stored, so a later rules change never changes a ghost's results. About 200-400 characters: a link or QR, never typed. The Android app: paste the code (scanning inside the game would need a QR reader: not planned).
+- **assumed** A nickname of up to 10 letters, chosen on Create a ghost; no real names.
+- **assumed** A tap skips or speeds up a showdown (one every round).
+- **assumed** Neither at the finish by round 24 (solo's cap): more Quarks wins.
+- **assumed** One race saved at a time, apart from the solo save.
+- Built-in ghosts: made by the user in Create a ghost, shipped with the game.
+
+#### Steps (proposed order)
+1. Create a ghost: the race's shared descriptions, recording each round (mat, score, badges) and the final deck; nickname.
+2. A race against a recorded ghost on this device: the second bar, a showdown every round, red/blue station nodes, the finish screen and deck review.
+3. The code: Share (copy + QR of the link), Load (paste; the web build reads the link).
+4. Built-in ghosts (the user plays them).
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its
@@ -825,5 +857,4 @@ then count with Rent.
 
 ### Missions and ghosts
 - Missions and set pieces are one thing: built, see "Missions" above.
-- Ghosts: a rival mat from your past runs or a share code, no server. Live
-  head-to-head last.
+- Ghosts: Draft & Craft's Ghost Race, see "F12". Live head-to-head last.
