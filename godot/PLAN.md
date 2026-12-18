@@ -552,6 +552,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (7): Soft lock (user's snapshot): StationPick's shared picked_i was overwritten by a quick second tap, so one activity was gathered twice (2nd gave nothing) and the popup ended with one left; each pop now keeps its own index/at. _draft_gather's then re-offers any gather left (_catch_up). Play test taps both at once.
+
 - 2026-12-18 (6): Edge badges in choices only in the badges phase; `badge_spot()` shared; the taken badge flies (awaited, mat.playing) onto its spot or the one it replaces, then the rule runs. `yours()`: "Your Badges n/room" row on every badge choice (`Badges.room`), dashed empty places; tap-to-replace only when full.
 
 - 2026-12-18 (5): Galactic: a planet on a card with no icons gives one (`Mat.card`), `_planet` animates it (was an empty tween: a hang); Nebula = Supernova's next tier (`_nova`, never from tier 3); `DraftGalactic.SEEN` + planets: no FxBadge; reveal cards' badges `k` from `ICONS`. Choice screen: no z_index (it drew over windows): the big card reparented to the body, badges and every Pass moved after the station header. Shot draft_fx uses Echo.

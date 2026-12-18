@@ -118,13 +118,17 @@ func _pop(c: Control, station: String) -> void:
 		return
 	_popped = not each
 	c.set_meta("popped", true)
-	picked_i = c.get_meta("i")
 	Juice.buzz()
 	var b: Control = c.get_node("Disc")
-	burst_at = position + c.position + b.position + b.size / 2
+	var i: int = c.get_meta("i")
+	var at := position + c.position + b.position + b.size / 2
+	var emit := func():  # this one's, set as it's told: a quick second tap mustn't take its place (a soft lock, 2026-12-18)
+		picked_i = i
+		burst_at = at
+		picked.emit(station)
 	var gone: Node = c if each else self
 	if not Juice.on():
-		picked.emit(station)
+		emit.call()
 		gone.queue_free()
 		return
 	for o: Control in [c] if each else get_children():
@@ -136,8 +140,9 @@ func _pop(c: Control, station: String) -> void:
 	var tw := create_tween()
 	tw.tween_property(b, "scale", Vector2(1.16, 0.82), 0.07).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(b, "scale", Vector2.ONE * 1.28, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): burst_at = at)
 	tw.tween_callback(_burst.bind(b))
-	tw.tween_callback(func(): picked.emit(station))
+	tw.tween_callback(emit)
 	tw.tween_property(b, "scale", Vector2.ONE * 1.55, 0.12)
 	tw.parallel().tween_property(c, "modulate:a", 0.0, 0.12)
 	tw.tween_callback(gone.queue_free)

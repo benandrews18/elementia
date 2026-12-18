@@ -582,7 +582,14 @@ func _draft(app: App) -> void:
 			check(offer == [st, st] if n == 0 else offer.size() == 3, "draft %d: a station's 2 activities, else 3 stations" % (n + 1))
 			var soon: Control = _find_meta(pop, "roll:soon")
 			check(soon != null and soon.get_child_count() == dice + int(extra), "draft %d: the elements to come under the activities" % (n + 1))
-			for k in (2 if n == 0 else 1):
+			if n == 0:  # both activities tapped quickly, before the first pops: each its own (a soft lock, 2026-12-18)
+				for a in pop.find_children("*", "", true, false).filter(func(c): return c.get_meta("cmp", "") == "station:" + st):
+					a.gui_input.emit(_release())
+				for tw in get_tree().get_processed_tweens():
+					tw.custom_step(0.5)
+				await get_tree().process_frame
+				check(DraftPay.gathering(Game.state).is_empty(), "draft 1: both activities tapped at once, both gathered")
+			for k in (0 if n == 0 else 1):
 				_find_meta(pop, "station:" + st).gui_input.emit(_release())
 				for tw in get_tree().get_processed_tweens():
 					tw.custom_step(0.5)

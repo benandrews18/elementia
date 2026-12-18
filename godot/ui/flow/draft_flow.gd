@@ -290,7 +290,9 @@ func _draft_gather(dlg: LockInReward) -> void:
 		got.append({"face": 1, "sym": "?"})
 	var then := func():
 		Game.ctx.erase("gathering")
-		if Draft.phase(Game.state) in ["ready", "map"]:
+		if not DraftPay.gathering(Game.state).is_empty():  # some left untapped: offered again, never stuck
+			_catch_up()
+		elif Draft.phase(Game.state) in ["ready", "map"]:
 			_draft_next()
 		else:
 			Game.state_changed.emit()

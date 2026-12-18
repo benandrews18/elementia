@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Fix: tapping both of a beaten station's activities quickly could leave one ungathered and freeze the run before the badge choice.
 - Draft & Craft badge choices: your badges show in the display's top corner only while you choose a badge (no longer during card, pack or selling choices). A new badge now flies there and lands before the screen moves on.
 - Every badge choice shows "Your Badges 2/4" underneath: the badges you hold with what they do, and an empty place for each free slot.
 - Draft & Craft galactic effects: Metalize, Petrify, Organification and Supercharge on a tier 1 card now give it that element icon (it used to freeze the game).
