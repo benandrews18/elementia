@@ -533,7 +533,7 @@ func _ready() -> void:
 				CardPrize.run(app)
 			elif state == "draft_found":  # a node's elements
 				app.open_panel("drawer")
-				CardPrize.found(app, {"k": "elements", "suit": "metal", "n": 2}, func(): pass)
+				CardPrize.run(app, Callable(), CardPrize.node_suits({"k": "elements", "suit": "metal", "n": 2}))
 			elif state == "draft_over":
 				Game.start_draft_check()
 				Game.finish_draft_check()

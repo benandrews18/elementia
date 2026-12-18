@@ -131,7 +131,8 @@ func play_lock_in(on_done: Callable) -> void:
 	var qm := mat._qm
 	if not mat.rival.is_empty():
 		qm = mat._tally
-		await _rival_in()
+		if not showdown:  # the showdown's display came in whole
+			await _rival_in()
 		if not is_instance_valid(mat):
 			return
 	qm.show_score(0, tiers)

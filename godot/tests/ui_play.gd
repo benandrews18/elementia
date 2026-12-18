@@ -616,10 +616,10 @@ func _draft(app: App) -> void:
 				check(await _until(func(): return not DraftPay.gathering(Game.state).size() > 0), "draft 2: gathered from the station")
 				for t in get_tree().get_processed_tweens():
 					t.custom_step(10)
+				kept -= Game.state.items.size()  # taken as it opens
 				app._on_hub("home")
 				check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 2: then the node's card")
 				check(not app.panel_node.draft._draft_cards(), "draft 2: no choice before the node's card")
-				kept -= Game.state.items.size()
 				_find_meta(app, "prize:nice").pressed.emit()
 				kept += Game.state.items.size()
 				check(DraftPath.prize(Game.state).is_empty() and Game.state.items.has("Glass") and await _until(func(): return _find_meta(app, "draft:prize") == null), "draft 2: Nice, it's in the deck")
@@ -661,19 +661,16 @@ func _draft(app: App) -> void:
 		check(board._face_down == -1 and board.at == board.score.to and board.total == Draft.quarks(Game.state) and not board._hub.muted, "draft %d: a tap, all of it in" % (n + 1))
 		check(board.score.nodes == ([0, 1] if n == 0 else []) and board._popped.size() == board.score.nodes.size(), "draft %d: the reward nodes it passed have popped" % (n + 1))
 		check(board.score.due == (n == 2), "draft %d: a station only when its stop's reached" % (n + 1))
-		if n == 0:  # the elements found, then the pack: gifts, shown by themselves
-			check(await _until(func(): return _find_meta(app, "prize:found") != null), "draft 1: no tap, the elements it found")
-			_find_meta(app, "prize:nice").pressed.emit()
-			check(await _until(func(): return _find_meta(app, "prize:found") == null), "draft 1: Nice, and they're gone")
-			check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 1: no tap, then its card")
+		if n == 0:  # the elements found and the card: gifts, one window (the user, 2026-12-17)
+			check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 1: no tap, what it found")
 			check(is_instance_valid(board) and not app.panel_node.draft._draft_cards() and not _find_meta(app, "draft:board").has_meta("fx"), "draft 1: the board still open under them")
 			var prize: CardPrize = _find_meta(app, "draft:prize")
 			var of: Array = prize.cards
-			check(of.size() == 1 and Game.state.items.has(of[0]), "draft 1: one of the deck's")
-			var lv := Mat.level(Game.state, of[0])
+			check(of.size() == 1 and Game.state.items.has(of[0]) and prize._up[0] and _find_meta(prize, "prize:found") != null, "draft 1: one of the deck's, the elements under it")
 			var deck: int = Game.state.items.size()
 			_find_meta(prize, "prize:nice").pressed.emit()
-			check(Mat.level(Game.state, of[0]) == lv + 1 and DraftPath.prize(Game.state).is_empty(), "draft 1: a level up")
+			check(DraftPath.prize(Game.state).is_empty(), "draft 1: taken")
+			check(await _until(func(): return _find_meta(app, "draft:prize") == null), "draft 1: Nice, and they're gone")
 			kept = Game.state.items.size() - deck
 		# no tap: it closes by itself, then the next challenge
 		if n == 2:  # the station's reached: the next one chosen on the board (the user, 2026-12-12)

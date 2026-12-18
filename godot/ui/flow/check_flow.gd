@@ -132,6 +132,8 @@ func _check_intro(then := _challenge) -> void:
 	var mat := app.panel_node as DisplayMatScreen
 	var r := MatExpand.fresh_rect(mat) if mat else Rect2()
 	if r.size == Vector2.ZERO:
+		while is_inside_tree() and app.get_children().any(func(c): return c is Shutter and c.ask.is_valid()):  # held shut for its window
+			await get_tree().process_frame
 		then.call()
 		return
 	var grows := mat.view == "mat"  # the growing shows on the mat page, not the elements page
@@ -139,6 +141,8 @@ func _check_intro(then := _challenge) -> void:
 		mat.show_stage(Mat.stage(Game.state) - 1)  # under the shutter: the mat as it was
 	var s := Game.state
 	await get_tree().create_timer(Shutter.HOLD + Shutter.CLOSE).timeout  # once the shutter has parted
+	while is_inside_tree() and app.get_children().any(func(c): return c is Shutter and c.ask.is_valid()):  # held shut for its window
+		await get_tree().process_frame
 	if not is_same(Game.state, s):  # the run was left meanwhile
 		return
 	var mx := MatExpand.new()

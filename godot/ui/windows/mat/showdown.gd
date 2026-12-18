@@ -1,7 +1,7 @@
-## Draft & Craft's showdown (the user, 2026-12-16; MECHANICS.md "F11"): the player's display,
-## committed, slides down over the hand; the station's header and its empty mat come down from
-## above, its cards in from the right; both counted at once, a Quark Meter each between them
-## (the station's left). finished(won) once the higher score shows (a tie is the player's).
+## Draft & Craft's showdown (the user, 2026-12-16/17; MECHANICS.md "F11"): the player's display
+## committed, the station's header, display and meter come down from above and push the player's
+## meter and display down; both counted at once on two full-width meters, the station's combo
+## icons over its meter, the player's under theirs; then the player's pushes it back up. finished(won) once the higher score shows (a tie is the player's).
 ## The station's side is a second DisplayMatScreen (rival), hidden, its mat and meter lent here.
 class_name Showdown
 extends Control
@@ -17,6 +17,15 @@ var _mat: DisplayMatScreen
 var _rival: DisplayMatScreen
 var _moved: Array = []  # [node, parent, position, scale, size]: the player's, put back after
 var _done := [false, false]  # the station's count, the player's
+var _k := 1.0  # the mats' scale, side by side
+var _from: Array  # the player's meter's position and size, its mat's position: before
+var _to: Array  # and after
+var _band: Control
+var _theirs: Control
+var _rq: QuarkMeter
+var _mine: Control
+var _qm: QuarkMeter
+var _bg: ColorRect
 
 
 static func play(app: App, station: Dictionary, done: Callable) -> Showdown:
@@ -58,49 +67,78 @@ func _ready() -> void:
 	rq.reparent(self)
 	rq.bare = false
 	_rival.visible = false
-	# Where it all goes: the header, their mat, the meters, the player's mat just over the hub.
+	_rival.count.showdown = true
+	for c: Control in _rival._mat_nodes.values() + _rival._chip_nodes.values():  # its display comes in whole
+		c.modulate.a = 1.0
+	# Its combo icons under its page, over its meter (mirrored: the user, 2026-12-17).
+	var page_top := _rival._page.position.y  # in the holder now
+	var chips: Array = theirs.get_children().filter(func(c): return c.position.y < page_top - 1)
+	var foot := 0.0
+	for c: Control in theirs.get_children():
+		if not c in chips:
+			c.visible = c == _rival._page  # no challenge icon on its foot (the user, 2026-12-17)
+			c.position.y -= page_top
+			if c.visible:
+				foot = maxf(foot, c.position.y + c.size.y)
+	for c: Control in chips:
+		c.position.y += foot + 2
+	theirs.size.y = foot + 2 + page_top
+	# Where it all goes, top down: the header, their mat, their meter, the player's meter, the player's mat.
 	var band_h := _mat.top + 52.0
-	var band := MatChoice.station_head(Rect2(0, _mat.top, w, band_h - _mat.top), w, band_h, foe.station)
-	add_child(band)
-	var k := minf(1.0, (hub_top - band_h - QuarkMeter.H - 4 * GAP) / (theirs.size.y + mine.size.y))
-	var their_to := Vector2(w * (1 - k) / 2, band_h + GAP)
-	var mine_to := Vector2(w * (1 - k) / 2, hub_top - GAP - mine.size.y * k)
-	var meters_y := (their_to.y + theirs.size.y * k + mine_to.y) / 2 - QuarkMeter.H / 2
-	var mw := (w - 3 * _mat.side) / 2
+	_band = MatChoice.station_head(Rect2(0, _mat.top, w, band_h - _mat.top), w, band_h, foe.station)
+	add_child(_band)
+	var H := QuarkMeter.H
+	_k = minf(1.0, (hub_top - band_h - 4 * GAP - 2 * H - 2) / (theirs.size.y + mine.size.y))
+	var mw := w - 2 * _mat.side
 	var tiers := Orders.tiers(Orders.check_round(Game.state))
-	rq.size = Vector2(mw, QuarkMeter.H)
+	rq.size = Vector2(mw, H)
+	rq.position.x = _mat.side
 	rq.show_score(0, tiers)
-	# In: the dark over the hand, the player's mat down; then the station's from above.
+	theirs.scale = Vector2.ONE * _k
+	theirs.position.x = w * (1 - _k) / 2
+	_theirs = theirs
+	_rq = rq
+	_mine = mine
+	_qm = qm
+	_from = [qm.position, qm.size, mine.position]
+	var q1 := band_h + GAP + theirs.size.y * _k + GAP + H + GAP
+	_to = [Vector2(_mat.side, q1), Vector2(mw, H), Vector2(w * (1 - _k) / 2, q1 + H + 2)]
+	_push(0.0)
 	bg.modulate.a = 0
-	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var t := SLIDE if Juice.on() else 0.0
-	tw.tween_property(bg, "modulate:a", 1.0, t * 0.6)
-	tw.tween_property(mine, "position", mine_to, t)
-	tw.tween_property(mine, "scale", Vector2.ONE * k, t)
-	tw.tween_property(qm, "position", Vector2(_mat.side * 2 + mw, meters_y), t)
-	tw.tween_property(qm, "size", Vector2(mw, QuarkMeter.H), t)
-	theirs.scale = Vector2.ONE * k
-	theirs.position = Vector2(their_to.x, -theirs.size.y * k - band_h)
-	band.position.y = -band_h
-	rq.position = Vector2(_mat.side, -QuarkMeter.H - 10)
-	tw.tween_property(band, "position:y", 0.0, t).set_delay(t * 0.7)
-	tw.tween_property(theirs, "position", their_to, t).set_delay(t * 0.7)
-	tw.tween_property(rq, "position:y", meters_y, t).set_delay(t * 0.7)
-	tw.chain().tween_callback(func(): qm.show_score(qm._score, tiers))  # laid out at its new width
-	tw.chain().tween_callback(_count)
+	var t := SLIDE * 2 if Juice.on() else 0.0
+	var tw := create_tween()
+	tw.tween_property(bg, "modulate:a", 1.0, t * 0.3)
+	tw.parallel().tween_method(_push, 0.0, 1.0, t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func(): qm.show_score(qm._score, tiers))  # laid out at its new width
+	tw.tween_callback(_count)
+	_bg = bg
 
 
-## Both counted: the station's first brings its cards in, then they go beat for beat; its
-## sounds wait while the player's play.
+## The station's side comes down from above; where it meets the player's meter it pushes it,
+## and the player's mat under it, down with it (p: 0 to 1; back up the same way).
+func _push(p: float) -> void:
+	var H := QuarkMeter.H
+	var q0: float = _from[0].y
+	var q1: float = _to[0].y
+	var bottom := lerpf(0.0, q1 - GAP, p)  # the station's meter's foot
+	var qy := maxf(q0, bottom + GAP)
+	var f := (qy - q0) / maxf(1.0, q1 - q0)
+	_qm.position = Vector2(lerpf(_from[0].x, _to[0].x, f), qy)
+	_qm.size = _from[1].lerp(_to[1], f)
+	_mine.position = _from[2].lerp(_to[2], f)
+	_mine.scale = Vector2.ONE * lerpf(1.0, _k, f)
+	_rq.position.y = bottom - H
+	_theirs.position.y = _rq.position.y - GAP - _theirs.size.y * _k
+	_band.position.y = _theirs.position.y - GAP - _band.size.y
+
+
+## Both counted at once, beat for beat (the user, 2026-12-17); the station's sounds wait while the player's play.
 func _count() -> void:
 	_rival.count.quiet = true
-	_rival.count.showdown = true
 	_rival.count.play_lock_in(func(): _end(0))
-	await get_tree().create_timer((0.5 + _rival._mat_nodes.size() * 0.09) if Juice.on() else 0.0).timeout
-	if not is_instance_valid(_mat):
-		return
 	_mat.count.play_lock_in(func():
-		_rival.count.quiet = false
+		if is_instance_valid(_rival):
+			_rival.count.quiet = false
 		_end(1))
 
 
@@ -116,6 +154,13 @@ func _end(i: int) -> void:
 	for m in [_rival._tally if won else _mat._qm]:
 		m.modulate.a = 0.45
 	await get_tree().create_timer(HOLD if Juice.on() else 0.0).timeout
+	if Juice.on():  # the player's mat pushes the station's back up, home again
+		for m in [_rival._tally, _mat._qm]:
+			m.modulate.a = 1.0
+		var tw := create_tween()
+		tw.tween_method(_push, 1.0, 0.0, SLIDE * 2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(_bg, "modulate:a", 0.0, 0.15)
+		await tw.finished
 	_put_back()
 	if App.current:
 		App.current.hub.greyed = false

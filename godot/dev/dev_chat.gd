@@ -19,7 +19,8 @@ class _ErrLog extends Logger:  # the recent errors and warnings, for the note
 
 	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
 		var kind: String = ["ERROR", "WARNING", "SCRIPT ERROR", "SHADER ERROR"][clampi(error_type, 0, 3)]
-		chat._add_error("%s: %s (%s:%d %s)" % [kind, rationale if rationale != "" else code, file, line, function])
+		if is_instance_valid(chat):  # its App freed (the screens' batch makes many)
+			chat._add_error("%s: %s (%s:%d %s)" % [kind, rationale if rationale != "" else code, file, line, function])
 
 	func _log_message(_message: String, _error: bool) -> void:
 		pass

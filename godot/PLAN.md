@@ -36,6 +36,16 @@ trimmed", 2026-12-14).
    e. The always-on ability on the mat: see "Open".
    Decided (the user, 2026-12-15): button names as proposed (in DRAFT_CAPS: "Name: text"); the always-on icon first on the mat page's top edge, left.
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
+1f. **Capstone pick tweak** (the user, 2026-12-17; quick, before 1d): on Draft & Craft's choose-your-capstone cards, the two
+   ability rows bigger (icon and name), stacked one over the other, centred in the card; Metropolis's building icons
+   not on the pick screen, only in the ability details window opened by tapping it.
+1d. **Galactic effects shown** (the user, 2026-12-17; next): once a galactic card's choice is made, the cards or badges it
+   changes shown on a faded background, the change animated (before -> after), "Tap to continue", then the game goes on
+   (like Classic's unlock reveal). One shared piece first, the flow working; each effect's own animation later
+   ("a big game moment": each should feel unique), not dialled in now.
+1e. **Effect icon on cards** (the user, 2026-12-17; after 1d): a card changed by a galactic event or any effect shows
+   an icon in the middle of its item picture in the hand (not tappable there); the same icon in the item viewer
+   above the hand (under the mat) is tappable: a small pop-out saying what the effect is for that card.
 1c. **Challenge flow, showdown, no game over, fixed map** (MECHANICS.md "F11", talked through 2026-12-16).
    Step 3 (activities on the mat) and step 2's no game over built 2026-12-16. Showdown (step 4) built 2026-12-17. Next: the turn clock (the fixed map waits for
    the stops' numbers, shown to the user first). Waits for: the user's images (step 1), the user's old games (station gaps).
@@ -538,6 +548,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-17 (2): one "You Found" window for all the nodes passed (`CardPrize.run(app, then, suits)` takes every waiting prize at once; `node_suits`); no stars in the hand (`MatHand`); choices and activities on a full display's page (`_page_room` full: stage 3, all columns, capped 40% of the screen); the shutter's `ask`: the challenge window (`OrderInfo`) over the closed doors, which part once it's gone (`DraftFlow._asks`; the station's marked read); the board stays under the closing shutter; the showdown as one push (`Showdown._push(p)`: the station side rides down, meets the player's meter, pushes it and the mat; reversed at the end), meters full width stacked, the station's chips under its page, counts start together (`MatCount.showdown` skips `_rival_in`); badge choice ringed alone and flown to the Inventory (`MatChoice._badge_flies`); the big card over the header (z 5); `Game.ctx.prize` holds the mat's choices while the found window is open; dev_chat's logger guarded; `MatChoice.deck_head` over the deck's list (mat and DraftScreen); the sell page without the station tile (`_pays`: label, icons, a Payout box; only `_discs` fly). F11 step 1's poster look still waits for the user's images.
 - 2026-12-17: F11 step 4, the showdown: `Showdown` (the player's mat nodes lent and put back, a second hidden `DisplayMatScreen` in rival mode for the station, its `_tally` as a full meter), `MatCount.quiet`/`showdown`; `DraftFlow._station_display` deals the hand after the window; `_turn_banner` and its screen gone (`draft_showdown` instead). Not seen moving on a phone yet.
 - 2026-12-16 (13): Homestead's Prize Crop picks from the hand too (`DraftCaps._crops`; its text in DRAFT_CAPS).
 - 2026-12-16 (12): F11 no game over: `Draft.finish` tier 0 → the board (stop passed for a lost station, `gather` cleared), `Draft.CAP` 24; the lock-in's miss toasts "No rewards this time" and pours the board. Redraw budget still over (drawer ~95 ms).

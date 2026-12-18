@@ -69,18 +69,34 @@ func _draft_home() -> void:
 			if foe != null:
 				line = "Beat %s's display!" % Draft.short(foe.station)
 			var grew := MatExpand.due(Game.state)  # the bigger mat shown first, empty
+			var asked := _asks(foe)
 			var sh := Shutter.play(app, "Station Challenge!" if foe != null else "Display Mat Challenge!", line, func():
 				HandView.hold()
 				app.open_panel("drawer")
 				if foe == null:
-					app.check_flow._check_intro()
+					app.check_flow._check_intro(app.check_flow._deal_hand if asked else app.check_flow._challenge)
 				elif grew:
 					app.check_flow._check_intro(_station_display), "THE FINALE" if final else "")
+			if asked:
+				sh.ask = func() -> Node:
+					if foe != null:
+						foe.read = true  # seen: no window after the doors
+					return OrderInfo.open(app)
 			if foe != null and not grew:
 				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
 		"check", "pick", "badges", "galactic", "cards", "stations", "sell", "map":  # back to it (the app was closed in between)
 			app.open_panel("drawer")
 			_catch_up()
+
+
+## The challenge's window on the closed shutter, OK'd before the doors part
+## (the user, 2026-12-17): not if seen on the board, or the first time's tip comes first.
+func _asks(foe) -> bool:
+	if foe != null:
+		return not foe.get("read")
+	var s := Game.state
+	var o = Orders.current(s)
+	return o != null and int(o.round) == int(s.visits) and (s.get("sawOrderTip") or Progress.tip_hidden("orderTip")) and not app.tutorial.running()
 
 
 func _set_rival(foe: Dictionary) -> void:
@@ -304,6 +320,7 @@ func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = 
 		pop.more = int(g.n) * (offer.size() if pop.each else 1)
 		pop.on_pick = func(st: String, i: int) -> Array: return Game.draft_do(DraftPay.gather, [st, offer[i][2]])
 		if reward != null and app.panel_node is DisplayMatScreen and is_instance_valid(app.panel_node._page):
+			app.panel_node._redraw()  # its page full size first (_page_room)
 			pop.page = app.panel_node._page  # on the mat, no window (the user, 2026-12-16)
 			pop.reward = null
 	pop.fly_to = app.hub.button_center("inv")

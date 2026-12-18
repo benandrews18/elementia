@@ -2,6 +2,15 @@
 
 ## 2026-12-17
 
+- Draft & Craft: passing several reward stops on the board at once shows one "You Found" window with everything: the cards on top, all the elements and "?" in a window under them.
+- Cards in your hand no longer show a star for a collection; the "!" on the Collections button is the one sign.
+- Draft & Craft: card, pack, badge and activity choices sit on a full-size (8-card) display mat, the same size all run.
+- Draft & Craft: the showdown moves as one push: the station's display comes down and pushes yours down the screen; two full-width Quark Meters stacked between them count at the same time (the station's combo icons above its meter, yours below yours); at the end yours pushes the station's back up. The challenge icon under the station's display is gone.
+- Draft & Craft: the deck's list has a "Your Item Card Deck" header wherever it shows (choices, selling, the starting packs).
+- Draft & Craft: selling has no big station card: "Tap cards to sell" at the top, the picked cards' icons under it, and a darker "Payout" box with the elements you'll get.
+- Draft & Craft: picking a badge rings only the badge, not its text; the badge you take flies into the Inventory.
+- Draft & Craft: a card enlarged on a beaten station's choice shows over the station's header, not under it.
+- Draft & Craft: the map stays on screen until the shutter has closed over it, and the challenge's description now opens on the closed shutter; the shutter opens once you tap OK, and your hand comes in straight away.
 - Draft & Craft: the showdown. At a station's challenge you play first (its score is the meter's one breakpoint); when you lock in, your display slides down over your hand, the station's header and mat come down from the top with its cards sliding in, and both are counted at the same time, a Quark Meter each between them. The higher score wins (a tie is yours). The station's turn before yours is gone.
 
 All notable content/gameplay changes, newest first. The game is the Godot

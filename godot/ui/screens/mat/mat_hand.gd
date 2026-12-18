@@ -53,7 +53,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	else:
 		mat.buttons._show_collections()
 		mat.buttons._show_deck(h.deck.size())
-	mat._hand_view.show_hand(h.hand, mat.picks, MatChips.starred(h), mat.last_tap)
+	mat._hand_view.show_hand(h.hand, mat.picks, {}, mat.last_tap)  # no stars in the hand: the Collections button's "!" says it (the user, 2026-12-17)
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
@@ -160,7 +160,7 @@ func _lift(n: String) -> void:
 		mat.view = "mat"
 		mat._redraw()
 		return
-	mat._hand_view.show_hand(Game.state.hand.hand, mat.picks, MatChips.starred(Game.state.hand), mat.last_tap)
+	mat._hand_view.show_hand(Game.state.hand.hand, mat.picks, {}, mat.last_tap)
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()

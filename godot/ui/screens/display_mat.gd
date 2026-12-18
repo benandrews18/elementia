@@ -245,7 +245,8 @@ func _draw_choosing(y: float) -> void:
 	if draft.swapping():  # the badges held instead of the deck: one to replace
 		draft._swap_row(y + MatChoice.under())
 	else:
-		draft._deck_list(y + MatChoice.under())
+		_body.add_child(MatChoice.deck_head(Vector2(0, y + MatChoice.under()), size.x))
+		draft._deck_list(y + MatChoice.under() + MatChoice.DECK_HEAD)
 	draft._spotlight(_page)
 	var head := MatChoice.station_head(_qm.get_rect(), size.x, _page.position.y - 8)  # over the dark
 	if head:
@@ -285,14 +286,18 @@ func _draw_list(y: float) -> void:
 ## half-height strip, or two, as the mat has grown. {width, height: its cards', row: a row's height}
 func _page_room(open: int, choosing: bool, y: float) -> Dictionary:
 	var st := _stage()
+	var full: bool = choosing or Draft.on(Game.state) and Game.ctx.get("gathering", false)
+	if full:  # choices and activities: a full display's page, the same all run (the user, 2026-12-17)
+		st = 3
+		open = int(Data.t("MAT_SLOTS_COLS"))
 	var row_h := ((size.x - 14 - (open - 1) * cols_gap) / open) * card_ratio
 	var rows_k: float = 1.0 if st < 2 else (1.5 if st == 2 else 2.0)
 	var rows_b: float = 0.0 if st < 2 else (4.0 if st == 2 else cols_gap)
 	var mat_h: float = row_h * rows_k + rows_b
 	var pw := size.x  # edge to edge (the user, 2026-12-03): it sets the cards' height
-	if choosing:  # the 3 cards span the mat (the user, 2026-12-03)
-		mat_h = minf((size.x - 4 * CHOICE_GAP) / 3 * card_ratio, size.y * 0.4) + 2 * CHOICE_GAP - 14
-	if Game.check_hand() != null:
+	if full:
+		mat_h = minf(mat_h, size.y * 0.4)
+	if Game.check_hand() != null and not full:
 		# The mat spans the screen, the hand takes what's left (the user,
 		# 2026-12-03); the combo icons keep to their one row.
 		# A tablet: the hand is one row at the foot, the mat takes all above it, still edge

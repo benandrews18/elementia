@@ -430,6 +430,9 @@ func _tap() -> void:
 		set_meta("fx", true)  # not a window any more (App.window_open)
 		mouse_filter = MOUSE_FILTER_IGNORE
 		done.call()
+		if App.current.get_children().any(func(c): return c is Shutter):  # the map stays till the doors have shut on it (the user, 2026-12-17)
+			get_tree().create_timer(Shutter.CLOSE + 0.05).timeout.connect(queue_free)
+			return
 	if score.is_empty() or not Juice.on():
 		queue_free()
 		return
@@ -468,17 +471,18 @@ func _offer() -> void:
 		_tap())
 
 
-## The nodes passed: what each gave, one after another; then the board closes.
+## The nodes passed: all they gave in one window (the user, 2026-12-17); then the board closes.
 func _collect() -> void:
-	_collecting = not _new.is_empty()
-	if not _collecting:
-		_tap()
-		return
-	var d: Dictionary = Game.state.draft.nodes[_new.pop_front()]
-	if d.k in ["elements", "unknown"]:
-		CardPrize.found(App.current, d, _collect)
-	else:
-		CardPrize.run(App.current, _collect)
+	_collecting = true
+	var suits := []
+	for i in _new:
+		var d: Dictionary = Game.state.draft.nodes[i]
+		if d.k in ["elements", "unknown"]:
+			suits += CardPrize.node_suits(d)
+	_new.clear()
+	CardPrize.run(App.current, func():
+		_collecting = false
+		_tap(), suits)
 
 
 # ---- its bottom bar

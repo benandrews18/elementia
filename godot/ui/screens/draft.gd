@@ -162,7 +162,8 @@ func _packs() -> void:
 			p.position.x += size.x
 			p.create_tween().tween_property(p, "position", to, 0.55).set_delay(0.15 + i * 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_swooped = true
-	_deck_list(page.get_rect().end.y + 12)
+	_deck.add_child(MatChoice.deck_head(Vector2(0, page.get_rect().end.y + 8), size.x))
+	_deck_list(page.get_rect().end.y + 8 + MatChoice.DECK_HEAD)
 
 
 ## The deck as rows by points, lowest first, as on the mat's choices.

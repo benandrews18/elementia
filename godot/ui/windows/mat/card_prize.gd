@@ -1,7 +1,8 @@
 ## Draft & Craft: what was found on the way along the map (the user,
-## 2026-12-13): a reward node's cards (DraftPath.prize()) fanned out as a pack's
-## are at the start, or its elements or "?" in a little window. A gift: nothing
-## to choose, Nice and it all flies into the Inventory.
+## 2026-12-13): the nodes' cards (DraftPath.prize()) fanned out as a pack's
+## are at the start, their elements or "?" in a little window under them. All
+## the nodes passed at once in one window (the user, 2026-12-17). A gift:
+## nothing to choose, Nice and it all flies into the Inventory.
 class_name CardPrize
 extends Control
 
@@ -9,40 +10,46 @@ const DISC := 62.0  # an element in the window
 
 var cards: Array = []
 var suits: Array = []  # or elements, theirs already: "?" or a suit each
-var _prize := {}
+var _levels: Array = []  # each card's level once taken
+var _up: Array = []  # each card: in the deck before (a level up)
 var _then: Callable
 var _things: Array = []  # what flies
 var _taken := false
 
 
-## Every node's cards waiting, one after another; then `then`.
-static func run(app: App, then := Callable()) -> void:
-	var p := DraftPath.prize(Game.state)
-	if p.is_empty():
+## Every node's cards waiting, and `suits` (elements or "?", paid already):
+## taken now, shown in one window; then `then`.
+static func run(app: App, then := Callable(), suits := []) -> void:
+	var w := CardPrize.new()
+	w.suits = suits.duplicate()
+	while not DraftPath.prize(Game.state).is_empty():
+		var p := DraftPath.prize(Game.state)
+		for n in p.cards.filter(func(n): return Draft.can_take(Game.state, n)):
+			w.cards.append(n)
+			w._levels.append(Draft.next_level(Game.state, n, p))
+			w._up.append(Game.state.items.has(n))
+		w.suits += Game.draft_do(DraftPath.take_prize).map(func(g): return g.sym)  # all gold already: elements instead
+	if w.cards.is_empty() and w.suits.is_empty():
+		w.free()
 		if then.is_valid():
 			then.call()
 		return
-	var w := CardPrize.new()
-	w._prize = p
-	w.cards = p.cards.filter(func(n): return Draft.can_take(Game.state, n))
-	if w.cards.is_empty():  # all gold already: elements instead
-		w.suits = Game.draft_do(DraftPath.take_prize).map(func(g): return g.sym)
-	w._then = run.bind(app, then)
-	w._open(app)
-
-
-## A node's elements or "?" (DraftPath.new_nodes()), paid already; then `then`.
-static func found(app: App, node: Dictionary, then: Callable) -> void:
-	var w := CardPrize.new()
-	w.suits.resize(int(node.n))
-	w.suits.fill("?" if node.k == "unknown" else node.suit)
 	w._then = then
 	w._open(app)
+
+
+## A node's elements or "?" (DraftPath.new_nodes()), paid already, as suits.
+static func node_suits(node: Dictionary) -> Array:
+	var out := []
+	out.resize(int(node.n))
+	out.fill("?" if node.k == "unknown" else node.suit)
+	return out
 
 
 func _open(app: App) -> void:
 	size = app.size
 	set_meta("cmp", "draft:prize")
+	Game.ctx.prize = true  # taken already: the mat's choices wait for Nice
 	app.add_child(self)
 	app.sync_hub()
 
@@ -78,20 +85,25 @@ func _build() -> void:
 	nice.name = "Close"  # Android's Back presses it
 	nice.set_meta("cmp", "prize:nice")
 	nice.pressed.connect(_take)
-	nice.position = Vector2((size.x - nice.size.x) / 2, _window() if cards.is_empty() else _fan())
+	var y := _fan() if not cards.is_empty() else -1.0
+	if not suits.is_empty():
+		y = _window(y)
+	nice.position = Vector2((size.x - nice.size.x) / 2, y)
 	add_child(nice)
 	for c: Control in _things:
 		c.pivot_offset = c.size / 2
 		Juice._ignore_mouse(c)
 
 
-## The elements in a parchment window. Returns the button's top: on its bottom edge.
-func _window() -> float:
+## The elements in a parchment window, centred or at top. Returns the button's top: on its bottom edge.
+func _window(top := -1.0) -> float:
 	var px := DISC * Tok.up(1.35)
 	var win: ParchmentWindow = Tok.make("res://ui/pieces/parchment_window.tscn")
-	win.title = "You Found:"
+	win.title = "You Found:" if cards.is_empty() else "Elements"
 	win.size = Vector2(minf(340 * Tok.up(1.2), size.x - 40), 72 + px + 22 + RoundButton.D / 2 + 22)
 	win.position = ((size - Vector2(0, HubBar.H) - win.size) / 2).round()
+	if top >= 0:
+		win.position.y = top
 	win.set_meta("cmp", "prize:found")
 	add_child(win)
 	var x := (size.x - suits.size() * px - (suits.size() - 1) * 12) / 2
@@ -108,11 +120,12 @@ func _window() -> float:
 ## The cards fanned out, as DraftScreen.reveal()'s. Returns the button's top, under them.
 func _fan() -> float:
 	var n := cards.size()
+	var mid_y := size.y * (0.42 if suits.is_empty() else 0.3)  # the elements' window under them
 	var w := minf(170.0 * Tok.up(1.35), (size.x - 56) / (1 + 0.7 * (n - 1)))
 	var mid := (n - 1) / 2.0
 	var h := 0.0
 	for i in n:
-		var level := Draft.next_level(Game.state, cards[i], _prize)
+		var level: int = _levels[i]
 		var c := CardPop.side_card(cards[i], w)
 		var card: Panel = c.get_node("Card")
 		if level > 0:  # silver or gold, as it will be
@@ -123,11 +136,11 @@ func _fan() -> float:
 		var hold := Control.new()  # its own size: what turns and flies
 		hold.size = c.size * c.scale
 		h = hold.size.y
-		hold.position = Vector2(size.x / 2 + (i - mid) * w * 0.7 - w / 2, size.y * 0.42 - h / 2 + pow(i - mid, 2) * 10)
+		hold.position = Vector2(size.x / 2 + (i - mid) * w * 0.7 - w / 2, mid_y - h / 2 + pow(i - mid, 2) * 10)
 		hold.rotation = deg_to_rad((i - mid) * 6)
 		hold.set_meta("cmp", "prize:" + cards[i])
 		hold.add_child(c)
-		if Game.state.items.has(cards[i]):
+		if _up[i]:
 			var up := ItemCard.up_tag(level)
 			up.position = Vector2((w - up.size.x) / 2, -11)
 			hold.add_child(up)
@@ -138,17 +151,16 @@ func _fan() -> float:
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.size = Vector2(size.x, 40)
-	t.position = Vector2(0, size.y * 0.42 - h / 2 - 76)
+	t.position = Vector2(0, mid_y - h / 2 - 76)
 	add_child(t)
-	return size.y * 0.42 + h / 2 + 46
+	return mid_y + h / 2 + (24.0 if not suits.is_empty() else 46.0)
 
 
 func _take() -> void:
 	if _taken:
 		return
 	_taken = true
-	if not cards.is_empty():
-		Game.draft_do(DraftPath.take_prize)
+	Game.ctx.erase("prize")
 	Juice.buzz()
 	Sfx.play("coin")
 	for c in get_children():
@@ -156,4 +168,5 @@ func _take() -> void:
 			c.create_tween().tween_property(c, "modulate:a", 0.0, 0.22)
 	Juice.to_inventory(_things, func():
 		queue_free()
-		_then.call())
+		if _then.is_valid():
+			_then.call())

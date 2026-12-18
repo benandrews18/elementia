@@ -13,6 +13,11 @@ var line1 := ""  # "": the round
 var line2 := ""
 var line3 := ""
 var at_closed: Callable
+## Called once closed: a window it opens over the doors, which stay shut till
+## it's gone (the challenge's, OK'd there: the user, 2026-12-17).
+var ask: Callable
+var _tw: Tween
+var _label_box: Control
 var _waiting: Tween  # paused while the title screen is up (the user, 2026-12-16: a curtain went on over it)
 
 
@@ -40,6 +45,8 @@ func _ready() -> void:
 	label.pivot_offset = label.size / 2
 	label.scale = Vector2(0.8, 0.8)
 	var tw := create_tween()
+	_tw = tw
+	_label_box = label
 	tw.tween_property(top, "position:y", 0.0, CLOSE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_property(bot, "position:y", size.y - h, CLOSE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_property(label, "modulate:a", 1.0, 0.2).set_delay(0.38)
@@ -60,14 +67,20 @@ func _ready() -> void:
 func _closed() -> void:
 	at_closed.call()
 	get_parent().move_child(self, -1)  # stay over what at_closed opened
+	var w: Node = ask.call() if ask.is_valid() else null
+	if w == null:
+		return
+	_tw.pause()
+	_label_box.position.y = size.y * 0.06  # the round and title over the window
+	w.tree_exited.connect(func(): if is_instance_valid(_tw): _tw.play())
 
 
 func _process(_d: float) -> void:
 	if _waiting and not _title_up():
 		var tw := _waiting
 		_waiting = null
-		_closed()
 		tw.play()
+		_closed()
 
 
 static func _title_up() -> bool:

@@ -14,7 +14,7 @@ var _tally: Control  # what they pay, on the mat
 ## Draft & Craft: 1 of 3 packs or cards to choose, on the mat once
 ## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "sell"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("comboLab")
+	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "sell"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("prize") and not Game.ctx.get("comboLab")
 
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
@@ -86,6 +86,20 @@ const DROP := 24.0  # the round button's middle under the mat's edge: clear of t
 
 
 ## How far under the mat the deck's list starts: below the round button.
+## "Your Item Card Deck" over the deck's list (the user, 2026-12-17); its height.
+const DECK_HEAD := 28.0
+static func deck_head(at: Vector2, w: float) -> Label:
+	var l := Tok.label("Your Item Card Deck", 18, Color.WHITE, 900)
+	l.add_theme_color_override("font_shadow_color", Color.BLACK)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = at
+	l.size = Vector2(w, DECK_HEAD)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_meta("cmp", "deck:head")
+	return l
+
+
 static func under() -> float:
 	var phase := Draft.phase(Game.state)
 	return RoundButton.D / 2 + 8 + (0.0 if phase == "sell" else DROP)
@@ -152,7 +166,12 @@ func _choice(page: Control) -> void:
 				App.current.sync_hub())
 		if up:
 			card.opts.up = true
-		if n == mat.choice:
+		if n == mat.choice and phase == "badges":  # round the badge alone, not its text (the user, 2026-12-17)
+			var b: Control = card.get_child(0)
+			var r := ring(b.size)
+			r.position += b.position
+			card.add_child(r)
+		elif n == mat.choice:
 			card.add_child(ring(card.size))
 			card.move_child(card.get_child(-1), 0)  # under a pack's tier
 		page.add_child(card)
@@ -173,6 +192,7 @@ func _choice(page: Control) -> void:
 		big.pivot_offset = Vector2(big.size.x / 2, big.size.y)  # grows from its foot
 		big.position = Vector2(clampf(slot.x + at.size.x / 2 - w / 2, 4, page.size.x - w - 4), slot.y + at.size.y - h + 6) - big.pivot_offset * (1 - k)
 		big.set_meta("cmp", "choice:big")
+		big.z_index = 5  # over the beaten station's header (the user, 2026-12-17)
 		Juice._ignore_mouse(big)
 		page.add_child(big)
 		if Juice.on():
@@ -379,9 +399,23 @@ func _chosen() -> void:
 		return
 	var out := mat.swap_out
 	mat.swap_out = ""
+	_badge_flies(n)
 	Game.draft_do(DraftStations.choose_badge, [n, out])  # then the display's cards, on the same mat; a Comet's: on
 	if Draft.phase(Game.state) in ["ready", "map"] and App.current:
 		App.current.draft_flow._draft_next()
+
+
+## The badge taken flies into the Inventory, as what's found does (the user, 2026-12-17).
+func _badge_flies(id: String) -> void:
+	var tile := DisplayMatScreen._find_cmp(mat._page, "choice:" + id) if is_instance_valid(mat._page) else null
+	if tile == null or not App.current or not Juice.on():
+		return
+	var b: Control = tile.get_child(0)
+	var fly := BadgeView.make(id, b.size.x)
+	App.current.add_child(fly)
+	fly.global_position = b.global_position
+	Juice._ignore_mouse(fly)
+	Juice.to_inventory([fly], fly.queue_free)
 
 
 # ---- selling
@@ -389,45 +423,54 @@ func _chosen() -> void:
 ## The station buying, and beside it what the picked cards pay.
 func _sell_page(page: Control) -> void:
 	sale = sale.filter(func(n): return Game.state.items.has(n))
-	var h := page.size.y - 2 * DisplayMatScreen.CHOICE_GAP
-	var tile := choice_tile(Game.state.draft.buyer, Vector2(h / mat.card_ratio, h))
-	tile.size = Vector2(h / mat.card_ratio, h)
-	tile.position = Vector2.ONE * DisplayMatScreen.CHOICE_GAP
-	Juice._ignore_mouse(tile)
-	page.add_child(tile)
-	_tally = Control.new()
-	_tally.position = Vector2(tile.position.x + tile.size.x, 0)
-	_tally.size = Vector2(page.size.x - _tally.position.x, page.size.y)
+	_tally = Control.new()  # the whole page: no station card (the user, 2026-12-17)
+	_tally.size = page.size
 	_tally.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tally.set_meta("cmp", "sell:tally")
 	page.add_child(_tally)
 	_pays(DraftPay.sale(Game.state, sale))
 
 
-## The picked cards' icons (the user, 2026-12-12), each with its station on
-## its corner, lit if that's the one buying; under them the elements they pay ({suit: n}, "any": one of a card's several suits) in a row.
+## "Tap cards to sell" over the picked cards' icons (the user, 2026-12-12/17), each with its station
+## on its corner, lit if that's the one buying; under them a darker "Payout" box with the elements
+## they pay ({suit: n}, "any": one of a card's several suits) in a row.
+var _discs: Array = []
 func _pays(of: Dictionary) -> void:
 	for c in _tally.get_children():
 		_tally.remove_child(c)
 		c.queue_free()
-	if of.is_empty() and sale.is_empty():
-		var l := Tok.label("Tap cards to sell", 16, Tok.CARD_INK, 800)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.size = _tally.size
-		_tally.add_child(l)
-		return
+	_discs.clear()
 	const GAP := 14.0
 	var w := _tally.size.x - 2 * GAP
-	var half := _tally.size.y * 0.46  # the icons' part; the round button takes the foot
+	var l := Tok.label("Tap cards to sell", 16, Tok.CARD_INK, 800)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(_tally.size.x, 26)
+	l.position.y = 8
+	_tally.add_child(l)
+	var foot := _tally.size.y - RoundButton.D / 2 - 6  # the round button on the page's foot
+	var box_h := minf(Tok.up(1.35) * 46 + 34, foot * 0.45)
+	var box := Panel.new()
+	box.add_theme_stylebox_override("panel", Tok.box(Color(0, 0, 0, 0.18), 10))
+	box.position = Vector2(GAP, foot - box_h)
+	box.size = Vector2(w, box_h)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tally.add_child(box)
+	var pl := Tok.label("Payout", 14, Tok.CARD_INK, 900)
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.size = Vector2(w, 22)
+	pl.position.y = 4
+	box.add_child(pl)
+	var top := l.position.y + l.size.y + 4
+	var room := box.position.y - 6 - top  # the icons' part
 	var side := 40.0 * Tok.up(1.35)  # as big as they all fit
-	while side > 10 and ceili(sale.size() / floorf(w / side)) * side > half - 10:
+	while side > 10 and ceili(sale.size() / floorf(w / side)) * side > room:
 		side -= 1
-	var cols := int(w / side)
+	var cols := maxi(1, int(w / side))
+	var rows := ceili(sale.size() / float(cols))
 	for i in sale.size():
 		var ic := Tok.icon(Data.t("ITEM_EMOJI")[sale[i]], side - 4)
 		var in_row := mini(cols, sale.size() - i / cols * cols)
-		ic.position = Vector2((_tally.size.x - in_row * side) / 2 + i % cols * side + 2, half - (ceili(sale.size() / float(cols)) - i / cols) * side)
+		ic.position = Vector2((_tally.size.x - in_row * side) / 2 + i % cols * side + 2, top + (room - rows * side) / 2 + i / cols * side)
 		ic.set_meta("cmp", "sell:card:" + sale[i])
 		_tally.add_child(ic)
 		var home := DraftPay.sells_home(Game.state, sale[i])
@@ -447,14 +490,13 @@ func _pays(of: Dictionary) -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ic.add_child(b)
 	var keys: Array = (Data.t("ELEMENT_SUIT_LABEL").keys() + ["any"]).filter(func(k): return of.has(k))
-	if keys.is_empty():  # tier 1 cards, not its own: for nothing
-		return
-	var px := minf(Tok.up(1.35) * 46, (w + GAP) / keys.size() - GAP)
-	for i in keys.size():
+	var px := minf(minf(Tok.up(1.35) * 46, box_h - 30), (w - GAP) / maxf(1, keys.size()) - GAP)
+	for i in keys.size():  # none (tier 1 cards, not its own): for nothing
 		var d := DraftBoard.element_disc(keys[i], int(of[keys[i]]), px)
-		d.position = Vector2((_tally.size.x - keys.size() * (px + GAP) + GAP) / 2 + i * (px + GAP), half + 10)
+		d.position = box.position + Vector2((w - keys.size() * (px + GAP) + GAP) / 2 + i * (px + GAP), 26 + (box_h - 30 - px) / 2)
 		d.set_meta("cmp", "sell:" + keys[i])
 		_tally.add_child(d)
+		_discs.append(d)
 
 
 ## A row of the deck's list tapped: on or off.
@@ -493,7 +535,7 @@ func _sell() -> void:
 	for g in got:
 		of[g.sym] = of.get(g.sym, 0) + 1
 	_pays(of)
-	var fly := _tally.get_children()
+	var fly := _discs.duplicate()
 	for d: Control in fly:
 		d.reparent(App.current)  # over the hub
 		d.set_meta("flying", true)  # not a window (App.window_open)
