@@ -93,6 +93,31 @@ static func open(on: Control, ask := {}) -> OrderInfo:
 
 signal go
 
+
+## Closed: shrinks and flies to the challenge's icon on the mat, where a tap opens it
+## again (the user, 2026-12-17); else just gone.
+func _away() -> void:
+	if is_queued_for_deletion() or has_meta("away"):
+		return
+	var m = App.current.panel_node if App.current else null
+	var chip: Control = m._chip_nodes.get("order") if _ask.is_empty() and m is DisplayMatScreen else null
+	if not Juice.on() or not is_instance_valid(chip) or not chip.is_visible_in_tree():
+		queue_free()
+		return
+	set_meta("away", true)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	$Dim.mouse_filter = MOUSE_FILTER_IGNORE
+	var win: Control = $Window
+	var k := chip.size.x * chip.get_global_transform().get_scale().x / win.size.x
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property($Dim, "modulate:a", 0.0, 0.3)
+	tw.tween_property(win, "scale", Vector2.ONE * k, 0.35)
+	tw.tween_property(win, "global_position", chip.get_global_rect().get_center() - win.size * k / 2, 0.35)
+	tw.tween_property(win, "modulate:a", 0.3, 0.35)
+	tw.chain().tween_callback(func():
+		MatCount.bounce(chip)
+		queue_free())
+
 var _ask := {}
 var _can_swap := false
 var _pill: Control
@@ -101,9 +126,9 @@ var _pill: Control
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var tap := func(ev): return Tap.tap(ev)
-	$Dim.gui_input.connect(func(ev): if tap.call(ev): queue_free())
+	$Dim.gui_input.connect(func(ev): if tap.call(ev): _away())
 	Tok.grow_hit($Window/Close, 12)
-	$Window/Close.gui_input.connect(func(ev): if tap.call(ev): queue_free())
+	$Window/Close.gui_input.connect(func(ev): if tap.call(ev): _away())
 	# OK round on the window's bottom edge, Reroll a smaller round one beside
 	# it: ↻ round the "?" square it costs, its word under (the user, 2026-12-10).
 	$Window/OK.visible = false
@@ -112,7 +137,7 @@ func _ready() -> void:
 	ok.name = "RoundOK"
 	ok.set_meta("cmp", "order:ok")
 	ok.pressed.connect(func():
-		queue_free()
+		_away()
 		go.emit())
 	$Window.add_child(ok)
 	if not _ask.is_empty():

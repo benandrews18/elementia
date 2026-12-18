@@ -10,7 +10,7 @@
 - Draft & Craft: selling has no big station card: "Tap cards to sell" at the top, the picked cards' icons under it, and a darker "Payout" box with the elements you'll get.
 - Draft & Craft: picking a badge rings only the badge, not its text; the badge you take flies into the Inventory.
 - Draft & Craft: a card enlarged on a beaten station's choice shows over the station's header, not under it.
-- Draft & Craft: the map stays on screen until the shutter has closed over it, and the challenge's description now opens on the closed shutter; the shutter opens once you tap OK, and your hand comes in straight away.
+- Draft & Craft: the map stays on screen until the shutter has closed over it. After the shutter opens, the challenge window is the first thing you see (a station's too, even when picked on the map); tapping OK shrinks it into the challenge icon by the Quark Meter, where a tap opens it again (Classic too).
 - Draft & Craft: the showdown. At a station's challenge you play first (its score is the meter's one breakpoint); when you lock in, your display slides down over your hand, the station's header and mat come down from the top with its cards sliding in, and both are counted at the same time, a Quark Meter each between them. The higher score wins (a tie is yours). The station's turn before yours is gone.
 
 All notable content/gameplay changes, newest first. The game is the Godot
