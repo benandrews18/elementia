@@ -823,7 +823,7 @@ Race another player's recorded run, offline: their mats come from a code, compar
 | Station nodes | Reached at your own stops; no station display to beat. Win or lose, after that round's showdown (not on the map, unlike solo) a Display Mat choice of 3 stations, as every other choice; then its rewards (1 of its 3 badges, 1 of 3 cards from its unplayed display; the user, 2026-12-18). The node turns red or blue for whoever won that round's showdown, for show only | The user |
 | Winner | First to the finish; same round: more Quarks. No round cap: a race goes on until someone finishes (a ghost always finished its own run). Ends at once: winner screen with both bars, both full decks to look through, Rematch, Share. No Grand Exhibition | The user (recommended) |
 | Ghost info | Nickname, capstone and badges (as they stood at that round); its mats in showdowns; its full deck at the end | The user |
-| Sharing | A QR code (holding a website link: any phone camera opens the web game with the ghost) | The user (QR); link inside: derived |
+| Sharing | Short codes (6 letters) through a small online service storing ghosts only; typed in the game (the user, 2026-12-18; replaces the QR) | The user |
 
 #### Open / deferred (assumed until the user says otherwise)
 - **decided** (the user, 2026-12-18) "Restrictions" = Classic's restriction challenges; round 11+ mixes all of them with the 8 station rules.
@@ -832,11 +832,11 @@ Race another player's recorded run, offline: their mats come from a code, compar
 - **decided** A tap skips or speeds up a showdown (they're short anyway). Scores stored in the code; nickname up to 10 letters (the user, 2026-12-18).
 - **decided** (the user, 2026-12-18) No round cap in a race (replaces the 24 assumed).
 - **decided** (the user, 2026-12-18) Any number of ghosts kept, to send any time: a Ghosts list that looks like the run History (capstone, final score, ...). **assumed** One race in progress saved at a time, apart from the solo save.
-- **open** In-game sharing (the user wants no leaving the game): short codes through a small online service (recommended), copy/paste + share sheet, or in-game QR scanning (big). The QR-in-a-link idea waits on this.
+- **decided** (the user, 2026-12-18, the plan's review) Round 1 an ordinary round (no opening display); a tie at the finish (same round, same Quarks) is a draw; solo's breakpoints kept (a race is harder: may move the balance, judged by play); nicknames picked from a list (GHOST_NICK_WORDS: no typed text goes online), given at random for now, a pick in step 3; the shared challenges from the race's own seed, apart from the card luck.
 - Built-in ghosts: made by the user in Create a ghost, shipped with the game.
 
 #### Steps (proposed order)
-1. Create a ghost: the race's shared descriptions, recording each round (mat, score, badges) and the final deck; nickname.
+1. Create a ghost: the race's shared descriptions, recording each round (mat, score, badges) and the final deck; nickname. **Built 2026-12-18** (`DraftRace`, core/draft/draft_race.gd; Draft & Craft asks Solo or Ghost Race (`ModePick.DRAFT_MODES`); a station node's round marked in `race.stations`, then `phase` "stations" on the mat; the finish ends it (`DraftRace.finish`); the ghost kept in `Progress.ghosts`, user://ghosts.json). Ghost Race starts Create directly till step 2 adds the list.
 2. A race against a recorded ghost on this device: the second bar, a showdown every round, red/blue station nodes, the finish screen and deck review.
 3. The code: Share (copy + QR of the link), Load (paste; the web build reads the link).
 4. Built-in ghosts (the user plays them).

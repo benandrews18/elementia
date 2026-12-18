@@ -64,6 +64,7 @@ const PREFS_PATH := "user://prefs.json"
 const TROPHY_PATH := "user://trophies.json"
 const HISTORY_PATH := "user://history.json"
 const DEV_HISTORY_PATH := "user://history_dev.json"  # runs changed with the Dev Panel (dev.gd)
+const GHOSTS_PATH := "user://ghosts.json"
 
 ## Off in tests, so they never touch the player's files.
 var autosave := true
@@ -73,6 +74,8 @@ var trophies: Dictionary = {}
 var history: Array = []
 ## Dev runs (state.dev), kept apart so testing never mixes into History.
 var dev_history: Array = []
+## Finished Ghost Races, newest first, all kept to send (MECHANICS.md "F12"): DraftRace.ghost().
+var ghosts: Array = []
 
 
 ## The file's JSON, or default when it's missing, unreadable or the wrong
@@ -113,6 +116,7 @@ func load_all() -> void:
 	trophies = _read(TROPHY_PATH, {})
 	history = _read(HISTORY_PATH, [])
 	dev_history = _read(DEV_HISTORY_PATH, [])
+	ghosts = _read(GHOSTS_PATH, [])
 	var saved = _read(SAVE_PATH, null)
 	Game.state = Game.fresh_state()
 	if saved is Dictionary:
@@ -403,6 +407,17 @@ func mission_done(id: String, stars: int) -> void:
 
 
 ## recordHistory(): the finished run, for the History screen and exports.
+## A Ghost Race just finished: kept as a ghost, once (a dev run's never).
+func keep_ghost() -> void:
+	var s := Game.state
+	if not DraftRace.on(s) or not s.get("ended") or s.draft.race.get("kept") or s.get("dev"):
+		return
+	s.draft.race.kept = true
+	ghosts.push_front(DraftRace.ghost(s))
+	if autosave:
+		_write(GHOSTS_PATH, ghosts)
+
+
 func record_history() -> void:
 	if int(Game.state.get("visits", 0)) <= 0 or Game.state.get("mode") == "mission":  # also no run at all (first launch); a mission keeps its stars
 		return

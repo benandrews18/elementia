@@ -79,7 +79,9 @@ func new_game(guided := false) -> void:
 ## A mode chosen: the game in brief first, every game until hidden (step 25);
 ## not for Draft & Craft or Missions, other games (the user, 2026-12-04).
 func mode_picked(mode: String) -> void:
-	if mode in ["draft", "mission"]:
+	if mode == "draft":  # Solo or Ghost Race first
+		ModePick.ask(app, _start_mode, ModePick.DRAFT_MODES)
+	elif mode == "mission":
 		_start_mode(mode)
 	else:
 		HowToPlay.play(app, _start_mode.bind(mode))
@@ -92,9 +94,9 @@ func _start_mode(mode := "classic") -> void:
 		app._opening = true
 		MissionsWindow.show_on(app)
 		return
-	if mode == "draft":
+	if mode in ["draft", "race"]:
 		app._opening = false
-		Game.start_draft()
+		Game.start_draft(mode == "race")
 		return
 	var c := CapstoneChoice.make()
 	c.mode = mode

@@ -154,7 +154,7 @@ trimmed", 2026-12-14).
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
    balance, `tools/make_sounds.py` makes the files; the style is written there).
    Music: the user brings their own later.
-3. **Draft & Craft: Ghost Race** (MECHANICS.md "F12", designed with the user 2026-12-18). Waits for the user's go; 4 steps there.
+3. **Draft & Craft: Ghost Race** (MECHANICS.md "F12", designed with the user 2026-12-18). Step 1 (Create a ghost) built 2026-12-18; next: step 2, racing a saved ghost (the ghost list like History, the second bar, a showdown every round, red/blue nodes).
 4. To talk through first: **Mega Projects** and **Adventure Mode**.
 5. **New mechanics, designed first with godot-grill** (draft ideas: MECHANICS.md):
    Catalysts (a choice of 2-4 passive rule-benders, awarded at points in the
@@ -554,6 +554,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (2): Ghost Race step 1: `DraftRace` (shared challenges by round from the race's seed: 1-2 none, 3-6 requests, 7-10 restrictions, 11+ restrictions and station rules; station node rounds, then 3 stations on the mat; no cap; the finish ends it), each round recorded, the finished ghost in `Progress.ghosts`. Solo unchanged (rules lock passes). Not played on the phone yet.
 - 2026-12-18: Ghost Race designed (godot-grill): MECHANICS.md F12; queue item 3. Nothing built.
 - 2026-12-18 (8): Station displays: `rival_score` by Draft rules with the station's capstone (`draft.cap`), station passed in (requests can have p null); `station_most` = lerp(2nd, 3rd, 0.5), `station_least` = 2nd (StationDisplay stops once reached). Badge choice's corner badges inside the page (`badge_spot`), no edge room/title lift. Perf: drawer close 27-29 ms vs 25 on this PC with or without the change (machine), choice tap 20-23.
 

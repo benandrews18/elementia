@@ -13,13 +13,20 @@ const MODES := [
 	["draft", "🃏", "Draft & Craft", "Build a deck. Reach the finish!"],
 	["mission", "🎯", "Missions", "Short puzzles. Earn 3 stars on each!"],  # across both columns
 ]
+## Draft & Craft's own pick (MECHANICS.md "F12").
+const DRAFT_MODES := [
+	["draft", "🃏", "Solo", "Beat the stations!"],
+	["race", "👻", "Ghost Race", "Make a ghost for a friend!"],
+]
 
+var modes: Array = MODES
 var on_pick: Callable  # on_pick(mode)
 
 
-static func ask(on: Control, pick: Callable) -> ModePick:
+static func ask(on: Control, pick: Callable, of := MODES) -> ModePick:
 	var d: ModePick = Tok.make(SCENE)
 	d.on_pick = pick
+	d.modes = of
 	d.size = on.size
 	on.add_child(d)
 	return d
@@ -32,7 +39,7 @@ func _ready() -> void:
 	var w := minf(420, size.x - 40)
 	var inner: float = w - 2 * $Window/Content.position.x
 	var cw: float = (inner - cards.get_theme_constant("h_separation")) / cards.columns
-	for m in MODES:
+	for m in modes:
 		if m[0] == "mission":
 			$Window/Content.add_child(_card(m, inner))
 		else:

@@ -1206,6 +1206,7 @@ func _ready() -> void:
 	var ins: Vector2 = load("res://main.gd").safe_insets(Rect2i(0, 96, 1080, 2400 - 96 - 48), Vector2i.ZERO, Vector2i(1080, 2400), Vector2(390, 866.7))
 	check(ins.distance_to(Vector2(96, 48) * 866.7 / 2400) < 0.01, "safe area insets: %s" % ins)
 	check(load("res://main.gd").safe_insets(Rect2i(0, 0, 390, 844), Vector2i.ZERO, Vector2i(390, 844), Vector2(390, 844)) == Vector2.ZERO, "a desktop window: no inset")
+	_race_tests()
 	_badge_tests()
 	print("rules_test: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
@@ -1596,3 +1597,58 @@ func _badge_tests() -> void:
 	dr.hand = Hand.deal(dr)
 	dr.hand.deck.append(t1.name)
 	check(Hand.suit_cards(dr.hand, "metal", dr).all(func(n): return not Mat.is_tier1(Mat.card(dr, n))), "draft: an element never draws a tier 1 card")
+
+
+## Ghost Race (MECHANICS.md "F12"): shared challenges, no opening display, station rounds, no cap, the finish.
+func _race_tests() -> void:
+	Game.start_draft(true)
+	var s := Game.state
+	check(DraftRace.on(s) and s.draft.race.nick.split(" ").size() == 2, "race: a race with a nickname")
+	var other := {"mode": "draft", "draft": {"race": {"seed": s.draft.race.seed, "stations": []}}, "items": []}
+	var same := true
+	for n in range(1, 30):
+		var o = DraftRace.order(s, n)
+		var o2 = DraftRace.order(other, n)
+		if (o == null) != (o2 == null) or o != null and (o.id != o2.id or o.p != o2.p):
+			same = false
+		if n <= 2 and o != null or n > 2 and (o == null or not DraftRace.pool(n).has(o.id)):
+			check(false, "race: round %d's challenge %s" % [n, o])
+	check(same, "race: the same challenges from the same seed, whatever the deck")
+	check(DraftRace.pool(4) == DraftRace.REQUESTS and DraftRace.pool(8) == DraftRace.RESTRICTIONS and DraftRace.pool(12).has("flood"), "race: requests, then restrictions, then station rules too")
+	s.draft.opts = ["Coral Reef", "Robot", "Homestead"]
+	Draft.begin(s, "Coral Reef")
+	for i in DraftPacks.START:
+		Game.draft_do(DraftPacks.open_start_pack)
+	check(Draft.phase(s) == "ready" and DraftStations.rival(s, int(s.visits)) == null, "race: an ordinary first round, no display")
+	Draft.welcome(s)
+	DraftPay.gather(s, "The Ocean")
+	Game.start_draft_check()
+	check(Orders.current(s) == null, "race: round 1 has no challenge")
+	Game.finish_draft_check()
+	check(s.draft.race.rounds.size() == 1 and s.draft.race.rounds[0].q == 0.0 and s.draft.has("leg"), "race: the round recorded")
+	s.draft.race.stations.append(int(s.draft.n))
+	s.draft.phase = "check"
+	var stop := int(s.draft.get("stop", 0))
+	Game.finish_draft_check()
+	check(Draft.phase(s) == "stations" and s.draft.opts.size() == 3 and int(s.draft.stop) == stop + 1 and not Draft.waiting(s), "race: after a station round, lost too, 3 stations on the mat")
+	var st: String = s.draft.opts[0]
+	check(DraftStations.choose_station(s, st) and Draft.phase(s) in ["badges", "cards"] and s.draft.buyer == st and DraftStations.rival(s, int(s.visits)) == null, "race: the station visited: its badges, no display")
+	s.draft.n = 30
+	s.draft.phase = "check"
+	Draft.set_round(s)
+	s.draft.erase("gather")
+	Game.finish_draft_check()
+	check(not s.get("ended") and int(s.draft.n) == 31, "race: no cap")
+	s.draft.stop = DraftPath.STATIONS - 1
+	s.draft.leg = {"from": 0.0, "to": 0.0}
+	s.draft.phase = "map"
+	s.draft.erase("unmapped")
+	var keep_auto := Progress.autosave
+	Progress.autosave = false
+	var had := Progress.ghosts.size()
+	Game.draft_do(Draft.advance)
+	check(s.ended and s.draft.won and not Draft.grand(s) and Progress.ghosts.size() == had + 1 and Progress.ghosts[0].nick == s.draft.race.nick, "race: the finish ends it, the ghost kept")
+	Game.draft_do(Draft.advance)
+	check(Progress.ghosts.size() == had + 1, "race: kept once")
+	Progress.ghosts.pop_front()
+	Progress.autosave = keep_auto

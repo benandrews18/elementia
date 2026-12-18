@@ -29,7 +29,7 @@ static func make() -> EndGame:
 static func title_text() -> String:
 	var s := Game.state
 	if Draft.on(s):
-		return "You Won!" if s.draft.get("won") else "Game Over"
+		return ("You Finished!" if DraftRace.on(s) else "You Won!") if s.draft.get("won") else "Game Over"
 	if s.get("runComplete") and not s.ended:
 		return "Run Complete!"
 	if s.get("craftedEverything"):
@@ -45,6 +45,8 @@ static func sub_text() -> String:
 		var foe = DraftStations.rival(s, int(s.visits))
 		if foe != null and not s.draft.get("won"):
 			return "%s's display beat yours on challenge %d." % [foe.station, int(s.draft.n)]
+		if DraftRace.on(s) and s.draft.get("won"):
+			return "Finished in %d rounds. Ghost saved: %s." % [s.draft.race.rounds.size(), s.draft.race.nick]
 		return _won(Orders.medal(float(s.lastCheck.total))) if s.draft.get("won") else "Your display missed the first breakpoint on challenge %d." % int(s.draft.n)
 	if s.get("runComplete") and not s.ended:
 		return ""

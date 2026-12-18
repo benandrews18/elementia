@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- New: Draft & Craft asks Solo or Ghost Race. Ghost Race (first part): every round has its own challenge (none in rounds 1-2, then requests, restrictions, and station rules from round 11); no stations to beat: after a station's round you choose 1 of 3 stations and take its badge and card, win or lose; no turn limit; the run ends at the finish, and your finished run is saved as a ghost with a nickname. Racing a ghost comes next.
 - Draft & Craft stations are tougher: their displays now use their own capstone's passive and aim for a score between the 2nd mark and halfway to the 3rd (was up to the 2nd).
 - Badge choices: your badges in the corner now sit just inside the mat, under the banner.
 - Fix: tapping both of a beaten station's activities quickly could leave one ungathered and freeze the run before the badge choice.

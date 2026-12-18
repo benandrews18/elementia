@@ -89,8 +89,12 @@ static func advance(s: Dictionary, ahead := {}) -> void:
 	s.draft.erase("unmapped")
 	s.draft.phase = "ready"
 	DraftPath.pay_nodes(s)
-	if DraftPath.finish_due(s):
+	if DraftPath.finish_due(s) and DraftRace.on(s):  # a race ends at the finish (MECHANICS.md "F12")
+		DraftRace.finish(s)
+	elif DraftPath.finish_due(s):
 		s.draft.grand = true
+	elif DraftPath.station_due(s) and DraftRace.on(s):  # its next round is played at the station node
+		s.draft.race.stations.append(int(s.draft.n))
 	elif DraftPath.station_due(s):
 		DraftStations.offer_stations(s, ahead)
 
@@ -210,7 +214,7 @@ static func add_card(s: Dictionary, name: String, offer := {}) -> void:
 ## Something to take before the choices on the mat: elements to gather, a
 ## node's cards, the next station or the score on the board.
 static func waiting(s: Dictionary) -> bool:
-	return on(s) and (s.draft.has("gather") or s.draft.has("prize") or phase(s) in ["stations", "map"])
+	return on(s) and (s.draft.has("gather") or s.draft.has("prize") or phase(s) == "map" or phase(s) == "stations" and not DraftRace.on(s))  # a race's stations: on the mat
 
 
 ## The challenge scored `tier` (0-4): the run ends (the Grand Exhibition, or the CAP), a miss
@@ -219,10 +223,12 @@ static func waiting(s: Dictionary) -> bool:
 static func finish(s: Dictionary, tier: int) -> Array:
 	var n := int(s.draft.n)
 	s.draft.opts = []
-	if grand(s) or n >= CAP:
+	if grand(s) or n >= CAP and not DraftRace.on(s):  # a race has no cap (the user, 2026-12-18)
 		s.ended = true
 		s.draft.won = grand(s)
 		return []
+	if DraftRace.at_station(s, n):
+		return DraftRace.station_done(s, tier)
 	if tier == 0:  # no challenge ends the run: no rewards at all, a station's stop passed all the same (the user, 2026-12-16)
 		var lost = DraftStations.rival(s, round_of(n))
 		if lost != null and n > 1:

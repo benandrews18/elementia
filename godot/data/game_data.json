@@ -2721,5 +2721,9 @@
   "University",
   "Library",
   "Trumpet"
+ ],
+ "GHOST_NICK_WORDS": [
+  ["Brave", "Sunny", "Swift", "Clever", "Lucky", "Jolly", "Mighty", "Sparkly", "Cosmic", "Fizzy", "Bouncy", "Gentle", "Bold", "Quiet", "Zippy", "Happy"],
+  ["Otter", "Fox", "Panda", "Owl", "Tiger", "Koala", "Penguin", "Dolphin", "Badger", "Falcon", "Gecko", "Lynx", "Moose", "Rabbit", "Turtle", "Whale"]
  ]
 }

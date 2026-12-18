@@ -33,7 +33,7 @@ func warm() -> void:
 func _stations_ahead() -> void:
 	_later.clear()
 	_ahead = {}
-	if not DraftPath.station_coming(Game.state):
+	if DraftRace.on(Game.state) or not DraftPath.station_coming(Game.state):  # a race's stations have no displays
 		return
 	_ahead_run = Game.state
 	_later.add(func():
@@ -78,7 +78,8 @@ func _draft_home() -> void:
 			if foe != null:
 				line = "Beat %s's display!" % Draft.short(foe.station)
 			var grew := MatExpand.due(Game.state)  # the bigger mat shown first, empty
-			var sh := Shutter.play(app, "Station Challenge!" if foe != null else "Display Mat Challenge!", line, func():
+			var at_station := foe != null or DraftRace.at_station(Game.state, int(Game.state.draft.n))
+			var sh := Shutter.play(app, "Station Challenge!" if at_station else "Display Mat Challenge!", line, func():
 				HandView.hold()
 				app.open_panel("drawer")
 				if foe == null:
@@ -116,7 +117,8 @@ func _station_display() -> void:
 
 ## Draft & Craft is on the mat all along, but for its start and first packs.
 func _draft_mat() -> bool:
-	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and (Draft.waiting(Game.state) or Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "sell"])
+	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and (Draft.waiting(Game.state) or Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "sell"]
+		or Draft.phase(Game.state) == "stations" and DraftRace.on(Game.state))  # a race's station: on the mat
 
 
 ## A saved run: straight back to the mat.
@@ -244,7 +246,7 @@ Are you sure?", _draft_lock_in.bind(true))
 				app.close_panel(false)
 				Game.finish_draft_check())
 			return
-		if tier == 0 and int(s.draft.n) < Draft.CAP:  # a miss: no rewards, on to the board (the user, 2026-12-16)
+		if tier == 0 and (int(s.draft.n) < Draft.CAP or DraftRace.on(s)):  # a miss: no rewards, on to the board (the user, 2026-12-16)
 			if app.panel_node is DisplayMatScreen:
 				app.panel_node.rival = {}
 				app.panel_node._show_toast("No rewards this time")

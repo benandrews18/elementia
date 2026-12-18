@@ -14,7 +14,7 @@ var _tally: Control  # what they pay, on the mat
 ## Draft & Craft: 1 of 3 packs or cards to choose, on the mat once
 ## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "sell"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("prize") and not Game.ctx.get("comboLab")
+	return (Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "sell"] or Draft.phase(Game.state) == "stations" and DraftRace.on(Game.state)) and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("prize") and not Game.ctx.get("comboLab")
 
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
@@ -391,6 +391,11 @@ func _chosen() -> void:
 	if Draft.phase(Game.state) == "pick":
 		Game.draft_do(DraftPacks.choose_pack, [n])
 		return
+	if Draft.phase(Game.state) == "stations":  # a race's station node: its badges next (MECHANICS.md "F12")
+		Game.draft_do(DraftStations.choose_station, [n])
+		if Draft.phase(Game.state) in ["ready", "map"] and App.current:
+			App.current.draft_flow._draft_next()
+		return
 	if Draft.phase(Game.state) == "galactic":  # done, or its cards to pick
 		var free: bool = int(Data.t("GALACTIC_BY_ID")[n].cards) == 0 and App.current != null
 		var reveal: GalacticReveal = GalacticReveal.open_free(App.current, n) if free else null  # the card-less: shown (the user, 2026-12-17)
@@ -618,7 +623,7 @@ func _spotlight(page: Control) -> void:
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, r.position.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "Sell Cards?"}[phase], 26, Tok.GLOW, 900)
+	var t := Tok.label({"pick": "", "stations": "Choose a Station!", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "Sell Cards?"}[phase], 26, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -647,7 +652,7 @@ func _action(r: Rect2) -> void:
 	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
 	var sells := phase == "sell"
 	var word: String = ("Done" if sale.is_empty() else "Sell") if sells \
-		else {"pick": "Open", "badges": "Swap" if swapping() else "Pick" if Game.state.draft.has("twin") else "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
+		else {"pick": "Open", "stations": "Visit", "badges": "Swap" if swapping() else "Pick" if Game.state.draft.has("twin") else "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
 	var b := RoundButton.make(word, Color("#3fb46c") if sells and sale.is_empty() else Color("#8a5ce0"))
 	b.add_theme_font_size_override("font_size", 13 if up else 16)
 	b.disabled = not picked and not sells or _short()  # with 4 badges and none tapped to go: it says so (take_choice)

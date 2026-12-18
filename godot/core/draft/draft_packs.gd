@@ -225,7 +225,8 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 		if not cap.is_empty():
 			var st: String = Catalog.entry(cap[0]).station
 			s.draft.welcome = st
-			s.draft.rival = StationDisplay.new(s, st, DraftStations.OPENING).best().merged({"station": st, "round": int(s.visits)})
+			if not DraftRace.on(s):  # a race opens with an ordinary round (the user, 2026-12-18)
+				s.draft.rival = StationDisplay.new(s, st, DraftStations.OPENING).best().merged({"station": st, "round": int(s.visits)})
 		Draft.now_ready(s)
 	return got
 

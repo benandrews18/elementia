@@ -40,9 +40,14 @@ static func station_due(s: Dictionary) -> bool:
 	var n := int(s.draft.n)
 	if Draft.grand(s) or int(s.draft.get("stop", 0)) >= STATIONS - 1 or not s.draft.has("leg") or Draft.quarks(s) < float(s.draft.leg.to):
 		return false
-	if unmapped(s) or DraftStations.rival(s, Draft.round_of(n - 1)) != null:  # the board hasn't its score yet
+	if unmapped(s) or station_at(s, n - 1):  # the board hasn't its score yet
 		return false
-	return DraftStations.rival(s, Draft.round_of(n - 2)) == null or int(s.draft.get("tier", 0)) >= 4
+	return not station_at(s, n - 2) or int(s.draft.get("tier", 0)) >= 4
+
+
+## Challenge n was (or is) a station's: its display faced, or a race's round at a station node.
+static func station_at(s: Dictionary, n: int) -> bool:
+	return DraftStations.rival(s, Draft.round_of(n)) != null or DraftRace.at_station(s, n)
 
 
 ## The score not on the board yet reaches the next stop: a station comes next.
@@ -79,7 +84,7 @@ static func board_at(s: Dictionary) -> float:
 	var leg: Dictionary = s.draft.leg
 	var late: float = s.checkLog[-1].q if unmapped(s) else 0.0
 	var part: float = (Draft.quarks(s) - late - leg.from) / maxf(1, leg.to - leg.from)
-	return stop + (1.0 if part >= 1 and (station_due(s) or finish_due(s) or DraftStations.rival(s, int(s.visits)) != null)
+	return stop + (1.0 if part >= 1 and (station_due(s) or finish_due(s) or station_at(s, int(s.draft.n)))
 		else part if part < 0.8 else 0.87 - 0.07 * exp(-3 * (part - 0.8)))  # slower and slower: a score always moves it
 
 
@@ -91,7 +96,7 @@ static func unmapped(s: Dictionary) -> bool:
 
 ## Then it was a station's: its stop, too, isn't on the board yet.
 static func stop_unmapped(s: Dictionary) -> bool:
-	return unmapped(s) and DraftStations.rival(s, Draft.round_of(int(s.draft.n) - 1)) != null
+	return unmapped(s) and station_at(s, int(s.draft.n) - 1)
 
 
 # ---- the board's reward nodes (MECHANICS.md "F4", the user 2026-12-12)

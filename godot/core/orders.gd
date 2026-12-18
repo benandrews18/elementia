@@ -116,6 +116,8 @@ static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 	var foe = DraftStations.rival(s, round) if dn > 0 else null
 	if foe != null:
 		return foe.get("order")
+	if dn > 0 and DraftRace.on(s):  # a Ghost Race's: the shared list's (MECHANICS.md "F12")
+		return DraftRace.order(s, dn)
 	if round == last or dn > 0 and Draft.grand(s):
 		return {"id": "grand", "p": null, "round": round}
 	if dn == 0 and round > last or dn > 0 and Draft.kind(dn) == "":

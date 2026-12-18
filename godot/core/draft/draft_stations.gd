@@ -190,7 +190,10 @@ static func station_least(s: Dictionary) -> float:
 static func choose_station(s: Dictionary, station: String) -> bool:
 	if Draft.phase(s) != "stations" or not s.draft.opts.has(station):
 		return false
-	Draft.note(s, "station", station, s.draft.opts.map(func(st): return "%s %d" % [st, s.draft.rivals[st].score]))
+	Draft.note(s, "station", station, s.draft.opts.map(func(st): return "%s %d" % [st, s.draft.rivals[st].score]) if s.draft.has("rivals") and not s.draft.rivals.is_empty() else s.draft.opts)
+	if DraftRace.on(s):  # no display: its badges and cards now (MECHANICS.md "F12")
+		DraftRace.visit(s, station)
+		return true
 	s.draft.rival = s.draft.rivals[station].merged({"station": station, "round": int(s.visits), "read": true})  # its challenge read as it was chosen
 	s.draft.rivals = {}
 	s.draft.phase = "ready"
