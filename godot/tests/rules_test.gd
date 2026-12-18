@@ -1356,9 +1356,15 @@ func _badge_tests() -> void:
 	check(Draft.phase(g0) != "galactic", "galactic: skipped, free and nothing given")
 	var c0: String = deck[0]
 	var neb: Dictionary = gal.call("nebula")
-	DraftGalactic.cosmic_card(neb, c0)
+	var neb_from: String = DraftGalactic.cosmic_cards(neb)[0]
+	var neb_had: Array = neb.items.duplicate()
+	DraftGalactic.cosmic_card(neb, neb_from)
 	DraftGalactic.cosmic_done(neb)
-	check(Mat.level(neb, c0) == 1 and Draft.phase(neb) != "galactic", "galactic: Nebula, a card upgraded; fewer picked, on")
+	var neb_new: Array = neb.items.filter(func(n): return not neb_had.has(n))
+	var tiers := ["MATERIAL", "COMPONENT", "CREATION"]
+	check(not neb.items.has(neb_from) and neb_new.size() == 1 and tiers.find(Catalog.mat_card(neb_new[0]).tier) == tiers.find(Catalog.mat_card(neb_from).tier) + 1
+		and Catalog.mat_card(neb_new[0]).stations.any(func(st): return Catalog.mat_card(neb_from).stations.has(st)) and Draft.phase(neb) != "galactic", "galactic: Nebula, a card of the next item tier from its station; fewer picked, on")
+	check(DraftGalactic.effects(neb, neb_new[0]).is_empty(), "galactic: no icon for an effect the card shows")
 	var nova: Dictionary = gal.call("supernova")
 	var nova_from: String = DraftGalactic.cosmic_cards(nova)[0]
 	DraftGalactic.cosmic_card(nova, nova_from)
@@ -1366,6 +1372,11 @@ func _badge_tests() -> void:
 	var ven: Dictionary = gal.call("venus")
 	DraftGalactic.cosmic_card(ven, c0)
 	check(Mat.card(ven, c0).pips == ["organic"], "galactic: Organification, its icons converted to Organic")
+	var ven_t1: Array = ven.items.filter(func(n): return Mat.is_tier1(Catalog.mat_card(n)))
+	if not ven_t1.is_empty():
+		ven.draft.cosmic.left = 2
+		DraftGalactic.cosmic_card(ven, ven_t1[0])
+		check(Mat.card(ven, ven_t1[0]).pips == ["organic"], "galactic: a tier 1 card converted gets the icon")
 	var pul: Dictionary = gal.call("pulsar")
 	DraftGalactic.cosmic_card(pul, c0)
 	check(Mat.card(pul, c0).points == row.call(c0).points + 10, "galactic: Pulsar, +10 for good")

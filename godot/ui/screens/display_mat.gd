@@ -259,6 +259,16 @@ func _draw_choosing(y: float) -> void:
 		if t:
 			t.reparent(_body)
 			_body.move_child(t, -1)
+	# the big card, the badges and Pass over the header: by order, never z_index, which would draw
+	# them over windows and the title screen too
+	var big := _find_cmp(_page, "choice:big")  # the picked card, big, over the header (the user, 2026-12-17)
+	if big:
+		big.reparent(_body)
+	for chip in _badge_chips.values():
+		if is_instance_valid(chip) and chip.get_parent() == _body:
+			_body.move_child(chip, -1)
+	for n in _body.get_children().filter(func(c): return c.get_meta("cmp", "") == "choice:pass"):  # last redraw's too (freed after it)
+		_body.move_child(n, -1)
 	buttons.show_suits(y)  # what there is to spend, over the dark
 	if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) in ["cards", "badges"]:
 		buttons.light_suits(DraftPay.payment(s, DraftPay.price([choice])))
@@ -863,7 +873,6 @@ func _place_badges(page: Control, held: Array, choosing := false) -> void:
 			_badge_chips[id] = b
 		b.position = Vector2(right - CAP_PX - i * step, page.position.y - CAP_PX * 0.75 - 6 * k)
 		b.set_meta("cmp", "badgechip:" + id)
-		b.z_index = 1 if choosing else 0  # over the station's title band
 		b.mouse_filter = MOUSE_FILTER_IGNORE if choosing else MOUSE_FILTER_STOP  # the Badges tab waits till the choice is made
 		if not keep(b):
 			_body.add_child(b)

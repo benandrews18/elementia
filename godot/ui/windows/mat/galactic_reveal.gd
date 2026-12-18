@@ -8,6 +8,7 @@ extends Control
 signal done
 
 const W := 0.5  # the card's width, of the screen's (its height: CardPick's shape)
+const ICONS := 0.166  # a corner icon's width, of the card's (CardPop's full card; 27: ItemCard's pip)
 const PART_W := 0.28  # Big Bang's parts, up to 3 a row
 
 var id := ""
@@ -314,7 +315,7 @@ func _dock() -> void:
 
 
 func _make(name: String, w: float) -> ItemCard:
-	var c := ItemCard.make(name, {"size": true})
+	var c := ItemCard.make(name, {"size": true, "k": maxf(1.0, w * ICONS / 27.0)})  # its icons as on the full card (the user, 2026-12-18)
 	c.size = Vector2(w, w * 1.4)  # CardPick's shape
 	c.pivot_offset = c.size / 2
 	Juice._ignore_mouse(c)
@@ -335,7 +336,9 @@ func play(parts: Array) -> void:
 		return
 	else:
 		match id:
-			"nebula", "lucky_star":
+			"nebula":  # a card of the next tier (the user, 2026-12-18)
+				await _nebula("Upgraded!", parts[0] if not parts.is_empty() else "")
+			"lucky_star":
 				await _nebula()
 			"supernova":
 				await _supernova(parts[0] if not parts.is_empty() else _card.item)
@@ -383,8 +386,8 @@ func _mid() -> Vector2:
 	return _card.position + _card.size / 2
 
 
-## Nebula (and Lucky Star): a glow sweeps up the card, its face turns silver or gold.
-func _nebula(word := "Upgraded!") -> void:
+## Nebula: a glow sweeps up the card, it turns into `to`, the next tier's; Lucky Star: its face turns gold.
+func _nebula(word := "Upgraded!", to := "") -> void:
 	var glow := ColorRect.new()
 	glow.color = Color(1, 1, 1, 0.0)
 	glow.size = _card.size
@@ -394,7 +397,7 @@ func _nebula(word := "Upgraded!") -> void:
 	t.tween_property(_card, "scale", Vector2.ONE * 1.06, 0.35).set_trans(Tween.TRANS_SINE)
 	t.parallel().tween_property(glow, "color:a", 0.85, 0.35)
 	await t.finished
-	var now := _swap()
+	var now := _swap(to)
 	Juice.firework(self, _mid())
 	Sfx.play("fanfare")
 	var g2 := ColorRect.new()
@@ -591,6 +594,16 @@ func _stamp() -> void:
 func _planet() -> void:
 	var to: Texture2D = Data.icon("suitdisc:" + String(DraftGalactic.PLANETS[id]))
 	var pips: Array = _card._pips
+	if pips.is_empty():  # tier 1: no icon to turn, it gets one (the user, 2026-12-18)
+		await _shake(_card, 0.3)
+		var now := _swap()
+		for p: Control in now._pips:
+			p.pivot_offset = p.size / 2
+			Juice.firework(self, get_global_transform().affine_inverse() * p.get_global_rect().get_center())
+			Sfx.play("mult")
+			p.scale = Vector2.ONE * 2.2
+			await p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).finished
+		return
 	var tw := create_tween().set_parallel()
 	for p: Control in pips:
 		p.pivot_offset = p.size / 2

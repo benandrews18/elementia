@@ -425,13 +425,13 @@ func _ready() -> void:
 				hd.discards.append(hd.hand[0])
 				hd.hand.remove_at(0)
 				app.panel_node._browse(true)
-			elif state == "draft_fx":  # a Metalized card: its icon in the hand; picked, in the viewer; tapped, what it does
+			elif state == "draft_fx":  # an Echoed card (counts twice; Metalized has no icon since 2026-12-18): its icon in the hand; picked, in the viewer; tapped, what it does
 				Game.start_draft_check()
 				app.open_panel("drawer")
 				await get_tree().process_frame
 				var nm: String = Game.check_hand().hand[0]
-				Draft.note(Game.state, "mercury", nm)
-				Game.state.gains = {nm: ["metal"]}
+				Draft.note(Game.state, "echo", nm)
+				Game.state.marks = {nm: "echo"}
 				app.panel_node.picks = [nm]
 				app.panel_node._redraw()
 				await get_tree().process_frame

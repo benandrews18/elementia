@@ -188,7 +188,6 @@ func _choice(page: Control) -> void:
 		big.pivot_offset = Vector2(big.size.x / 2, big.size.y)  # grows from its foot
 		big.position = Vector2(clampf(slot.x + at.size.x / 2 - w / 2, 4, page.size.x - w - 4), slot.y + at.size.y - h + 6) - big.pivot_offset * (1 - k)
 		big.set_meta("cmp", "choice:big")
-		big.z_index = 5  # over the beaten station's header (the user, 2026-12-17)
 		Juice._ignore_mouse(big)
 		big.mouse_filter = Control.MOUSE_FILTER_STOP
 		big.gui_input.connect(func(ev): if Tap.tap(ev):  # tapped: none picked
@@ -652,9 +651,8 @@ func _action(r: Rect2) -> void:
 	if phase in ["galactic", "badges", "cards"]:
 		var pass_b := RoundButton.make("Pass", Color("#3fb46c"), PASS_D)
 		pass_b.add_theme_font_size_override("font_size", 14)
-		pass_b.position = Vector2(r.end.x - PASS_D - 4, r.position.y - PASS_D / 2)  # over the station's title band too (_draw_choosing)
+		pass_b.position = Vector2(r.end.x - PASS_D - 4, r.position.y - PASS_D / 2)  # over the station's header too (_draw_choosing)
 		pass_b.set_meta("cmp", "choice:pass")
-		pass_b.z_index = 1  # over the station's title band
 		pass_b.pressed.connect(func():
 			if not mat.playing and App.current:
 				mat.choice = ""
@@ -845,7 +843,7 @@ func _take() -> void:
 		mat.playing = false
 		return
 	mat.buttons.show_suits()  # paid
-	var fly: Control = DisplayMatScreen._find_cmp(mat._page, "choice:big")  # the big card itself shrinks into the deck (the user, 2026-12-13)
+	var fly: Control = DisplayMatScreen._find_cmp(mat._body, "choice:big")  # the big card itself shrinks into the deck (the user, 2026-12-13)
 	if fly:
 		if fly.has_meta("grow"):
 			fly.get_meta("grow").kill()

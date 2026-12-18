@@ -59,7 +59,7 @@ static func cosmic_cards(s: Dictionary) -> Array:
 	if c == null:
 		return []
 	return s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) \
-		and (c.id != "nebula" or Mat.level(s, n) < Draft.GOLD) and (c.id != "supernova" or not _nova(s, n).is_empty()) and (c.id != "big_bang" or not _parts(s, n).is_empty()))
+		and (c.id != "nebula" or Catalog.mat_card(n).tier != "CREATION" and not _nova(s, n).is_empty()) and (c.id != "supernova" or not _nova(s, n).is_empty()) and (c.id != "big_bang" or not _parts(s, n).is_empty()))
 
 
 const PLANETS := {"mercury": "metal", "venus": "organic", "earth": "earth", "jupiter": "reactive"}
@@ -72,10 +72,7 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 	var id: String = s.draft.cosmic.id
 	Draft.note(s, id, name)
 	match id:
-		"nebula":
-			s.ups = Util.get_or(s, "ups", {})
-			s.ups[name] = Mat.level(s, name) + 1
-		"supernova":
+		"nebula", "supernova":  # Nebula: the next item tier, as Supernova (the user, 2026-12-18; was silver/gold)
 			var to: String = Rng.pick(_nova(s, name))
 			var at: int = s.items.find(name)
 			Draft.drop_card(s, name)
@@ -118,6 +115,10 @@ static func cosmic_done(s: Dictionary) -> void:
 		DraftPacks.after_cards(s)
 
 
+## Effects the card itself shows (a new card, its face, its icons): no icon for them (the user, 2026-12-18).
+const SEEN := ["supernova", "big_bang", "mirror", "nebula", "lucky_star", "prism"]
+
+
 ## The galactic effects a card carries, oldest first (its icon in the hand and the viewer:
 ## the user, 2026-12-17): from the run's log; a Mirror is one. Not those that replaced it.
 static func effects(s: Dictionary, name: String) -> Array:
@@ -125,7 +126,7 @@ static func effects(s: Dictionary, name: String) -> Array:
 	if not Draft.on(s):
 		return out
 	for e in s.draft.get("log", []):
-		if e.get("got") == name and Data.t("GALACTIC_BY_ID").has(e.k) and not e.k in ["supernova", "big_bang", "mirror"] and not out.has(e.k):
+		if e.get("got") == name and Data.t("GALACTIC_BY_ID").has(e.k) and not e.k in SEEN and not PLANETS.has(e.k) and not out.has(e.k):
 			out.append(e.k)
 	if Util.get_or(s, "mirrors", {}).has(name):
 		out.append("mirror")
@@ -141,7 +142,7 @@ static func _parts(s: Dictionary, name: String) -> Array:
 static func usable(s: Dictionary, id: String) -> bool:
 	if id == "collapse":
 		return Badges.held(s).any(Badges.doubles)
-	if id in ["big_bang", "mirror"]:
+	if id in ["big_bang", "mirror", "nebula"]:
 		s.draft.cosmic = {"id": id}
 		var ok := not cosmic_cards(s).is_empty()
 		s.draft.erase("cosmic")

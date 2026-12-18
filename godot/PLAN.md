@@ -552,6 +552,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (5): Galactic: a planet on a card with no icons gives one (`Mat.card`), `_planet` animates it (was an empty tween: a hang); Nebula = Supernova's next tier (`_nova`, never from tier 3); `DraftGalactic.SEEN` + planets: no FxBadge; reveal cards' badges `k` from `ICONS`. Choice screen: no z_index (it drew over windows): the big card reparented to the body, badges and every Pass moved after the station header. Shot draft_fx uses Echo.
+
 - 2026-12-18 (4): Review fixes: `beaten_cards` never a capstone (rule change, MECHANICS updated); `_badge_flies` hides the chip via meta "alpha" (keep()); `ItemCard._shine` on a shared 7 s beat from the clock, skipped while hidden; `_lit_row` erases glows from `mat._glows`; edge badges ignore taps while choosing.
 
 - 2026-12-18 (3): Selling: `DraftPay.SELL_ROOM` 4 (`sell_room`: tier 1 one, else two; `sale_fits` in `sell()`), `MatChoice._pays` header band + suit discs, 2 dashed columns of mini ItemCards (points hidden, tap: back), payout box right; Draft draw with no suit card: a random tier 1 (`Hand.suit_card`); `_mark_where` row icon 29px over the corner, no z_index; `card_pass.png` box cut out; no `star` on mat cards.
