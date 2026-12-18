@@ -7,6 +7,7 @@ class_name Showdown
 extends Control
 
 signal finished(won: bool)
+signal tick  # both counts' beats, together
 
 const SLIDE := 0.45
 const GAP := 6.0
@@ -93,6 +94,8 @@ func _ready() -> void:
 	var tiers := Orders.tiers(Orders.check_round(Game.state))
 	rq.size = Vector2(mw, H)
 	rq.position.x = _mat.side
+	for m: QuarkMeter in [rq, qm]:  # the two alike (the user, 2026-12-17)
+		m.show_icon(true)
 	rq.show_score(0, tiers)
 	theirs.scale = Vector2.ONE * _k
 	theirs.position.x = w * (1 - _k) / 2
@@ -134,18 +137,24 @@ func _push(p: float) -> void:
 
 ## Both counted at once, beat for beat (the user, 2026-12-17); the station's sounds wait while the player's play.
 func _count() -> void:
-	_rival.count.quiet = true
+	_rival.count.quiet_until = MatCount.all_beats(Game.state, Game.ctx).size()  # its sounds once the player's beats are done
+	var t := Timer.new()
+	t.wait_time = 0.22
+	t.timeout.connect(tick.emit)
+	add_child(t)
+	t.start()
+	for c in [_rival.count, _mat.count]:
+		c.clock = self
 	_rival.count.play_lock_in(func(): _end(0))
-	_mat.count.play_lock_in(func():
-		if is_instance_valid(_rival):
-			_rival.count.quiet = false
-		_end(1))
+	_mat.count.play_lock_in(func(): _end(1))
 
 
 func _end(i: int) -> void:
 	_done[i] = true
 	if _done.has(false):
 		return
+	for c in [_rival.count, _mat.count]:
+		c.clock = null
 	var mine: float = Game.mat_score().total
 	var won := mine >= float(foe.score)
 	var win: QuarkMeter = _mat._qm if won else _rival._tally

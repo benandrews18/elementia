@@ -304,6 +304,8 @@ func _draft_takes(app: App) -> void:
 		while Draft.phase(s) == "packs":
 			DraftPacks.open_start_pack(s)
 		Draft.welcome(s)
+		while not DraftPay.gathering(s).is_empty():  # its 2 activities
+			DraftPay.gather(s, DraftPay.gathering(s).opts[0])
 		Game.start_draft_check()
 		s.checkLog = [{"v": s.visits, "q": 300.0}]
 		Draft.finish(s, 4)
@@ -413,7 +415,16 @@ func _draft(app: App) -> void:
 		check(low > 0 and low <= app.size.y - HubBar.H + 1, "draft: they never go below the hub's top (%d of %d)" % [low, app.size.y - HubBar.H])
 	check(Game.state.items.size() == 7 and Mat.caps_owned(Game.state) == [cap], "draft: 6 cards and the capstone owned, then straight to the first challenge")
 	check(await _until(func(): return app.home_face() == "gather"), "draft: first its station's elements")
-	check(_find_meta(app, "roll:station") != null and Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) >= 6, "draft: 6 of them, under the station's name")
+	var home_st: String = DraftStations.rival(Game.state, int(Game.state.visits)).station
+	check(DraftPay.offer(Game.state).size() == 2, "draft: its 2 activities to tap")
+	var open_pop: RollPopup = app.get_children().filter(func(c): return c is RollPopup)[0]
+	for i in 2:
+		check(await _until(func(): return _find_meta(open_pop, "station:" + home_st) != null), "draft: activity %d to tap" % (i + 1))
+		_find_meta(open_pop, "station:" + home_st).gui_input.emit(_release())
+		for t in get_tree().get_processed_tweens():
+			t.custom_step(0.5)
+		await get_tree().process_frame
+	check(DraftPay.gathering(Game.state).is_empty() and Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) >= 4, "draft: both tapped, 4 elements")
 	for t in get_tree().get_processed_tweens():
 		t.custom_step(10)
 	app._on_hub("home")
@@ -708,6 +719,8 @@ func _draft(app: App) -> void:
 	for i in 2:
 		Game.draft_do(DraftPacks.open_start_pack)
 	Draft.welcome(Game.state)
+	while not DraftPay.gathering(Game.state).is_empty():  # its 2 activities
+		DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
 	Game.state.draft.merge({"n": 20, "phase": "map", "unmapped": true, "stop": DraftPath.STATIONS - 1, "leg": {"from": 0.0, "to": 900.0}, "nodes": []}, true)
 	Game.state.checkLog = [{"v": Draft.round_of(18), "q": 700.0}, {"v": Draft.round_of(19), "q": 300.0}]
 	Game.state.draft.erase("rival")
@@ -743,6 +756,8 @@ func _draft(app: App) -> void:
 	for i in 2:
 		Game.draft_do(DraftPacks.open_start_pack)
 	Draft.welcome(Game.state)
+	while not DraftPay.gathering(Game.state).is_empty():  # its 2 activities
+		DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
 	Game.state.draft.merge({"n": 3, "phase": "galactic", "opts": ["pulsar"], "unmapped": true, "stop": 1, "leg": {"from": 0.0, "to": 300.0}}, true)
 	Game.state.draft.erase("rival")
 	Game.state.checkLog = [{"v": Draft.round_of(2), "q": 300.0}]

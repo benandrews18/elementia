@@ -58,9 +58,12 @@ func _draft_home() -> void:
 		"start": (app._screen as DraftScreen).begin()
 		"packs": draft_pack()
 		"ready":
-			var gift: Array = Game.draft_do(Draft.welcome)
-			if not gift.is_empty():  # the opening: its station's elements, then straight to its challenge (the user, 2026-12-11)
-				_gather(gift, _draft_home, DraftStations.rival(Game.state, int(Game.state.visits)).station)
+			if Game.draft_do(Draft.welcome):  # the opening: its station's 2 activities on the mat, as after a beaten station; then straight to its challenge (the user, 2026-12-11/17)
+				app.open_panel("drawer")
+				Game.ctx.gathering = true
+				_gather([], func():
+					Game.ctx.erase("gathering")
+					_draft_home(), "", null, true)
 				return
 			Game.start_draft_check()
 			var foe = DraftStations.rival(Game.state, int(Game.state.visits))
@@ -287,7 +290,7 @@ func _to_pour(step: Callable) -> Dictionary:
 ## The gathering window, with a station's name on it if given, or in the
 ## reward's own window; first the stations to choose from if a challenge's
 ## elements wait (roll: what comes with them); then `then`.
-func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = null) -> void:
+func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = null, on_mat := false) -> void:
 	var pop := RollPopup.make()
 	pop.roll = roll
 	pop.station = station
@@ -300,7 +303,8 @@ func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = 
 		pop.each = g.has("acts")
 		pop.more = int(g.n) * (offer.size() if pop.each else 1)
 		pop.on_pick = func(st: String, i: int) -> Array: return Game.draft_do(DraftPay.gather, [st, offer[i][2]])
-		if reward != null and app.panel_node is DisplayMatScreen and is_instance_valid(app.panel_node._page):
+		if (reward != null or on_mat) and app.panel_node is DisplayMatScreen and is_instance_valid(app.panel_node._page):
+			app.panel_node.playing = false
 			app.panel_node._redraw()  # its page full size first (_page_room)
 			pop.page = app.panel_node._page  # on the mat, no window (the user, 2026-12-16)
 			pop.reward = null

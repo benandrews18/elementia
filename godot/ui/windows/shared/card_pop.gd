@@ -28,14 +28,16 @@ var _bench: Control  # under the card, when it's sold where you are
 ## convert badge when Convert could cover it; a tap opens Convert on it), a
 ## suit you hold none of faded too; an item component opens its own card.
 var side := false
+var level := -1  # Draft & Craft: the level shown (-1: the run's): its silver or gold face, its points (the user, 2026-12-17)
 var plain := false  # a crafted card (the hand's): no fades, ⚛ or ticks on its parts (the user, 2026-11-23)
 var keep_ratio := false  # a capstone: 7:5 whatever its art (the art shrinks to fit)
 var pic_px := 0.0  # > 0: the picture this wide in the card's own units (the hand's full card: its fan card's size)
 
 
 ## The side card for name, scaled to width w (its top-left at 0, 0). lying: a capstone's in true landscape.
-static func side_card(name: String, w: float, plain := false, pic := 0.0, lying := false) -> CardPop:
+static func side_card(name: String, w: float, plain := false, pic := 0.0, lying := false, lv := -1) -> CardPop:
 	var p: CardPop = Tok.make(SCENE)
+	p.level = lv
 	p.side = true
 	p.plain = plain
 	p.size = Vector2(p.portrait.x, p.portrait.y)
@@ -228,12 +230,23 @@ func show_item(name: String, keep_back := false) -> void:
 	sb.position = card.size - Vector2(60, 60)
 	$Card/Pts.position = Vector2(0, card.size.y - 60)
 	card.add_child(sb)
+	if not card.has_meta("face"):
+		card.set_meta("face", card.get_theme_stylebox("panel"))
+	var face: StyleBoxFlat = card.get_meta("face").duplicate()
+	var lv := _level(name)
+	if lv > 0:  # silver or gold, as in the hand and on the mat
+		face.bg_color = ItemCard.LEVELS[lv]
+	card.add_theme_stylebox_override("panel", face)
 	_place(card)
+
+
+func _level(name: String) -> int:
+	return (level if level >= 0 else Mat.level(Game.state, name)) if Draft.on(Game.state) and Catalog.mat_card(name) != null else 0
 
 
 ## The points, and what it costs: a suit icon each.
 func _show_costs(name: String) -> void:
-	var mine = Mat.card(Game.state, name)
+	var mine = Mat.card(Game.state, name, _level(name))
 	$Card/Pts/Num.text = str(int(mine.points if mine else entry.points))
 	for c in $Card/Costs.get_children():
 		c.queue_free()

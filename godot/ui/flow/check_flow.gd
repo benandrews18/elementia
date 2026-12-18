@@ -168,7 +168,11 @@ func _challenge() -> void:
 func _deal_hand() -> void:
 	if HandView.deal_at >= 0:
 		return
-	HandView.deal(0.05)
+	while is_inside_tree() and app.get_children().any(func(c): return (c is Shutter or c is OrderInfo) and not c.is_queued_for_deletion()):  # seen being dealt (the user, 2026-12-17)
+		await get_tree().process_frame
+	if HandView.deal_at >= 0:
+		return
+	HandView.deal(0.15)
 	var mat := app.hand_mat()
 	if mat:
 		mat._redraw()

@@ -166,12 +166,7 @@ func _choice(page: Control) -> void:
 				App.current.sync_hub())
 		if up:
 			card.opts.up = true
-		if n == mat.choice and phase == "badges":  # round the badge alone, not its text (the user, 2026-12-17)
-			var b: Control = card.get_child(0)
-			var r := ring(b.size)
-			r.position += b.position
-			card.add_child(r)
-		elif n == mat.choice:
+		if n == mat.choice:
 			card.add_child(ring(card.size))
 			card.move_child(card.get_child(-1), 0)  # under a pack's tier
 		page.add_child(card)
@@ -181,7 +176,7 @@ func _choice(page: Control) -> void:
 		var cap := _places(mat.choice) == 2
 		var w := maxf(320, at.size.x * 1.1) if cap else minf(page.size.x * 0.5, 200.0)
 		var slot: Vector2 = at.get_meta("slot")  # it may still be flying in
-		var big := CardPop.side_card(mat.choice, w, false, 0.0, cap)
+		var big := CardPop.side_card(mat.choice, w, false, 0.0, cap, Draft.next_level(Game.state, mat.choice))  # as it will be once taken
 		var over := _head_rect(mat._qm.get_rect()).end.y + 10 if Game.state.draft.has("buyer") else 14.0  # under the beaten station's header, else on the screen
 		var fit := (page.position.y + slot.y + at.size.y + 6 - over) / (big.size.y * big.scale.y)
 		if fit < 1:
@@ -563,8 +558,6 @@ func _spotlight(page: Control) -> void:
 	spot.draw.connect(func():
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, r.position.y), dark)
-		if phase != "sell":  # its cards are in the list below
-			spot.draw_rect(Rect2(0, r.end.y, mat.size.x, spot.size.y - r.end.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
 	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "Sell Cards?"}[phase], 26, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -727,7 +720,7 @@ func _lit_row(n: String) -> void:
 				pack = o
 	var row: Control = mat._inv_cards[n]
 	var on: bool = pack != null and DraftPacks.matches(n, pack)
-	row.modulate = Color.WHITE if pack == null or on else Color(1, 1, 1, 0.4)
+	row.modulate = Color.WHITE  # none faded: the matching ones ringed (the user, 2026-12-17)
 	_ring_row(row, on)
 
 

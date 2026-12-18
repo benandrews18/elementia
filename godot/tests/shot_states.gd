@@ -306,6 +306,8 @@ func _ready() -> void:
 					app.draft_flow._draft_home()
 					return
 				Draft.welcome(Game.state)
+				while not DraftPay.gathering(Game.state).is_empty():  # its 2 activities
+					DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
 			var want: String = {"draft_boosters": "pick", "draft_cards": "cards", "draft_short": "cards", "draft_won_cards": "cards", "draft_skip": "cards", "draft_stations": "stations", "draft_ask": "stations", "draft_sell": "sell", "draft_sell_none": "sell", "draft_badges": "badges", "draft_swap": "badges", "draft_chart": "pick", "draft_galactic": "pick"}.get(state, "")
 			if state == "draft_chart":  # Star Chart and Seed Tray: the packs' 4 cards seen
 				Game.state.draft.badges = ["star_chart", "seed_tray"]

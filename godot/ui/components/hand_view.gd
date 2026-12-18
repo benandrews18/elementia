@@ -69,7 +69,7 @@ static func hold() -> void:
 func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") -> void:
 	if deal_at >= 0:  # held: silent till it's dealt
 		var fresh := names.filter(func(n): return not _last.has(n))
-		for i in fresh.size():  # a flick each, one after another
+		for i in (fresh.size() if fresh.size() <= 2 else 0):  # a card or two drawn: a flick each; the hand dealt: silent (the user, 2026-12-17)
 			get_tree().create_timer(i * 0.07).timeout.connect(Sfx.play.bind("deal"))
 		if fresh.is_empty() and _kept.is_empty() and not names.is_empty():  # back from the deck or another panel: one soft brush (the user, 2026-12-13)
 			Sfx.play("hand")

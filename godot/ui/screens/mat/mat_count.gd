@@ -8,6 +8,8 @@ var _rival_top: Control  # its header, over the meter
 var _beat: Control  # its "Score to Beat", till the player's turn
 var quiet := false  # the showdown's station: no sounds while the player's count plays
 var showdown := false  # counted beside the player's (Showdown): no "Score to Beat" after
+var clock: Object  # the showdown's: both counts beat on its `tick` together (the user, 2026-12-17)
+var quiet_until := 0  # the showdown's station: silent for the beats the player's also has, then heard
 
 
 ## A station's display to beat (the user, 2026-12-04): its header covers the
@@ -65,6 +67,10 @@ func _rival_in() -> void:
 	for c: Control in mat._chip_nodes.values():
 		c.modulate.a = 1.0
 		bounce(c)
+
+
+func _loud(i: int) -> bool:
+	return not quiet and i >= quiet_until
 
 
 ## The station's count done: its combo icons give way to "Score to Beat: X",
@@ -141,7 +147,10 @@ func play_lock_in(on_done: Callable) -> void:
 	var n_pts := 0  # the count's notes climb (Sfx.STEPS)
 	var n_mult := 0
 	for i in beats.size():
-		await get_tree().create_timer(0.22 if i > 0 else 0.0).timeout
+		if clock != null and i > 0:
+			await clock.tick
+		else:
+			await get_tree().create_timer(0.22 if i > 0 else 0.0).timeout
 		if not is_instance_valid(mat):
 			return
 		var b: Dictionary = beats[i]
@@ -169,11 +178,11 @@ func play_lock_in(on_done: Callable) -> void:
 		if b.has("chip"):
 			bounce(mat._chip_nodes.get(b.chip, mat._chip_nodes.get("new") if b.chip == "collection" else null))
 		if b.points != 0:
-			if not quiet:
+			if _loud(i):
 				Sfx.play("note", n_pts)
 			n_pts += 1
 		if b.mult != 0:
-			if not quiet:
+			if _loud(i):
 				Sfx.play("mult", n_mult)
 			n_mult += 1
 		pts += b.points
@@ -182,7 +191,7 @@ func play_lock_in(on_done: Callable) -> void:
 		bounce(qm.total_label())
 	await get_tree().create_timer(0.38 + 0.15).timeout
 	qm.show_score(sc.total, tiers)
-	if not quiet:
+	if _loud(beats.size()):
 		Sfx.play("total")
 	bounce(qm.total_label())
 	bounce(mat._chip_nodes.get("order"))

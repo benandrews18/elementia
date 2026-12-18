@@ -169,12 +169,15 @@ static func stage(s: Dictionary) -> int:
 
 
 ## The opening's gift, once: 6 elements, the starting station's 3 suit icons twice. [{face, sym}] for RollPopup; none if it's been given.
-static func welcome(s: Dictionary) -> Array:
+## The opening's elements: its station's 2 activities to tap, 2 each (the user, 2026-12-17:
+## was 6 given). True if they wait (DraftPay.gathering()).
+static func welcome(s: Dictionary) -> bool:
 	var st = s.draft.get("welcome")
 	if st == null:
-		return []
+		return false
 	s.draft.erase("welcome")
-	return (DraftPay.station_suits(st) + DraftPay.station_suits(st)).map(func(su): return give_element(s, su))
+	s.draft.gather = {"n": 2, "opts": [st], "acts": range(Data.t("DRAFT_ACTIONS")[st].size())}
+	return true
 
 
 ## A card not in the deck, or one there still to upgrade (the user,
