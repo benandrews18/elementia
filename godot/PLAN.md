@@ -154,7 +154,7 @@ trimmed", 2026-12-14).
 2. **Sound:** the user's by-ear pass on the phone (`data/sounds.json` is the
    balance, `tools/make_sounds.py` makes the files; the style is written there).
    Music: the user brings their own later.
-3. **Draft & Craft: Ghost Race** (MECHANICS.md "F12", designed with the user 2026-12-18). Steps 1 (Create a ghost) and 2 (racing a saved ghost) built 2026-12-18; next: step 3, the game side of the codes (Share, Load, the nickname pick).
+3. **Draft & Craft: Ghost Race** (MECHANICS.md "F12", designed with the user 2026-12-18). Steps 1-3 (create, race, share by code) built 2026-12-18; next: step 4, built-in ghosts (made by the user).
 4. To talk through first: **Mega Projects** and **Adventure Mode**.
 5. **New mechanics, designed first with godot-grill** (draft ideas: MECHANICS.md):
    Catalysts (a choice of 2-4 passive rule-benders, awarded at points in the
@@ -556,6 +556,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (5): Ghost Race step 3: codes in the game (Share from a ghost's ⧉, Enter a Code with a letter keypad, the nickname pick on Create a Ghost); loaded ghosts cleaned; tested against the live service (the test ghost deleted). Phone not connected.
 - 2026-12-18 (4): Ghost Race step 2: the Ghosts list, racing a ghost (a showdown every round, its bar on the board, red/blue station rings, first to the finish; a tie), the end with its deck and Rematch. Not played on the phone (not connected).
 - 2026-12-18 (3): the ghost code service deployed (`ghost_server/`), tested: store, load, a bad nickname refused, extra fields dropped; the test ghost deleted.
 - 2026-12-18 (2): Ghost Race step 1: `DraftRace` (shared challenges by round from the race's seed: 1-2 none, 3-6 requests, 7-10 restrictions, 11+ restrictions and station rules; station node rounds, then 3 stations on the mat; no cap; the finish ends it), each round recorded, the finished ghost in `Progress.ghosts`. Solo unchanged (rules lock passes). Not played on the phone yet.
