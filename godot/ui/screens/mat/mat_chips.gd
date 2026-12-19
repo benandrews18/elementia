@@ -161,7 +161,9 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 	if lc != null and not grand:  # between checks: as the check scored it
 		ok = float(lc.mult) > 1.0 if kind == "request" else float(lc.mult) >= 1.0
 	var circle: Control
-	match o.id:
+	match "chal" if Data.icons.has("chal:" + o.id) else o.id:  # its own badge (the user, 2026-12-19)
+		"chal":
+			circle = _icon_circle("chal:" + o.id, Color.TRANSPARENT, Tok.GOLD, 0)
 		"stationWeek", "closedStation", "trendShift":
 			circle = _icon_circle(Catalog.station(o.p).emoji, Tok.CREAM, Tok.GOLD, 2)
 		"suitSet", "drought":
@@ -184,11 +186,12 @@ static func _order_chip(o: Dictionary, sc: Dictionary) -> Control:
 				circle.add_child(st)
 			else:  # an emoji: its Noto image
 				circle = _icon_circle(glyph, Tok.CREAM, Tok.GOLD, 2)
-	if o.id in ["closedStation", "trendShift", "drought", "doubleDrought", "spreadOut"]:  # crossed out, as in its window (OrderInfo._rule)
+	if o.id in ["closedStation", "trendShift", "drought", "doubleDrought", "spreadOut"] and not Data.icons.has("chal:" + o.id):  # crossed out, as in its window (OrderInfo._rule)
 		circle.add_child(Tok.icon("🚫", 27))
 	var bad: bool = kind == "restriction" and not ok
 	if bad:
 		circle.get_meta("box").border_color = Tok.BAD
+		circle.get_meta("box").set_border_width_all(2)
 		circle.get_meta("box").bg_color = Color("#371913")
 	var chip := _chip(circle, "", 1.0 if bad or kind == "rule" or (kind == "request" and ok) else 0.55, Tok.BAD if bad else Tok.GOLD)
 	return chip
@@ -218,9 +221,9 @@ static func _icon_circle(key: String, bg: Color, border := Color.TRANSPARENT, bw
 	var sb := Tok.box(bg, 13.5, bw, border)
 	p.add_theme_stylebox_override("panel", sb)
 	p.set_meta("box", sb)
-	if key.begins_with("suit:"):  # the suit disc fills the circle (the user, 2026-11-28)
+	if key.begins_with("suit:") or key.begins_with("chal:"):  # the suit disc, or a challenge's own badge, fills the circle (the user, 2026-11-28; 2026-12-19)
 		sb.bg_color = Color.TRANSPARENT
-		ic.texture = Data.icon("suitdisc:" + key.substr(5))
+		ic.texture = Data.icon("suitdisc:" + key.substr(5) if key.begins_with("suit:") else key)
 		ic.position = Vector2.ZERO
 		ic.size = p.size
 	else:
