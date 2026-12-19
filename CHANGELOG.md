@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Draft & Craft showdowns (stations and ghosts) are a clear 1-on-1: their side on top in red with their name plate, yours below in blue with a "You" plate, both scores big with a VS between them, each side with its own Quark Meter and its own darker band for combo icons and badges; the winner gets a crown. Every showdown keeps the same layout; bigger displays just shrink to fit.
 - Ghost Race: a station rule's window now says what the rule does (it showed only its name).
 - Fruit Cake's Shopping List: choose a card from your hand, then pick 2 of its ingredients to put straight into your hand, even ones not in your deck (those are only for this challenge).
 - Meteorite can be used on the same card twice: +25 each time.

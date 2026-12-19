@@ -36,12 +36,6 @@ trimmed", 2026-12-14).
    e. The always-on ability on the mat: see "Open".
    Decided (the user, 2026-12-15): button names as proposed (in DRAFT_CAPS: "Name: text"); the always-on icon first on the mat page's top edge, left.
    After it: **Galactic Events** (MECHANICS.md "F9", step 7; its steps 1-6 are built).
-1c. **Showdown redesign: arena split** (the user, 2026-12-18; waiting on a mockup): the solo station and ghost
-   showdowns (`ui/windows/mat/showdown.gd`) look like a 1-on-1. Opponent's half on top tinted red with a portrait plate
-   at the top edge; the player's half at the bottom tinted blue with a "You" plate; a centre band with both big
-   scores, a VS emblem and one tug-of-war bar; nothing else between the mats (combo chips, tips, tier dice moved or
-   dropped). Also: a short "X VS You" intro and the target shown; the win as a crown on the winner's plate, loser dimmed.
-   Next: the user brings back an image-generator mockup (prompt given in chat 2026-12-18), then plan and build.
 1d. **Galactic effects shown** (the user, 2026-12-17; next): once a galactic card's choice is made, the cards or badges it
    changes shown on a faded background, the change animated (before -> after), "Tap to continue", then the game goes on
    (like Classic's unlock reveal). One shared piece first, the flow working; each effect's own animation later
@@ -331,6 +325,7 @@ godot/
 
 ## Decisions
 
+- 2026-12-18: Showdowns are an arena split (muted red top, navy bottom, plates, two meters, big scores + VS) laid out in fixed slots: only the displays scale; trays are edge-to-edge darker bands, no box (the user).
 - 2026-12-18: Station displays score from the 2nd breakpoint to halfway to the 3rd, with their own capstone's passive (the user).
 
 Recorded so they aren't re-argued. Add new ones with the date.
@@ -562,6 +557,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (11): Showdown redesign (`Showdown`): plates (`_plate`), muted halves with a gold seam, big scores + VS (`_score_row`), meters on coloured pills, combo icons/capstone icons/badges in one row per tray (`_tray_row`), fixed slots (`_lay`, `_fit`), crown on the winner; capstone button hidden there (rim tagged `mat:capstone:rim`). New screen `draft_showdown_big`.
 - 2026-12-18 (10): A station rule's window with no station display (a Ghost Race's) showed only its name: its words now under it (`OrderInfo._build`; screen `race_rule`).
 - 2026-12-18 (9): Fruit Cake's button: a hand card, then 2 of its ingredients (any; not the deck's: this challenge only; `DraftCaps` press `of`/`opts`, CardPick reopens on its ingredients); Meteorite again on a card: +25 more (in `cardBonus`).
 - 2026-12-18 (8): Capstone abilities as two stacked windows (Passive Ability ∞ / Active Ability + its 3 elements; `Ability.box`, the choice screen and the full card); badge offer names black; Your Badges texts capped at the offer's size (`MatChoice._offer_px`), frames fit the longest text (`EffectText.text_h`). Phone not connected.

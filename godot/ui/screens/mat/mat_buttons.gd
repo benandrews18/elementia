@@ -109,11 +109,13 @@ func _capstone(y: float) -> void:
 	rim.size = Vector2.ONE * (CAP_D + 8)
 	rim.position = mid - rim.size / 2
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rim.set_meta("cmp", "mat:capstone:rim")
 	mat._body.add_child(rim)
 	if active:
 		var t := Tok.tick(Color.WHITE, 20, Tok.OK, Tok.CARD)
 		t.position = circle.position + Vector2(CAP_D - 16, CAP_D - 18)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.set_meta("cmp", "mat:capstone:tick")
 		mat._body.add_child(t)
 	for i in suits.size():
 		var ring := Tok.icon("suitdisc:" + suits[i], d)
