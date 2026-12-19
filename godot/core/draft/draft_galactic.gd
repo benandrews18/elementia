@@ -96,6 +96,9 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 		"pulsar":
 			s.cardBonus = Util.get_or(s, "cardBonus", {})
 			s.cardBonus[name] = int(s.cardBonus.get(name, 0)) + 10
+		"meteorite" when Util.get_or(s, "marks", {}).get(name) == "meteorite":  # again on the same card: +25 more (the user, 2026-12-18)
+			s.cardBonus = Util.get_or(s, "cardBonus", {})
+			s.cardBonus[name] = int(s.cardBonus.get(name, 0)) + Mat.METEORITE
 		"quasar", "prism", "meteorite", "echo", "gravity", "asteroid_mine":
 			s.marks = Util.get_or(s, "marks", {})
 			s.marks[name] = id
