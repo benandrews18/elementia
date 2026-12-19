@@ -44,24 +44,12 @@ func _ready() -> void:
 
 
 ## The row right under the mat (the user, 2026-12-03): the page's views on
-## the left, a challenge's rule in the middle, bigger (the user, 2026-12-04); on the
+## the left (the challenge's rule is the chip beside the meter: the user, 2026-12-18, it was here too); on the
 ## right, Draft & Craft's element counter, else "?" between challenges (the user, 2026-12-13).
-## A tablet's hand (block): the rule under the views.
-func _check_row(y: float, block := false) -> void:
+func _check_row(y: float, _block := false) -> void:
 	var h = Game.check_hand()
-	if h != null:
-		var o = Orders.current(Game.state)
-		if Draft.on(Game.state) and mat.rival.is_empty() and DraftPay.button_cap(Game.state) != "":  # its challenge: the chip beside the meter
-			_capstone(y)
-		elif o != null:
-			var k := DisplayMatScreen.ORDER_SCALE * 1.5
-			var rule := MatChips._bigger(MatChips._order_chip(o, mat._sc), k)
-			rule.size = rule.custom_minimum_size
-			rule.position = (Vector2(mat.side + ROW / 2 + 4, y + ROW + 4 + ROW / 2) if block else Vector2(mat.size.x / 2, y + ROW / 2 - 2)) - Vector2(3 + 13.5, 6 + 13.5) * k  # its circle's middle there
-			rule.set_meta("cmp", "hand:rule")
-			rule.get_child(0).modulate.a = 1.0  # the small one over the mat dims while it has no effect
-			rule.get_child(0).gui_input.connect(func(ev): if Tap.tap(ev) and App.current: OrderInfo.open(App.current))
-			mat._body.add_child(rule)
+	if h != null and Draft.on(Game.state) and mat.rival.is_empty() and DraftPay.button_cap(Game.state) != "":  # its challenge: the chip beside the meter
+		_capstone(y)
 	if counts():
 		show_suits(y)
 	elif h == null:

@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Playing cards: card names are centred on cards with two suits (long single words like Computer stay clear of the second suit). In the picked card's bar, each part's picture opens its card. The challenge's rule icon under the mat is gone (it's already beside the score meter).
 - Playing cards: with a full hand, the front row of cards now spreads as wide as the back row, so every card's name shows. Picking cards shows the score they'd bring right on the score pill (green, with the "+" under it); the combo icons they'd make sit just above the mat. The picked card's bar has its suits and stations in the top right, its points in the bottom right, and a bigger name. Challenge Test: one short line and a ✕.
 - Small clean-ups: "Hide" buttons and the Combo Lab bar no longer show a ✕ drawn by the phone; the ghost-code keypad's delete key is an arrow picture; a trophy's details and the round clock window have the ✕ in the corner.
 - Collections: parchment like the other windows (it was dark blue), also its rows in a combo's window. Choose a Mode has a ✕ (back to the title screen; Android Back too).

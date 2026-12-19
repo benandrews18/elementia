@@ -1024,6 +1024,7 @@ func _ready() -> void:
 			Game.state.mat = ["Fiberglass", "Building", "Car", "Glass", "Magnet"]
 			if state == "viewer_big":
 				Game.state.hand.hand[4] = "Cruise Ship"
+				Game.state.hand.hand[1] = "Wind Turbine" if Catalog.entry("Wind Turbine") else "Turbine Blade"
 			mat10._redraw()
 			mat10.hand._lift("Cruise Ship" if state == "viewer_big" else "Plastic")
 		"hand_picks":  # two hand cards picked: raised and ticked, Play in full colour

@@ -32,6 +32,7 @@ const MAT_TIER1 := 1.25  # opts.k of a tier 1 card on the mat: its circles (poin
 const HAND_STATION := 30.0  # a hand card's station icons (the user, 2026-12-13: 15% over 26)
 const HAND_TOP := 31.0  # its name starts under them
 const HAND_PIPS := 24.0  # its name short of the second suit
+const HAND_SIDE := 18.0  # a two-suit card's name: this much off each side, centred and clear of the second suit (the user, 2026-12-18)
 const SHOP_ICON := 42.0  # a station shop card's item image, every tier (opts.shop)
 const SHOP_NAME := 13  # its name
 const SHOP_CIRCLE := 26.0  # its points circle and suit pips
@@ -178,11 +179,22 @@ func _show_picture(card: Dictionary) -> void:
 	var name_box: Control = null
 	if (not _mini or _grid_mini) and not opts.get("no_name", false):  # no_name: the Display Mat's cards (the user, 2026-11-27)
 		# shortcut: wraps by the size set before _ready (fine while parents size cards first), re-measure on resize when a container sizes them
-		name_box = _name_box(Catalog.shown(item), _grid_mini, size.x - 2 * (_border() + side) - (HAND_PIPS if opts.get("hand") and card.pips.size() > 1 else 0.0))
+		var inner := size.x - 2 * (_border() + side)
+		var two: bool = opts.get("hand", false) and card.pips.size() > 1
+		name_box = _name_box(Catalog.shown(item), _grid_mini, inner - (2 * HAND_SIDE if two else 0.0))
+		var centred := false
+		if two:
+			var nl: Label = name_box.get_child(0)
+			var px: int = nl.get_theme_font_size("font_size")
+			centred = Array(nl.text.split("\n")).all(func(t): return Tok.font(800).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= inner - 2 * HAND_SIDE + 2)
+		if two and not centred:  # too long to fit centred at the smallest text: today's place, clear of the second suit
+			name_box.free()
+			name_box = _name_box(Catalog.shown(item), _grid_mini, inner - HAND_PIPS)
 		if opts.get("hand"):
 			name_box.size_flags_horizontal = SIZE_FILL
-			if card.pips.size() > 1:  # clear of the second suit
-				name_box.get_child(0).offset_right -= HAND_PIPS
+			if two:  # clear of the second suit; centred on the card when it fits (the user, 2026-12-18)
+				name_box.get_child(0).offset_left += HAND_SIDE if centred else 0.0
+				name_box.get_child(0).offset_right -= HAND_SIDE if centred else HAND_PIPS
 		if _grid_mini and name_box.has_meta("two"):  # room for both lines
 			icon_px *= 0.7
 	var ic := art(card.emoji, icon_px, BIG_ART.get(item, 1.0))
