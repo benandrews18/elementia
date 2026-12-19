@@ -26,6 +26,7 @@ func fill(h: Dictionary, open: bool) -> void:
 	var ghost: bool = h.has("nick")  # a Ghost Race's ghost (HistoryWindow.show_ghosts): its nickname, its rounds in the badge
 	if ghost:
 		row.get_node("Visits").text = h.nick
+		row.add_theme_constant_override("separation", 6)  # room for the ⧉ (share) beside it
 	if h.get("mode") in ["hard", "zen", "draft", "ghost"]:  # the mode's badge after the turns (MECHANICS.md)
 		var badge := Tok.label("%d ROUNDS" % v if ghost else String(h.mode).to_upper(), 11, Color("#fff4dc"), 900)
 		var sb := Tok.box({"hard": Tok.NEED_INK, "zen": Color("#2c7a5c"), "draft": Color("#6a3fb5"), "ghost": Color("#3a6fc4")}[h.mode], 6)
@@ -37,7 +38,7 @@ func fill(h: Dictionary, open: bool) -> void:
 		row.add_child(badge)
 		row.move_child(badge, row.get_node("Visits").get_index() + 1)
 	var new_kind: bool = h.get("itemScore") != null  # older runs kept only item points as score
-	row.get_node("Score/Icon").visible = new_kind
+	row.get_node("Score/Icon").visible = new_kind and not ghost  # a ghost's row is tight (its ⧉)
 	row.get_node("Score/Text").text = Util.thousands(int(h.get("score", 0))) if new_kind else "%d pts" % int(h.get("score", 0))
 	var caps: HBoxContainer = row.get_node("Caps")
 	var names: Array = h.get("capstones", [])
@@ -52,7 +53,6 @@ func fill(h: Dictionary, open: bool) -> void:
 	row.get_node("Arrow").add_child(arrow)
 	$Body/Line/Copy/Glyph.add_child(Tok.copy_glyph(MUTE, 14))
 	row.get_node("Arrow").visible = not ghost
-	$Body/Line/Copy.visible = not ghost  # shared by its code (MECHANICS.md "F12", step 3)
 	$Body/Line/Row.gui_input.connect(func(ev): if Tap.tap(ev): toggled.emit())
 	$Body/Line/Copy.gui_input.connect(func(ev): if Tap.tap(ev): copied.emit(JSON.stringify(h, "  ")))
 	$Body/Detail.visible = open

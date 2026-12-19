@@ -407,6 +407,18 @@ func mission_done(id: String, stars: int) -> void:
 
 
 ## recordHistory(): the finished run, for the History screen and exports.
+func save_ghosts() -> void:
+	if autosave:
+		_write(GHOSTS_PATH, ghosts)
+
+
+## A ghost fetched by its code (GhostCodes.download), on top; the same code again replaces it.
+func add_ghost(g: Dictionary) -> void:
+	ghosts = ghosts.filter(func(x): return x.get("code") != g.code)
+	ghosts.push_front(g)
+	save_ghosts()
+
+
 ## A Ghost Race just finished: kept as a ghost, once (a dev run's never).
 func keep_ghost() -> void:
 	var s := Game.state

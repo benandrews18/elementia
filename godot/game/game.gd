@@ -488,7 +488,7 @@ func confirm_final_lock_in() -> float:
 
 # ---- Draft & Craft (core/draft/ has the rules)
 
-func start_draft(race := false, ghost := {}) -> void:
+func start_draft(race := false, ghost := {}, nick := "") -> void:
 	state = fresh_state()
 	state.mode = "draft"
 	if not OS.has_feature("editor"):  # the late-game cards whose capstone was never made (Zen's rule); the editor: all seen
@@ -499,7 +499,7 @@ func start_draft(race := false, ghost := {}) -> void:
 	ctx = fresh_ctx()
 	Draft.start(state)
 	if race:
-		DraftRace.begin(state, ghost)
+		DraftRace.begin(state, ghost, nick)
 	Progress.record_play_day()
 	_changed()
 

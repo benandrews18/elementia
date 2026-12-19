@@ -19,9 +19,9 @@ static func on(s: Dictionary) -> bool:
 
 
 ## A new race: its seed (the shared challenges; a ghost's own, racing one) and a nickname.
-static func begin(s: Dictionary, ghost := {}) -> void:
+static func begin(s: Dictionary, ghost := {}, nick := "") -> void:
 	var w: Array = Data.t("GHOST_NICK_WORDS")
-	s.draft.race = {"seed": int(Rng.next() * 2147483647), "nick": "%s %s" % [Rng.pick(w[0]), Rng.pick(w[1])], "rounds": [], "stations": []}
+	s.draft.race = {"seed": int(Rng.next() * 2147483647), "nick": "%s %s" % [Rng.pick(w[0]), Rng.pick(w[1])] if nick == "" else nick, "rounds": [], "stations": []}
 	if not ghost.is_empty():
 		s.draft.race.seed = int(ghost.seed)
 		s.draft.race.ghost = ghost.duplicate(true)

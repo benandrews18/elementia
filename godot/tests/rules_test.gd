@@ -1673,4 +1673,11 @@ func _race_tests() -> void:
 	w.draft.race.stations = [1]
 	w.draft.race.rounds[0].w = false
 	check(DraftRace.stop_won(w, 1) == -1 and DraftRace.stop_won(w, 2) == 0, "race: a station round lost: the ghost's")
+	# A ghost from outside: only listed nicknames, real cards and badges get in.
+	var raw := {"nick": "Brave Otter", "cap": "Coral Reef", "seed": 5.0, "deck": ["Glass", "<b>hi</b>"], "rounds": [{"m": ["Glass", "Bogus", 3], "q": 50.0, "b": ["nope"], "u": {"Glass": 9, "X": 1}, "k": {"Glass": "x"}}]}
+	var c := GhostCodes.clean(raw)
+	check(c.nick == "Brave Otter" and c.seed == 5 and c.deck == ["Glass"] and c.rounds[0].m == ["Glass"] and c.rounds[0].b.is_empty() and c.rounds[0].u == {"Glass": Draft.GOLD} and not c.rounds[0].has("k") and c.quarks == 50.0,
+		"race: a loaded ghost is cleaned")
+	check(GhostCodes.clean(raw.merged({"nick": "Rude Word"}, true)).is_empty() and GhostCodes.clean(raw.merged({"cap": "Glass"}, true)).is_empty() and GhostCodes.clean(raw.merged({"rounds": []}, true)).is_empty() and GhostCodes.clean("x").is_empty(),
+		"race: not a ghost: refused")
 	Progress.autosave = keep_auto

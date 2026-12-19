@@ -108,10 +108,10 @@ func _start_mode(mode := "classic") -> void:
 
 
 ## A Ghost Race against g ({}: Create a Ghost); the run before ends first (Rematch, the ghost list).
-func race(g := {}) -> void:
+func race(g := {}, nick := "") -> void:
 	app.end_run()
 	app._opening = false
-	Game.start_draft(true, g)
+	Game.start_draft(true, g, nick)
 
 
 ## A mission's curtain, its name and goal on it.

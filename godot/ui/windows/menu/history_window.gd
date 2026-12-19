@@ -42,18 +42,21 @@ func _ready() -> void:
 	$Window.icon = Data.icon("👻" if _ghosts else "🕓")  # left out if the game has no image for it
 	if _ghosts:
 		$Window.title = "Ghosts"
-		$Window/Content/Intro.text = "Tap a ghost to race it."
+		$Window/Content/Intro.text = "Tap a ghost to race it, ⧉ to share it."
 		$Window/Content/Empty.text = "No ghosts yet. Finish a Ghost Race to make one!"
 		$Window/Export.visible = false
-		var make: Control = Tok.make("res://ui/pieces/pill_button.tscn")
-		make.get_node("Text").text = "Create a Ghost"
-		make.custom_minimum_size = Vector2(0, 46)
-		make.set_meta("cmp", "ghosts:create")
-		make.gui_input.connect(func(ev): if Tap.tap(ev):
-			queue_free()
-			App.current.run_flow.race())
-		$Window/Content.add_child(make)
-		$Window/Content.move_child(make, $Window/Content/Intro.get_index() + 1)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		for b in [["Create a Ghost", "create"], ["Enter a Code", "enter"]]:
+			var p: Control = Tok.make("res://ui/pieces/pill_button.tscn")
+			p.get_node("Text").text = b[0]
+			p.custom_minimum_size = Vector2(0, 46)
+			p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			p.set_meta("cmp", "ghosts:" + b[1])
+			p.gui_input.connect(func(ev): if Tap.tap(ev): _ghost_button(b[1]))
+			row.add_child(p)
+		$Window/Content.add_child(row)
+		$Window/Content.move_child(row, $Window/Content/Intro.get_index() + 1)
 	var ex: Control = $Window/Export
 	var glyph := Tok.copy_glyph(HistEntry.MUTE, 12)
 	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -107,16 +110,32 @@ func _build() -> void:
 		rows.add_child(e)
 
 
+## Create a Ghost: its name first, then the race; Enter a Code: the ghost fetched, then race it?
+func _ghost_button(id: String) -> void:
+	if id == "create":
+		GhostCode.pick_name(App.current, func(nick: String):
+			queue_free()
+			App.current.run_flow.race({}, nick))
+		return
+	GhostCode.enter(App.current, func(g: Dictionary):
+		_build()
+		_ask_race(g))
+
+
+func _ask_race(g: Dictionary) -> void:
+	ConfirmDialog.ask(App.current, "Race %s?" % g.nick, func():
+		queue_free()
+		App.current.run_flow.race(g), {"title": "Ghost Race", "yes_text": "Race!"})
+
+
 ## A ghost as a History row: its nickname, rounds, Quarks and capstone; a tap asks to race it.
 func _ghost_row(g: Dictionary) -> HistEntry:
 	var e := HistEntry.make()
 	e.fill({"nick": g.get("nick", ""), "visits": int(g.get("n", g.rounds.size())), "mode": "ghost", "score": g.get("quarks", 0), "itemScore": 0,
 		"capstones": [g.cap] if Data.t("ITEM_TIER").has(str(g.get("cap", ""))) else []}, false)
 	e.set_meta("cmp", "ghost:" + str(g.get("nick", "")))
-	e.toggled.connect(func():
-		ConfirmDialog.ask(App.current, "Race %s?" % g.nick, func():
-			queue_free()
-			App.current.run_flow.race(g), {"title": "Ghost Race", "yes_text": "Race!"}))
+	e.toggled.connect(_ask_race.bind(g))
+	e.copied.connect(func(_j): GhostCode.share(App.current, g))  # its ⧉: the code to send
 	return e
 
 

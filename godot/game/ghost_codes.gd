@@ -1,0 +1,83 @@
+## Ghost Race's codes (MECHANICS.md "F12"): a ghost sent to the ghost service (ghost_server/, a
+## Cloudflare Worker) for a 6-letter code, and fetched back by one. Whatever comes back is
+## checked here (clean()): only real cards, badges and listed nicknames ever reach the game.
+class_name GhostCodes
+
+const URL := "https://elementia-ghosts.ben-andrews-18.workers.dev/ghost"
+const ALPHABET := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # the service's own: no I, L, O, 0, 1
+const LENGTH := 6
+const MAX_ROUNDS := 200
+
+
+## Sends g; done(code) with "" if it failed. The request lives on `owner`.
+static func upload(owner: Node, g: Dictionary, done: Callable) -> void:
+	_call(owner, URL, HTTPClient.METHOD_POST, JSON.stringify(g), func(ok: bool, body: Variant):
+		done.call(str(body.get("code", "")) if ok and body is Dictionary else ""))
+
+
+## Fetches the ghost for a code; done(ghost) with {} if there's none or it can't be reached
+## (then `reached` is false).
+static func download(owner: Node, code: String, done: Callable) -> void:
+	_call(owner, URL + "/" + code.to_upper(), HTTPClient.METHOD_GET, "", func(ok: bool, body: Variant, reached: bool):
+		var g := clean(body) if ok else {}
+		if not g.is_empty():
+			g.code = code.to_upper()
+		done.call(g, reached))
+
+
+static func _call(owner: Node, url: String, method: int, body: String, done: Callable) -> void:
+	var req := HTTPRequest.new()
+	req.timeout = 15.0
+	owner.add_child(req)
+	req.request_completed.connect(func(result: int, status: int, _h, raw: PackedByteArray):
+		req.queue_free()
+		var reached := result == HTTPRequest.RESULT_SUCCESS
+		var data = JSON.parse_string(raw.get_string_from_utf8()) if reached else null
+		var ok := reached and status == 200 and data != null
+		if done.get_argument_count() >= 3:
+			done.call(ok, data, reached)
+		else:
+			done.call(ok, data))
+	if req.request(url, ["Content-Type: application/json"], method, body) != OK:
+		req.queue_free()
+		if done.get_argument_count() >= 3:
+			done.call(false, null, false)
+		else:
+			done.call(false, null)
+
+
+## A ghost from outside, made safe, or {} if it isn't one: a listed nickname, a real capstone,
+## and in its rounds only real cards (levels 0-2) and badges; marks dropped (its scores are kept).
+static func clean(v: Variant) -> Dictionary:
+	if not v is Dictionary:
+		return {}
+	var words: Array = Data.t("GHOST_NICK_WORDS")
+	var nick := str(v.get("nick", "")).split(" ")
+	var tiers: Dictionary = Data.t("ITEM_TIER")
+	var cap := str(v.get("cap", ""))
+	if nick.size() != 2 or not words[0].has(nick[0]) or not words[1].has(nick[1]) or tiers.get(cap) != "CAPSTONE":
+		return {}
+	var rounds = v.get("rounds")
+	if not rounds is Array or rounds.is_empty() or rounds.size() > MAX_ROUNDS or not (v.get("seed") is float or v.get("seed") is int):
+		return {}
+	var card := func(c): return c is String and tiers.has(c)
+	var out_rounds := []
+	for r in rounds:
+		if not r is Dictionary:
+			return {}
+		var e := {"m": Array(r.get("m", [])).filter(card) if r.get("m") is Array else [], "q": float(r.get("q", 0)) if (r.get("q") is float or r.get("q") is int) else 0.0,
+			"b": Array(r.get("b", [])).filter(func(b): return b is String and Data.t("BADGE_BY_ID").has(b)) if r.get("b") is Array else []}
+		var u := {}
+		if r.get("u") is Dictionary:
+			for n in r.u:
+				if card.call(n) and (r.u[n] is float or r.u[n] is int):
+					u[n] = clampi(int(r.u[n]), 0, Draft.GOLD)
+		if not u.is_empty():
+			e.u = u
+		if r.get("a") is float or r.get("a") is int:
+			e.a = clampf(float(r.a), 0, DraftPath.STATIONS)
+		out_rounds.append(e)
+	var stations: Array = Array(v.get("stations", [])).filter(func(n): return n is float or n is int).map(func(n): return int(n)) if v.get("stations") is Array else []
+	return {"nick": " ".join(nick), "cap": cap, "seed": int(v.seed), "rounds": out_rounds, "n": out_rounds.size(),
+		"quarks": out_rounds.reduce(func(a, r): return a + r.q, 0.0), "stations": stations,
+		"deck": Array(v.get("deck", [])).filter(card) if v.get("deck") is Array else [], "date": str(v.get("date", "")).left(30)}
