@@ -230,9 +230,9 @@ func _build() -> void:
 			pc.position = Vector2(cx, (fh - pc.size.y) / 2)
 			felt.add_child(pc)
 			cx += pc.size.x + gap
-		if ex[1]:  # a request met: the tick
+		if ex[1]:  # a request met: the tick, on the felt's corner, clear of the example
 			var mark: Control = Tok.tick(Color.WHITE, 30, Tok.OK)
-			mark.position = Vector2(inner - 22, fh - 26)
+			mark.position = Vector2(inner - 20, fh - 22)
 			felt.add_child(mark)
 		y += fh + 12
 		if not grand:
@@ -300,12 +300,12 @@ func _example(o: Dictionary) -> Array:
 	match o.id:
 		"grand": return [[_medals()], false]
 		"stationWeek": return [[st.call(p), st.call(p), st.call(p)], true]
-		"collector": return [[_wrap(Tok.star(Tok.GOLD, S * 0.86))], true]
-		"fullRecipe":
+		"collector": return [[_plain("Apple", ""), _plain("Banana", "")], true]  # the Fruits collection (the user, 2026-12-19)
+		"fullRecipe":  # the card = its whole recipe (the user: Glass, Wire and Battery)
 			var e = Catalog.entry("Light Bulb")
-			var out: Array = [_plain("Light Bulb", "")]
-			for r in e.reqs.slice(0, 2):
-				out.append(_piece(Data.t("ITEM_EMOJI").get(r.name if r is Dictionary else r, ""), S * 0.8))
+			var out: Array = [_plain("Light Bulb", ""), _text("=")]
+			for r in e.reqs:
+				out.append(_piece(Data.t("ITEM_EMOJI").get(r.name if r is Dictionary else r, ""), S * 0.75))
 			return [out, true]
 		"suitSet": return [[disc.call(p), disc.call(p), disc.call(p)], true]
 		"commonThread": return [[_thread_trees()], true]
@@ -314,18 +314,21 @@ func _example(o: Dictionary) -> Array:
 		"drought": return [[disc.call(p, true)], false]
 		"doubleDrought": return [Array(String(p).split("|")).map(func(su): return disc.call(su, true)), false]
 		"closedStation": return [[_piece(Catalog.station(p).emoji, S, true)], false]
-		"trendShift": return [[_text("3+"), _piece(Catalog.station(p).emoji, S, true)], false]
+		"trendShift": return [[_piece(Catalog.station(p).emoji), _piece(Catalog.station(p).emoji), _piece(Catalog.station(p).emoji, S, true)], false]  # 2 fine, a 3rd not
 		"spreadOut": return [[_text("4"), _piece("🏠", S, true)], false]
 		"shortTable": return [[_slot("card"), _slot("card"), _slot("card"), _slot("open")], true]
-		"thinStock": return [[_text("I"), _text("≤ 3")], false]
+		"thinStock":  # 3 tier 1 cards fine, a 4th not
+			var t1: Array = Data.t("MAT_CARDS").filter(Mat.is_tier1).slice(0, 4).map(func(c): return c.name)
+			return [[_plain(t1[0], ""), _plain(t1[1], ""), _plain(t1[2], ""), _plain(t1[3], "", "", true)], false]
 		"freshFaces": return [[_wrap(Tok.loop_arrow(Tok.PARCH_INK, S * 0.8)), _text("≤ ½")], false]
-		"flood": return [[disc.call("organic", true), _piece(Catalog.station("The Ocean").emoji, S, true), _wrap(Tok.tick(Tok.OK, S * 0.6))], false]
-		"shortCircuit": return [[_slot("card"), _slot("card"), _slot("gone"), _slot("gone")], false]
+		"flood":  # colour and station combos gone; a shared part's still counts
+			return [[disc.call("organic", true), _piece(Catalog.station("The Ocean").emoji, S, true), _shared("Wire")], false]
+		"shortCircuit": return [[_hand()], false]
 		"cropRotation":
 			return [["organic", "reactive", "earth"].map(func(su): return _tagged(disc.call(su), "+1")), false]
 		"caveIn": return [[_slot("open"), _slot("open"), _slot("blocked"), _slot("blocked")], false]
 		"lowBranches": return [[_plain(_tier3(), "½", "20+")], false]
-		"dayOld": return [[_tagged(_piece("🕒", S), ""), _plain(_tier3(), "0")], false]
+		"dayOld": return [[_piece("🕒", S), _plain("Banana Bread", "0")], false]
 		"keepOffGrass": return [[_tagged(disc.call("organic"), "½"), _tagged(disc.call("reactive"), "½")], false]
 		"eclipse": return [[_tagged(disc.call(o.get("of", "metal")), "0")], false]
 	return [[], false]
@@ -379,7 +382,7 @@ func _tagged(c: Control, tag: String) -> Control:
 
 
 ## A plain card: its picture, nothing else; under it a number ("20+": the user, 2026-12-19).
-func _plain(name: String, tag: String, under := "") -> Control:
+func _plain(name: String, tag: String, under := "", banned := false) -> Control:
 	var c := Panel.new()
 	c.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 8, 2, Color("#2a1f14")))
 	c.size = Vector2(S, S * 1.2)
@@ -387,6 +390,10 @@ func _plain(name: String, tag: String, under := "") -> Control:
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), S * 0.74)
 	ic.position = Vector2(S * 0.13, S * 0.23)
 	c.add_child(ic)
+	if banned:
+		var no := Tok.icon("🚫", S * 0.9)
+		no.position = Vector2(S * 0.05, S * 0.15)
+		c.add_child(no)
 	if under != "":
 		var l := Tok.label(under, 15, Tok.PARCH_INK, 900)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -399,6 +406,35 @@ func _plain(name: String, tag: String, under := "") -> Control:
 		box.add_child(c)
 		return _tagged(box, tag)
 	return _tagged(c, tag)
+
+
+## A part shared by cards: its picture in a gold ring, a tick on it.
+func _shared(name: String) -> Control:
+	var c := Panel.new()
+	c.add_theme_stylebox_override("panel", Tok.box(Color(Tok.GOLD, 0.25), S / 2, 3, Tok.GOLD))
+	c.size = Vector2(S, S)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), S * 0.62)
+	ic.position = Vector2(S * 0.19, S * 0.19)
+	c.add_child(ic)
+	var t := Tok.tick(Color.WHITE, 22, Tok.OK)
+	t.position = Vector2(S - 16, -6)
+	c.add_child(t)
+	return c
+
+
+## A hand of 4 card backs fanned, 2 of them crossed out (Short Circuit's discards).
+func _hand() -> Control:
+	var c := Control.new()
+	c.size = Vector2(S * 3.2, S * 1.3)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	for i in 4:
+		var k := _slot("gone" if i >= 2 else "card")
+		k.pivot_offset = Vector2(k.size.x / 2, k.size.y)
+		k.rotation = deg_to_rad((i - 1.5) * 9)
+		k.position = Vector2(S * 0.35 + i * S * 0.62, S * 0.12 + absf(i - 1.5) * 4)
+		c.add_child(k)
+	return c
 
 
 ## A mat or hand slot: "open", "blocked" (no-entry), "card" (a card's back) or "gone" (a card crossed out).
