@@ -995,8 +995,9 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 		var c: int = i % cols
 		var pos := Vector2(page_pad + 2 + c * (col_w + cols_gap), page_pad + 2 + r * (row_h + cols_gap))
 		if sl.kind == "locked":
-			if L.get("rocks", []).has(i):  # Cave-In: a plain rock card, no icons, no points (the user, 2026-12-19)
-				page.add_child(rock_card(Rect2(pos, Vector2(col_w, row_h))))
+			var rocks: Dictionary = L.get("rocks", {})
+			if rocks.has(i):  # Cave-In: a plain rock card, no icons, no points (the user, 2026-12-19); a half slot's is half
+				page.add_child(rock_card(Rect2(pos, Vector2(col_w, row_h if rocks[i] == "full" else (row_h - 2) / 2))))
 			continue
 		var h := row_h if sl.kind == "full" else (row_h - 2) / 2
 		slot_rects[i] = Rect2(page.position + pos, Vector2(col_w, row_h if sl.has("card") or sl.has("stack") and sl.kind != "top" else h))

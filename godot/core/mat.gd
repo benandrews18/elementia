@@ -125,11 +125,11 @@ static func layout(cards: Array, st: int, mods := {}) -> Dictionary:
 			else:
 				kinds.append("full" if st >= 3 else "top" if st == 2 else "locked")
 	var caved := int(mods.get("caved", 0))
-	var rocks := []  # Cave-In's: shown as rock cards (the user, 2026-12-19)
+	var rocks := {}  # Cave-In's: slot -> the kind it was, shown as a rock card that size (the user, 2026-12-19)
 	for i in range(kinds.size() - 1, -1, -1):
 		if caved > 0 and kinds[i] != "locked":
+			rocks[i] = kinds[i]
 			kinds[i] = "locked"
-			rocks.append(i)
 			caved -= 1
 	var per_slot: int = mods.get("stack", 3 if classic and has(cards, "Maglev Train") else int(Data.t("MAT_TIER1_PER_SLOT")))
 	return {"cols": cols, "kinds": kinds, "perSlot": per_slot, "stage": st, "rocks": rocks}

@@ -327,15 +327,11 @@ func _example(o: Dictionary) -> Array:
 		"cropRotation":
 			return [["organic", "reactive", "earth"].map(func(su): return _tagged(disc.call(su), "+1")), false]
 		"caveIn": return [[_slot("open"), _slot("open"), _slot("blocked"), _slot("blocked")], false]
-		"lowBranches": return [[_plain(Data.t("MAT_CARDS").filter(Mat.is_tier1)[0].name, "½")], false]
+		"lowBranches": return [[_tagged(_half(Data.t("MAT_CARDS").filter(Mat.is_tier1)[0].name), "½")], false]  # its half-card, as on the mat
 		"dayOld": return [[_piece("🕒", S), _plain("Banana Bread", "0")], false]
 		"keepOffGrass": return [Array(str(o.get("of", "organic|reactive")).split("|")).map(func(su): return _tagged(disc.call(su), "½")), false]
 		"eclipse": return [[_tagged(disc.call(o.get("of", "metal")), "0")], false]
 	return [[], false]
-
-
-static func _tier3() -> String:
-	return Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION")[0].name
 
 
 func _piece(key: String, px := S, banned := false) -> Control:
@@ -419,6 +415,19 @@ func _hand() -> Control:
 		k.rotation = deg_to_rad((i - 1.5) * 9)
 		k.position = Vector2(S * 0.35 + i * S * 0.62, S * 0.12 + absf(i - 1.5) * 4)
 		c.add_child(k)
+	return c
+
+
+## A tier 1 card as on the mat: a half-height strip, its picture only.
+func _half(name: String) -> Control:
+	var c := Panel.new()
+	c.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 8, 2, Color("#2a1f14")))
+	c.size = Vector2(S * 1.5, S * 0.85)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	var px := S * 0.62
+	var ic := Tok.icon(Catalog.mat_card(name).emoji, px)
+	ic.position = (c.size - Vector2(px, px)) / 2
+	c.add_child(ic)
 	return c
 
 
