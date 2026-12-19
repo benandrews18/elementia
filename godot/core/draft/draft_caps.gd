@@ -126,6 +126,7 @@ static func sig(s: Dictionary, cards: Array, complete: Array) -> Dictionary:
 const PICKS := {"Homestead": 1, "Ecosystem": 3, "Fruit Cake": 1, "Space Station": 1}  # its cards chosen in CardPick ("press")
 const HARVEST := 5  # Homestead's button: +5 for good
 const EXPRESS := 3  # Maglev Train's: tier 1 cards drawn
+const SHOPPING := 2  # Fruit Cake's: ingredients taken from the card chosen
 
 
 ## Would its button do anything now? (Not pressed otherwise: the elements stay.)
@@ -170,7 +171,7 @@ static func press_cards(s: Dictionary) -> Array:
 	match p.get("id", ""):
 		"Homestead": return _crops(s)
 		"Ecosystem": return _unique(h.discards) if h.hand.size() < Hand.most() else []
-		"Fruit Cake": return _fetchable(s, h)
+		"Fruit Cake": return (p.opts.filter(func(n): return _takeable(s, h, n)) if h.hand.size() < Hand.most() else []) if p.has("of") else _fetchable(s, h)
 		"Space Station": return p.opts.filter(func(n): return _fits(s, n))
 	return []
 
@@ -189,10 +190,14 @@ static func press_pick(s: Dictionary, name: String) -> bool:
 			h.discards.erase(name)
 			h.hand.append(name)
 		"Fruit Cake":
-			for i in Mat.direct_items(Catalog.mat_card(name)):
-				if h.deck.has(i) and h.hand.size() < Hand.most():
-					h.deck.erase(i)
-					h.hand.append(i)
+			if not s.draft.press.has("of"):  # the card chosen: its ingredients next, 2 of them (the user, 2026-12-18)
+				s.draft.press = {"id": "Fruit Cake", "left": SHOPPING, "of": name, "opts": _ingredients(s, h, name)}
+				return true
+			for pile in [h.deck, h.discards]:  # the deck's own, from where it is; one not in the deck: only for this challenge
+				if pile.has(name):
+					pile.erase(name)
+					break
+			h.hand.append(name)
 		"Space Station":
 			s.mat.append(name)
 	s.draft.press.left -= 1
@@ -239,9 +244,21 @@ static func _fits(s: Dictionary, name: String) -> bool:
 	return Mat.fits(Mat.on_mat(s) + [Catalog.mat_card(name)], Mat.stage(s), Mat.mods(s))
 
 
-## Fruit Cake's: hand cards with an ingredient still in the deck.
+## Fruit Cake's: hand cards with an ingredient to take.
 static func _fetchable(s: Dictionary, h: Dictionary) -> Array:
-	return _unique(h.hand.filter(func(n): return Catalog.mat_card(n) != null and Mat.direct_items(Catalog.mat_card(n)).any(func(i): return h.deck.has(i))))
+	return _unique(h.hand.filter(func(n): return not _ingredients(s, h, n).is_empty()))
+
+
+## A card's ingredients Fruit Cake's button can put in the hand: any (in the deck or not; one not in it
+## is played this challenge only: the next hand is dealt from the deck), not in the hand or on the mat already.
+static func _ingredients(s: Dictionary, h: Dictionary, name: String) -> Array:
+	var c = Catalog.mat_card(name)
+	return [] if c == null else _unique(Mat.direct_items(c).filter(func(i): return _takeable(s, h, i)))
+
+
+static func _takeable(s: Dictionary, h: Dictionary, n: String) -> bool:
+	var c = Catalog.mat_card(n)
+	return c != null and not Mat.is_capstone(c) and not h.hand.has(n) and not Util.get_or(s, "mat", []).has(n)
 
 
 static func _tier1(n: String) -> bool:

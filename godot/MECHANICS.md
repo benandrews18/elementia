@@ -684,7 +684,7 @@ Draft & Craft only. Until a step is built, the older rows above (F2 on) say what
 | Homestead, "Love and Care" | Greenhouse cards you play gain +1 for good. | One card on your mat gains +5 for good. |
 | Maglev Train | Tier 1 cards stack 3 to a slot and score +2 each (as today). | Draw 3 tier 1 cards from your deck. |
 | Ecosystem | Each Forest card you discard: +1 multiplier, this challenge. | Take back up to 3 discarded cards. |
-| Fruit Cake | [Water], [Sugar] and [Furnace] are always included in recipes (all recipes; the icons in the text). | Pick a card in your hand: its ingredients come from your deck. |
+| Fruit Cake | [Water], [Sugar] and [Furnace] are always included in recipes (all recipes; the icons in the text). | Pick a card in your hand, then 2 of its ingredients into your hand: the deck's own from the deck (or discards), any other only for this challenge, like Space Station's (the user, 2026-12-18; was all its ingredients from the deck). |
 | Metropolis, "Rent" | Each building on your mat pays 1 element after the challenge. | 1 extra slot this challenge. |
 | Space Station, "Magnetic" | After your first hand, Metal cards are always drawn first. | Choose 1 of 3 random cards to play immediately. |
 

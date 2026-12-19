@@ -1554,6 +1554,16 @@ func _badge_tests() -> void:
 		for su in Data.t("ITEM_SUIT_COST_TABLE")[cap]:
 			c.elements[su] = c.elements.get(su, 0.0) + 1.0
 		return c
+	var fc: Dictionary = press.call("Fruit Cake")  # a hand card, then 2 of its ingredients, ones not owned for this challenge only
+	var parts_of := func(n: String) -> Array: return Mat.direct_items(Catalog.mat_card(n)).filter(func(i): return Catalog.mat_card(i) != null and not Mat.is_capstone(Catalog.mat_card(i)))
+	var dish: String = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and parts_of.call(n).size() >= 2 and not parts_of.call(n).any(func(i): return fc.items.has(i)))[0]
+	fc.hand = {"hand": [dish], "deck": [], "discards": []}
+	DraftCaps.press(fc, "Fruit Cake")
+	check(DraftCaps.press_cards(fc) == [dish] and DraftCaps.press_pick(fc, dish) and fc.draft.press.of == dish and DraftCaps.press_cards(fc) == parts_of.call(dish), "capstone: Fruit Cake, a hand card, then its ingredients")
+	var two: Array = parts_of.call(dish).slice(0, 2)
+	DraftCaps.press_pick(fc, two[0])
+	DraftCaps.press_pick(fc, two[1])
+	check(fc.hand.hand == [dish] + two and not fc.draft.has("press") and not fc.items.has(two[0]) and not Hand.deal(fc).hand.has(two[0]), "capstone: Fruit Cake, 2 taken, not the deck's: this challenge only")
 	var rb: Dictionary = press.call("Robot")
 	var silver: String = rb.items[0]
 	rb.ups = {silver: 1}

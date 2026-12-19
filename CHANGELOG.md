@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Fruit Cake's Shopping List: choose a card from your hand, then pick 2 of its ingredients to put straight into your hand, even ones not in your deck (those are only for this challenge).
+- Meteorite can be used on the same card twice: +25 each time.
 - Draft & Craft capstones: their two abilities now show as two small windows, "Passive Ability ∞" and "Active Ability" with its 3 elements.
 - Choosing a badge: the names under the badges on offer are black; Your Badges' texts are the same size as the offer's, in frames that fit them.
 - Sailboat now needs Water too (Canoe + Fabric + Water).
