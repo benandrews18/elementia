@@ -207,6 +207,29 @@ func _choice(page: Control) -> void:
 			var grow := big.create_tween()
 			grow.tween_property(big, "scale", Vector2.ONE * k, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			big.set_meta("grow", grow)
+	_confirm_pill(page)
+
+
+## Under the picked choice (the big card, if it's one): "Tap again to confirm" (the user, 2026-12-19),
+## only when it can be taken.
+func _confirm_pill(page: Control) -> void:
+	var at := DisplayMatScreen._find_cmp(page, "choice:big")
+	if at == null:
+		at = DisplayMatScreen._find_cmp(page, "choice:" + mat.choice) if mat.choice != "" else null
+	if at == null or not chosen():
+		return
+	var pill := Tok.label("Tap again to confirm", 13, Color.WHITE, 900)
+	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sb := Tok.box(Tok.OK, 10, 2, Color.WHITE, 3, 2, Color(0, 0, 0, 0.4))  # as the hand's gain pill
+	sb.content_margin_left = 9
+	sb.content_margin_right = 9
+	pill.add_theme_stylebox_override("normal", sb)
+	pill.size = pill.get_minimum_size()
+	var foot: Vector2 = at.get_meta("slot", at.position) + Vector2(at.size.x / 2, at.size.y)  # its place (it may still be flying in); the big card grows from its foot
+	pill.position = Vector2(clampf(foot.x - pill.size.x / 2, 4, page.size.x - pill.size.x - 4), foot.y + 4)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.set_meta("cmp", "choice:confirm")
+	page.add_child(pill)
 
 
 ## The picked one's ring, round something this big.
