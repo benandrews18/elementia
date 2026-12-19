@@ -188,19 +188,8 @@ trimmed", 2026-12-14).
    packs, badges, showdown); 4 map and travel; 5 Market, Items, Inventory, To-Do List; 6 pop-ups and rewards
    (crafts, unlocks, galactic, end screens); 7 tutorials (Quick Rules, hints); 8 Missions, Ghost Race. An iPad pass
    per area (`--size=820x1180`).
-   **Area 1, station screen + hub bar: reviewed 2026-12-18, proposed, waiting for the user's picks** (shots in
-   `build/area1`: station, station_list, roll, convert, station_fold, draft_*; iPad station):
-   1. Captions: "Elements found here", "Crafted items", "Tap on items to start crafting" go (the tap line as a
-      first-visits 💡 hint); "Item Shop" stays as the one heading.
-   2. The 🔍, the atom (Convert) and the element-count pills float over the shop's cards (names covered; worst on
-      iPad: Bridge, Helicopter): a slim band of their own above the hub bar, the shop scrolling above it.
-   3. The crafted-items pill (tiny icons, empty space, a ">" and a list button): a "✓ n" chip by the list/cards toggle.
-   4. Each card's grey pin circle: lighter, or only on the tapped card / the crafting bench.
-   5. The top bar's dice pills (83 · 270 · 460 · 738) and the 102 pill: hard to read for a child; one bar with
-      the next goal marked, the numbers on tap.
-   6. The "!" badges (🔍, Market): say what they mean (a count, or the picture of what's new).
-   Layout A (pick): the station name in a wood banner like the windows' titles, the element tiles under it, then
-   the shop; ~80px more for cards. B: only 1, 2 and 3 on today's look. Draft & Craft's station banner stays 1h.
+   **Area 1, station screen + hub bar: dropped 2026-12-18** (the user saw mockups A and B and kept today's screen; the
+   findings were captions, a band for 🔍/atom/pills, a "✓ n" chip, lighter pins, the dice bar, "!" badges). Next: area 2.
 4. To talk through first: **Mega Projects** and **Adventure Mode**.
 5. **New mechanics, designed first with godot-grill** (draft ideas: MECHANICS.md):
    Catalysts (a choice of 2-4 passive rule-benders, awarded at points in the
