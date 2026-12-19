@@ -146,9 +146,22 @@ static func candidates(s: Dictionary, tier: String, round: int, avoid: Variant =
 			var o := {"id": id, "p": p, "round": round}
 			if id == "eclipse":
 				o.of = DraftStations.main_suit(s)
+			if id == "keepOffGrass":
+				o.of = half_pair(hash([round, int(Util.get_or(s, "draft", {}).get("seed", 0)), s.items.size()]))
 			if avoid == null or key(o) != key(avoid):
 				all.append(o)
 	return all
+
+
+## Keep Off the Grass's two suits, one of the 6 pairs (the user, 2026-12-19: a different pair each time; was
+## always Organic and Reactive): "organic|reactive".
+static func half_pair(k: int) -> String:
+	var su := _suits()
+	var pairs := []
+	for i in su.size():
+		for j in range(i + 1, su.size()):
+			pairs.append(su[i] + "|" + su[j])
+	return pairs[absi(k) % pairs.size()]
 
 
 ## The station a rule came from (its icon till rules have their own: STATION_CHALLENGES).

@@ -47,8 +47,7 @@ static func _suit_word(su: String) -> String:
 
 ## What a station's rule does, in words.
 static func rule_text(o: Dictionary) -> String:
-	var t: String = Data.t("STATION_RULES")[o.id].text
-	return "%s: %s" % [title_of(o), t % _suit_word(o.of) if t.contains("%s") else t]
+	return "%s: %s" % [title_of(o), line_of(o)]
 
 
 ## The pill's words: "REQUEST ×2", "RESTRICTION −25%", "RULE".
@@ -282,7 +281,8 @@ static func name_of(o: Dictionary) -> String:
 static func line_of(o: Dictionary) -> String:
 	if Orders.is_rule(o):
 		var t: String = Data.t("STATION_RULES")[o.id].text
-		return t % _suit_word(o.of) if t.contains("%s") else t
+		var of := str(o.get("of", "organic|reactive" if o.id == "keepOffGrass" else "metal"))
+		return t % " and ".join(Array(of.split("|")).map(_suit_word)) if t.contains("%s") else t
 	var t: String = Data.t("CHALLENGE_TEXT")[o.id][1]
 	if not t.contains("%s"):
 		return t
@@ -329,7 +329,7 @@ func _example(o: Dictionary) -> Array:
 		"caveIn": return [[_slot("open"), _slot("open"), _slot("blocked"), _slot("blocked")], false]
 		"lowBranches": return [[_plain(_tier3(), "½", "20+")], false]
 		"dayOld": return [[_piece("🕒", S), _plain("Banana Bread", "0")], false]
-		"keepOffGrass": return [[_tagged(disc.call("organic"), "½"), _tagged(disc.call("reactive"), "½")], false]
+		"keepOffGrass": return [Array(str(o.get("of", "organic|reactive")).split("|")).map(func(su): return _tagged(disc.call(su), "½")), false]
 		"eclipse": return [[_tagged(disc.call(o.get("of", "metal")), "0")], false]
 	return [[], false]
 
@@ -445,7 +445,9 @@ func _slot(kind: String) -> Control:
 		8, 2, Color(0, 0, 0, 0.3) if open or kind == "blocked" else Color.WHITE))
 	c.size = Vector2(S * 0.8, S * 1.1)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
-	if kind in ["blocked", "gone"]:
+	if kind == "blocked":  # Cave-In: a rock card, as on the mat
+		return DisplayMatScreen.rock_card(Rect2(Vector2.ZERO, Vector2(S * 0.8, S * 1.1)))
+	if kind == "gone":
 		var no := Tok.icon("🚫", S * 0.6)
 		no.position = Vector2(S * 0.1, S * 0.25)
 		c.add_child(no)

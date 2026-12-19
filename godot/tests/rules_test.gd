@@ -834,6 +834,12 @@ func _ready() -> void:
 	check(DraftStations.rival_score(ds, r_pass, {"id": "fullRecipe", "p": "The Bakery", "round": int(ds.visits)}, "The Bakery").total >= r_plain, "station display: its capstone's passive on (The Bakery: Fruit Cake)")
 	check(DraftStations.main_suit(r_deck) == "reactive" and DraftStations.rival_score(ds, [r_react], {"id": "eclipse", "p": "The City", "of": "reactive", "round": int(ds.visits)}).total > 0, "station rule: Eclipse takes the deck's main colour, never the station's own")
 	check(Mat.score([r_react], r_of.call("keepOffGrass"), {}).base == r_react.points * 0.5, "station rule: Keep Off the Grass, Reactive cards half")
+	var r_grass: Dictionary = r_of.call("keepOffGrass")
+	r_grass.order.of = "earth|metal"
+	var r_pairs := {}
+	for k in 60:
+		r_pairs[Orders.half_pair(k)] = true
+	check(Mat.score([r_react], r_grass, {}).base == r_react.points and r_pairs.size() == 6, "station rule: Keep Off the Grass, its own 2 suits (6 pairs)")
 	var r_three := [r_react, r_react, r_react]
 	check(Mat.score(r_three, {"visits": r_round}, {}).combos.suit.size() == 1 and Mat.score(r_three, r_of.call("flood"), {}).combos.suit.is_empty()
 		and Mat.score(r_three, r_of.call("flood"), {}).combos.station.is_empty(), "station rule: Flood, only shared parts' combos")

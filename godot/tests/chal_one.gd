@@ -20,5 +20,5 @@ func _ready() -> void:
 		"doubleDrought": p = "organic|metal"
 	if Orders.is_rule({"id": id}):
 		p = Orders.home(id)
-	s.order = {"id": id, "p": p, "round": int(s.get("visits", 9)), "of": "metal"}
+	s.order = {"id": id, "p": p, "round": int(s.get("visits", 9)), "of": "earth|metal" if id == "keepOffGrass" else "metal"}
 	OrderInfo.open(self)

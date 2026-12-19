@@ -140,6 +140,8 @@ static func order(s: Dictionary, n: int) -> Variant:
 	var o = shared(s, n)
 	if o != null and o.id == "eclipse":
 		o.of = DraftStations.main_suit(s)
+	if o != null and o.id == "keepOffGrass":  # the same pair for both racers
+		o.of = Orders.half_pair(int(s.draft.race.seed) * 31 + n)
 	return o
 
 

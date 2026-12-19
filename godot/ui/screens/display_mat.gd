@@ -991,11 +991,13 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 			"level": Mat.level(Game.state, c.name) if rival.is_empty() else int(rival.get("ghost", {}).get("u", {}).get(c.name, 0)), "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
 	for i in pack.slot.size():
 		var sl: Dictionary = pack.slot[i]
-		if sl.kind == "locked":
-			continue
 		var r: int = i / cols
 		var c: int = i % cols
 		var pos := Vector2(page_pad + 2 + c * (col_w + cols_gap), page_pad + 2 + r * (row_h + cols_gap))
+		if sl.kind == "locked":
+			if L.get("rocks", []).has(i):  # Cave-In: a plain rock card, no icons, no points (the user, 2026-12-19)
+				page.add_child(rock_card(Rect2(pos, Vector2(col_w, row_h))))
+			continue
 		var h := row_h if sl.kind == "full" else (row_h - 2) / 2
 		slot_rects[i] = Rect2(page.position + pos, Vector2(col_w, row_h if sl.has("card") or sl.has("stack") and sl.kind != "top" else h))
 		if sl.has("card"):
@@ -1110,3 +1112,18 @@ static func _dashed(r: Rect2, radius: float) -> Control:
 	d.size = r.size
 	d.radius = radius
 	return d
+
+
+## A Cave-In rock: a card's face with the Limestone picture only.
+static func rock_card(r: Rect2) -> Panel:
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Tok.box(Color("#d8cbb4"), 10, 2, Color("#6b5a44")))
+	p.position = r.position
+	p.size = r.size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_meta("cmp", "mat:rock")
+	var px := minf(r.size.x, r.size.y) * 0.7
+	var ic := Tok.icon("🪨", px)
+	ic.position = (r.size - Vector2(px, px)) / 2
+	p.add_child(ic)
+	return p

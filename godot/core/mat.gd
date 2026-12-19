@@ -125,12 +125,14 @@ static func layout(cards: Array, st: int, mods := {}) -> Dictionary:
 			else:
 				kinds.append("full" if st >= 3 else "top" if st == 2 else "locked")
 	var caved := int(mods.get("caved", 0))
+	var rocks := []  # Cave-In's: shown as rock cards (the user, 2026-12-19)
 	for i in range(kinds.size() - 1, -1, -1):
 		if caved > 0 and kinds[i] != "locked":
 			kinds[i] = "locked"
+			rocks.append(i)
 			caved -= 1
 	var per_slot: int = mods.get("stack", 3 if classic and has(cards, "Maglev Train") else int(Data.t("MAT_TIER1_PER_SLOT")))
-	return {"cols": cols, "kinds": kinds, "perSlot": per_slot, "stage": st}
+	return {"cols": cols, "kinds": kinds, "perSlot": per_slot, "stage": st, "rocks": rocks}
 
 
 ## matPack(): bigger cards first into open slots, then tier 1 cards
@@ -233,7 +235,9 @@ static func _ruled_points(c: Dictionary, p: float, rule: String, s: Dictionary) 
 		"dayOld": return 0.0 if Util.get_or(s, "lastCheckedMat", []).has(c.name) else p
 		"eclipse": return 0.0 if c.pips.has(s.order.get("of")) else p  # the deck's main colour when the station was offered
 		"lowBranches": return p * (0.5 if c.tier == "CREATION" else 1.0)
-		"keepOffGrass": return p * (0.5 if c.pips.has("organic") or c.pips.has("reactive") else 1.0)
+		"keepOffGrass":  # its two suits (an older save's: Organic and Reactive)
+			var two: PackedStringArray = str(s.order.get("of", "organic|reactive")).split("|")
+			return p * (0.5 if c.pips.has(two[0]) or c.pips.has(two[1]) else 1.0)
 	return p
 
 

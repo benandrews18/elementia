@@ -2159,7 +2159,7 @@
   "caveIn": {"name": "Cave-In", "text": "2 slots are blocked."},
   "lowBranches": {"name": "Low Branches", "text": "Tier 3 cards score half."},
   "dayOld": {"name": "Day-Old", "text": "Cards from your last challenge score 0."},
-  "keepOffGrass": {"name": "Keep Off the Grass", "text": "Organic and Reactive cards score half."},
+  "keepOffGrass": {"name": "Keep Off the Grass", "text": "%s cards score half."},
   "eclipse": {"name": "Eclipse", "text": "%s cards score 0."}
  },
  "GALACTIC": [
