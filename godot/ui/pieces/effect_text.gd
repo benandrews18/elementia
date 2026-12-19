@@ -65,6 +65,14 @@ static func common_px(w: float, h: float) -> int:
 	return _common[key]
 
 
+## How tall this text is at px, w wide (measured as fit_px does).
+static func text_h(text: String, w: float, px: int) -> float:
+	bb("", 1, true)
+	var font := Tok.font(900)
+	var lines := roundi(font.get_multiline_string_size(_re.sub(text, "MM$0", true), HORIZONTAL_ALIGNMENT_CENTER, w, px).y / font.get_height(px))
+	return lines * font.get_height(px) + (lines - 1) * LINE
+
+
 ## The biggest size, at most `most`, this text fits a w x h box at: measured all bold,
 ## each keyword with an icon's room before it, so the real one surely fits.
 static func fit_px(text: String, w: float, h: float, most: int) -> int:

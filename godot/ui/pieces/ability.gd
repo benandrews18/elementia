@@ -68,34 +68,70 @@ static func rows(cap: String, w: float, h: float, ink: Color) -> Control:
 	return box
 
 
-## Both, with what they do: a navy window with a gold rim, w wide.
-static func box(cap: String, w: float) -> Panel:
+## Both, with what they do: a navy window with a gold rim for each, stacked close, w wide;
+## each headed "Passive Ability ∞" / "Active Ability" and its 3 elements (the user, 2026-12-18).
+static func box(cap: String, w: float) -> Control:
+	const GAP := 6.0
+	var all := Control.new()
+	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	all.set_meta("cmp", "ability:box")
+	var y := 0.0
+	for kind in KINDS:
+		var p := _box_one(cap, kind, w)
+		p.position.y = y
+		all.add_child(p)
+		y += p.size.y + GAP
+	all.size = Vector2(w, y - GAP)
+	return all
+
+
+static func _box_one(cap: String, kind: String, w: float) -> Panel:
 	const PAD := 12.0
 	const D := 40.0
+	const HEAD := 26.0
 	var p := Panel.new()
 	p.add_theme_stylebox_override("panel", Tok.box(NAVY, 14, 3, Tok.GOLD))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.set_meta("cmp", "ability:box")
-	var y := PAD
+	p.set_meta("cmp", "ability:box:" + kind)
+	var head := Tok.label("Passive Ability" if kind == "always" else "Active Ability", 13, Tok.MUTE.lightened(0.4), 900)
+	head.position = Vector2(PAD, PAD - 4)
+	head.size = Vector2(0, 20)
+	head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	p.add_child(head)
+	if kind == "always":  # always on: ∞ after the title, big enough to read
+		var inf := Tok.label("∞", 24, Tok.GOLD_BRIGHT, 900)
+		inf.position = Vector2(PAD + head.get_minimum_size().x + 5, PAD - 10)
+		inf.size = Vector2(0, 30)
+		inf.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		inf.set_meta("cmp", "ability:always")
+		p.add_child(inf)
+	if kind == "button":  # what it costs: its 3 elements in a row after the title
+		var hx := PAD + head.get_minimum_size().x + 6
+		for su in Data.t("ITEM_SUIT_COST_TABLE").get(cap, []):
+			var ic := Tok.icon("suitdisc:" + str(su), 20)
+			ic.position = Vector2(hx, PAD - 4)
+			ic.set_meta("cmp", "ability:cost")
+			p.add_child(ic)
+			hx += 22
+	var y := PAD + HEAD
 	var tw := w - 2 * PAD - D - 10
-	for kind in KINDS:
-		var ab := DraftCaps.ability(cap, kind)
-		var d := disc(cap, kind, D)
-		d.position = Vector2(PAD, y)
-		p.add_child(d)
-		var nl := Tok.label(ab[0], 17, Tok.GOLD_BRIGHT, 900)
-		nl.position = Vector2(PAD + D + 10, y)
-		p.add_child(nl)
-		var tl := Tok.label(ab[1], 14, Color.WHITE, 700)
-		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tl.position = Vector2(nl.position.x, y + 22)
-		var more: String = EffectText.extra(cap, kind, 22)
-		var th := tl.get_theme_font("font").get_multiline_string_size(ab[1], HORIZONTAL_ALIGNMENT_LEFT, tw, 14).y + (26.0 if more != "" else 0.0)
-		tl.size = Vector2(tw, th)
-		p.add_child(tl)
-		EffectText.of(tl, more)
-		y += maxf(D, 22 + th) + 12
-	p.size = Vector2(w, y - 12 + PAD)
+	var ab := DraftCaps.ability(cap, kind)
+	var d := disc(cap, kind, D)
+	d.position = Vector2(PAD, y)
+	p.add_child(d)
+	var nl := Tok.label(ab[0], 17, Tok.GOLD_BRIGHT, 900)
+	nl.position = Vector2(PAD + D + 10, y)
+	p.add_child(nl)
+	var tl := Tok.label(ab[1], 14, Color.WHITE, 700)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.position = Vector2(nl.position.x, y + 22)
+	var more: String = EffectText.extra(cap, kind, 22)
+	var th := tl.get_theme_font("font").get_multiline_string_size(ab[1], HORIZONTAL_ALIGNMENT_LEFT, tw, 14).y + (26.0 if more != "" else 0.0)
+	tl.size = Vector2(tw, th)
+	p.add_child(tl)
+	EffectText.of(tl, more)
+	y += maxf(D, 22 + th)
+	p.size = Vector2(w, y + PAD)
 	return p
 
 

@@ -343,8 +343,10 @@ static func galactic_tile(id: String, sz: Vector2) -> Panel:
 
 
 ## A badge's or galactic effect's text in box: the size they share, or smaller till it fits (the user, 2026-12-16).
-static func effect_text(text: String, box: Rect2) -> Control:
-	var px := EffectText.fit_px(text, box.size.x, box.size.y, EffectText.common_px(box.size.x, box.size.y))
+## most: at most this size (Your Badges: the offer's, _offer_px).
+static func effect_text(text: String, box: Rect2, most := 0) -> Control:
+	var common := EffectText.common_px(box.size.x, box.size.y)
+	var px := EffectText.fit_px(text, box.size.x, box.size.y, mini(common, most) if most > 0 else common)
 	var t := Tok.label(text, px, Color.WHITE, 700)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -378,7 +380,7 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 		su.modulate.a = 0.35 if short.has(row.cost[i]) else 1.0
 		su.set_meta("cmp", "badge:cost%d" % i)
 		p.add_child(su)
-	var nm := Tok.label(row.name, 11, Tok.GLOW, 800)  # its name, as under Your Badges (_swap_row)
+	var nm := Tok.label(row.name, 11, Color.BLACK, 800)  # its name, as under Your Badges (_swap_row), black on the parchment (the user, 2026-12-18)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.position = Vector2(0, px + 1)
 	nm.size = Vector2(sz.x, NAME_H)
@@ -389,8 +391,13 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 	frame.position = Vector2(0, px + NAME_H + 2)
 	frame.size = Vector2(sz.x, sz.y - px - NAME_H - 2)
 	p.add_child(frame)
-	p.add_child(effect_text(row.text, Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6))))
+	var box := Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6))
+	_offer_px = EffectText.common_px(box.size.x, box.size.y)
+	p.add_child(effect_text(row.text, box))
 	return p
+
+
+static var _offer_px := 0  # the badges on offer's text size: Your Badges' under them no bigger (the user, 2026-12-18)
 
 
 ## The picked pack opens, its cards in its place; a badge or an effect is taken.
@@ -727,6 +734,13 @@ func _swap_row(y: float) -> void:
 	var x := 8.0
 	var text_y := y + 6 + SWAP_PX + 32
 	var text_h := minf(150.0, mat.size.y - mat._hub_h - 8 - text_y)
+	var fit_h := 0.0  # the frames fit the longest text (the user, 2026-12-18), all the same height
+	for id: String in held:
+		var tx: String = Data.t("BADGE_BY_ID")[id].text
+		var common := EffectText.common_px(cw - 8, text_h - 6)
+		var px := EffectText.fit_px(tx, cw - 8, text_h - 6, mini(common, _offer_px) if _offer_px > 0 else common)
+		fit_h = maxf(fit_h, EffectText.text_h(tx, cw - 8, px) + 10)
+	text_h = minf(text_h, fit_h)
 	for i in room - held.size():  # room for more: an empty place
 		var empty := DisplayMatScreen._dashed(Rect2(8 + (held.size() + i) * (cw + gap) + (cw - SWAP_PX) / 2, y + 6, SWAP_PX, SWAP_PX), SWAP_PX * 0.25)
 		if i == 0:
@@ -740,7 +754,7 @@ func _swap_row(y: float) -> void:
 			frame.size = Vector2(cw, text_h)
 			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			mat._body.add_child(frame)
-			var t := effect_text(Data.t("BADGE_BY_ID")[id].text, Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6)))
+			var t := effect_text(Data.t("BADGE_BY_ID")[id].text, Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6)), _offer_px)
 			Juice._ignore_mouse(t)
 			t.set_meta("cmp", "swap:text:" + id)
 			mat._body.add_child(t)

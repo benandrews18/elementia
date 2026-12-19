@@ -402,7 +402,7 @@ func _place(card: Panel) -> void:
 	var acts_h := 34.9 if side or _back.is_empty() else _show_prev(card.size.x - (0 if sold else 34 + 10))
 	if get_node_or_null("Abilities"):
 		get_node("Abilities").free()
-	var abil: Panel = Ability.box(entry.name, card.size.x) if not side and Ability.has(entry.name) else null  # under the card, what both do (the user, 2026-12-15)
+	var abil: Control = Ability.box(entry.name, card.size.x) if not side and Ability.has(entry.name) else null  # under the card, what both do (the user, 2026-12-15)
 	var abil_h := abil.size.y + 12 if abil else 0.0
 	var total := card.size.y + abil_h + (0.0 if sold and _back.is_empty() else 12 + acts_h)
 	card.position = Vector2((size.x - card.size.x) / 2, maxf(8, (size.y - HubBar.H - (StationScreen.DRAWER + 14 if sold else 0) - total) / 2))
