@@ -85,8 +85,8 @@ func fill(c: Dictionary, known: Variant, w: float, run := false) -> float:
 func _tile(n: String, place: String, shown: bool) -> Control:
 	var t := Panel.new()
 	t.mouse_filter = MOUSE_FILTER_IGNORE
-	var edge: Color = MAT if place == "mat" else HAND if place == "hand" else Tok.LINE
-	var bg := Color(edge, 0.2) if place in ["mat", "hand"] else Color(0, 0, 0, 0.18)
+	var edge: Color = MAT if place == "mat" else HAND if place == "hand" else Color("#c9a571")
+	var bg := Color(edge, 0.2) if place in ["mat", "hand"] else Color(1, 1, 1, 0.35)
 	t.add_theme_stylebox_override("panel", Tok.box(bg, 10, 2 if place in ["mat", "hand"] else 1, edge))
 	t.set_meta("cmp", "coll:item:" + n)
 	t.set_meta("place", place)
@@ -103,7 +103,7 @@ func _tile(n: String, place: String, shown: bool) -> Control:
 		ic.size = Vector2(icon_px, icon_px)
 	ic.position = Vector2((tile_w - icon_px) / 2, 4)
 	t.add_child(ic)
-	var nm := Tok.label(n if shown else "???", 12, Color.WHITE if place != "" else Color("#9aa7b5"), 800)
+	var nm := Tok.label(n if shown else "???", 12, Color("#3b2412") if place != "" else Color("#8a6a48"), 800)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.max_lines_visible = 2

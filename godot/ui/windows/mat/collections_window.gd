@@ -5,7 +5,7 @@
 ## clue has started, then how many are left to discover. As tall as the
 ## room between the top bar and the hub. From the title screen: the Stars bubble by the title, and the clue
 ## buttons (one clue for CLUE_COST Stars, or all the Stars allow), which open
-## the gifts (ClueOpen). A dark window like Saved Layouts. The layout is
+## the gifts (ClueOpen). Parchment like the other menus (PLAN 3b f). The layout is
 ## ui/windows/mat/collections_window.tscn.
 class_name CollectionsWindow
 extends ParchDialog
@@ -56,15 +56,15 @@ func _ready() -> void:
 	legend.name = "Legend"
 	legend.add_theme_constant_override("separation", 14)
 	legend.alignment = BoxContainer.ALIGNMENT_CENTER
-	for k in [["On the mat", CollectionRow.MAT, 0.2], ["In your hand", CollectionRow.HAND, 0.2], ["Owned", Tok.LINE, 0.0]]:
+	for k in [["On the mat", CollectionRow.MAT, 0.2], ["In your hand", CollectionRow.HAND, 0.2], ["Owned", Color("#c9a571"), 0.0]]:
 		var item := HBoxContainer.new()
 		item.add_theme_constant_override("separation", 5)
 		var sw := Panel.new()
 		sw.custom_minimum_size = Vector2(14, 14)
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sw.add_theme_stylebox_override("panel", Tok.box(Color(k[1], k[2]) if k[2] > 0 else Color(0, 0, 0, 0.18), 4, 2, k[1]))
+		sw.add_theme_stylebox_override("panel", Tok.box(Color(k[1], k[2]) if k[2] > 0 else Color(1, 1, 1, 0.35), 4, 2, k[1]))
 		item.add_child(sw)
-		item.add_child(Tok.label(k[0], 12, Color.WHITE, 800))
+		item.add_child(Tok.label(k[0], 12, Color("#3b2412"), 800))
 		legend.add_child(item)
 	legend.custom_minimum_size.y = 28
 	legend.set_meta("cmp", "coll:legend")
@@ -113,7 +113,7 @@ func _build() -> void:
 		row.set_meta("collection", c.id)
 	var hidden := all.size() - shown.size()
 	if hidden > 0:
-		var more := Tok.label("%d more to discover" % hidden + ("" if from_menu else ": finish one on your mat, or trade Stars for clues on the title screen"), 14, Color("#b9c4d0"), 800)
+		var more := Tok.label("%d more to discover" % hidden + ("" if from_menu else ": finish one on your mat, or trade Stars for clues on the title screen"), 14, Color("#8a6a48"), 800)
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		more.custom_minimum_size = Vector2(322, 60)

@@ -159,7 +159,7 @@ trimmed", 2026-12-14).
    New Game, the mode pick, Ghost Race, Missions, History, Trophies, Collections, Settings). Reviewed 2026-12-18
    (shots: welcome, classic_mode, mode_pick, missions, trophies, history_open, coll_menu, settings, race_list).
    Go given 2026-12-18 (the user's mockup: Continue + "Turn 7", New Game, a wood dock of 4 round icons, gear top right).
-   **Built: d (the title, 2026-12-18; the Classic window removed); a, b, c (2026-12-18: Sound was in Game Rules, moved to Settings; Music waits for the music; the "?" by the counts skipped, nothing lost but "trophies again once a day"); e (2026-12-18: the mode pick over the title art; Draft & Craft card with Solo / Ghost Race; still no ✕ on it, and Ghosts/Missions after it open over the hub).** Next: f. Flow like the showdown: reference images, an image-generator
+   **Built: d (the title, 2026-12-18; the Classic window removed); a, b, c (2026-12-18: Sound was in Game Rules, moved to Settings; Music waits for the music; the "?" by the counts skipped, nothing lost but "trophies again once a day"); e (2026-12-18: the mode pick over the title art; Draft & Craft card with Solo / Ghost Race; Ghosts/Missions after it still open over the hub); f and the mode pick's ✕ (2026-12-18).** Done but for the Ghosts/Missions background. Flow like the showdown: reference images, an image-generator
    mockup, then Godot. Proposed layout A: logo up top, one big Continue (the saved run's mode icon + turn) with New
    Game under it, a row of round icon buttons like the hub's bottom bar (Collections, Trophies, History, Combo Lab),
    the gear top right like the hub's; the Classic window goes. (B, not picked: the mode cards on the title itself.)
@@ -574,6 +574,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (15): Collections in parchment (3b f): `CollectionRow` on parch_box, ink colours, tiles tan-edged; the window's dark Body gone. ModePick ✕ (`_pick("")`: the title screen).
 - 2026-12-18 (14): Mode pick (3b e): title art behind (`Art` in mode_pick.tscn), `DRAFT` buttons on the wide Draft & Craft card, `DRAFT_MODES` and screen `race_pick` gone; `mode_picked` starts draft/race/mission directly.
 - 2026-12-18 (13): Menus (3b a-c): `SettingRow` button_text "" = no pill; Sound switch moved Game Rules -> Settings (saved at once); intro lines cut (History/Ghosts `Intro` hidden, Trophies/Collections counts short); Collections icon 📖, Trophies 🏆.
 - 2026-12-18 (12): Title screen layout A (PLAN 3b d): `WelcomeScreen` has Continue/New Game (moved from the deleted `ClassicMode`), a `HubWood` dock of `RoundButton`s (Collections, Trophies, History, Combo Lab), the gear; screens `welcome`, `welcome_new` (no save: Play, New Game hidden).

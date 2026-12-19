@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Collections: parchment like the other windows (it was dark blue), also its rows in a combo's window. Choose a Mode has a ✕ (back to the title screen; Android Back too).
 - Choose a Mode: shown over the title picture (not over your old game); one short line per mode; Draft & Craft has Solo and Ghost Race buttons right on its card (no second window).
 - Menus, tidier: Sound on/off is now at the top of Settings (it was inside Game Rules); rows in Settings and Tutorial Messages are tapped as a whole (no "Open"/"View" buttons); History, Ghosts, Trophies and Collections lost their explanation lines (Trophies: "5 / 68 earned"); Collections use a book icon and Trophies a trophy, so they no longer look alike.
 - New title screen: one big Continue (your run's mode and turn) with New Game under it, a ⚙️ in the top right, and a wooden bar of round buttons: Collections, Trophies, History, Combo Lab. The "Elementia" Play window is gone (How to Play is in Settings). With no saved run, the big button says Play.

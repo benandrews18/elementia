@@ -1,11 +1,11 @@
 [gd_scene format=3]
 
-[ext_resource type="StyleBox" path="res://ui/theme/styles/row_dark.tres" id="s_row_dark"]
+[ext_resource type="StyleBox" path="res://ui/theme/styles/parch_box.tres" id="s_row_dark"]
 [ext_resource type="Script" path="res://ui/pieces/collection_row.gd" id="1"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f8"]
 
 [sub_resource type="StyleBoxFlat" id="owned"]
-bg_color = Color(0.0705882, 0.180392, 0.235294, 1)
+bg_color = Color(0.84, 0.9, 0.72, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -47,7 +47,7 @@ theme_override_constants/separation = 8
 
 [node name="Name" type="Label" parent="Main/Line1"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.79, 1, 1)
+theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
 theme_override_fonts/font = ExtResource("f8")
 theme_override_font_sizes/font_size = 17
 text = "Collection"
@@ -55,7 +55,7 @@ vertical_alignment = 1
 
 [node name="Bonus" type="Label" parent="Main/Line1"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.886275, 0.698039, 0.352941, 1)
+theme_override_colors/font_color = Color(0.69, 0.45, 0.08, 1)
 theme_override_fonts/font = ExtResource("f8")
 theme_override_font_sizes/font_size = 15
 text = "+5"
@@ -82,14 +82,14 @@ stretch_mode = 5
 
 [node name="Text" type="Label" parent="Main/Line1/Clue"]
 layout_mode = 2
-theme_type_variation = &"DarkNote"
+theme_type_variation = &"ParchNote"
 text = "clue"
 vertical_alignment = 1
 
 [node name="Progress" type="Label" parent="Main/Line1"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.88, 0.92, 1)
+theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
 theme_override_fonts/font = ExtResource("f8")
 theme_override_font_sizes/font_size = 14
 text = "2 / 3"

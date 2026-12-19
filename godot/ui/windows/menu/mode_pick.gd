@@ -30,6 +30,8 @@ static func ask(on: Control, pick: Callable) -> ModePick:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	$Window/Close.set_meta("cmp", "mode:close")
+	$Window/Close.gui_input.connect(func(ev): if Tap.tap(ev): _pick(""))  # ✕: the title screen (the run is already over: it says Play)
 	var win: Control = $Window
 	var cards: GridContainer = $Window/Content/Cards
 	var w := minf(420, size.x - 40)
@@ -116,4 +118,7 @@ static func _shade(l: Label) -> void:
 func _pick(mode: String) -> void:
 	get_parent().remove_child(self)  # freed inside its own gui_input: never while the event runs (web)
 	queue_free()
-	on_pick.call(mode)
+	if mode == "":
+		App.current.show_welcome()
+	else:
+		on_pick.call(mode)
