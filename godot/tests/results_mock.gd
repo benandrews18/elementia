@@ -1,0 +1,272 @@
+## Results screen mock-ups (not the game's: sample data). Shot with
+##   shot.tscn -- --screen res://tests/results_mock.gd --mock A:classic --out x.png
+## Layout A (the best display is the hero; the user picked it, 2026-12-19).
+## Modes: classic, draft, race, mission.
+extends Control
+
+const INK := Color("#3b2412")
+const NOTE := Color("#7a5a3a")
+const LINE := Color("#c9a24a")
+const MAT := Color("#122e3c")
+const QUARK := Color("#7b3fc4")  # the Quarks number: the one coloured stat
+
+var mode := "classic"
+var inner := 0.0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var list := OS.get_cmdline_user_args()
+	var i := list.find("--mock")
+	if i >= 0:
+		var m: PackedStringArray = list[i + 1].split(":")
+		mode = m[1]
+	await get_tree().process_frame
+	_build()
+
+
+func _build() -> void:
+	var bg := TextureRect.new()
+	bg.texture = load("res://assets/banners/observatory.webp")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(bg)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(dim)
+	var w := minf(420, size.x - 20)
+	inner = w - 2 * 26
+	var win: ParchmentWindow = Tok.make("res://ui/pieces/parchment_window.tscn")
+	win.title = _data().title
+	add_child(win)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	body.position = Vector2(26, 54)
+	body.custom_minimum_size.x = inner
+	win.add_child(body)
+	var d := _data()
+	if d.has("stars"):
+		body.add_child(_stars(d.stars))
+	if d.has("capstone"):
+		body.add_child(_capstone(d.capstone))
+	body.add_child(_display(true))
+	body.add_child(_icon_row())
+	body.add_child(_stats())
+	if mode != "mission":
+		body.add_child(_trophies())
+	body.add_child(_buttons())
+	await get_tree().process_frame
+	var h := body.size.y + 54 + 26
+	win.size = Vector2(w, h)
+	win.position = Vector2((size.x - w) / 2, (size.y - h) / 2)
+
+
+## Sample runs, one per mode.
+func _data() -> Dictionary:
+	var caps: Array = Data.t("CAPSTONES")
+	var badges: Array = Data.t("BADGE_BY_ID").keys()
+	var tier: Dictionary = Data.t("ITEM_TIER")
+	var mid: Array = tier.keys().filter(func(n): return tier[n] == "COMPONENT")
+	var low: Array = tier.keys().filter(func(n): return tier[n] == "MATERIAL")
+	var cards: Array = [caps[2]] + mid.slice(0, 2) + low.slice(0, 3)
+	match mode:
+		"draft":  # the capstone isn't on the board: its own section on top
+			return {"title": "You Won!", "capstone": caps[2], "cards": cards.slice(1), "best": "2,150",
+				"row": ["badges", badges.slice(0, 7)], "row_title": "BADGES",
+				"stats": [["QUARKS", "5,600"], ["BEATEN", "6"], ["CARDS", "18"], ["TURNS", "21"]],
+				"go": "New Game", "other": "Main Menu"}
+		"race":
+			return {"title": "You Won!", "capstone": caps[2], "cards": cards.slice(1), "best": "1,500",
+				"row": ["badges", badges.slice(3, 8)], "row_title": "BADGES",
+				"stats": [["YOU vs SUNNY KOALA", "1,500|1,320"], ["ROUNDS", "11"], ["CARDS", "14"]],
+				"go": "Rematch", "other": "Main Menu"}
+		"mission":
+			return {"title": "Mission Complete!", "stars": 3, "cards": cards.slice(1, 5), "best": "640",
+				"row": ["items", mid.slice(0, 3)], "row_title": "GOAL",
+				"stats": [["TURNS", "5"], ["QUARKS", "640"], ["CARDS", "9"]],
+				"go": "Next Mission", "other": "Missions"}
+	return {"title": "Run Complete!", "cards": cards, "best": "2,150",
+		"row": ["items", caps.slice(0, 3)], "row_title": "CAPSTONES",
+		"stats": [["QUARKS", "5,600"], ["ITEMS", "42"], ["ITEM SCORE", "1,130"], ["CAPSTONES", "3/8"]],
+		"go": "New Game", "other": "Main Menu"}
+
+
+## A mission's stars, big.
+func _stars(n: int) -> Control:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in n:
+		row.add_child(Tok.icon("⭐", 44))
+	return row
+
+
+## Draft & Craft's one capstone: its own card, named, under a title.
+func _capstone(n: String) -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	col.add_child(_section_title("CAPSTONE"))
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(inner, 100)
+	var c := ItemCard.make(n, {"wide": true})
+	c.size = Vector2(136, 100)
+	c.position = Vector2((inner - 136) / 2, 0)
+	holder.add_child(c)
+	col.add_child(holder)
+	return col
+
+
+## The best display: its cards on the mat's dark cloth, its score on a gold chip.
+func _display(big: bool) -> Control:
+	var d := _data()
+	var cards: Array = d.cards
+	var gap := 6.0
+	# A: two rows like the mat (the capstone and 2 on top, the rest under); B: one row.
+	var rows: Array = [cards.slice(0, 3), cards.slice(3)] if big and cards.size() > 4 else [cards]
+	var per := 0.0
+	for r in rows:
+		per = maxf(per, r.size() + (0.5 if Data.t("CAPSTONES").has(r[0]) else 0.0))
+	var cw := minf(floorf((inner - 20 - gap * (ceilf(per) - 1)) / per), 80.0)  # capped: the window keeps its margin
+	var ch := cw * (1.15 if big else 1.2)
+	var box := Panel.new()
+	box.add_theme_stylebox_override("panel", Tok.box(MAT, 12, 2, LINE))
+	box.custom_minimum_size = Vector2(inner, rows.size() * (ch + gap) + 32)
+	var head := Tok.label("BEST DISPLAY", 11, Color("#f6dd9c"), 900)
+	head.position = Vector2(10, 4)
+	box.add_child(head)
+	var chip := PanelContainer.new()
+	chip.add_theme_stylebox_override("panel", Tok.box(Color("#f6dd9c"), 999, 1.5, LINE))
+	var crow := HBoxContainer.new()
+	crow.add_theme_constant_override("separation", 3)
+	crow.add_child(Tok.icon("⚛️", 16))
+	crow.add_child(Tok.label(d.best, 14, INK, 900))
+	chip.add_child(crow)
+	box.add_child(chip)
+	chip.position = Vector2(inner - 92, 3)
+	for ri in rows.size():
+		var r: Array = rows[ri]
+		var rw := 0.0
+		for n in r:
+			rw += cw * (1.5 if Data.t("CAPSTONES").has(n) else 1.0) + gap
+		var x := (inner - rw + gap) / 2
+		for n: String in r:
+			var wide: bool = Data.t("CAPSTONES").has(n)
+			var c := ItemCard.make(n, {"in_grid": false, "no_name": true, "wide": wide})
+			c.size = Vector2(cw * (1.5 if wide else 1.0), ch)
+			c.position = Vector2(x, 26 + ri * (ch + gap))
+			box.add_child(c)
+			x += c.size.x + gap
+	return box
+
+
+## Badges (Draft & Craft, races), capstones made (Classic) or the goal's items (missions): round icons, no names.
+func _icon_row() -> Control:
+	var d := _data()
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	col.add_child(_section_title(d.row_title, "%d" % d.row[1].size()))
+	var row := HFlowContainer.new()  # 5 big badges a row
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 4)
+	for id in d.row[1]:
+		if d.row[0] == "badges":
+			row.add_child(BadgeView.make(id, 52))
+		else:
+			var r := ItemCard.round_rim(46)
+			r.custom_minimum_size = Vector2(46, 46)
+			var ic := Tok.icon(Data.t("ITEM_EMOJI").get(id, ""), 28)
+			ic.position = Vector2(9, 9)
+			r.add_child(ic)
+			row.add_child(r)
+	col.add_child(row)
+	return col
+
+
+func _section_title(t: String, right := "") -> Control:
+	var h := HBoxContainer.new()
+	var l := Tok.label(t, 11, NOTE, 900)
+	l.size_flags_horizontal = SIZE_EXPAND_FILL
+	h.add_child(l)
+	if right != "":
+		h.add_child(Tok.label(right, 11, NOTE, 900))
+	return h
+
+
+## The stat strip: a tiny label over a big number, thin gold lines between.
+func _stats() -> Control:
+	var st: Array = _data().stats
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	for i in st.size():
+		if i > 0:
+			var sep := ColorRect.new()
+			sep.color = LINE
+			sep.custom_minimum_size = Vector2(1.5, 44)
+			row.add_child(sep)
+		var cell := VBoxContainer.new()
+		cell.size_flags_horizontal = SIZE_EXPAND_FILL
+		cell.add_theme_constant_override("separation", -2)
+		var t := Tok.label(st[i][0], 11, NOTE, 900)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var v: Control
+		if "|" in st[i][1]:  # a race: both scores in one cell
+			cell.size_flags_stretch_ratio = 2.0
+			var sc: PackedStringArray = st[i][1].split("|")
+			var hb := HBoxContainer.new()
+			hb.alignment = BoxContainer.ALIGNMENT_CENTER
+			hb.add_theme_constant_override("separation", 6)
+			hb.add_child(Tok.label(sc[0], 26, QUARK, 900))
+			var vs := Tok.label("vs", 13, NOTE, 800)
+			vs.size_flags_vertical = SIZE_SHRINK_CENTER
+			hb.add_child(vs)
+			hb.add_child(Tok.label(sc[1], 26, NOTE, 900))
+			v = hb
+		else:
+			var l := Tok.label(st[i][1], 26, QUARK if st[i][0] == "QUARKS" else INK, 900)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v = l
+		cell.add_child(t)
+		cell.add_child(v)
+		row.add_child(cell)
+	return row
+
+
+func _trophies() -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	col.add_child(_section_title("NEW TROPHIES", "2"))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for t in Trophies.all().slice(0, 2):
+		var tile := TrophyTile.make()
+		tile.fill(t, {"n": 1})
+		row.add_child(tile)
+	col.add_child(row)
+	return col
+
+
+## Green pill (the one go action), brown wood (the other), the round Collection button.
+func _buttons() -> Control:
+	var d := _data()
+	var row := Control.new()
+	row.custom_minimum_size = Vector2(inner, 56)
+	var book := ItemCard.round_rim(52)
+	book.size = Vector2(52, 52)
+	var bi := Tok.icon("📖", 30)
+	bi.position = Vector2(11, 11)
+	book.add_child(bi)
+	var other: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
+	other.text = d.other
+	var go: Control = Tok.make("res://ui/pieces/pill_button.tscn")
+	go.get_node("Text").text = d.go
+	var bw := (inner - 52 - 16) / 2
+	book.position = Vector2(0, 2)
+	other.position = Vector2(60, 5)
+	other.size = Vector2(bw, 46)
+	go.position = Vector2(60 + bw + 8, 5)
+	go.size = Vector2(bw, 46)
+	for c in [book, other, go]:
+		row.add_child(c)
+	return row

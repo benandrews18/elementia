@@ -275,6 +275,21 @@ trimmed", 2026-12-14).
 6. Fixed motions to AnimationPlayer, a loading screen, a colour-blind check
    of the suit colours, profiling on the phone.
 7. Release (M9): store builds, app identity.
+8. **One results screen for every mode** (the user, 2026-12-19; layout A agreed, mock-up: `tests/results_mock.gd`,
+   shot with `tests/shot.tscn -- --screen res://tests/results_mock.gd --mock A:draft` (classic, draft, race, mission)).
+   Replaces `EndGame`'s body and the missions' star dialog; done in its own session, clear of Draft & Craft's work.
+   Top to bottom on one parchment window (no scroll, a margin kept): the title on the banner; Draft & Craft/races:
+   **CAPSTONE** (its full named card; it isn't on the board); missions: the stars, big; **BEST DISPLAY** (the run's
+   best-scoring mat on the mat's dark cloth, its cards in two rows, size capped at 80px wide, its score on a gold chip);
+   the icon row (Classic: CAPSTONES made; Draft/races: BADGES, 52px, 5 a row; missions: GOAL items); the stats strip
+   (small label over a big number, no icons, gold lines between; QUARKS first and the only purple number; Classic:
+   Quarks, Items, Item Score, Capstones x/8; Draft: Quarks, Beaten, Cards, Turns; race: "1,500 vs 1,320" in one wide
+   cell, Rounds, Cards; mission: Turns, Quarks, Cards); NEW TROPHIES tiles as now; buttons: round 📖 Collection,
+   brown other (Main Menu / Missions), green go (New Game / Rematch / Next Mission). Section titles kept.
+   Dropped: the sentence under the title, Biggest Turn, Most Visited, the big headline number.
+   Needs: the best display's cards saved per run (new save field next to `bestMatScore`; old saves: no display shown).
+   Motion: the cards deal onto the mat, Quarks count up, the badges pop in one by one; quick, never blocking a tap.
+   The background: the board (Draft) or the title art. Next: tighten text, images and UI on the mock-up, then build.
 
 ## Ground rules
 
@@ -442,6 +457,7 @@ godot/
 
 Recorded so they aren't re-argued. Add new ones with the date.
 
+- 2026-12-19: The results screen is one layout for every mode, the best display its hero (layout A; Work queue 8) (the user).
 - 2026-12-18: **Draft & Craft opens with 4 packs** (12 cards; `DraftPacks.START`), so the deck is bigger than a hand (7) from challenge 1: the same 6 cards were played every challenge for half the run. Then "Tap to Gather Elements!" (1 of each suit, one tap; was its station's 2 activities, 2 each), then the deck list with Start. A trial: if it feels random, Work queue 1d.e.
 
 - 2026-12-16: **F1 dev chat** (the user): desktop debug runs only (`tools/view.py`, the editor); `godot/dev/dev_chat.gd`, loaded by App when `OS.is_debug_build()`, `dev/*` excluded from every export. An exclusive Window blocks the game's input; notes in `<repo>/.devnotes/` (png + json with the run state, git-ignored). Processed with the `/devnotes` slash command in the desktop app (not a headless `claude -p` watcher: usage), one commit per note.
