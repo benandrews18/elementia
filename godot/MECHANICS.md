@@ -229,6 +229,7 @@ Defaults to build with, unless the user says otherwise:
 - Later: a full 3-at-a-time draft; building a deck from cards crafted before.
 
 ### F2. Draft & Craft, second version (godot-grill with the user, 2026-12-04)
+> 2026-12-19: stations' own challenges (request early, rule later) are replaced by one shared pool in every mode, drawn at random for each offered station and scaled by stage (PLAN.md Decisions).
 Replaces the first version's start, shops, selling and station rewards.
 
 | Decision | Choice | Why | Revisit when |

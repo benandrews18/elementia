@@ -805,8 +805,8 @@ func _ready() -> void:
 	check(DraftStations.choose_station(ds, "The Ocean") and Draft.phase(ds) == "ready" and Orders.tiers(int(ds.visits)).one == ds.draft.rival.score
 		and Orders.reward_for(ds.draft.rival.score, int(ds.visits)) == 4 and Orders.reward_for(ds.draft.rival.score - 1, int(ds.visits)) == 0, "draft: the station's score is the one breakpoint, the top one")
 	Game.start_draft_check()
-	check(Orders.current(ds) != null and Orders.current(ds).id == "commonThread" and Orders.current(ds).hash() == ds.draft.rival.order.hash()
-		and Draft.kind(6) == "request", "draft: a station's challenge: the one set when it was chosen, its request early on")
+	check(Orders.current(ds) != null and (Orders.tier_ids("request") + Orders.tier_ids("easy")).has(Orders.current(ds).id) and Orders.current(ds).hash() == ds.draft.rival.order.hash()
+		and Draft.kind(6) == "request", "draft: a station's challenge: the one set when it was chosen, from the shared pool's first tier early on")
 	ds.emptyElements = 1
 	check(not Game.reroll_order() and ds.emptyElements == 1, "draft: a station's challenge can't be swapped")
 	# The station rules (MECHANICS.md "F2"), each on a state of its own.
@@ -844,23 +844,29 @@ func _ready() -> void:
 	var r_ds: Dictionary = ds.duplicate(true)
 	r_ds.draft.n = 17
 	var r_bakery := StationDisplay.new(r_ds, "The Bakery").best()
-	check(DraftStations.station_order(r_ds, "The Power Plant").id == "shortCircuit" and r_bakery.order.id == "dayOld" and ["reactive", "metal", "organic", "earth"].has(DraftStations.station_order(r_ds, "The Observatory").of), "draft: its rule in the second half, on its display too")
+	check(Orders.tier_ids("hard").has(DraftStations.station_order(r_ds, "The Power Plant").id) and r_bakery.order.hash() == DraftStations.station_order(r_ds, "The Bakery").hash(), "draft: a hard challenge late, the same on its display")
 	check(r_bakery.cards.has("Fruit Cake"), "draft: in the second half a display holds its station's capstone")
 	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(17)})}, true)
 	Draft.finish(r_ds, 4)
 	DraftStations.choose_badge(r_ds, "")
 	check(not r_ds.draft.opts.has("Fruit Cake") and not r_ds.draft.opts.is_empty(), "draft: a beaten station's capstone never offered (one a run)")
 	r_ds.draft.n = 5
-	check(DraftStations.station_order(r_ds, "The Power Plant").p == "reactive", "draft: a request that suits it early on")
+	check((Orders.tier_ids("request") + Orders.tier_ids("easy")).has(DraftStations.station_order(r_ds, "The Power Plant").id), "draft: a request early on (an easy one if none fits)")
 	r_ds.draft.n = 6
-	check(DraftStations.station_order(r_ds, "The Power Plant").id == "shortCircuit", "draft: its rule from challenge 6 on")
+	check(Orders.tier_ids("easy").has(DraftStations.station_order(r_ds, "The Power Plant").id), "draft: an easy one from challenge 6 on")
+	var r_picks := {}
+	for st in Data.t("STATION_BY_NAME"):
+		r_picks[DraftStations.station_order(r_ds, st).id] = true
+	r_ds.draft.seed = 12345
+	var r_again := DraftStations.station_order(r_ds, "The Power Plant")
+	check(r_picks.size() > 1 and r_again.hash() == DraftStations.station_order(r_ds, "The Power Plant").hash(), "draft: stations' challenges drawn at random, the same each time asked")
 	r_ds.mat = Data.t("ITEM_TIER").keys().filter(r_is_react).slice(0, 3)  # no tier 3 among them
 	r_ds.matPlays = []
-	check(DraftStations.bite(r_ds, "Old Growth Forest") == 0 and DraftStations.bite(r_ds, "The City") > 0.4, "draft: how much a rule would have cost the last mat")
+	check(Data.t("STATION_BY_NAME").keys().map(func(st): return DraftStations.bite(r_ds, st)).all(func(b): return b >= 0 and b <= 1), "draft: how much a challenge would have cost the last mat")
 	var r_offers := range(20).map(func(_i):
 		DraftStations.offer_stations(r_ds)
 		return r_ds.draft.opts)
-	check(r_offers.all(func(o): return o.size() == 3 and not o.has("Old Growth Forest")), "draft: the stations offered are ones whose rules bite")
+	check(r_offers.all(func(o): return o.size() == 3), "draft: 3 stations offered")
 	var d_shown: Array = ds.draft.rival.cards
 	Draft.finish(ds, 4)
 	check(DraftPay.gathering(ds).opts == ["The Ocean"] and DraftPay.offer(ds).size() == 2 and DraftPay.gather(ds, "The Ocean", 1).size() == 2 and DraftPay.gather(ds, "The Ocean", 1).is_empty()
@@ -1634,7 +1640,7 @@ func _race_tests() -> void:
 		if n <= 2 and o != null or n > 2 and (o == null or not DraftRace.pool(n).has(o.id)):
 			check(false, "race: round %d's challenge %s" % [n, o])
 	check(same, "race: the same challenges from the same seed, whatever the deck")
-	check(DraftRace.pool(4) == DraftRace.REQUESTS and DraftRace.pool(8) == DraftRace.RESTRICTIONS and DraftRace.pool(12).has("flood"), "race: requests, then restrictions, then station rules too")
+	check(DraftRace.pool(4) == DraftRace.REQUESTS and DraftRace.pool(8).has("lowBranches") and not DraftRace.pool(8).has("flood") and DraftRace.pool(12).has("flood") and not DraftRace.pool(12).has("trendShift"), "race: requests, then the easy ones, then the hard ones (the shared pool)")
 	s.draft.opts = ["Coral Reef", "Robot", "Homestead"]
 	Draft.begin(s, "Coral Reef")
 	for i in DraftPacks.START:

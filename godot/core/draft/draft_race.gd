@@ -10,7 +10,7 @@ class_name DraftRace
 
 const REQUESTS := ["stationWeek", "collector", "fullRecipe", "suitSet", "commonThread", "rainbow", "grandTour"]
 const RESTRICTIONS := ["drought", "closedStation", "shortTable", "thinStock", "doubleDrought", "spreadOut"]  # never trendShift: it reads the player's own last mat
-const NONE_TO := 2  # rounds 1-2: none; 3-6 requests; 7-10 restrictions; 11+ restrictions and station rules (the user, 2026-12-18)
+const NONE_TO := 2  # rounds 1-2: none; 3-6 requests; 7-10 the easy ones; 11+ the hard ones (the user, 2026-12-18; one shared pool 2026-12-19)
 const REQUESTS_TO := 6
 const RESTRICTIONS_TO := 10
 
@@ -113,9 +113,7 @@ static func pool(n: int) -> Array:
 		return []
 	if n <= REQUESTS_TO:
 		return REQUESTS
-	if n <= RESTRICTIONS_TO:
-		return RESTRICTIONS
-	return RESTRICTIONS + Data.t("STATION_CHALLENGES").values().map(func(c): return c.rule)
+	return Orders.tier_ids("easy" if n <= RESTRICTIONS_TO else "hard").filter(func(id): return id != "trendShift")  # never trendShift: it reads the player's own last mat
 
 
 ## Round n's challenge id from the seed alone (never the player's cards), never the one before's.

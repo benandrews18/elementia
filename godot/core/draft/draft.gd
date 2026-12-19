@@ -134,7 +134,7 @@ static func tiers(round: int) -> Dictionary:
 
 ## A new run: 1 of 3 capstones to choose first.
 static func start(s: Dictionary) -> void:
-	s.draft = {"phase": "start", "n": 1, "opts": pick_some(Data.t("CAPSTONES"), 3), "stop": 0}
+	s.draft = {"phase": "start", "n": 1, "opts": pick_some(Data.t("CAPSTONES"), 3), "stop": 0, "seed": int(Rng.next() * 2147483647)}  # seed: the stations' challenges
 	s.draft.nodes = DraftPath.new_nodes()
 	s.capsOn = []  # none beside the mat till activated in a challenge (DraftPay.activate())
 	set_round(s)

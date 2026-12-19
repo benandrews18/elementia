@@ -10,17 +10,19 @@ const MOST := 0.5  # a station's display scores at most this far from the 2nd br
 const OPENING := 50.0  # the opening station's display: at most this (the user, 2026-12-16; was 120, 30 before)
 
 
-## A station's challenge (the user, 2026-12-04): a request that suits its
-## cards in the first half, its rule in the second (STATION_CHALLENGES). The display
-## faces it too.
+## A station's challenge: drawn from the shared pool for it when it's offered, so the player sees each
+## station's before choosing (the user, 2026-12-19; stations no longer own one). Requests in the first stage,
+## easy ones in the middle, hard ones late. The same each time it's asked (its own numbers); the display faces it too.
 static func station_order(s: Dictionary, station: String) -> Dictionary:
-	var ch: Dictionary = Data.t("STATION_CHALLENGES")[station]
-	if Draft.stage_at(int(s.draft.n)) > 1:  # its rule from the middle stage on (the user, 2026-12-14)
-		var o := {"id": ch.rule, "p": station, "round": int(s.visits)}
-		if ch.rule == "eclipse":
-			o.of = main_suit(s)
-		return o
-	return {"id": ch.request[0], "p": ch.request[1], "round": int(s.visits)}
+	var n := int(s.draft.n)
+	var tiers: Array = [["request", "easy"], ["easy"], ["hard"]][Draft.stage_at(n) - 1]
+	var all := []
+	for t in tiers:  # a request the deck can't meet yet: an easy one
+		if all.is_empty():
+			all = Orders.candidates(s, t, int(s.visits))
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([int(s.draft.get("seed", 0)), n, station])
+	return all[r.randi() % all.size()]
 
 
 ## The colour most of the deck's cards have, the one with more points on a tie.

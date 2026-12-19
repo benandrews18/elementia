@@ -51,10 +51,10 @@ static func rule_text(o: Dictionary) -> String:
 	return "%s: %s" % [title_of(o), t % _suit_word(o.of) if t.contains("%s") else t]
 
 
-## The pill's words: "REQUEST ×2", "RESTRICTION −25%", "STATION RULE".
+## The pill's words: "REQUEST ×2", "RESTRICTION −25%", "RULE".
 static func pill_text(o: Dictionary) -> String:
 	if Orders.is_rule(o):
-		return "STATION RULE"
+		return "RULE"
 	if is_request(o):
 		return "REQUEST ×" + Util.js_str(Data.t("ORDER_REQUEST_MULT"))
 	return "RESTRICTION −%d%%" % roundi((1.0 - float(Data.t("ORDER_RESTRICT_MULT"))) * 100)

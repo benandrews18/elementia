@@ -12,10 +12,11 @@ const KINDS := {
 	"freshFaces": ["restriction", "retired"],  # never drawn now (the user, 2026-11-26); a save may hold it
 	"shortTable": ["restriction", "hard"], "thinStock": ["restriction", "hard"], "trendShift": ["restriction", "hard"],
 	"doubleDrought": ["restriction", "hard"], "spreadOut": ["restriction", "hard"],
-	# Draft & Craft's station rules (MECHANICS.md "F2"): set by the station chosen, never drawn; p: the station.
-	"flood": ["rule", "station"], "shortCircuit": ["rule", "station"], "cropRotation": ["rule", "station"],
-	"caveIn": ["rule", "station"], "lowBranches": ["rule", "station"], "dayOld": ["rule", "station"],
-	"keepOffGrass": ["rule", "station"], "eclipse": ["rule", "station"],
+	# The rules (MECHANICS.md "F2"): they change the scoring, never fail. One shared pool in every mode (the user,
+	# 2026-12-19): gentle ones with the easy restrictions, harsh ones with the hard. p: the station they came from.
+	"flood": ["rule", "hard"], "shortCircuit": ["rule", "hard"], "cropRotation": ["rule", "hard"],
+	"caveIn": ["rule", "hard"], "lowBranches": ["rule", "easy"], "dayOld": ["rule", "easy"],
+	"keepOffGrass": ["rule", "easy"], "eclipse": ["rule", "hard"],
 }
 
 
@@ -41,7 +42,7 @@ static func params(id: String, owned: Array, s: Dictionary) -> Array:
 	var stations: Array = Data.t("STATION_BY_NAME").keys()
 	owned = _judged(id, owned)
 	if KINDS.get(id, [""])[0] == "rule":
-		return []
+		return [home(id)]
 	match id:
 		"stationWeek": return stations.filter(func(st): return _station_count(owned, st) >= 3)
 		"collector": return [null] if not Mat.completed_in(owned).is_empty() else []
@@ -124,17 +125,38 @@ static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 		return null
 	var kind := Draft.kind(dn) if dn > 0 else "request" if round <= int(Data.t("ORDER_LAST_REQUEST")) else "restriction"
 	var level = null if kind == "request" else "hard" if (dn > 6 if dn > 0 else round >= int(Data.t("ORDER_HARD_FROM"))) else "easy"
-	var owned: Array = s.items.map(func(n): return Mat.card(s, n)).filter(func(c): return c != null)
-	var all := []
-	for id in KINDS:
-		if KINDS[id][0] == kind and KINDS[id][1] == level:
-			for p in params(id, owned, s):
-				var o := {"id": id, "p": p, "round": round}
-				if avoid == null or key(o) != key(avoid):
-					all.append(o)
+	var all := candidates(s, "request" if kind == "request" else level, round, avoid)
 	var used: Array = Util.get_or(s, "usedOrders", [])
 	var fresh := all.filter(func(o): return not used.has(key(o)))
 	return Rng.pick(fresh if not fresh.is_empty() else all)
+
+
+## The shared pool's ids at a difficulty (the user, 2026-12-19: one pool, every mode; each mode only says
+## when it gets harder): "request", "easy" (easy restrictions, gentle rules) or "hard".
+static func tier_ids(tier: String) -> Array:
+	return KINDS.keys().filter(func(id): return KINDS[id][0] == "request" if tier == "request" else KINDS[id][0] != "request" and KINDS[id][1] == tier)
+
+
+## Every challenge of that difficulty the owned cards allow, {id, p, round} (Eclipse: its suit, the deck's main).
+static func candidates(s: Dictionary, tier: String, round: int, avoid: Variant = null) -> Array:
+	var owned: Array = s.items.map(func(n): return Mat.card(s, n)).filter(func(c): return c != null)
+	var all := []
+	for id in tier_ids(tier):
+		for p in params(id, owned, s):
+			var o := {"id": id, "p": p, "round": round}
+			if id == "eclipse":
+				o.of = DraftStations.main_suit(s)
+			if avoid == null or key(o) != key(avoid):
+				all.append(o)
+	return all
+
+
+## The station a rule came from (its icon till rules have their own: STATION_CHALLENGES).
+static func home(id: String) -> String:
+	for st in Data.t("STATION_CHALLENGES"):
+		if Data.t("STATION_CHALLENGES")[st].rule == id:
+			return st
+	return ""
 
 
 static func set_order(s: Dictionary, o: Variant) -> void:

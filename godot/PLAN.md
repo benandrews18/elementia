@@ -490,6 +490,7 @@ godot/
 
 ## Decisions
 
+- 2026-12-19: **One shared challenge pool in every mode** (godot-grill with the user): requests, restrictions and rules (Flood, Cave-In, ...) are one list; each mode only sets when it gets harder (Classic: requests to turn 15, easy from then, hard from 21; Draft & Craft stations: requests in stage 1, easy in the middle, hard late; races: requests 3-6, easy 7-10, hard 11+). Gentle rules (Low Branches, Day-Old, Keep Off the Grass) count as easy, the harsh ones as hard. Stations no longer own challenges: each offered station gets one drawn at random when offered, seen before choosing (1 of 3). One challenge per check; the two-suit ban stays a hard restriction. Reroll as before. Replaces STATION_CHALLENGES' request/rule pairs (the table now only gives a rule's home station for its icon till rules have their own).
 - 2026-12-18: Showdowns are an arena split (muted red top, navy bottom, plates, two meters, big scores + VS) laid out in fixed slots sized for the biggest display at full size (the hub's room used; shrinking only if a screen can't fit it); trays are edge-to-edge darker bands, no box (the user).
 - 2026-12-19: Draft & Craft board finds: plain cards only, tier 1 on the first half, tier 1 or 2+ on the second; silver/gold only by finding a card already owned; no gold, Tier IV or "up" finds (the user).
 - 2026-12-18: Station displays score from the 2nd breakpoint to halfway to the 3rd, with their own capstone's passive (the user).

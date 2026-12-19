@@ -2142,14 +2142,14 @@
  "HARD_MODE_USES": 3,
  "ZEN_DICE": 6,
  "STATION_CHALLENGES": {
-  "The Ocean": {"request": ["commonThread", null], "rule": "flood"},
-  "The Power Plant": {"request": ["suitSet", "reactive"], "rule": "shortCircuit"},
-  "Greenhouse": {"request": ["rainbow", null], "rule": "cropRotation"},
-  "Deep Mine": {"request": ["fullRecipe", null], "rule": "caveIn"},
-  "Old Growth Forest": {"request": ["commonThread", null], "rule": "lowBranches"},
-  "The Bakery": {"request": ["fullRecipe", null], "rule": "dayOld"},
-  "The City": {"request": ["suitSet", "metal"], "rule": "keepOffGrass"},
-  "The Observatory": {"request": ["suitSet", "metal"], "rule": "eclipse"}
+  "The Ocean": {"rule": "flood"},
+  "The Power Plant": {"rule": "shortCircuit"},
+  "Greenhouse": {"rule": "cropRotation"},
+  "Deep Mine": {"rule": "caveIn"},
+  "Old Growth Forest": {"rule": "lowBranches"},
+  "The Bakery": {"rule": "dayOld"},
+  "The City": {"rule": "keepOffGrass"},
+  "The Observatory": {"rule": "eclipse"}
  },
  "STATION_RULES": {
   "flood": {"name": "Flood", "text": "Only combos of a shared part count."},
