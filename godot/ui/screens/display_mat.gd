@@ -267,7 +267,7 @@ func _draw_choosing(y: float) -> void:
 	for chip in _badge_chips.values():
 		if is_instance_valid(chip) and chip.get_parent() == _body:
 			_body.move_child(chip, -1)
-	for n in _body.get_children().filter(func(c): return c.get_meta("cmp", "") == "choice:pass"):  # last redraw's too (freed after it)
+	for n in _body.get_children().filter(func(c): return c.get_meta("cmp", "") in ["choice:pass", "choice:reroll", "reroll:cost0"]):  # last redraw's too (freed after it); Reroll and its price on the other corner
 		_body.move_child(n, -1)
 	buttons.show_suits(y)  # what there is to spend, over the dark
 	if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) in ["cards", "badges"]:

@@ -666,7 +666,7 @@ func _spotlight(page: Control) -> void:
 
 ## Selling's button on the mat's bottom edge (Sell, Done; the user, 2026-12-10). Any other choice
 ## has none: tapped again, it's taken (the user, 2026-12-19); the hub's middle button takes it too.
-## Reroll in the bottom-right corner for cards (the user, 2026-12-19). Pass is its own button on the mat's
+## Reroll on the top-left corner for cards (the user, 2026-12-19). Pass is its own button on the mat's
 ## top-right corner (the user, 2026-12-18).
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
@@ -701,7 +701,7 @@ func _action(r: Rect2) -> void:
 	var re := OrderInfo.reroll_button()
 	re.set_meta("cmp", "choice:reroll")
 	re.modulate.a = 1.0 if not need.is_empty() else 0.45
-	re.position = Vector2(r.end.x - re.size.x - 4, r.end.y - re.size.y - 4)  # inside the mat's bottom-right corner (the user, 2026-12-19)
+	re.position = Vector2(r.position.x + 4, r.position.y - re.size.y / 2)  # the top-left corner, opposite Pass (the user, 2026-12-19)
 	re.pressed.connect(func():
 		if mat.playing:
 			return
@@ -712,7 +712,7 @@ func _action(r: Rect2) -> void:
 		Game.draft_do(DraftPacks.reroll))
 	mat._body.add_child(re)
 	var ic := LockInReward.unknown_square(COST)
-	ic.position = Vector2(re.position.x - 6 - COST, re.position.y + (re.size.y - COST) / 2)
+	ic.position = Vector2(re.position.x + re.size.x + 6, re.position.y + (re.size.y - COST) / 2)  # its price beside it
 	ic.modulate.a = re.modulate.a
 	ic.set_meta("cmp", "reroll:cost0")
 	mat._body.add_child(ic)
