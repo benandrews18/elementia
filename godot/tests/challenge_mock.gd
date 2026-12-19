@@ -47,31 +47,77 @@ func _cards(pred: Callable, n: int, taken := []) -> Array:
 	return out
 
 
-## The example: [cards, tags {name: text}, whole: "ok" / "bad" / ""].
+const S := 58.0  # an example's piece
+
+
+## The example, only what the challenge is about (the user, 2026-12-19): suit discs, station icons, or a
+## plain card (picture and points); what's not allowed crossed out. [pieces, whole: "ok" / ""].
 func _example(id: String) -> Array:
-	var t1 := func(c): return c.pips.size() == 1 and not c.tier in ["CREATION", "CAPSTONE"]
 	match id:
 		"rainbow":
-			var cs := []
-			for su in ["organic", "reactive", "earth", "metal"]:
-				cs += _cards(func(c): return t1.call(c) and c.pips[0] == su, 1)
-			return [cs, {}, "ok"]
+			return [["organic", "reactive", "earth", "metal"].map(func(su): return _icon("suitdisc:" + su)), "ok"]
 		"drought":
-			var cs := _cards(func(c): return t1.call(c) and not c.pips.has("organic"), 3)
-			return [cs, {}, "ok"]
+			return [[_icon("suitdisc:organic", true)], ""]
 		"doubleDrought":
-			var cs := _cards(func(c): return t1.call(c) and not c.pips.has("organic") and not c.pips.has("metal"), 3)
-			var bad := _cards(func(c): return t1.call(c) and c.pips.has("metal"), 1)
-			return [cs + bad, {bad[0].name: "✗"}, "bad"]
+			return [[_icon("suitdisc:organic", true), _icon("suitdisc:metal", true)], ""]
 		"lowBranches":
-			var hi := _cards(func(c): return c.tier == "CREATION", 2)
-			var lo := _cards(t1, 2)
-			return [lo + hi, {hi[0].name: "½", hi[1].name: "½"}, ""]
+			var c: Dictionary = Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION")[0]
+			return [[_plain(c, "½")], ""]
 		"grandTour":
-			return [_cards(t1, 5), {}, "ok"]
+			return [Data.t("STATION_BY_NAME").keys().slice(0, 5).map(func(st): return _icon(Catalog.station(st).emoji, false, 42.0)), "ok"]
 		"caveIn":
-			return [_cards(t1, 2), {}, "blocked"]
-	return [[], {}, ""]
+			var out := []
+			for i in 4:
+				out.append(_slot(i >= 2))
+			return [out, ""]
+	return [[], ""]
+
+
+func _icon(key: String, banned := false, px := S) -> Control:
+	var c := Control.new()
+	c.size = Vector2(px, px)
+	var ic := Tok.icon(key, px * 0.86)
+	ic.position = Vector2(px * 0.07, px * 0.07)
+	c.add_child(ic)
+	if banned:  # not allowed: the no-entry sign over it
+		var no := Tok.icon("🚫", px)
+		c.add_child(no)
+	return c
+
+
+## A plain card: its picture and points, nothing else; a tag for what the rule does to it.
+func _plain(card: Dictionary, tag: String) -> Control:
+	var c := Panel.new()
+	c.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 8, 2, Color("#2a1f14")))
+	c.size = Vector2(S, S * 1.3)
+	var ic := Tok.icon(card.emoji, S * 0.7)
+	ic.position = Vector2(S * 0.15, S * 0.12)
+	c.add_child(ic)
+	var pts := Tok.label("%d" % int(card.points), 13, Tok.PARCH_INK, 900)
+	pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pts.position = Vector2(0, S * 0.9)
+	pts.size = Vector2(S, 18)
+	c.add_child(pts)
+	var t := Tok.label(tag, 15, Color.WHITE, 900)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.add_theme_stylebox_override("normal", Tok.box(KIND_COLOR.rule, 12, 2, Color.WHITE))
+	t.size = Vector2(26, 24)
+	t.position = Vector2(S - 16, -8)
+	c.add_child(t)
+	return c
+
+
+## A mat slot, open or blocked.
+func _slot(blocked: bool) -> Control:
+	var c := Panel.new()
+	c.add_theme_stylebox_override("panel", Tok.box(Color(0.25, 0.18, 0.1, 0.55) if blocked else Color(1, 1, 1, 0.25), 8, 2, Color(0, 0, 0, 0.3)))
+	c.size = Vector2(S * 0.8, S * 1.1)
+	if blocked:
+		var rock := Tok.icon("🚫", S * 0.6)
+		rock.position = Vector2(S * 0.1, S * 0.25)
+		c.add_child(rock)
+	return c
 
 
 func _window(id: String, y: float) -> float:
@@ -79,12 +125,14 @@ func _window(id: String, y: float) -> float:
 	var w := 350.0
 	var inner := w - 2 * 30
 	var ex := _example(id)
-	var n: int = ex[0].size() + (2 if ex[2] == "blocked" else 0)
-	var cw := minf(64, (inner - 20 - 6 * (n - 1) - 30) / n)
-	var ch := cw * 1.4
+	var pieces: Array = ex[0]
+	var fh := 0.0
+	for pc: Control in pieces:
+		fh = maxf(fh, pc.size.y)
+	fh += 24
 	var win: ParchmentWindow = Tok.make("res://ui/pieces/parchment_window.tscn")
 	win.fit_title = true
-	win.size = Vector2(w, 70 + 26 + 10 + ch + 24 + 12 + 30 + RoundButton.D / 2 + 14)
+	win.size = Vector2(w, 70 + 26 + 10 + fh + 12 + 30 + RoundButton.D / 2 + 14)
 	win.position = Vector2((size.x - w) / 2, y)
 	win.title = NAMES[id]
 	add_child(win)
@@ -105,50 +153,27 @@ func _window(id: String, y: float) -> float:
 	var felt := Panel.new()
 	felt.add_theme_stylebox_override("panel", Tok.box(FELT, 12, 2, FELT_LINE))
 	felt.position = Vector2(30, 100)
-	felt.size = Vector2(inner, ch + 24)
+	felt.size = Vector2(inner, fh)
 	win.add_child(felt)
-	var cx := 10.0
-	for c in ex[0]:
-		var card := ItemCard.make(c.name)
-		card.size = Vector2(cw, ch)
-		card.position = Vector2(cx, 12)
-		felt.add_child(card)
-		if ex[1].has(c.name):
-			var tag := Tok.label(ex[1][c.name], 15, Color.WHITE, 900)
-			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			tag.add_theme_stylebox_override("normal", Tok.box(Tok.BAD if ex[1][c.name] == "✗" else KIND_COLOR.rule, 11, 2, Color.WHITE))
-			tag.size = Vector2(24, 22)
-			tag.position = Vector2(cx + cw - 16, 2)
-			felt.add_child(tag)
-		cx += cw + 6
-	if ex[2] == "blocked":
-		for i in 2:
-			var slot := Panel.new()
-			slot.add_theme_stylebox_override("panel", Tok.box(Color(0.25, 0.18, 0.1, 0.55), 8, 2, Color(0, 0, 0, 0.3)))
-			slot.position = Vector2(cx, 12)
-			slot.size = Vector2(cw, ch)
-			felt.add_child(slot)
-			var rock := Tok.icon("chal:caveIn", cw * 0.7)
-			rock.position = Vector2(cx + cw * 0.15, 12 + ch / 2 - cw * 0.35)
-			rock.modulate.a = 0.8
-			felt.add_child(rock)
-			cx += cw + 6
-	if ex[2] in ["ok", "bad"]:
-		var mark: Control = Tok.tick(Color.WHITE, 30, Tok.OK) if ex[2] == "ok" else TextureRect.new()
-		if ex[2] == "bad":
-			mark.texture = load("res://assets/ui/btn_close.webp")
-			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			mark.size = Vector2(32, 32)
-		mark.position = Vector2(inner - 22, ch + 24 - 26)
+	var gap := 10.0
+	var total := pieces.reduce(func(a, pc): return a + pc.size.x + gap, -gap) as float
+	var cx := (inner - total) / 2
+	for pc: Control in pieces:
+		pc.position = Vector2(cx, (fh - pc.size.y) / 2)
+		felt.add_child(pc)
+		cx += pc.size.x + gap
+	if ex[1] == "ok":
+		var mark: Control = Tok.tick(Color.WHITE, 30, Tok.OK)
+		mark.position = Vector2(inner - 22, fh - 26)
 		felt.add_child(mark)
+	var ch := fh - 24
 	var pill_text: String = {"request": "×1.5 Quarks", "restriction": "Broken: −25% Quarks", "rule": "Changes the scoring"}[kind]
 	var pill := Tok.label(pill_text, 15, Color.WHITE, 900)
 	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pill.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pill.add_theme_stylebox_override("normal", Tok.box(KIND_COLOR[kind], 15, 2.5, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.3)))
 	pill.size = Vector2(200, 30)
-	pill.position = Vector2((w - 200) / 2, 100 + ch + 24 + 12)
+	pill.position = Vector2((w - 200) / 2, 100 + fh + 12)
 	win.add_child(pill)
 	var ok := RoundButton.make("OK", Color("#1f7a45"), RoundButton.D)
 	ok.position = Vector2((w - RoundButton.D) / 2, win.size.y - RoundButton.D / 2 - 10)
