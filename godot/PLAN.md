@@ -195,6 +195,19 @@ trimmed", 2026-12-14).
    tabs; 4 the viewer row (`wide_row(viewer)`): suits/stations top right, points bottom right, the name up to 16px,
    checked on Cruise Ship (`viewer_big`); 5 done; 6 no change, and the "Three cards alike" hint can't be a 💡
    since hints are off in Draft & Craft). Next: area 3.
+   **Area 3, Draft & Craft: reviewed 2026-12-19, proposed, waiting for the user's picks** (21 shots in
+   `build/area3`, sheets `build/area3_sheet0/1.png`):
+   1. Pack, badge and booster picks show two "go" buttons: a big purple Take/Open in the middle and the hub's
+      middle button saying the same. Keep the hub's only.
+   2. The capstone's tab (draft_caps_tab): its card is shrunk into the mat, text 5.5-8px (Components, Assembly
+      Line, Overdrive). Show it full size like other cards (tap = the card view), or only its picture and name.
+   3. Choose Your Capstone: the ability pop-ups are dark navy boxes over the next capstone. Parchment like the
+      windows, or inside the card.
+   4. draft_over: the screen is empty dark blue with only the element counters and the hub (the end of a run).
+      Check whether players see this blank moment; if so, show the run's end at once.
+   5. Showdown: combo counts 7.1px (under 11) in the shrunk bands.
+   6. Sell Cards: a two-line header ("The Power Plant" / "Sell Cards?") plus a "Sell Items" title in the box: one
+      title.
    **Area 2, Display Mat + hand: reviewed 2026-12-18** (shots in
    `build/area2`, sheet `build/area2_sheet.png`). Small fixes only, no new layout:
    1. A full hand (2 overlapping rows): names hidden (Stainless Steel, Clock, Bridge, Robot): fan each row a bit
