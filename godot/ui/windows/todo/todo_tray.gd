@@ -421,7 +421,7 @@ func _details() -> void:
 	var h: float = $Tray.size.y  # always full height (the user, 2026-11-27)
 	var panel := Panel.new()
 	panel.name = "Details"
-	panel.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 0, 0, Color.BLACK, 14, 0, Color(0, 0, 0, 0.5)))  # parchment (the user, 2026-12-19; was navy)
+	panel.add_theme_stylebox_override("panel", Tok.box(Tok.PARCH_WINDOW, 0, 0, Color.BLACK, 14, 0, Color(0, 0, 0, 0.5)))  # parchment (the user, 2026-12-19; was navy)
 	panel.position = Vector2(_left(), 0)
 	panel.size = Vector2(dw, h)
 	panel.set_meta("cmp", "todo:details")

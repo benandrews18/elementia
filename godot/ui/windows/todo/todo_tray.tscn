@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://ui/pieces/scrim.tscn" id="scrim"]
 
 [sub_resource type="StyleBoxFlat" id="tray"]
-bg_color = Color(0.94902, 0.901961, 0.8, 1)
+bg_color = Color(0.988235, 0.87451, 0.596078, 1)
 border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.886275, 0.698039, 0.352941, 1)

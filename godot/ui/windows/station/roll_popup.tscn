@@ -5,12 +5,12 @@
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f3b2.png" id="die"]
 
 [sub_resource type="StyleBoxFlat" id="card"]
-bg_color = Color(0.0862745, 0.207843, 0.266667, 1)
+bg_color = Color(0.988235, 0.87451, 0.596078, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.164706, 0.352941, 0.447059, 1)
+border_color = Color(0.886275, 0.698039, 0.352941, 1)
 corner_radius_top_left = 18
 corner_radius_top_right = 18
 corner_radius_bottom_right = 18
@@ -65,7 +65,7 @@ stretch_mode = 5
 [node name="Text" type="Label" parent="Box/Title"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.701961, 0.745098, 0.803922, 1)
+theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
 theme_override_fonts/font = SubResource("title_font")
 theme_override_font_sizes/font_size = 15
 text = "GATHERING"

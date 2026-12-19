@@ -14,8 +14,10 @@ width = 4
 height = 64
 fill_to = Vector2(0, 1)
 
-[sub_resource type="StyleBoxTexture" id="head"]
-texture = SubResource("head_tex")
+[sub_resource type="StyleBoxFlat" id="head"]
+bg_color = Color(0.988235, 0.87451, 0.596078, 1)
+border_width_bottom = 3
+border_color = Color(0.886275, 0.698039, 0.352941, 1)
 
 [sub_resource type="FontVariation" id="caps"]
 base_font = ExtResource("nunito")
@@ -28,12 +30,12 @@ variation_opentype = {2003265652: 800}
 spacing_glyph = 1
 
 [sub_resource type="StyleBoxFlat" id="bar"]
-bg_color = Color(1, 1, 1, 0.08)
+bg_color = Color(0, 0, 0, 0.07)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 1, 1, 0.18)
+border_color = Color(0, 0, 0, 0.18)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -105,7 +107,7 @@ offset_top = 16.4
 offset_right = 76.0
 offset_bottom = 16.4
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
 theme_override_fonts/font = ExtResource("f8")
 theme_override_font_sizes/font_size = 31
 text = "The City"
@@ -118,8 +120,8 @@ offset_top = 70.6
 offset_right = 26.0
 offset_bottom = 70.6
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
 theme_override_constants/shadow_offset_y = 1
 theme_override_fonts/font = SubResource("caps")
 theme_override_font_sizes/font_size = 12
@@ -136,8 +138,8 @@ offset_top = 210
 offset_right = 16.0
 offset_bottom = 210
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
 theme_override_constants/shadow_offset_y = 1
 theme_override_fonts/font = SubResource("caps")
 theme_override_font_sizes/font_size = 12
@@ -186,7 +188,7 @@ offset_top = 176.0
 offset_right = -22.0
 offset_bottom = 177.5
 mouse_filter = 2
-color = Color(1, 1, 1, 0.85)
+color = Color(0.65098, 0.486275, 0.290196, 1)
 
 [node name="ShopLabel" type="Label" parent="Scroll/Page"]
 layout_mode = 1
@@ -197,8 +199,8 @@ offset_top = 182
 offset_right = -6.0
 offset_bottom = 199
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_colors/font_color = Color(0.231373, 0.141176, 0.0705882, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
 theme_override_constants/shadow_offset_y = 1
 theme_override_fonts/font = SubResource("caps_shop")
 theme_override_font_sizes/font_size = 18

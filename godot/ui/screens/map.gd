@@ -442,7 +442,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 
 ## The card's parchment; hung: at the screen's top edge, its top corners square.
 static func _card_wood(card: Control, hung: bool) -> void:
-	var sb := Tok.box(Tok.PARCHMENT, 16, 3, Tok.GOLD, 10, 6, Color(0, 0, 0, 0.45))  # parchment (the user, 2026-12-19; was wood)
+	var sb := Tok.box(Tok.PARCH_WINDOW, 16, 3, Tok.GOLD, 10, 6, Color(0, 0, 0, 0.45))  # parchment (the user, 2026-12-19; was wood)
 	if hung:
 		sb.border_width_top = 0
 		sb.corner_radius_top_left = 0

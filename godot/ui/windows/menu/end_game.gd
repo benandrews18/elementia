@@ -12,7 +12,7 @@ extends Control
 const INK := Color("#3b2412")
 const NOTE := Color("#7a5a3a")
 const LINE := Color("#c9a24a")
-const MAT := Color("#122e3c")  # the mat's cloth
+const MAT := Color("#cda874")  # the Display Mat's tan felt (the user, 2026-12-19; was the dark cloth)
 const QUARK := Color("#7b3fc4")  # the Quarks number: the one coloured stat
 const CARD_MAX := 80.0  # a display card's width at most: the window keeps its margin
 const BOOK := 52.0
@@ -194,10 +194,10 @@ func _display(best: Dictionary) -> Control:
 	var cw := minf(floorf((inner - 20 - gap * (ceilf(per) - 1)) / per), CARD_MAX)
 	var ch := cw * 1.15
 	var box := Panel.new()
-	box.add_theme_stylebox_override("panel", Tok.box(MAT, 12, 2, LINE))
+	box.add_theme_stylebox_override("panel", Tok.box(MAT, 12, 2, Color("#a67c4a")))
 	box.custom_minimum_size = Vector2(inner, rows.size() * (ch + gap) + 32)
 	box.set_meta("cmp", "end:display")
-	var head := Tok.label("BEST DISPLAY", 11, Color("#f6dd9c"), 900)
+	var head := Tok.label("BEST DISPLAY", 11, INK, 900)
 	head.position = Vector2(10, 4)
 	box.add_child(head)
 	var chip := PanelContainer.new()
@@ -271,7 +271,7 @@ func _stats(s: Dictionary, m: Dictionary) -> Control:
 		var item_score := 0.0
 		for n in s.items:
 			item_score += pts.get(n, 0)
-		st = [["QUARKS", q], ["ITEMS", s.items.size()], ["ITEM SCORE", item_score], ["CAPSTONES", "%d/%d" % [Trophies.run_caps(s).size(), Data.t("CAPSTONES").size()]]]
+		st = [["QUARKS", q], ["ITEMS", s.items.size()], ["ITEM SCORE", item_score]]  # no Capstones x/8: the icon row says it (the user, 2026-12-19)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	for i in st.size():

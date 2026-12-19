@@ -16,7 +16,7 @@ const SCENE := "res://ui/windows/mat/lock_in_reward.tscn"
 @export var top := 72.0
 @export var bottom_pad := 30.0
 ## The corner "?" line's texts (%s: the Quarks; %d: the dice).
-@export_multiline var why_none := "%s Quarks: below the first breakpoint\nNo bonus dice this time"
+@export_multiline var why_none := "%s Quarks: below the first breakpoint"  # "No bonus dice this time" is already the row above (the user, 2026-12-19)
 @export_multiline var why_dice := "%s Quarks: +%d dice at every station\nuntil the next board check"
 
 var dice := 0

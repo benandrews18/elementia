@@ -19,6 +19,7 @@ static var BAD: Color = T.bad
 static var GOLD: Color = T.gold
 static var GOLD_SOFT: Color = T.gold_soft
 static var PARCHMENT: Color = T.parchment  # .mm-card face
+static var PARCH_WINDOW: Color = T.parch_window  # the parchment windows' paper, for boxes drawn in code (the user, 2026-12-19)
 static var CARD_INK: Color = T.card_ink
 static var PARCH_INK: Color = T.parch_ink
 static var PARCH_TEXT: Color = T.parch_text

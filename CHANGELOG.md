@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 
+- Station shop header and the map's station preview: parchment, the same warm paper as the windows (the To-Do List too). Results: the best display on the mat's tan felt; no Capstones number (the icon row shows them). "You Found:" is one parchment window for everything found at once. New Items Unlocked closes with Nice. Gathering box parchment.
 - New results screen at the end of every mode (Classic, Hard, Zen, Draft & Craft, Ghost Races, Missions): your best-scoring display on the mat, your capstones or badges, and big numbers (Quarks in purple). Draft & Craft shows your capstone on top; a Ghost Race shows you VS the ghost, each with their capstone. Tap Cards to see your final deck, or the ghost's score to see theirs. Missions end on the same screen (Next Mission). The cards deal in, the Quarks count up, the badges pop.
 - To-Do List: parchment, one title ("To-Do List"), its item details parchment too. Item Reference: "Expand" on each item, the search and sort boxes match the Inventory's. "Market item made!" is shorter.
 - Map: a station's preview at the top is parchment (it was dark wood).

@@ -83,7 +83,7 @@ func _ready() -> void:
 	var pick: StationPick
 	var dice_h := row_h
 	if not offer.is_empty():
-		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK if reward != null else Color.WHITE, actions)
+		pick = StationPick.make(offer, bw - (48 if reward != null else 24), Tok.PARCH_INK, actions)  # the box is parchment now (the user, 2026-12-19)
 		row_h = maxf(row_h, pick.size.y + SOON + 8)
 	var bh := top + row_h + (20.0 if reward == null else 36.0)  # no Collect button: the hub's Gather (the user, 2026-11-26)
 	_box.size = Vector2(bw, bh)
@@ -372,7 +372,7 @@ static func station_pill(station: String, px := 20, w := INF) -> Panel:
 ## The station's elements, as a station's header shows them, at the window's
 ## top; the title goes under them. Returns their height.
 func _pool(bw: float) -> float:
-	var l := Tok.label("ELEMENTS FOUND HERE:", 12, Color.WHITE, 800)
+	var l := Tok.label("ELEMENTS FOUND HERE:", 12, Tok.PARCH_NOTE, 800)
 	l.add_theme_font_override("font", Tok.font(800, 2))
 	l.position = Vector2(18, 14)
 	_box.add_child(l)

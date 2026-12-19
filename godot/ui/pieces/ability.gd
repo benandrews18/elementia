@@ -90,7 +90,7 @@ static func _box_one(cap: String, kind: String, w: float) -> Panel:
 	const D := 40.0
 	const HEAD := 26.0
 	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 14, 3, Tok.GOLD, 8, 3, Color(0, 0, 0, 0.45)))  # parchment (the user, 2026-12-19)
+	p.add_theme_stylebox_override("panel", Tok.box(Tok.PARCH_WINDOW, 14, 3, Tok.GOLD, 8, 3, Color(0, 0, 0, 0.45)))  # parchment (the user, 2026-12-19)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.set_meta("cmp", "ability:box:" + kind)
 	var head := Tok.label("Passive Ability" if kind == "always" else "Active Ability", 13, Tok.PARCH_NOTE, 900)

@@ -1,7 +1,7 @@
 ## "New Items Unlocked!" (#unlockReveal, maybeShowUnlockReveal()): after a
 ## capstone's card closes, the items it opened up pop onto a dark screen in
 ## full colour, one after another, under the title and "<capstone> opened up
-## N new items". A tap after 2s ("Tap to continue" fades in then) closes it.
+## N new items". A tap after 2s (Nice fades in then) closes it.
 class_name UnlockReveal
 extends Control
 
@@ -67,13 +67,13 @@ func _build(cap: String, names: Array, heading := "") -> void:
 		add_child(card)
 		card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_delay(0.3 + i * 0.14) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var tap := Tok.label("Tap to continue", 13, Color(1, 1, 1, 0.65), 700)
-	tap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tap.position = Vector2(16, top + grid_h + 28)
-	tap.size = Vector2(size.x - 32, 18)
-	tap.modulate.a = 0
-	add_child(tap)
-	tap.create_tween().tween_property(tap, "modulate:a", 1.0, 0.3).set_delay(LOCK)
+	var nice := RoundButton.make("Nice", Color("#1f7a45"), RoundButton.D)  # as the reward windows' (the user, 2026-12-19; was "Tap to continue")
+	nice.set_meta("cmp", "unlock:nice")
+	nice.position = Vector2((size.x - RoundButton.D) / 2, top + grid_h + 24)
+	nice.modulate.a = 0
+	nice.pressed.connect(queue_free)
+	add_child(nice)
+	nice.create_tween().tween_property(nice, "modulate:a", 1.0, 0.3).set_delay(LOCK)
 
 
 func _gui_input(ev: InputEvent) -> void:

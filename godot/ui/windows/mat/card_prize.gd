@@ -85,80 +85,76 @@ func _build() -> void:
 	nice.name = "Close"  # Android's Back presses it
 	nice.set_meta("cmp", "prize:nice")
 	nice.pressed.connect(_take)
-	var y := _fan() if not cards.is_empty() else -1.0
-	if not suits.is_empty():
-		y = _window(y)
+	var y := _window()
 	nice.position = Vector2((size.x - nice.size.x) / 2, y)
 	add_child(nice)
 	for c: Control in _things:
 		c.pivot_offset = c.size / 2
-		Juice._ignore_mouse(c)
 
 
-## The elements in a parchment window, centred or at top. Returns the button's top: on its bottom edge.
-func _window(top := -1.0) -> float:
-	var px := DISC * Tok.up(1.35)
-	var gap := 12.0
+## One parchment window, "You Found:", for everything found at once (the user, 2026-12-19: one look, several
+## nodes' finds together): the cards in rows of up to 3, then the elements. Returns Nice's top, on its bottom edge.
+func _window() -> float:
 	var w := minf(340 * Tok.up(1.2), size.x - 40)
+	var gap := 12.0
+	var per_c := mini(3, cards.size())
+	var cw := 0.0
+	var holds: Array = []
+	var ch := 0.0
+	if per_c > 0:
+		cw = minf((150.0 if per_c == 1 else 118.0 if per_c == 2 else 92.0) * Tok.up(1.25), (w - 40 - gap * (per_c - 1)) / per_c)
+		for i in cards.size():
+			var level: int = _levels[i]
+			var c := CardPop.side_card(cards[i], cw)
+			var card: Panel = c.get_node("Card")
+			if level > 0:  # silver or gold, as it will be
+				var face: StyleBoxFlat = card.get_theme_stylebox("panel").duplicate()
+				face.bg_color = ItemCard.LEVELS[level]
+				card.add_theme_stylebox_override("panel", face)
+				card.get_node("Pts/Num").text = str(int(Mat.card(Game.state, cards[i], level).points))
+			var hold := Control.new()  # its own size: what flies
+			hold.size = c.size * c.scale
+			ch = hold.size.y
+			hold.set_meta("cmp", "prize:" + cards[i])
+			hold.add_child(c)
+			if _up[i]:
+				var up := ItemCard.up_tag(level)
+				up.position = Vector2((cw - up.size.x) / 2, -11)
+				hold.add_child(up)
+			holds.append(hold)
+	var crows := ceili(cards.size() / float(per_c)) if per_c > 0 else 0
+	var px := DISC * Tok.up(1.35)
 	var per := maxi(1, int((w - 40 + gap) / (px + gap)))  # rows inside the box, never past it (the user, 2026-12-17)
-	var rows := ceili(suits.size() / float(per)) if not suits.is_empty() else 1
+	var rows := ceili(suits.size() / float(per)) if not suits.is_empty() else 0
+	var cards_h := crows * ch + maxf(0, crows - 1) * gap + (16.0 if crows > 0 else 0.0)  # room for the up tags
+	var elems_h := rows * px + maxf(0, rows - 1) * gap
+	var both := gap if crows > 0 and rows > 0 else 0.0
 	var win: ParchmentWindow = Tok.make("res://ui/pieces/parchment_window.tscn")
-	win.title = "You Found:" if cards.is_empty() else "Elements"
-	win.size = Vector2(w, 72 + rows * px + (rows - 1) * gap + 22 + RoundButton.D / 2 + 22)
+	win.title = "You Found:"
+	win.size = Vector2(w, 72 + cards_h + both + elems_h + 22 + RoundButton.D / 2 + 22)
 	win.position = ((size - Vector2(0, HubBar.H) - win.size) / 2).round()
-	if top >= 0:
-		win.position.y = minf(top, size.y - HubBar.H - win.size.y - 10)
+	win.position.y = maxf(10, win.position.y)
 	win.set_meta("cmp", "prize:found")
 	add_child(win)
+	var y := win.position.y + 72 + (16.0 if crows > 0 else 0.0)
+	for i in holds.size():
+		var row := i / per_c
+		var in_row := mini(per_c, cards.size() - row * per_c)
+		var hold: Control = holds[i]
+		hold.position = Vector2((size.x - in_row * cw - (in_row - 1) * gap) / 2 + (i % per_c) * (cw + gap), y + row * (ch + gap))
+		add_child(hold)
+		_things.append(hold)
+	y += cards_h - (16.0 if crows > 0 else 0.0) + both
 	for i in suits.size():
 		var su: String = suits[i]
 		var row := i / per
 		var in_row := mini(per, suits.size() - row * per)
 		var c: Control = LockInReward.unknown_square(px) if su == "?" else Tok.icon("suitdisc:" + su, px)
-		c.position = Vector2((size.x - in_row * px - (in_row - 1) * gap) / 2 + (i % per) * (px + gap), win.position.y + 76 + row * (px + gap))
+		c.position = Vector2((size.x - in_row * px - (in_row - 1) * gap) / 2 + (i % per) * (px + gap), y + row * (px + gap))
 		c.size = Vector2(px, px)
 		add_child(c)
 		_things.append(c)
 	return win.position.y + win.size.y - RoundButton.D / 2 - 10  # the frame draws 10px inside its box
-
-
-## The cards fanned out, as DraftScreen.reveal()'s. Returns the button's top, under them.
-func _fan() -> float:
-	var n := cards.size()
-	var mid_y := size.y * (0.42 if suits.is_empty() else 0.3)  # the elements' window under them
-	var w := minf(170.0 * Tok.up(1.35), (size.x - 56) / (1 + 0.7 * (n - 1)))
-	var mid := (n - 1) / 2.0
-	var h := 0.0
-	for i in n:
-		var level: int = _levels[i]
-		var c := CardPop.side_card(cards[i], w)
-		var card: Panel = c.get_node("Card")
-		if level > 0:  # silver or gold, as it will be
-			var face: StyleBoxFlat = card.get_theme_stylebox("panel").duplicate()
-			face.bg_color = ItemCard.LEVELS[level]
-			card.add_theme_stylebox_override("panel", face)
-			card.get_node("Pts/Num").text = str(int(Mat.card(Game.state, cards[i], level).points))
-		var hold := Control.new()  # its own size: what turns and flies
-		hold.size = c.size * c.scale
-		h = hold.size.y
-		hold.position = Vector2(size.x / 2 + (i - mid) * w * 0.7 - w / 2, mid_y - h / 2 + pow(i - mid, 2) * 10)
-		hold.rotation = deg_to_rad((i - mid) * 6)
-		hold.set_meta("cmp", "prize:" + cards[i])
-		hold.add_child(c)
-		if _up[i]:
-			var up := ItemCard.up_tag(level)
-			up.position = Vector2((w - up.size.x) / 2, -11)
-			hold.add_child(up)
-		add_child(hold)
-		_things.append(hold)
-	var t := Tok.label("You Found:", 30, Tok.GLOW, 900)
-	t.add_theme_color_override("font_shadow_color", Color.BLACK)
-	t.add_theme_constant_override("shadow_offset_y", 3)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.size = Vector2(size.x, 40)
-	t.position = Vector2(0, mid_y - h / 2 - 76)
-	add_child(t)
-	return mid_y + h / 2 + (24.0 if not suits.is_empty() else 46.0)
 
 
 func _take() -> void:
