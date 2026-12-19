@@ -80,7 +80,7 @@ func _deck(mine: bool) -> Array:
 	return all.slice(0, 18) if mine else all.slice(20, 34)
 
 
-## A deck: every card, 4 a row with names, on parchment; the X closes it.
+## A deck: every card, 3 a row with names, most points first, on parchment; the X closes it.
 func _deck_window(title: String, cards: Array) -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.5)
@@ -94,15 +94,18 @@ func _deck_window(title: String, cards: Array) -> void:
 	var count := Tok.label("%d cards" % cards.size(), 12, NOTE, 900)
 	count.position = Vector2(22, 50)
 	win.add_child(count)
-	var gap := 6.0
-	var cw := floorf((iw - 3 * gap) / 4)
-	var ch := cw * 1.25
+	var pts: Dictionary = Data.t("ITEM_POINTS")
+	cards = cards.duplicate()
+	cards.sort_custom(func(a, b): return pts.get(a, 0) > pts.get(b, 0))
+	var gap := 8.0
+	var cw := floorf((iw - 2 * gap) / 3)
+	var ch := cw * 1.05
 	for i in cards.size():
 		var c := ItemCard.make(cards[i], {})
 		c.size = Vector2(cw, ch)
-		c.position = Vector2(22 + (i % 4) * (cw + gap), 74 + (i / 4) * (ch + gap))
+		c.position = Vector2(22 + (i % 3) * (cw + gap), 74 + (i / 3) * (ch + gap))
 		win.add_child(c)
-	var h := 74 + ceilf(cards.size() / 4.0) * (ch + gap) + 20
+	var h := 74 + ceilf(cards.size() / 3.0) * (ch + gap) + 20
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, (size.y - h) / 2)
 	var close := TextureRect.new()
@@ -230,7 +233,11 @@ func _icon_row() -> Control:
 
 
 func _deck_pic(px: float) -> TextureRect:
-	var t := Tok.icon("🃏", px)
+	var t := TextureRect.new()  # the challenge's deck button (display_mat.tscn "Deck")
+	t.texture = load("res://assets/icons/v2/card_deck.png")
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(px, px)
 	t.size_flags_vertical = SIZE_SHRINK_CENTER
 	return t
 
