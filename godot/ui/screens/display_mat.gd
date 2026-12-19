@@ -846,11 +846,11 @@ func _place_ability(page: Control, cap: String) -> void:
 		_ability_w += CAP_PX + 4
 
 
-## The badges on the page's top edge: Draft & Craft's, on the player's own mat, open,
-## and over a badge choice, left of Pass (the user, 2026-12-18).
+## The badges on the page's top edge: Draft & Craft's, on the player's own mat, open; none over a
+## choice (a badge choice shows them in Your Badges, the user 2026-12-18).
 func _edge_badges(choosing: bool) -> Array:
-	if choosing:  # only while a badge is chosen (the user, 2026-12-18)
-		return Badges.held(Game.state) if Draft.phase(Game.state) == "badges" else []
+	if choosing:
+		return []
 	return [] if _folded() or not rival.is_empty() else Badges.held(Game.state)
 
 

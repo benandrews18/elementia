@@ -83,6 +83,7 @@ func _ready() -> void:
 				foot = maxf(foot, c.position.y + c.size.y)
 	for c: Control in chips:
 		c.position.y += foot + 2
+	_ghost_badges(theirs, foot)
 	theirs.size.y = foot + 2 + page_top
 	# Where it all goes, top down: the header, their mat, their meter, the player's meter, the player's mat.
 	var band_h := _mat.top + 52.0
@@ -115,6 +116,23 @@ func _ready() -> void:
 	tw.tween_callback(func(): qm.show_score(qm._score, tiers))  # laid out at its new width
 	tw.tween_callback(_count)
 	_bg = bg
+
+
+## A ghost's badges as they were that round, peeking out from under its page's bottom right corner:
+## the player's own (DisplayMatScreen._place_badges), mirrored (the user, 2026-12-18).
+func _ghost_badges(theirs: Control, foot: float) -> void:
+	var held: Array = foe.get("ghost", {}).get("b", [])
+	var page := _rival._page
+	var C := DisplayMatScreen.CAP_PX
+	var k := C / 27.0
+	var right := page.position.x + page.size.x - 10 + 3 * k
+	for i in held.size():
+		var b := BadgeView.make(str(held[i]), C)
+		Juice._ignore_mouse(b)
+		b.position = Vector2(right - C - i * C, foot - C * 0.25 + 6 * k)
+		b.set_meta("cmp", "ghostbadge:" + str(held[i]))
+		theirs.add_child(b)
+		theirs.move_child(b, page.get_index())
 
 
 ## The station's side comes down from above; where it meets the player's meter it pushes it,

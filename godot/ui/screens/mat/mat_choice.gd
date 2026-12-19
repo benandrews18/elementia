@@ -54,7 +54,7 @@ static func _head_rect(r: Rect2) -> Rect2:
 ## display, cards sold to it (the user, 2026-12-13). Its colour across the screen's top, w
 ## wide, down to `bottom` (the user, 2026-12-16): its icon and name as big as a station's
 ## own header, on the Quark Meter's row (r); the title and the gear go over it. null: none.
-## A ghost's (MECHANICS.md "F12"): its nickname and capstone instead, its badges after them.
+## A ghost's (MECHANICS.md "F12"): its nickname and capstone instead (its badges: on its mat, Showdown).
 static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {}) -> Control:
 	st = st if st != "" else str(Game.state.draft.get("buyer", "")) if Draft.on(Game.state) else ""
 	if st == "":
@@ -66,8 +66,7 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {
 	bar.size = Vector2(w, bottom)
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(ghost.get("ghost", {}).get("cap", ""), "👻") if not ghost.is_empty() else Catalog.station(st).emoji, 44)
 	var text: String = str(ghost.nick) if not ghost.is_empty() else Catalog.station(st).name
-	var marks: Array = ghost.get("ghost", {}).get("b", []) if not ghost.is_empty() else []
-	var room := marks.size() * 28.0
+	var room := 0.0
 	var px := Tok.fit_px(text, Tok.font(900), 31, w - 76 - StationScreen.GEAR_ROOM - 6 - room)
 	var l := Tok.label(text, px, Color.WHITE, 900)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
@@ -81,10 +80,6 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {
 	l.size = Vector2(tw + 4, 44)
 	bar.add_child(ic)
 	bar.add_child(l)
-	for i in marks.size():  # the ghost's badges as they were that round
-		var b := Tok.icon("badge:" + str(marks[i]), 26)
-		b.position = Vector2(x + 58 + tw + 6 + i * 28, mid - 13)
-		bar.add_child(b)
 	Juice._ignore_mouse(bar)
 	bar.set_meta("cmp", "draft:beaten")
 	return bar
@@ -439,8 +434,8 @@ func _chosen() -> void:
 		App.current.draft_flow._draft_next()
 
 
-## The badge taken flies up to its place on the mat's top edge, on the one it replaces
-## (the user, 2026-12-18), before the screen moves on. Returns it, landed (the caller frees it).
+## The badge taken flies into Your Badges: the first empty place, or onto the one it replaces,
+## knocking it out (the user, 2026-12-18), before the screen moves on. Returns it, landed (the caller frees it).
 func _badge_flies(id: String, out: String) -> Control:
 	var tile := DisplayMatScreen._find_cmp(mat._page, "choice:" + id) if is_instance_valid(mat._page) else null
 	if tile == null or not App.current or not Juice.on():
@@ -451,14 +446,21 @@ func _badge_flies(id: String, out: String) -> Control:
 	fly.global_position = b.global_position
 	fly.pivot_offset = Vector2.ZERO
 	Juice._ignore_mouse(fly)
-	var held := Badges.held(Game.state)
-	var gone := DisplayMatScreen._find_cmp(mat._body, "badgechip:" + out) if out != "" else null
-	var to: Vector2 = gone.global_position if gone else mat.global_position + mat.badge_spot(held.size(), held.size() + 1)
+	var gone := DisplayMatScreen._find_cmp(mat._body, "swap:" + out) if out != "" else null
+	var spot := gone if gone else DisplayMatScreen._find_cmp(mat._body, "swap:empty")
+	if spot == null:
+		fly.queue_free()
+		return null
 	var tw := fly.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(fly, "global_position", to, 0.45)
-	tw.tween_property(fly, "scale", Vector2.ONE * DisplayMatScreen.CAP_PX / fly.size.x, 0.45)
-	if gone:
-		tw.tween_property(gone, "modulate:a", 0.0, 0.3)
+	tw.tween_property(fly, "global_position", spot.global_position, 0.45)
+	tw.tween_property(fly, "scale", Vector2.ONE * SWAP_PX / fly.size.x, 0.45)
+	if gone:  # hit as it lands: spun off, up and out
+		gone.pivot_offset = gone.size / 2
+		var k := tw.chain().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		k.tween_callback(Sfx.play.bind("pop_in"))
+		k.tween_property(gone, "position", gone.position + Vector2(70, -90), 0.35)
+		k.tween_property(gone, "rotation", 1.4, 0.35)
+		k.tween_property(gone, "modulate:a", 0.0, 0.35)
 	Sfx.play("pick")
 	await tw.finished
 	return fly
@@ -719,7 +721,10 @@ func _swap_row(y: float) -> void:
 	var text_y := y + 6 + SWAP_PX + 32
 	var text_h := minf(150.0, mat.size.y - mat._hub_h - 8 - text_y)
 	for i in room - held.size():  # room for more: an empty place
-		mat._body.add_child(DisplayMatScreen._dashed(Rect2(8 + (held.size() + i) * (cw + gap) + (cw - SWAP_PX) / 2, y + 6, SWAP_PX, SWAP_PX), SWAP_PX * 0.25))
+		var empty := DisplayMatScreen._dashed(Rect2(8 + (held.size() + i) * (cw + gap) + (cw - SWAP_PX) / 2, y + 6, SWAP_PX, SWAP_PX), SWAP_PX * 0.25)
+		if i == 0:
+			empty.set_meta("cmp", "swap:empty")  # where a new badge lands (_badge_flies)
+		mat._body.add_child(empty)
 	for id: String in held:
 		if text_h > 30:
 			var frame := Panel.new()  # as on the badges on offer (badge_tile)
