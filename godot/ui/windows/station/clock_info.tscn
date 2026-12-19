@@ -79,8 +79,7 @@ theme_override_constants/line_separation = 2
 theme_override_font_sizes/normal_font_size = 13
 theme_override_font_sizes/bold_font_size = 13
 bbcode_enabled = true
-text = "[center]There are [b]{rounds} rounds[/b] in a game.
-{🥾} Moving to a station starts a round![/center]"
+text = "[center]{🥾} Each move starts a round.[/center]"
 fit_content = true
 scroll_active = false
 autowrap_mode = 3
@@ -116,8 +115,7 @@ theme_override_constants/line_separation = 2
 theme_override_font_sizes/normal_font_size = 13
 theme_override_font_sizes/bold_font_size = 13
 bbcode_enabled = true
-text = "[center]{⚛️} Your [b]Quark Score[/b] earns
-{🎲} [b]bonus dice![/b][/center]"
+text = "[center]{⚛️} [b]Quarks[/b] earn {🎲} [b]bonus dice![/b][/center]"
 fit_content = true
 scroll_active = false
 autowrap_mode = 3

@@ -239,7 +239,7 @@ func _place_stops() -> void:
 		disc.size = Vector2.ONE * d * 0.86
 		disc.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(names[i]).darkened(0.25) if won and names[i] != "" else Color("#122e3c"), d / 2, 0, Color.BLACK, 6, 3, Color(0, 0, 0, 0.5)))
 		s.add_child(disc)
-		var key: String = "🏛️" if last else Catalog.station(names[i]).emoji if won and names[i] != "" else "✅" if won else ""
+		var key: String = "🏁" if last else Catalog.station(names[i]).emoji if won and names[i] != "" else "✅" if won else ""
 		if key != "":
 			var ic := Tok.icon(key, d * 0.54)
 			ic.position = (s.size - ic.size) / 2

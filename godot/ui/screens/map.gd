@@ -370,6 +370,8 @@ static func _dash_tex(w: float) -> Texture2D:
 	return _dash_texs[w]
 
 
+static var mock_parch := false  # shortcut: area 4 mockup (map_card_parch), remove once decided
+
 ## The picked station's card at the top (mapCardHTML()). Also the opening's
 ## capstone confirm (boxed: all corners round, no capstone line).
 static func station_card(name: String, w: float, boxed := false, flat_top := false, elements_only := false) -> Control:
@@ -381,7 +383,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	var em := Tok.icon(st.emoji, 31 * k)
 	em.position = Vector2(19, y + 0.8)
 	card.add_child(em)
-	var h2 := Tok.label(name, 19 * k, Tok.IVORY, 800)
+	var h2 := Tok.label(name, 19 * k, Tok.PARCH_INK if mock_parch else Tok.IVORY, 800)
 	h2.position = Vector2(30 + 31 * k, y + 1 + 4 * (k - 1))
 	card.add_child(h2)
 	var tname = Game.ctx.get("tracked")
@@ -404,6 +406,8 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 		chip.position = Vector2(19 + i * (cw + 4), y)
 		chip.set_meta("sym", dice[i])  # the opening flies these to the Inventory
 		_opens(chip, "", dice[i])
+		if mock_parch:
+			chip.get_node("Name").add_theme_color_override("font_color", Tok.PARCH_TEXT)
 		card.add_child(chip)
 	y += (cw if k > 1 else cw + 13.8) + 11
 	if elements_only:  # Quick Rules: the card down to its elements
@@ -428,7 +432,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	cem.position = Vector2(19, y + 10 + 1.4)
 	card.add_child(cem)
 	_opens(cem, cap[1])
-	var cn := Tok.label(cap[1], 20, Tok.OK if done else Tok.IVORY, 700)
+	var cn := Tok.label(cap[1], 20, Tok.OK if done else Tok.PARCH_INK if mock_parch else Tok.IVORY, 700)
 	_opens(cn, cap[1])
 	cn.visible = not boxed
 	cn.position = Vector2(19 + 28.5 + 12, y + 10 + 2)
@@ -441,7 +445,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 
 ## The card's wood; hung: at the screen's top edge, its top corners square.
 static func _card_wood(card: Control, hung: bool) -> void:
-	var sb := Tok.box(Color("#4a2b13"), 16, 3, Tok.WOOD_EDGE, 10, 6, Color(0, 0, 0, 0.45))
+	var sb := Tok.box(Tok.PARCHMENT if mock_parch else Color("#4a2b13"), 16, 3, Tok.GOLD if mock_parch else Tok.WOOD_EDGE, 10, 6, Color(0, 0, 0, 0.45))
 	if hung:
 		sb.border_width_top = 0
 		sb.corner_radius_top_left = 0
