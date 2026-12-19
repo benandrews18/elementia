@@ -168,11 +168,23 @@ trimmed", 2026-12-14).
       cut to a count chip and a "?" (History, Trophies, Ghosts, Collections).
    b. Icons: Collections and Trophies stop sharing the trophy (Collections: star/book; Trophies: trophy); real
       images, not device emoji, on the title and the mode pick.
-   c. Settings: Sound and Music on/off (none yet).
+   c. Settings: Sound on/off (it was in Game Rules); Music once there is music.
    d. The title: layout A; History moves there from the Classic window.
    e. New Game -> the mode pick over the title art, not over the old run's hub; mode cards with art, one short line;
       Draft & Craft's Solo / Ghost Race as two buttons on its card (not a second window).
    f. Collections' window matches the others (parchment, not navy inside parchment).
+3c. **Whole-game UI review** (the user asked for a plan, 2026-12-18; **proposed, waiting for go**). The 3b loop, one
+   area at a time: shoot that area's states (`--screens <prefix>`), numbered findings against one checklist, the
+   user picks, a mockup only for a real redesign, build, release, compact.
+   0. First a short **UI rules** sheet in EDITING.md, so every area is judged the same way: parchment windows with
+      an X top right; green pill = go, brown wood = other choices, round gold-rimmed = icon buttons; Noto/own images,
+      never device emoji; the smallest text; the ink colours; no intro sentences; whole rows tappable. Plus a cheap
+      scan over all screens for what a script can catch (windows with no X, tiny text, device emoji).
+   Areas, the most seen first: 1 station screen + hub bar; 2 Display Mat, hand, challenges; 3 Draft & Craft (board,
+   packs, badges, showdown); 4 map and travel; 5 Market, Items, Inventory, To-Do List; 6 pop-ups and rewards
+   (crafts, unlocks, galactic, end screens); 7 tutorials (Quick Rules, hints); 8 Missions, Ghost Race. An iPad pass
+   per area (`--size=820x1180`).
+4. To talk through first: **Mega Projects** and **Adventure Mode**.
 5. **New mechanics, designed first with godot-grill** (draft ideas: MECHANICS.md):
    Catalysts (a choice of 2-4 passive rule-benders, awarded at points in the
    run), Stakes (difficulty picked at the start, like Balatro's), Station events
