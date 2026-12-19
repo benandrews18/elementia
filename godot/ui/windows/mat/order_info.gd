@@ -327,7 +327,7 @@ func _example(o: Dictionary) -> Array:
 		"cropRotation":
 			return [["organic", "reactive", "earth"].map(func(su): return _tagged(disc.call(su), "+1")), false]
 		"caveIn": return [[_slot("open"), _slot("open"), _slot("blocked"), _slot("blocked")], false]
-		"lowBranches": return [[_tagged(_half(Data.t("MAT_CARDS").filter(Mat.is_tier1)[0].name), "½")], false]  # its half-card, as on the mat
+		"lowBranches": return [["Water", "Furnace", "Glass"].map(func(n): return _tagged(_half(n), "½")), false]  # the tier 1 cards most recipes use, half-cards as on the mat (the user, 2026-12-19)
 		"dayOld": return [[_piece("🕒", S), _plain("Banana Bread", "0")], false]
 		"keepOffGrass": return [Array(str(o.get("of", "organic|reactive")).split("|")).map(func(su): return _tagged(disc.call(su), "½")), false]
 		"eclipse": return [[_tagged(disc.call(o.get("of", "metal")), "0")], false]
@@ -422,7 +422,7 @@ func _hand() -> Control:
 func _half(name: String) -> Control:
 	var c := Panel.new()
 	c.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 8, 2, Color("#2a1f14")))
-	c.size = Vector2(S * 1.5, S * 0.85)
+	c.size = Vector2(S * 1.35, S * 0.8)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	var px := S * 0.62
 	var ic := Tok.icon(Catalog.mat_card(name).emoji, px)
