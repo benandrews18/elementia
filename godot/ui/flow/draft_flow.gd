@@ -73,7 +73,6 @@ func _draft_home() -> void:
 			Game.ctx.erase("deckReview")  # its Start
 			Game.start_draft_check()
 			var foe = DraftStations.rival(Game.state, int(Game.state.visits))
-			var final := Draft.grand(Game.state)
 			var line := OrderInfo.shutter_line(Orders.current(Game.state))
 			if foe != null:
 				line = "Beat %s's display!" % Draft.short(foe.station)
@@ -85,7 +84,7 @@ func _draft_home() -> void:
 				if foe == null:
 					app.check_flow._check_intro()
 				elif grew:
-					app.check_flow._check_intro(_station_display), "THE FINALE" if final else "")
+					app.check_flow._check_intro(_station_display))
 			if foe != null and not grew:
 				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
 		"check", "pick", "badges", "galactic", "cards", "stations", "sell", "map":  # back to it (the app was closed in between)
@@ -233,20 +232,18 @@ func _draft_lock_in(sure := false) -> void:
 	var s := Game.state
 	var total: float = Game.mat_score().total
 	var tier := Orders.reward_for(total, int(s.visits))
-	var final := Draft.grand(s)
+	var final := Draft.ends(s, total, 1)  # the run ends at this count: no rewards, the board, the results
 	if tier == 0 and not final and not sure and not Hand.mat_full(s.hand, s):
 		ConfirmDialog.ask(app, "Your mat doesn't beat this challenge yet!
 Lock in now and you get no rewards.
 Are you sure?", _draft_lock_in.bind(true))
 		return
 	var station = DraftStations.rival(s, int(s.visits))
-	if station == null and not final:  # a Ghost Race's: a showdown every round (MECHANICS.md "F12")
+	if station == null:  # a Ghost Race's: a showdown every round (MECHANICS.md "F12")
 		station = DraftRace.foe(s, int(s.draft.n))
 	var counted := func():
 		if final:
-			app.check_flow._medal(func():
-				app.close_panel(false)
-				Game.finish_draft_check())
+			_end_run()
 			return
 		if tier == 0 and (int(s.draft.n) < Draft.CAP or DraftRace.on(s)):  # a miss: no rewards, on to the board (the user, 2026-12-16)
 			if app.panel_node is DisplayMatScreen:
@@ -276,10 +273,21 @@ Are you sure?", _draft_lock_in.bind(true))
 				app.panel_node.rival = {}
 			_draft_gather(dlg)
 		app.add_child(dlg)
-	if station != null and not final and app.panel_node is DisplayMatScreen:  # both displays counted at once (the user, 2026-12-16)
+	if station != null and app.panel_node is DisplayMatScreen:  # both displays counted at once (the user, 2026-12-16)
 		Showdown.play(app, station, func(_won: bool): counted.call())
 	else:
 		app.check_flow._count_then(counted)
+
+
+## The run's last count (the user, 2026-12-19): the mat closes, the board fills, then the
+## results over it (RunFlow._show_end()).
+func _end_run() -> void:
+	Game.ctx.endShown = "ended"  # not before the board's pour
+	var p := _to_pour(func(): Game.finish_draft_check())
+	p.nodes = []  # nothing to collect any more
+	p.end = true
+	app.close_panel(false)
+	DraftBoard.show_on(app, p, func(): app.run_flow._show_end(false))
 
 
 ## Nice: a station to gather from, then its elements roll, all in the same
@@ -319,7 +327,7 @@ func _to_pour(step: Callable) -> Dictionary:
 	p.nodes = left.filter(func(i): return nodes[i].get("got"))
 	p.beat = beaten if DraftPath.beaten_stations(s).size() > beaten else -1
 	p.to = DraftPath.board_at(s)
-	p.due = DraftPath.station_due(s) or Draft.grand(s)
+	p.due = DraftPath.station_due(s) or Draft.grand(s) or s.get("ended") and s.draft.get("won") == true
 	return p
 
 

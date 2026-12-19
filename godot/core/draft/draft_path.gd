@@ -55,9 +55,15 @@ static func station_coming(s: Dictionary) -> bool:
 	return unmapped(s) and station_due(s.merged({"draft": s.draft.merged({"unmapped": false}, true)}, true))
 
 
-## The total has reached the board's finish, its last score on the board: the Grand Exhibition is next (the user, 2026-12-13).
+## The total has reached the board's finish: the bar is full, the run ends at once (the user, 2026-12-19).
+## more: a score not in the total yet (the count, before Game.finish_draft_check()).
+static func full(s: Dictionary, more := 0.0) -> bool:
+	return int(s.draft.get("stop", 0)) >= STATIONS - 1 and s.draft.has("leg") and Draft.quarks(s) + more >= float(s.draft.leg.to)
+
+
+## The same, its last score on the board (an older save's, past its count).
 static func finish_due(s: Dictionary) -> bool:
-	return int(s.draft.get("stop", 0)) >= STATIONS - 1 and s.draft.has("leg") and Draft.quarks(s) >= float(s.draft.leg.to) and not unmapped(s)
+	return full(s) and not unmapped(s)
 
 
 ## The stations beaten, in order: the opening one, then one a stop ("": an older run's, not known).

@@ -470,6 +470,11 @@ func _tap() -> void:
 	if Draft.phase(Game.state) == "stations":
 		_offer()
 		return
+	if score.get("end"):  # the run's end: the results over the board, which stays (RunFlow._show_end())
+		if not has_meta("over") and done.is_valid():
+			set_meta("over", true)
+			done.call()
+		return
 	if done.is_valid():
 		set_meta("fx", true)  # not a window any more (App.window_open)
 		mouse_filter = MOUSE_FILTER_IGNORE

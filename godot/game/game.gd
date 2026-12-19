@@ -533,6 +533,7 @@ func finish_draft_check() -> Array:
 	state.erase("hand")
 	DraftRace.record(state, total)
 	var got := Draft.finish(state, tier)
+	Progress.keep_ghost()  # a race ended at its count
 	_changed()
 	return got
 

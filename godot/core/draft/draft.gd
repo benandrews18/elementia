@@ -1,7 +1,7 @@
 ## Draft & Craft (MECHANICS.md "F" and "F2"): a run of challenges, each won with
 ## the deck and followed by a choice of cards for it, until the total Quarks reach
-## the board's finish (20 to 24 challenges as it's tuned), then the Grand
-## Exhibition. The first challenge is the starting capstone's station's; after
+## the board's finish (20 to 24 challenges as it's tuned): the run ends at that count (no Grand
+## Exhibition since 2026-12-19). The first challenge is the starting capstone's station's; after
 ## it a station comes when the total reaches the next stop on the board.
 ## This file is the run itself: its phases, its challenges and its deck. The rest of the rules:
 ##   DraftPath      the board: how far the run is, when a station is due, the rewards on the way
@@ -89,12 +89,29 @@ static func advance(s: Dictionary, ahead := {}) -> void:
 	s.draft.erase("unmapped")
 	s.draft.phase = "ready"
 	DraftPath.pay_nodes(s)
-	if DraftRace.on(s):  # a race: its finish, a ghost's, or a station node next (MECHANICS.md "F12")
+	if DraftPath.finish_due(s) or DraftRace.ghost_done(s):  # an older save's: the end not taken at its count
+		end_run(s)
+	elif DraftRace.on(s):  # a race: a station node next (MECHANICS.md "F12")
 		DraftRace.advance(s)
-	elif DraftPath.finish_due(s):
-		s.draft.grand = true
 	elif DraftPath.station_due(s):
 		DraftStations.offer_stations(s, ahead)
+
+
+## The challenge just counted ends the run (the user, 2026-12-19: no Grand Exhibition, no rewards
+## after it): the bar full; solo, challenge CAP (a race has none, 2026-12-18); a race, the ghost finished.
+## An older save's Grand Exhibition too. counting: its score not in yet (the count, before Game.finish_draft_check()).
+static func ends(s: Dictionary, counting := 0.0, ahead := 0) -> bool:
+	return grand(s) or DraftPath.full(s, counting) or int(s.draft.n) >= CAP and not DraftRace.on(s) or DraftRace.ghost_done(s, ahead)
+
+
+## The run's over: won at the finish (a race: DraftRace.end()).
+static func end_run(s: Dictionary) -> void:
+	if DraftRace.on(s):
+		DraftRace.end(s)
+	else:
+		s.ended = true
+		s.draft.won = DraftPath.full(s) or grand(s)
+	s.draft.erase("grand")
 
 
 ## Challenges beaten so far (History).
@@ -221,9 +238,8 @@ static func waiting(s: Dictionary) -> bool:
 static func finish(s: Dictionary, tier: int) -> Array:
 	var n := int(s.draft.n)
 	s.draft.opts = []
-	if grand(s) or n >= CAP and not DraftRace.on(s):  # a race has no cap (the user, 2026-12-18)
-		s.ended = true
-		s.draft.won = grand(s)
+	if ends(s):
+		end_run(s)
 		return []
 	if DraftRace.at_station(s, n):
 		return DraftRace.station_done(s, tier)

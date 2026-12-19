@@ -75,22 +75,34 @@ static func ghost_score(s: Dictionary, cards: Array, f: Dictionary) -> Dictionar
 	return sc
 
 
-## The score on the board (Draft.advance()): first to the finish wins (same round: more Quarks,
-## the same: a tie); the ghost finished and the player not: lost. Else a station node reached
-## marks the next round as its. The round's place on the board is kept for its ghost.
+## The score on the board (Draft.advance()): a station node reached marks the next round as
+## its. The round's place on the board is kept for its ghost.
 static func advance(s: Dictionary) -> void:
 	var k: int = s.draft.race.rounds.size()
-	var done := DraftPath.finish_due(s)
+	if DraftPath.station_due(s):
+		s.draft.race.stations.append(int(s.draft.n))
+	if k > 0:
+		s.draft.race.rounds[k - 1].a = DraftPath.board_at(s)
+
+
+## The ghost raced has finished: its rounds all raced.
+## ahead: a round counted, not recorded yet.
+static func ghost_done(s: Dictionary, ahead := 0) -> bool:
+	var g := ghost_of(s)
+	return not g.is_empty() and s.draft.race.rounds.size() + ahead >= g.rounds.size()
+
+
+## The race ends at its count (Draft.end_run()): first to the finish wins (same round: more
+## Quarks, the same: a tie); the ghost finished and the player not: lost.
+static func end(s: Dictionary) -> void:
+	var k: int = s.draft.race.rounds.size()
+	var done := DraftPath.full(s)
 	var g := ghost_of(s)
 	var gn: int = g.rounds.size() if not g.is_empty() else 0
-	if done:
-		s.draft.race.done = true
-	if done or not g.is_empty() and k >= gn:
-		var mine := Draft.quarks(s)
-		var theirs := ghost_quarks(g, k)
-		finish(s, "won" if done and (g.is_empty() or k < gn or mine > theirs) else "tie" if done and k == gn and mine == theirs else "lost")
-	elif DraftPath.station_due(s):
-		s.draft.race.stations.append(int(s.draft.n))
+	s.draft.race.done = done
+	var mine := Draft.quarks(s)
+	var theirs := ghost_quarks(g, k)
+	finish(s, "won" if done and (g.is_empty() or k < gn or mine > theirs) else "tie" if done and k == gn and mine == theirs else "lost")
 	if k > 0:
 		s.draft.race.rounds[k - 1].a = float(DraftPath.STATIONS) if done else DraftPath.board_at(s)
 

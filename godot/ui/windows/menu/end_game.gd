@@ -57,7 +57,8 @@ static func sub_text() -> String:
 			if g.is_empty():
 				return "Finished in %d rounds.%s" % [k, saved]
 			return "Round %d. You: %s Quarks. %s: %s.%s" % [k, Util.thousands(int(Draft.quarks(s))), g.nick, Util.thousands(int(DraftRace.ghost_quarks(g, k))), saved]
-		return _won(Orders.medal(float(s.lastCheck.total))) if s.draft.get("won") else "Your display missed the first breakpoint on challenge %d." % int(s.draft.n)
+		var left := int(ceilf(float(s.draft.leg.to) - Draft.quarks(s))) if s.draft.has("leg") else 0
+		return "You reached the finish in %d challenges!" % int(s.draft.n) if s.draft.get("won") else "%d challenges, %s Quarks short of the finish." % [int(s.draft.n), Util.thousands(maxi(left, 1))]
 	if s.get("runComplete") and not s.ended:
 		return ""
 	if s.get("craftedEverything"):
@@ -67,10 +68,6 @@ static func sub_text() -> String:
 	if s.get("runComplete"):
 		return "Your board missed the first Quark breakpoint on an Overtime Lock-In at visit %d. Your run still counts as complete. Here's what you built:" % s.visits
 	return "Game over -- missed the first Quark breakpoint on a Lock-In from visit %d on. Here's what you built:" % Data.t("BREAKPOINT_GATE_VISIT")
-
-
-static func _won(medal: int) -> String:
-	return "You beat all %d challenges" % Draft.LAST + (" and won %s at the Grand Exhibition!" % Orders.MEDAL_NAMES[medal] if medal > 0 else "!")
 
 
 func _ready() -> void:
@@ -135,7 +132,8 @@ func _stats() -> void:
 	for n in s.items:
 		item_score += pts.get(n, 0)
 	var row := "Window/Scroll/Body/Stats/"
-	get_node(row + "Quarks/Value").text = Util.thousands(Util.js_round(Util.get_or(s, "bestMatScore", 0)))
+	var q: float = Draft.quarks(s) if Draft.on(s) else Util.get_or(s, "bestMatScore", 0)  # Draft & Craft: the run's total, as on its board
+	get_node(row + "Quarks/Value").text = Util.thousands(Util.js_round(q))
 	get_node(row + "ItemScore/Value").text = Util.thousands(int(item_score))
 	get_node(row + "Items/Value").text = str(s.items.size())
 	get_node(row + "Capstones/Value").text = "%d/%d" % [Trophies.run_caps(s).size(), Data.t("CAPSTONES").size()]

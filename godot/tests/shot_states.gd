@@ -635,11 +635,14 @@ func _ready() -> void:
 				Draft.set_round(ds)
 				app.open_panel("drawer")
 				var pour := {"from": 3.4, "to": 4.0 if state == "draft_reached" else 3.8, "was": 4760.0, "q": 840.0, "tiers": Orders.tiers(Draft.round_of(11)), "due": state == "draft_reached"}
-				if state == "draft_finish":  # the path filled: the Grand Exhibition next
+				if state == "draft_finish":  # the path filled at the count: the run's end, the results over the board (the user, 2026-12-19)
 					ds.checkLog.append({"v": 357, "q": 840.0})
 					ds.draft.log += ["The City", "Greenhouse", "The Observatory", "The Power Plant"].map(func(st): return {"n": 2, "k": "station", "got": st})
-					ds.draft.merge({"stop": 7, "n": 20, "phase": "ready", "grand": true}, true)
-					pour.merge({"from": 7.4, "to": 8.0, "due": true, "wait": true}, true)
+					ds.draft.merge({"stop": 7, "n": 20, "won": true}, true)
+					ds.ended = true
+					Game.ctx.endShown = "ended"
+					app.close_panel(false)
+					pour.merge({"from": 7.4, "to": 8.0, "due": true, "wait": true, "end": true}, true)
 				if state == "draft_reached":
 					ds.checkLog.append({"v": 336, "q": 840.0}); ds.draft.merge({"phase": "stations", "opts": ["The City", "Greenhouse", "The Bakery"]}, true)  # then the stations to choose from
 				ds.draft.nodes = []  # every kind, the same each time
@@ -650,9 +653,11 @@ func _ready() -> void:
 				if state == "draft_nodes":  # two just passed
 					ds.draft.nodes[7].got = true
 					pour.merge({"nodes": [6, 7], "wait": true})  # held open
-				DraftBoard.show_on(app, {} if state == "draft_board" else pour)
+				var bd := DraftBoard.show_on(app, {} if state == "draft_board" else pour, func(): app.run_flow._show_end(false))
 				if state in ["draft_reached", "draft_finish", "draft_nodes"]:
-					app.get_children().filter(func(c): return c is DraftBoard)[0]._finish()
+					bd._finish()
+				if state == "draft_finish":
+					bd._tap()
 			elif state in ["draft_prize", "draft_prize_one"]:  # a node's cards: an older save's pack; a single one
 				app.open_panel("drawer")
 				var one: bool = state == "draft_prize_one"
@@ -663,7 +668,9 @@ func _ready() -> void:
 			elif state == "draft_found":  # several nodes' elements at once: rows inside the box
 				app.open_panel("drawer")
 				CardPrize.run(app, Callable(), ["organic", "organic", "organic", "metal", "metal", "metal", "earth", "earth", "?"])
-			elif state == "draft_over":
+			elif state == "draft_over":  # solo's last challenge (Draft.CAP), short of the finish: the results over the board
+				Game.state.draft.n = Draft.CAP
+				Draft.set_round(Game.state)
 				Game.start_draft_check()
 				Game.finish_draft_check()
 			Game.state_changed.emit()

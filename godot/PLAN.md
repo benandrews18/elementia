@@ -200,7 +200,8 @@ trimmed", 2026-12-14).
    gone). Open: 1 (reward picks with the thumb: a) the choices at the bottom, or b) instant picks with no
    confirm button); 4 (the run's end: review its order of events; Ghost Race ends the moment the progress bar is
    full, solo too; no Grand Exhibition in D&C; the results over the map).
-   **Area 3 #4, the run's end, proposed 2026-12-19 (waiting for the user's go):** now: Lock In, count, reward
+   **Area 3 #1 and #4 built 2026-12-19 (the user: "Build both"):** the run ends at the count that fills the board (also solo's challenge 24, a ghost finished): no rewards, the board, the results over it; Grand Exhibition gone (older saves in it finish it). Choices: tap again to take, the mat's Take button gone, the hub's middle button kept (it takes too). Results: total Quarks, "My Collection".
+   Was proposed: now: Lock In, count, reward
    window, elements, pack, cards, (sell), the map's pour; a full bar then means another challenge (solo: the Grand
    Exhibition, its medals) or the race's finish; then the results over an empty dark screen. Seen in shots: the
    results' Quarks say 0; "Review my collection" spills out of its button; draft_over (solo, challenge 24) shows

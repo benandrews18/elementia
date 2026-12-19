@@ -29,6 +29,10 @@ func _show_end(party: bool) -> void:
 		return
 	var e := EndGame.make()
 	e.size = app.size
+	if Draft.on(Game.state):  # over the board (the user, 2026-12-19); it goes with the results
+		var on: Array = app.get_children().filter(func(c): return c is DraftBoard and not c.is_queued_for_deletion())
+		var board: DraftBoard = on[0] if not on.is_empty() else DraftBoard.show_on(app)
+		e.tree_exited.connect(func(): if is_instance_valid(board): board.queue_free())
 	app.add_child(e)
 	if party or Draft.on(Game.state) and Game.state.draft.get("won"):
 		app.craft_flow._confetti()

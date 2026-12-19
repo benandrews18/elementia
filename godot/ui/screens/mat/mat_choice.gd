@@ -168,7 +168,10 @@ func _choice(page: Control) -> void:
 			_jump(card, i)
 			continue
 		card.gui_input.connect(func(ev): if Tap.tap(ev):
-			mat.choice = "" if mat.choice == n else n  # the picked one again: none (the user, 2026-12-18)
+			if mat.choice == n:  # the picked one again: taken (the user, 2026-12-19: no Take button, the thumb stays on the cards)
+				take_choice()
+				return
+			mat.choice = n
 			mat._redraw()
 			if App.current:
 				App.current.sync_hub())
@@ -197,11 +200,7 @@ func _choice(page: Control) -> void:
 		big.set_meta("cmp", "choice:big")
 		Juice._ignore_mouse(big)
 		big.mouse_filter = Control.MOUSE_FILTER_STOP
-		big.gui_input.connect(func(ev): if Tap.tap(ev):  # tapped: none picked
-			mat.choice = ""
-			mat._redraw()
-			if App.current:
-				App.current.sync_hub())
+		big.gui_input.connect(func(ev): if Tap.tap(ev): take_choice())  # tapped again: taken
 		page.add_child(big)
 		if Juice.on():
 			big.scale = Vector2.ONE * k * 0.7
@@ -665,10 +664,10 @@ func _spotlight(page: Control) -> void:
 		spot.create_tween().tween_property(spot, "modulate:a", 1.0, 0.3)
 
 
-## The choice's button, round under the middle of the mat (on its bottom
-## edge when selling; the user, 2026-12-10): what the picked one does (Open,
-## Take, Use, Go); Reroll beside it for cards (the user, 2026-12-14). Pass is
-## its own button on the mat's top-right corner (the user, 2026-12-18).
+## Selling's button on the mat's bottom edge (Sell, Done; the user, 2026-12-10). Any other choice
+## has none: tapped again, it's taken (the user, 2026-12-19); the hub's middle button takes it too.
+## Reroll under the middle for cards (the user, 2026-12-14). Pass is its own button on the mat's
+## top-right corner (the user, 2026-12-18).
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
 	var picked := mat.choice != ""
@@ -682,7 +681,10 @@ func _action(r: Rect2) -> void:
 	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2 + (0.0 if sells else DROP))
 	b.set_meta("cmp", "choice:take")
 	b.pressed.connect(take_choice)
-	mat._body.add_child(b)
+	if sells:
+		mat._body.add_child(b)
+	else:
+		b.queue_free()  # only its place is used (Reroll's)
 	if phase in ["galactic", "badges", "cards"]:
 		var pass_b := RoundButton.make("Pass", Color("#3fb46c"), PASS_D)
 		pass_b.add_theme_font_size_override("font_size", 14)
@@ -699,7 +701,7 @@ func _action(r: Rect2) -> void:
 	var re := OrderInfo.reroll_button()
 	re.set_meta("cmp", "choice:reroll")
 	re.modulate.a = 1.0 if not need.is_empty() else 0.45
-	re.position = Vector2(b.position.x - re.size.x - 14, b.position.y + (b.size.y - re.size.y) / 2)
+	re.position = Vector2(r.get_center().x - re.size.x / 2 + (COST + 6) / 2, b.position.y + (b.size.y - re.size.y) / 2)  # in Take's old place
 	re.pressed.connect(func():
 		if mat.playing:
 			return

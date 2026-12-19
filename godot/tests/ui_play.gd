@@ -613,10 +613,13 @@ func _draft(app: App) -> void:
 			check(_find_meta(app.panel_node, "choice:pass") != null and _find_meta(app.panel_node, "badge:cost0").modulate.a < 1.0, "draft 1: Pass with none picked; its price faded, short of it")
 			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
 			await get_tree().process_frame
-			check(_find_meta(app.panel_node, "choice:take").disabled, "draft 1: the badge can't be paid")
+			check(_find_meta(app.panel_node, "choice:take") == null, "draft 1: no Take button: tapped again, it's taken")
+			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
+			await get_tree().process_frame
+			check(not Badges.has(Game.state, badge) and Draft.phase(Game.state) == "badges", "draft 1: the badge can't be paid")
 			Game.state.elements = DraftPay.price([badge]).merged({"metal": 4.0}, true)
 			app.panel_node._redraw()
-			_find_meta(app.panel_node, "choice:take").pressed.emit()
+			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
 			check(await _until(func(): return Badges.has(Game.state, badge)), "draft 1: the badge bought (once it lands in the corner)")
 			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:reroll") != null), "draft 1: the station's cards to choose from")
 			var played: Array = Game.state.draft.rival.cards
@@ -678,11 +681,15 @@ func _draft(app: App) -> void:
 			_find_meta(app.panel_node, "choice:" + buy).gui_input.emit(_release())
 			await get_tree().process_frame
 			var cost := DraftPay.price([buy])
-			check(_find_meta(app.panel_node, "choice:take").disabled == not cost.is_empty(), "draft %d: not enough elements, no Take" % (n + 1))
+			if not cost.is_empty():
+				var was: int = Game.state.items.size()
+				_find_meta(app.panel_node, "choice:big").gui_input.emit(_release())  # tapped again
+				await get_tree().process_frame
+				check(Game.state.items.size() == was, "draft %d: not enough elements, not taken" % (n + 1))
 			Game.state.elements = {"metal": 4.0, "organic": 4.0, "reactive": 4.0, "earth": 4.0}
 			app.panel_node._redraw()
 			check(["metal", "organic", "reactive", "earth"].filter(func(x): return _find_meta(app.panel_node, "suits:ring:" + x).has_node("Lit")).size() == cost.size(), "draft %d: the counter lights what it costs" % (n + 1))
-			_find_meta(app.panel_node, "choice:take").pressed.emit()
+			_find_meta(app.panel_node, "choice:big").gui_input.emit(_release())
 			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == 16.0 - cost.values().reduce(func(a, b): return a + b, 0), "draft %d: paid" % (n + 1))
 			check(Game.state.items.size() == 1 + 3 * DraftPacks.START + n + kept, "draft %d: one taken" % (n + 1))
 			var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)
@@ -745,7 +752,7 @@ func _draft(app: App) -> void:
 	app.end_run()
 	await get_tree().process_frame
 	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 4, "draft: in History; the map again after it")
-	Game.start_draft()  # the finish reached at challenge 20: the board, the Grand Exhibition, the medal, then the end
+	Game.start_draft()  # the count that fills the board ends the run: no rewards, the board fills, the results over it (the user, 2026-12-19)
 	Draft.begin(Game.state, Game.state.draft.opts[0])
 	while Draft.phase(Game.state) == "packs":
 		Game.draft_do(DraftPacks.open_start_pack)
@@ -753,16 +760,13 @@ func _draft(app: App) -> void:
 	while not DraftPay.gathering(Game.state).is_empty():  # the opening's gift
 		DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
 	Game.state.draft.merge({"n": 20, "phase": "map", "unmapped": true, "stop": DraftPath.STATIONS - 1, "leg": {"from": 0.0, "to": 900.0}, "nodes": []}, true)
-	Game.state.checkLog = [{"v": Draft.round_of(18), "q": 700.0}, {"v": Draft.round_of(19), "q": 300.0}]
+	Game.state.checkLog = [{"v": Draft.round_of(18), "q": 300.0}, {"v": Draft.round_of(19), "q": 300.0}]
 	Game.state.draft.erase("rival")
 	Draft.set_round(Game.state)
 	app.open_panel("drawer")
 	check(app.panel_node._stage() == 0 and Mat.stage(Game.state) == 3, "finale: the mat drawn as last seen till it's shown growing")
 	app.draft_flow._draft_next()
-	var last: DraftBoard = _find_meta(app, "draft:board")
-	check(last != null and last.score.from < DraftPath.STATIONS and last.score.to == DraftPath.STATIONS and last.score.due, "finale: the score fills the path to its end")
-	check(await _until(func(): return Draft.phase(Game.state) == "check" and app.hand_mat() != null and not _busy(app)) and Draft.grand(Game.state)
-		and Orders.current(Game.state).id == "grand", "finale: then the Grand Exhibition, at challenge 20")
+	check(await _until(func(): return Draft.phase(Game.state) == "check" and app.hand_mat() != null and not _busy(app)) and not Draft.grand(Game.state), "finale: short of the finish, a challenge as any")
 	var grew := func(): return app.get_children().filter(func(c): return c is MatExpand and not c.is_queued_for_deletion())
 	check(await _until(func(): return not grew.call().is_empty()) and not app.has_node("OrderInfo") and app.panel_node._stage() == 3, "finale: the bigger mat's reveal first")
 	for c in grew.call():
@@ -771,11 +775,13 @@ func _draft(app: App) -> void:
 	if app.has_node("OrderInfo"):
 		app.get_node("OrderInfo").queue_free()
 	app.panel_node.playing = false
+	Game.state.draft.leg.to = Draft.quarks(Game.state)  # this count fills the board
 	app.draft_flow._draft_lock_in(true)
-	check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "finale: the medal")
-	for c in app.get_children().filter(func(c): return c is LockInReward):
-		c._done()
-	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)) and Game.state.draft.won, "finale: the run's won")
+	check(await _until(func(): return _find_meta(app, "draft:board") != null), "finale: the count, then the board")
+	var last: DraftBoard = _find_meta(app, "draft:board")
+	check(last.score.get("end") and last.score.to == DraftPath.STATIONS and last.score.due and app.panel == "" and not app.get_children().any(func(c): return c is LockInReward), "finale: no rewards, the mat closed, the score fills the path to its end")
+	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)) and Game.state.ended and Game.state.draft.won and is_instance_valid(last) and not last.is_queued_for_deletion(),
+		"finale: the run's won, the results over the board")
 	for c in app.get_children().filter(func(c): return c is EndGame):
 		c.queue_free()
 	app.end_run()
