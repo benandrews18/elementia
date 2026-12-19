@@ -425,6 +425,7 @@ godot/
 ## Decisions
 
 - 2026-12-18: Showdowns are an arena split (muted red top, navy bottom, plates, two meters, big scores + VS) laid out in fixed slots sized for the biggest display at full size (the hub's room used; shrinking only if a screen can't fit it); trays are edge-to-edge darker bands, no box (the user).
+- 2026-12-19: Draft & Craft board finds: plain cards only, tier 1 on the first half, tier 1 or 2+ on the second; silver/gold only by finding a card already owned; no gold, Tier IV or "up" finds (the user).
 - 2026-12-18: Station displays score from the 2nd breakpoint to halfway to the 3rd, with their own capstone's passive (the user).
 
 Recorded so they aren't re-argued. Add new ones with the date.
@@ -656,6 +657,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-19: Board finds (`DraftPath._open_prize`): 7 plain card finds by board half, shine only from owning the card; "up" nodes read as cards (no save change).
 - 2026-12-18 (17): Scan quick fixes (3c): "Hide"/lab bar without ✕, ghost keypad ⬅️, `Close` on trophy_detail/clock_info; the lint flags only characters the font lacks.
 - 2026-12-18 (16): UI rules in CLAUDE.md; `TextFloor.lint` (emoji as text, parchment windows with no Close) printed by shot_batch, listed by shot_diff in `ui_lint.txt` (a report, not a failure).
 - 2026-12-18 (15): Collections in parchment (3b f): `CollectionRow` on parch_box, ink colours, tiles tan-edged; the window's dark Body gone. ModePick ✕ (`_pick("")`: the title screen).

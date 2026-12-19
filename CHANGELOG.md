@@ -7,6 +7,7 @@
 - Draft & Craft: a run ends the moment your score fills the board (no Grand Exhibition, no rewards after it): the board fills to the top and the results show over it. Ghost Races too. The results show the run's total Quarks (it said 0).
 - Draft & Craft: no Take button under the mat: tap a card, pack or badge to look at it, tap it again to take it ("Tap again to confirm" under it) (the bottom bar's middle button still takes it too). Reroll sits on the mat's top-left corner, opposite Pass.
 - Draft & Craft: the Capstone tab shows your capstone's picture and its two abilities' names (tap for its full card). Choosing a capstone, its ability boxes are parchment. Selling cards: just the "Sell Items" title.
+- Draft & Craft: cards found on the board are plain: tier 1 on its first half, tier 1 or higher on its second half. They're silver or gold only when you already own that card (no more gold or Tier IV finds, no more finds that always upgrade one of yours).
 
 ## 2026-12-18
 

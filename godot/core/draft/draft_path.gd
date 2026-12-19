@@ -108,14 +108,14 @@ static func stop_unmapped(s: Dictionary) -> bool:
 # ---- the board's reward nodes (MECHANICS.md "F4", the user 2026-12-12)
 
 const NODE_AT := [1 / 3.0, 2 / 3.0]  # of a leg: evenly spread (the user, 2026-12-13)
-const GOLD_CARD := 0.5  # a single card: a gold tier 1 or 2 one this often, else a Tier IV one
+const HIGHER := 0.5  # a card found on the board's second half: tier 2+ this often, else tier 1
 
 
 ## Two between every two stops, in order along the board. Each is {k, ...}:
-## "elements" (suit, n), "unknown" (n), "card" (a new one), "up" (one of the deck's, a level up; both the user,
-## 2026-12-14: no more packs here); got: passed, and paid.
+## "elements" (suit, n), "unknown" (n), "card" (one card, _open_prize(); "up" nodes became cards,
+## the user 2026-12-19); got: passed, and paid.
 static func new_nodes() -> Array:
-	var others := Hand._shuffled(["unknown", "unknown", "unknown", "up", "up", "up", "card", "card"])
+	var others := Hand._shuffled(["unknown", "unknown", "unknown", "card", "card", "card", "card", "card"])
 	var out := []
 	for half in 2:
 		var kinds: Array = ["elements", "elements", "elements", "card"] + others.slice(4 * half, 4 * half + 4)
@@ -159,22 +159,21 @@ static func _open_prize(s: Dictionary) -> void:
 	if s.draft.has("prize") or s.draft.get("queue", []).is_empty():
 		return
 	var i := int(s.draft.queue.pop_front())
-	var d: Dictionary = s.draft.nodes[i]
 	var p := {"node": i, "cards": [], "from": {}, "shine": {}}
-	var own: Array = s.items.filter(func(n): return DraftPacks.PLAIN.has(Data.t("ITEM_TIER")[n]) and Draft.can_take(s, n)) if d.k == "up" else []
-	if not own.is_empty():  # taken again, it's upgraded (Draft.add_card())
-		p.cards = [Rng.pick(own)]
-		p.from = {"kind": "station", "name": Catalog.mat_card(p.cards[0]).stations[0]}
-	else:
-		var gold := DraftPacks.pool(s, ["MATERIAL", "COMPONENT"], "", true).filter(func(n): return Draft.can_take(s, n) and DraftPacks.open_at(n, Draft.stage(s)))
-		var top := DraftPacks.top_cards().filter(func(n): return Draft.can_take(s, n) and DraftPacks.open_at(n, Draft.stage(s)))
-		var is_gold := top.is_empty() or Rng.next() < GOLD_CARD and not gold.is_empty()
-		var of := gold if is_gold else top
+	# A plain card, never shiny of its own: silver or gold only when the deck has it (Draft.add_card()).
+	# First half of the board tier 1; second half tier 1 or tier 2+ (the user, 2026-12-19). An old "up" node is a card too.
+	var groups: Array = [["MATERIAL"]] if 2 * i < s.draft.nodes.size() else [["MATERIAL"], ["COMPONENT", "CREATION"]]
+	if groups.size() > 1 and Rng.next() < HIGHER:
+		groups.reverse()
+	for tiers in groups:
+		var all: Array = DraftPacks.pool(s, tiers, "", true).filter(func(n): return Draft.can_take(s, n) and DraftPacks.open_at(n, Draft.stage(s)))
+		var of: Array = all.filter(func(n): return not s.items.has(n) or Rng.next() < DraftPacks.OWNED_ODDS)
+		if of.is_empty():
+			of = all
 		if not of.is_empty():
 			p.cards = [Rng.pick(of)]
 			p.from = {"kind": "station", "name": Catalog.mat_card(p.cards[0]).stations[0]}  # its colours if it's skipped
-			if is_gold:
-				p.shine = {p.cards[0]: Draft.GOLD}
+			break
 	s.draft.prize = p
 
 

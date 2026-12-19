@@ -903,11 +903,11 @@ func _ready() -> void:
 	var d_nodes := DraftPath.new_nodes()
 	for d in d_nodes:
 		d_kinds[d.k] = d_kinds.get(d.k, 0) + 1
-	check(d_nodes.size() == 2 * DraftPath.STATIONS and d_kinds == {"elements": 6, "unknown": 3, "up": 3, "card": 4}, "nodes: 16 in their mix")
+	check(d_nodes.size() == 2 * DraftPath.STATIONS and d_kinds == {"elements": 6, "unknown": 3, "card": 7}, "nodes: 16 in their mix")
 	var dn: Dictionary = ds.duplicate(true)
 	dn.erase("ended")
-	dn.draft = {"phase": "check", "n": 4, "opts": [], "stop": 0, "leg": {"from": 0.0, "to": 1000.0},
-		"nodes": [{"k": "elements", "suit": "metal", "n": 2}, {"k": "unknown", "n": 1}, {"k": "up"}, {"k": "card"}]}
+	dn.draft = {"phase": "check", "n": 4, "opts": [], "stop": 0, "leg": {"from": 0.0, "to": 1000.0},  # an old save's "up": a card
+		"nodes": [{"k": "elements", "suit": "metal", "n": 2}, {"k": "unknown", "n": 1}, {"k": "up"}, {"k": "card"}, {"k": "unknown", "n": 1}, {"k": "unknown", "n": 1}]}
 	dn.checkLog = [{"v": Draft.round_of(4), "q": 333.0}]
 	dn.elements = {}
 	dn.emptyElements = 0
@@ -921,14 +921,13 @@ func _ready() -> void:
 	DraftPath.pay_nodes(dn)
 	dn = JSON.parse_string(JSON.stringify(dn))  # the app closed before they're taken
 	var d_prize := DraftPath.prize(dn)
-	check(d_prize.node == 2 and d_prize.cards.size() == 1 and dn.items.has(d_prize.cards[0]) and dn.draft.queue.size() == 1, "nodes: a card of the deck waits through a save, the next node's after it")
-	var d_keep: Array = d_prize.cards.filter(func(n): return Draft.can_take(dn, n))
-	var d_lv: Array = d_keep.map(func(n): return Draft.next_level(dn, n, d_prize))
-	var d_was: int = Mat.level(dn, d_keep[0])
-	check(DraftPath.take_prize(dn).is_empty() and d_keep.all(func(n): return dn.items.has(n)) and d_keep.map(func(n): return Mat.level(dn, n)) == d_lv, "nodes: it's a level up")
-	check(d_lv[0] == d_was + 1, "nodes: one level, silver from plain or gold from silver")
+	check(d_prize.node == 2 and d_prize.cards.size() == 1 and dn.draft.queue.size() == 1, "nodes: a card waits through a save, the next node's after it")
+	var d_card: String = d_prize.cards[0]
+	check(Data.t("ITEM_TIER")[d_card] == "MATERIAL" and d_prize.shine.is_empty(), "nodes: the board's first half, a plain tier 1 card")
+	var d_lv: int = Mat.level(dn, d_card) + 1 if dn.items.has(d_card) else 0
+	check(DraftPath.take_prize(dn).is_empty() and dn.items.has(d_card) and Mat.level(dn, d_card) == d_lv, "nodes: shiny only when the deck has it")
 	var d_single := DraftPath.prize(dn)
-	check(int(d_single.node) == 3 and d_single.cards.size() == 1 and (Draft.next_level(dn, d_single.cards[0], d_single) == Draft.GOLD or DraftPacks.top_cards().has(d_single.cards[0])), "nodes: then the single card, gold or Tier IV")
+	check(int(d_single.node) == 3 and d_single.cards.size() == 1 and d_single.shine.is_empty() and not DraftPacks.top_cards().has(d_single.cards[0]), "nodes: then the second half's card, plain, never Tier IV")
 	dn.ups[d_single.cards[0]] = Draft.GOLD
 	if not dn.items.has(d_single.cards[0]):
 		dn.items.append(d_single.cards[0])

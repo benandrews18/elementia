@@ -552,9 +552,9 @@ func _draft(app: App) -> void:
 		Game.state_changed.emit()
 		if n == 2:  # the next stop within reach
 			Game.state.draft.leg.to = Draft.quarks(Game.state) + 1
-		if n == 0:  # the first score passes two reward nodes (the user, 2026-12-12): elements, then one of the deck's cards a level up
+		if n == 0:  # the first score passes two reward nodes (the user, 2026-12-12): elements, then a card
 			Game.state.draft.nodes[0] = {"k": "elements", "suit": "metal", "n": 2}
-			Game.state.draft.nodes[1] = {"k": "up"}
+			Game.state.draft.nodes[1] = {"k": "card"}
 		app.check_flow.hand_lock_in()
 		for c in app.get_children().filter(func(c): return c is ConfirmDialog):  # a card left that still fits
 			c.queue_free()
@@ -713,12 +713,12 @@ func _draft(app: App) -> void:
 			check(is_instance_valid(board) and not app.panel_node.draft._draft_cards() and not _find_meta(app, "draft:board").has_meta("fx"), "draft 1: the board still open under them")
 			var prize: CardPrize = _find_meta(app, "draft:prize")
 			var of: Array = prize.cards
-			check(of.size() == 1 and Game.state.items.has(of[0]) and prize._up[0] and _find_meta(prize, "prize:found") != null, "draft 1: one of the deck's, the elements under it")
-			var deck: int = Game.state.items.size()
+			check(of.size() == 1 and Game.state.items.has(of[0]) and prize._up[0] == (prize._levels[0] > 0) and _find_meta(prize, "prize:found") != null, "draft 1: one card, shiny only if the deck had it, the elements under it")
+			var was_up: bool = prize._up[0]
 			_find_meta(prize, "prize:nice").pressed.emit()
 			check(DraftPath.prize(Game.state).is_empty(), "draft 1: taken")
 			check(await _until(func(): return _find_meta(app, "draft:prize") == null), "draft 1: Nice, and they're gone")
-			kept = Game.state.items.size() - deck
+			kept = 0 if was_up else 1  # in the deck already as the window opened: a new card, or one upgraded
 		# no tap: it closes by itself, then the next challenge
 		if n == 2:  # the station's reached: the next one chosen on the board (the user, 2026-12-12)
 			check(await _until(func(): return _find_meta(app, "board:stations") != null) and not app.panel_node.draft._draft_cards(), "draft 3: 3 stations on the map")

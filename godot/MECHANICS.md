@@ -354,13 +354,12 @@ player was saving. The lit "?" ring is the only warning before Play.
 |---|---|---|
 | Reward window | Nice turns the dice into the elements in the same window, the meter still on top; Gather as usual; then the board. A beaten station's window (its icon and name, "Challenge Complete!") too | The user (the station's: **assumed**) |
 | Nodes | 2 smaller nodes between stations, 16 in all, evenly spread, a third of the way each (2026-12-13); the stations in the middle of the track's turns, left and right level | The user |
-| Rewards | Elements, "?", a single card (rare, gold or top tier), a pack (mostly tier 1, now and then tier 2) | The user |
+| Rewards | Elements, "?", a single plain card: tier 1 on the board's first half, tier 1 or 2+ (half each) on its second. Silver or gold only when the deck has the card (35% of finds may be owned ones, as packs); never Tier IV (2026-12-19; was: gold or Tier IV, and packs) | The user |
 | Pack node | A gift: its 3 cards are shown, Nice, all 3 fly into the deck. Nothing to choose, no gathering instead (2026-12-13; was: keep any of them) | The user |
 | Single card | A gift too (2026-12-13) | The user |
 | Seen ahead | Nothing: every node is a plain circle, gold once passed (2026-12-13; was its kind of reward) | The user |
 | Collected | Once the score is in, one after another (2026-12-13): "You Found:", elements and "?" in a little window, cards fanned out as a starting pack's; Nice and they fly into the Inventory | The user |
-| The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 4 tier 1 packs, 1 tier 2 pack (second half), 2 single cards (one in each half) | **assumed** |
-| Single card, which | Half the time a gold tier 1 or 2 card, half a Tier IV card (`DraftPacks.top_cards`) | **assumed** |
+| The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 7 single cards (2026-12-19: the 3 "up" finds, always one of the deck's cards upgraded, became cards) | The user |
 | Nothing it can give | Every card gold already: Skip and Gather's 2 or 3 elements instead | **assumed** |
 | Selling | After a station challenge, once every reward and choice is taken, sell cards to the station just beaten, up to a display of 4 squares (tier 1 one, the rest two; the user, 2026-12-18); replaces "no selling" (F2, 2026-12-04) | The user |
 | After a beaten station | Its elements, its badge, 1 of 3 of its cards, selling to it, and only then the map: the score pours in, the nodes passed are collected, then the next challenge (2026-12-12). After any other challenge the map still comes right after gathering | The user (the badge right after the elements: as it was) |
@@ -598,7 +597,7 @@ A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation
    `s.draft.rerolled` till the choice ends, draws without the cards just shown. `MatChoice`: a badge shows its 2 suits, faded
    when short (as cards' `dim_suits`), Pass on its own button on the mat's top-right corner (2026-12-18), Reroll where the Gather panel was.
 4. **Map finds.** `_nodes()`: "pack" and "pack2" out, "up" in: an owned card not gold, offered as a prize, so
-   `_add` upgrades it and `CardPrize` shows its silver face with no new window.
+   `_add` upgrades it and `CardPrize` shows its silver face with no new window. (2026-12-19: "up" gone, see F4's Rewards.)
 5. **Station rules.** The 3 rules: `STATION_RULES`, `STATION_CHALLENGES`, `Orders.KINDS`; scoring in `Mat._ruled_points`
    (Eclipse's colour set in the order when the stations are offered), Short Circuit in `Hand.play`. No station's own rule counts on its
    own display (`rival_score`): with rules from challenge 6, Cave-In left Deep Mine 114 of its 480 (2026-12-14). `station_order` asks the stage, not `LATE` (capstones keep `LATE`).
