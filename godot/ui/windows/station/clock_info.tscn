@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/banner_wood.webp" id="r4"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="r8"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="x"]
 [node name="ClockInfo" type="Control"]
 layout_mode = 3
 offset_right = 390.0
@@ -137,3 +138,15 @@ layout_mode = 2
 
 [node name="Text" parent="Window/Content/OkRow/Ok" index="0"]
 text = "Got it"
+
+[node name="Close" type="TextureRect" parent="Window"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -44.0
+offset_right = 0.0
+offset_bottom = 44.0
+texture = ExtResource("x")
+expand_mode = 1
+stretch_mode = 5

@@ -111,7 +111,11 @@ func _enter() -> void:
 	pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	for k in GhostCodes.ALPHABET + "<":
 		var key: Label = Tok.make("res://ui/pieces/parch_button.tscn")
-		key.text = "⌫" if k == "<" else k
+		key.text = "" if k == "<" else k
+		if k == "<":  # delete: the game's arrow, not the phone's ⌫
+			var ic := Tok.icon("⬅️", 20)
+			ic.position = (Vector2(31, 40) - ic.size) / 2
+			key.add_child(ic)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		key.custom_minimum_size = Vector2(31, 40)

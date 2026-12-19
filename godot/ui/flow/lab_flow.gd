@@ -136,7 +136,7 @@ func start_challenge_test(round: int) -> void:
 	Game.place_mat_cards(s.mat.duplicate())  # what fits this round's mat
 	Game.state.hand = Hand.deal(s)
 	Game.ctx.challengeTest = round
-	_test_label("✕ End Test")
+	_test_label("End Test")
 	app.hub.visible = true  # the hand's buttons
 	app.open_panel("drawer")
 	Game.start_check_order()

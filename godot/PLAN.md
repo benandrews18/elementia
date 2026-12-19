@@ -177,7 +177,7 @@ trimmed", 2026-12-14).
    in CLAUDE.md "UI rules", the scan is `tests/text_floor.gd` lint via `shot_diff.py shoot`). First scan: text ✕ instead of
    the X image (LabBar, How to Play's Hide, Mat Rules, Pin Tip, Order Tip); ∞ ⌫ − as text (Draft start, capstone, Enter
    a Code, dev); info windows with no X (Tutorial Messages, Trophy detail, Clock info, Mat Rules, the tutorial intros);
-   34 texts under 11px (combo chips full, capstones tab, showdowns). Next: area 1. The 3b loop, one
+   34 texts under 11px (combo chips full, capstones tab, showdowns). **Quick fixes done 2026-12-18:** text ✕ dropped, ⌫ -> ⬅️ picture, X on Trophy detail and Clock info; ∞ and − are in Nunito (the scan now asks the font). Left as they are: tutorial tips and steps (Ok/Next), Tutorial Messages (its X is named Back). Next: area 1. The 3b loop, one
    area at a time: shoot that area's states (`--screens <prefix>`), numbered findings against one checklist, the
    user picks, a mockup only for a real redesign, build, release, compact.
    0. First a short **UI rules** sheet (in CLAUDE.md), so every area is judged the same way: parchment windows with
@@ -590,6 +590,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (17): Scan quick fixes (3c): "Hide"/lab bar without ✕, ghost keypad ⬅️, `Close` on trophy_detail/clock_info; the lint flags only characters the font lacks.
 - 2026-12-18 (16): UI rules in CLAUDE.md; `TextFloor.lint` (emoji as text, parchment windows with no Close) printed by shot_batch, listed by shot_diff in `ui_lint.txt` (a report, not a failure).
 - 2026-12-18 (15): Collections in parchment (3b f): `CollectionRow` on parch_box, ink colours, tiles tan-edged; the window's dark Body gone. ModePick ✕ (`_pick("")`: the title screen).
 - 2026-12-18 (14): Mode pick (3b e): title art behind (`Art` in mode_pick.tscn), `DRAFT` buttons on the wide Draft & Craft card, `DRAFT_MODES` and screen `race_pick` gone; `mode_picked` starts draft/race/mission directly.
