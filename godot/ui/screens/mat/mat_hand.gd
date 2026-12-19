@@ -44,6 +44,8 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat._hand_view.arc = 0.9 if wide else 1.5
 	mat._hand_view.tilt_deg = 1.8 if wide else 3.0
 	mat._hand_view.foot_side = 12.0 if block else DisplayMatScreen.CORNER + (12.0 if wide else 0.0)  # the front row between the corner buttons
+	if mock_wide_front:  # shortcut: area 2 mockup only (tests/mock_mat.gd), removed once the user picks
+		mat._hand_view.foot_side = 0.0
 	mat._hand_view.front_clear = Draft.on(Game.state)
 	mat._hand_view.position = Vector2(0, top_y)
 	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
@@ -106,6 +108,8 @@ func _show_viewer() -> void:
 func can_pass() -> bool:
 	return Game.check_hand() != null and mat.picks.is_empty() and not mat.playing and mat.rival.is_empty() and HandView.deal_at >= 0
 
+
+static var mock_wide_front := false
 
 const PASS_AFTER := 800  # ms after a play: a second tap on Play never passes
 var _played_at := -PASS_AFTER

@@ -842,6 +842,24 @@ func _ready() -> void:
 			var matc := app.panel_node as DisplayMatScreen
 			matc.view = "caps"
 			matc._redraw()
+		"mock_today", "mock_a", "mock_b":  # area 2 mockups (tests/mock_mat.gd): a Draft & Craft check, a full hand
+			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
+			Game.start_draft()
+			Draft.begin(Game.state, Game.state.draft.opts[0])
+			Game.state.draft.nodes = []
+			while Draft.phase(Game.state) == "packs":
+				Game.draft_do(DraftPacks.open_start_pack)
+			Draft.welcome(Game.state)
+			while not DraftPay.gathering(Game.state).is_empty():
+				DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
+			Game.start_draft_check()
+			app.open_panel("drawer")
+			await get_tree().process_frame
+			await load("res://tests/mock_mat.gd").apply(app, state)
+		"mock_test":
+			app.lab_flow.open_combo_lab()
+			app.lab_flow._challenge_pick()
+			load("res://tests/mock_mat.gd").test_window(app)
 		"challenge_pick":  # the lab's Challenge Test: pick a check round
 			app.lab_flow.open_combo_lab()
 			app.lab_flow._challenge_pick()
