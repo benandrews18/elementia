@@ -556,6 +556,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (10): A station rule's window with no station display (a Ghost Race's) showed only its name: its words now under it (`OrderInfo._build`; screen `race_rule`).
+- 2026-12-18 (9): Fruit Cake's button: a hand card, then 2 of its ingredients (any; not the deck's: this challenge only; `DraftCaps` press `of`/`opts`, CardPick reopens on its ingredients); Meteorite again on a card: +25 more (in `cardBonus`).
 - 2026-12-18 (8): Capstone abilities as two stacked windows (Passive Ability ∞ / Active Ability + its 3 elements; `Ability.box`, the choice screen and the full card); badge offer names black; Your Badges texts capped at the offer's size (`MatChoice._offer_px`), frames fit the longest text (`EffectText.text_h`). Phone not connected.
 - 2026-12-18 (7): Sailboat needs Water; the badge picked flies into Your Badges (knocks out the replaced one; no badges by Pass); a ghost's badges under its mat's bottom-right corner (mirroring yours); a ghost race's board: two separate tracks, no red/blue station rings. Phone not connected.
 - 2026-12-18 (6): Ghost Race step 4: built-in ghosts (`data/ghosts.json`, cleaned on load, under the player's own in the Ghosts list, no ⧉); `tools/add_ghost.py CODE` adds one from the service (tested live, test ghost deleted). Phone not connected.
