@@ -215,6 +215,14 @@ trimmed", 2026-12-14).
    7. Results: Missions' old "Mission Complete!" dialog and the old EndGame still show today (end_over, end_done,
       mission_won): fine till queue 8 replaces them; nothing to fix there now.
    Fine as they are: Capstone complete, Grand Exhibition medals, Galactic Pack, Choose an Activity.
+   The user, 2026-12-19: 1-4 ok (4: several finds at once must sit well together), 5-6 ok; the results screen is
+   now built (d0f269d): reviewed as built (`build/area6b`): R1 BEST DISPLAY and the badges' panel still dark navy
+   (5), section titles ~9px (6); R2 Classic: the CAPSTONES icon row repeats the Capstones x/8 stat (one icon);
+   R3 Mission Complete: no best display, a tall empty top. **Challenge windows (OrderInfo): a design pass**
+   (the user: clear names, own icon images, clear descriptions, a quick example with the game's items and icons;
+   generated image mock-ups first, rebuilt in Godot for review, then built). Today: 3 layouts (Classic: the ask as
+   the title, icons only, no words; D&C rules: "Station Challenge" or the rule's name with a line of text; the
+   station's pick: Back/Go), tags in 3 colours, an X and an OK both, Cave-In's icon unrelated to its rule.
    **Area 5 done 2026-12-19 (the user's picks, after mockups):** 1 the Market's lines kept; 2 Item Reference stays
    dark, its search and Sort styled as the Inventory's; 3 "Expand"/"Collapse" (was "Full breakdown"); 4 "To-Do
    List", no instruction line; 5 the To-Do details and the whole To-Do list parchment, its title band the hub's dark
