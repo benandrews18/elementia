@@ -312,7 +312,9 @@ trimmed", 2026-12-14).
    Dropped: the sentence under the title, Biggest Turn, Most Visited, the big headline number.
    Needs: the best display's cards saved per run (new save field next to `bestMatScore`; old saves: no display shown).
    Motion: the cards deal onto the mat, Quarks count up, the badges pop in one by one; quick, never blocking a tap.
-   The background: the board (Draft) or the title art. Design approved (the user, 2026-12-19). Next: build it in the game.
+   The background: the board (Draft) or the title art. Design approved (the user, 2026-12-19). **Built 2026-12-19** (`EndGame`, `deck_list.tscn`): the best display comes from
+   `checkLog` (every lock-in and challenge keeps its cards since 2026-11-29; older saves: no display), so no new save field.
+   Run Complete: brown Main Menu, green Continue. Not done: the background (still over the game as before). Next: the user plays.
 
 ## Ground rules
 
@@ -708,6 +710,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-19: One results screen for every mode (work queue 8): `EndGame` rebuilt (best display from `checkLog`, capstone/VS line/stars, icon row, stats, deck windows), missions end on it; tests updated (missions, Main Menu, the finale's display and deck tap).
 - 2026-12-19: Board finds (`DraftPath._open_prize`): 7 plain card finds by board half, shine only from owning the card; "up" nodes read as cards (no save change).
 - 2026-12-18 (17): Scan quick fixes (3c): "Hide"/lab bar without ✕, ghost keypad ⬅️, `Close` on trophy_detail/clock_info; the lint flags only characters the font lacks.
 - 2026-12-18 (16): UI rules in CLAUDE.md; `TextFloor.lint` (emoji as text, parchment windows with no Close) printed by shot_batch, listed by shot_diff in `ui_lint.txt` (a report, not a failure).

@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 
+- New results screen at the end of every mode (Classic, Hard, Zen, Draft & Craft, Ghost Races, Missions): your best-scoring display on the mat, your capstones or badges, and big numbers (Quarks in purple). Draft & Craft shows your capstone on top; a Ghost Race shows you VS the ghost, each with their capstone. Tap Cards to see your final deck, or the ghost's score to see theirs. Missions end on the same screen (Next Mission). The cards deal in, the Quarks count up, the badges pop.
 - To-Do List: parchment, one title ("To-Do List"), its item details parchment too. Item Reference: "Expand" on each item, the search and sort boxes match the Inventory's. "Market item made!" is shorter.
 - Map: a station's preview at the top is parchment (it was dark wood).
 - Draft & Craft's board: the finish is a checkered flag. The Round window says less (three short lines).

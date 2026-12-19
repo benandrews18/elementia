@@ -776,12 +776,23 @@ func _draft(app: App) -> void:
 		app.get_node("OrderInfo").queue_free()
 	app.panel_node.playing = false
 	Game.state.draft.leg.to = Draft.quarks(Game.state)  # this count fills the board
+	Game.state.checkLog[0].m = Game.state.items.slice(0, 3)  # the best count's cards: the test's counts are made up, with none
 	app.draft_flow._draft_lock_in(true)
 	check(await _until(func(): return _find_meta(app, "draft:board") != null), "finale: the count, then the board")
 	var last: DraftBoard = _find_meta(app, "draft:board")
 	check(last.score.get("end") and last.score.to == DraftPath.STATIONS and last.score.due and app.panel == "" and not app.get_children().any(func(c): return c is LockInReward), "finale: no rewards, the mat closed, the score fills the path to its end")
 	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)) and Game.state.ended and Game.state.draft.won and is_instance_valid(last) and not last.is_queued_for_deletion(),
 		"finale: the run's won, the results over the board")
+	var res: EndGame = app.get_children().filter(func(c): return c is EndGame)[0]
+	await get_tree().process_frame
+	check(_find_meta(res, "end:display") != null and _find_meta(res, "end:display").find_children("*", "ItemCard", true, false).size() > 0,
+		"finale's results: the best display's cards")
+	_find_meta(res, "end:deck").gui_input.emit(_release())
+	await get_tree().process_frame
+	var dl: Array = app.get_children().filter(func(c): return c is ParchDialog and c.has_node("Window/Content/Scroll/Grid") and not c.is_queued_for_deletion())
+	check(dl.size() == 1 and dl[0].get_node("Window/Content/Scroll/Grid").get_child_count() > 0, "a tap on CARDS: the final deck")
+	for d in dl:
+		d.queue_free()
 	for c in app.get_children().filter(func(c): return c is EndGame):
 		c.queue_free()
 	app.end_run()
@@ -836,18 +847,18 @@ func _missions(app: App) -> void:
 	ask.call()[0].queue_free()
 	await get_tree().process_frame
 	app.go_map(true)
-	check(await _until(func(): return ask.call().size() == 1 and ask.call()[0].title == "So Close!"), "missions: out of turns")
-	ask.call()[0].on_yes.call()
-	ask.call()[0].queue_free()
+	var ends := func(): return app.get_children().filter(func(c): return c is EndGame and not c.is_queued_for_deletion())
+	check(await _until(func(): return ends.call().size() == 1 and EndGame.title_text() == "So Close!"), "missions: out of turns, the results")
+	ends.call()[0].get_node("Window/Foot/TryAgain").gui_input.emit(_release())  # green: Try Again
 	check(await _until(func(): return not Game.state.ended and int(Game.state.visits) == 1), "missions: Try Again starts it over")
 	check(await _until(func(): return not app.get_children().any(func(c): return c is Shutter)), "missions: again")
 	Game.state.items += ["Glass", "Wire", "Battery"]
 	Game.craft_raw("Light Bulb")
 	await get_tree().create_timer(3.0).timeout  # the card flies away first
-	check(await _until(func(): return ask.call().size() == 1 and ask.call()[0].title == "Mission Complete!"), "missions: won")
-	var list: Callable = ask.call()[0].on_yes
-	ask.call()[0].queue_free()
-	list.call()
+	check(await _until(func(): return ends.call().size() == 1 and EndGame.title_text() == "Mission Complete!"), "missions: won, the results")
+	var eg: EndGame = ends.call()[0]
+	check(eg.has_node("Window/Foot/NextMission"), "missions: won offers Next Mission")
+	eg.get_node("Window/Foot/Other").gui_input.emit(_release())  # brown: Missions
 	await get_tree().process_frame
 	check(app.get_children().any(func(c): return c is MissionsWindow), "missions: back to the list")
 	for c in app.get_children().filter(func(c): return c is MissionsWindow or c is ModePick):
@@ -2143,7 +2154,7 @@ func _welcome(app: App) -> void:
 	await get_tree().process_frame
 	check(top.call(WelcomeScreen).is_empty(), "Continue closes the title screen")
 	app.run_flow._show_end(false)
-	top.call(EndGame)[0].get_node("Window/Foot/MainMenu").gui_input.emit(_release())
+	top.call(EndGame)[0].get_node("Window/Foot/Other").gui_input.emit(_release())  # brown: Main Menu
 	await get_tree().process_frame
 	check(top.call(WelcomeScreen).size() == 1 and top.call(EndGame).is_empty(), "the end screen's Main Menu: the title screen")
 	check(int(Game.state.get("visits", 0)) == 0, "and the run is over: Play starts a new one")

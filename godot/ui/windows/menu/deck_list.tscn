@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/windows/shared/parch_dialog.gd" id="s"]
+[ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
+[ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="win"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="x"]
+
+[node name="DeckList" type="Control"]
+layout_mode = 3
+offset_right = 390.0
+offset_bottom = 844.0
+script = ExtResource("s")
+dim_closes = true
+
+[node name="Dim" parent="." instance=ExtResource("dim")]
+layout_mode = 1
+
+[node name="Window" parent="." instance=ExtResource("win")]
+layout_mode = 1
+offset_left = 20.0
+offset_top = 100.0
+offset_right = 370.0
+offset_bottom = 700.0
+title = "Your Deck"
+
+[node name="Content" type="VBoxContainer" parent="Window"]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 71.0
+offset_right = 328.0
+offset_bottom = 500.0
+theme_override_constants/separation = 6
+
+[node name="Count" type="Label" parent="Window/Content"]
+layout_mode = 2
+theme_type_variation = &"ParchNote"
+text = "18 cards"
+
+[node name="Scroll" type="ScrollContainer" parent="Window/Content"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Grid" type="GridContainer" parent="Window/Content/Scroll"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="Close" type="TextureRect" parent="Window"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -44.0
+offset_right = 0.0
+offset_bottom = 44.0
+texture = ExtResource("x")
+expand_mode = 1
+stretch_mode = 5

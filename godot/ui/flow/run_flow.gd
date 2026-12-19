@@ -128,7 +128,6 @@ func start_mission(id: String) -> void:
 ## A mission's end: its stars (once the last craft's card is away), or out of turns.
 func _mission_end() -> void:
 	var s := Game.state
-	var m := Missions.of(s)
 	var won := int(s.get("missionStars", 0))
 	if won > 0:
 		await get_tree().create_timer(1.8).timeout
@@ -136,15 +135,8 @@ func _mission_end() -> void:
 			await get_tree().create_timer(0.4).timeout
 	if not is_inside_tree() or not is_same(Game.state, s):
 		return
-	var again := func(): start_mission(m.id)
-	var list := func():
-		app.end_run()
-		_start_mode("mission")
 	if won > 0:
 		app.craft_flow._confetti()
-		ConfirmDialog.ask(app, "%s\nYou did it in %d turn%s!%s" % ["{⭐}".repeat(won), int(s.visits), "" if int(s.visits) == 1 else "s",
-			"" if won == 3 else "\n%d or fewer earns %d stars." % [int(m.turns[2 - won]), won + 1]], list,
-			{"title": "Mission Complete!", "yes_text": "Missions", "no_text": "Try Again", "on_no": again})
-	else:
-		ConfirmDialog.ask(app, "You ran out of turns.\nThe dice will be the same next time!", again,
-			{"title": "So Close!", "yes_text": "Try Again", "no_text": "Missions", "on_no": list})
+	var e := EndGame.make()  # the results, as every mode's (its stars, Next Mission / Try Again)
+	e.size = app.size
+	app.add_child(e)

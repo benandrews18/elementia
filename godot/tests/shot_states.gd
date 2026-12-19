@@ -190,6 +190,7 @@ func _ready() -> void:
 				Game.state.runComplete = true
 				Game.state.starsEarned = 7
 			Game.ctx.endShown = "ended" if state == "end_over" else "complete"  # no confetti
+			Game.state.checkLog[-1].m = ["Log Cabin", "Diamond", "Fossil", "Steel", "Furnace", "Aluminum Alloy", "Clay", "Clock", "Stainless Steel", "Bone"]  # the best lock-in's cards (this save is from before they were kept)
 			var e := EndGame.make()
 			e.size = app.size
 			app.add_child(e)
@@ -636,7 +637,8 @@ func _ready() -> void:
 				app.open_panel("drawer")
 				var pour := {"from": 3.4, "to": 4.0 if state == "draft_reached" else 3.8, "was": 4760.0, "q": 840.0, "tiers": Orders.tiers(Draft.round_of(11)), "due": state == "draft_reached"}
 				if state == "draft_finish":  # the path filled at the count: the run's end, the results over the board (the user, 2026-12-19)
-					ds.checkLog.append({"v": 357, "q": 840.0})
+					ds.checkLog.append({"v": 357, "q": 840.0, "m": ds.items.slice(0, 5)})  # the results' best display
+					ds.draft.badges = Data.t("BADGE_BY_ID").keys().slice(0, 4)
 					ds.draft.log += ["The City", "Greenhouse", "The Observatory", "The Power Plant"].map(func(st): return {"n": 2, "k": "station", "got": st})
 					ds.draft.merge({"stop": 7, "n": 20, "won": true}, true)
 					ds.ended = true
