@@ -200,6 +200,18 @@ trimmed", 2026-12-14).
    gone). Open: 1 (reward picks with the thumb: a) the choices at the bottom, or b) instant picks with no
    confirm button); 4 (the run's end: review its order of events; Ghost Race ends the moment the progress bar is
    full, solo too; no Grand Exhibition in D&C; the results over the map).
+   **Area 5, Market, Items, Inventory, To-Do List: reviewed 2026-12-19, waiting for the user's picks** (16 shots in
+   `build/area5`, sheets `build/area5_sheet0-2.png`):
+   1. Market: "Tap items to craft and earn" beside its title and "Must be crafted at their own station" beside
+      Capstones: intro lines; drop them (the "?" stays).
+   2. Item Reference: the search box and the Sort list are Godot's plain dark boxes; style them as the Inventory's
+      search (parchment field, a filter icon button).
+   3. Item Reference rows: "▸ Full breakdown" under every item: tap the row to unfold it instead, an arrow only.
+   4. To-Do List panel: a two-line title "Pinned and Tracked Items" and "Tap items to view details": one line
+      "To-Do List" (the hub's name), no instruction line.
+   5. To-Do details (Metropolis, Tools): dark navy windows: parchment like the other windows.
+   6. "Market item made!": "Here's your reward" under the title: drop it.
+   Fine as they are: the Inventory (list, mini, search), Convert, Track it?, the pins row.
    **Area 4 done 2026-12-19 (the user's picks):** 1 keep the magnifiers (they mark the tracked item's whole tree; the To-Do
    overhaul's pick of an item in the capstone's tree already keeps them down); 2 built (🏁 at the finish); 3 built
    (parchment, still an overlay closed by a tap elsewhere, text as it is; also its uses in Quick Rules and the
