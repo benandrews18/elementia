@@ -278,13 +278,14 @@ trimmed", 2026-12-14).
 8. **One results screen for every mode** (the user, 2026-12-19; layout A agreed, mock-up: `tests/results_mock.gd`,
    shot with `tests/shot.tscn -- --screen res://tests/results_mock.gd --mock A:draft` (classic, draft, race, mission)).
    Replaces `EndGame`'s body and the missions' star dialog; done in its own session, clear of Draft & Craft's work.
-   Top to bottom on one parchment window (no scroll, a margin kept): the title on the banner; Draft & Craft/races:
-   **CAPSTONE** (its full named card; it isn't on the board); missions: the stars, big; **BEST DISPLAY** (the run's
+   Top to bottom on one parchment window (no scroll, a margin kept): the title on the banner; races: a VS line (each side's capstone in a
+   round gold rim, the name, the score: "[icon] You 1,500 VS. [icon] Sunny Koala 1,320"); Draft & Craft/races: the capstone's
+   full named card, no title (it isn't on the board); missions: the stars, big; **BEST DISPLAY** (the run's
    best-scoring mat on the mat's dark cloth, its cards in two rows, size capped at 80px wide, its score on a gold chip);
    the icon row (Classic: CAPSTONES made; Draft/races: BADGES, 52px, 5 a row; missions: GOAL items); the stats strip
    (small label over a big number, no icons, gold lines between; QUARKS first and the only purple number; Classic:
-   Quarks, Items, Item Score, Capstones x/8; Draft: Quarks, Beaten, Cards, Turns; race: "1,500 vs 1,320" in one wide
-   cell, Rounds, Cards; mission: Turns, Quarks, Cards); NEW TROPHIES tiles as now; buttons: round 📖 Collection,
+   Quarks, Items, Item Score, Capstones x/8; Draft: Quarks, Beaten, Cards, Turns; race: Rounds, Beaten, Cards (the scores
+   are in the VS line); mission: Turns, Quarks, Cards); NEW TROPHIES tiles as now; buttons: round 📖 Collection,
    brown other (Main Menu / Missions), green go (New Game / Rematch / Next Mission). Section titles kept.
    Dropped: the sentence under the title, Biggest Turn, Most Visited, the big headline number.
    Needs: the best display's cards saved per run (new save field next to `bestMatScore`; old saves: no display shown).

@@ -43,12 +43,14 @@ func _build() -> void:
 	add_child(win)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 14)
-	body.position = Vector2(26, 54)
+	body.position = Vector2(26, 62)
 	body.custom_minimum_size.x = inner
 	win.add_child(body)
 	var d := _data()
 	if d.has("stars"):
 		body.add_child(_stars(d.stars))
+	if d.has("vs"):
+		body.add_child(_versus(d.vs))
 	if d.has("capstone"):
 		body.add_child(_capstone(d.capstone))
 	body.add_child(_display(true))
@@ -58,7 +60,7 @@ func _build() -> void:
 		body.add_child(_trophies())
 	body.add_child(_buttons())
 	await get_tree().process_frame
-	var h := body.size.y + 54 + 26
+	var h := body.size.y + 62 + 26
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, (size.y - h) / 2)
 
@@ -79,8 +81,9 @@ func _data() -> Dictionary:
 				"go": "New Game", "other": "Main Menu"}
 		"race":
 			return {"title": "You Won!", "capstone": caps[2], "cards": cards.slice(1), "best": "1,500",
+				"vs": [[caps[2], "You", "1,500"], [caps[5], "Sunny Koala", "1,320"]],
 				"row": ["badges", badges.slice(3, 8)], "row_title": "BADGES",
-				"stats": [["YOU vs SUNNY KOALA", "1,500|1,320"], ["ROUNDS", "11"], ["CARDS", "14"]],
+				"stats": [["ROUNDS", "11"], ["BEATEN", "5"], ["CARDS", "14"]],
 				"go": "Rematch", "other": "Main Menu"}
 		"mission":
 			return {"title": "Mission Complete!", "stars": 3, "cards": cards.slice(1, 5), "best": "640",
@@ -102,11 +105,10 @@ func _stars(n: int) -> Control:
 	return row
 
 
-## Draft & Craft's one capstone: its own card, named, under a title.
+## Draft & Craft's one capstone: its own card, named (no title: the user, 2026-12-19).
 func _capstone(n: String) -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
-	col.add_child(_section_title("CAPSTONE"))
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(inner, 100)
 	var c := ItemCard.make(n, {"wide": true})
@@ -174,14 +176,41 @@ func _icon_row() -> Control:
 		if d.row[0] == "badges":
 			row.add_child(BadgeView.make(id, 52))
 		else:
-			var r := ItemCard.round_rim(46)
-			r.custom_minimum_size = Vector2(46, 46)
-			var ic := Tok.icon(Data.t("ITEM_EMOJI").get(id, ""), 28)
-			ic.position = Vector2(9, 9)
-			r.add_child(ic)
-			row.add_child(r)
+			row.add_child(_round_icon(id, 46))
 	col.add_child(row)
 	return col
+
+
+## An item in a round gold rim (Classic's capstones row).
+func _round_icon(n: String, px: float) -> Control:
+	var r := ItemCard.round_rim(px)
+	r.custom_minimum_size = Vector2(px, px)
+	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(n, ""), px * 0.6)
+	ic.position = Vector2(px * 0.2, px * 0.2)
+	r.add_child(ic)
+	return r
+
+
+## A race's top line: each side's capstone, name and score; "VS." between.
+func _versus(sides: Array) -> Control:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	for i in 2:
+		if i == 1:
+			var vs := Tok.label("VS.", 18, NOTE, 900)
+			vs.size_flags_vertical = SIZE_SHRINK_CENTER
+			row.add_child(vs)
+		var side: Array = sides[i]
+		var ic := _round_icon(side[0], 46)
+		ic.size_flags_vertical = SIZE_SHRINK_CENTER
+		row.add_child(ic)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", -4)
+		col.add_child(Tok.label(side[1], 15, INK, 900))
+		col.add_child(Tok.label(side[2], 22, QUARK if i == 0 else NOTE, 900))
+		row.add_child(col)
+	return row
 
 
 func _section_title(t: String, right := "") -> Control:
@@ -210,23 +239,8 @@ func _stats() -> Control:
 		cell.add_theme_constant_override("separation", -2)
 		var t := Tok.label(st[i][0], 11, NOTE, 900)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var v: Control
-		if "|" in st[i][1]:  # a race: both scores in one cell
-			cell.size_flags_stretch_ratio = 2.0
-			var sc: PackedStringArray = st[i][1].split("|")
-			var hb := HBoxContainer.new()
-			hb.alignment = BoxContainer.ALIGNMENT_CENTER
-			hb.add_theme_constant_override("separation", 6)
-			hb.add_child(Tok.label(sc[0], 26, QUARK, 900))
-			var vs := Tok.label("vs", 13, NOTE, 800)
-			vs.size_flags_vertical = SIZE_SHRINK_CENTER
-			hb.add_child(vs)
-			hb.add_child(Tok.label(sc[1], 26, NOTE, 900))
-			v = hb
-		else:
-			var l := Tok.label(st[i][1], 26, QUARK if st[i][0] == "QUARKS" else INK, 900)
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v = l
+		var v := Tok.label(st[i][1], 26, QUARK if st[i][0] == "QUARKS" else INK, 900)
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(t)
 		cell.add_child(v)
 		row.add_child(cell)
