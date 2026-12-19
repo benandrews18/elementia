@@ -51,7 +51,7 @@ Screens and windows are added to it while you play.
 
 | Folder | What you see | Scene |
 |---|---|---|
-| `menu` | Play | `classic_mode.tscn` |
+| `menu` | Title screen | `ui/screens/welcome.tscn` |
 | | Choose a Mode | `mode_pick.tscn` |
 | | Missions | `missions_window.tscn` |
 | | The opening slides; the elements; the tutorial's first window | `how_to_play.tscn`, `tut_elements.tscn`, `tut_intro.tscn` |

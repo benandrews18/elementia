@@ -204,9 +204,7 @@ func _scenario(mode: String, k: int, route: String) -> void:
 	var sc := "%s/k%d/%s" % [mode, k, route]
 	await _fresh_app()
 	# Launch: Play > New Game > (mode pick) > the mode
-	app.get_children().filter(func(c): return c is WelcomeScreen)[0].get_node("Actions/Play").gui_input.emit(_release())
-	await _frames(2)
-	_classic_mode()._on_pressed("NewGame")
+	app.get_children().filter(func(c): return c is WelcomeScreen)[0]._new_game()
 	await _frames(3)
 	for c in app.get_children().filter(func(c): return c is ConfirmDialog and not c.is_queued_for_deletion()):
 		c.get_node("Window/Content/Buttons/Yes").gui_input.emit(_release())
@@ -258,17 +256,11 @@ func _scenario(mode: String, k: int, route: String) -> void:
 		if ws.is_empty():
 			_note("Home showed no title screen", sc)
 			return
-		var hit := _hit(ws[0].get_node("Actions/Play").get_global_rect().get_center())
+		var hit := _hit(ws[0].get_node("Actions/Continue").get_global_rect().get_center())
 		if hit == null or not (ws[0] == hit or ws[0].is_ancestor_of(hit)):
-			_note("title screen's Play is covered by " + (str(hit.get_path()).get_file() if hit else "nothing"), sc)
-		ws[0].get_node("Actions/Play").gui_input.emit(_release())
-		await _frames(2)
-		var cm := _classic_mode()
-		if cm == null:
-			_note("Play opened no Play menu", sc)
-			return
+			_note("title screen's Continue is covered by " + (str(hit.get_path()).get_file() if hit else "nothing"), sc)
 		if route == "home_continue":
-			cm._on_pressed("Continue")
+			ws[0]._continue()
 			await _frames(60)
 			var after := _sig()
 			print("%s  after Continue: %s" % [sc, after])
@@ -277,7 +269,7 @@ func _scenario(mode: String, k: int, route: String) -> void:
 			if int(Game.state.get("visits", 0)) == 0 and Game.state.get("mode") != null and not Draft.on(Game.state) and k > 3:
 				pass
 			return
-		cm._on_pressed("NewGame")
+		ws[0]._new_game()
 		await _frames(3)
 		var cd2: Array = app.get_children().filter(func(c): return c is ConfirmDialog and not c.is_queued_for_deletion())
 		if not cd2.is_empty():
@@ -314,8 +306,3 @@ func _scenario(mode: String, k: int, route: String) -> void:
 	print("%s  next %s: %s" % [sc, next, _sig()])
 
 
-func _classic_mode() -> ClassicMode:
-	for c in app.get_children():
-		if c is ClassicMode and not c.is_queued_for_deletion():
-			return c
-	return null

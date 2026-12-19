@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- New title screen: one big Continue (your run's mode and turn) with New Game under it, a ⚙️ in the top right, and a wooden bar of round buttons: Collections, Trophies, History, Combo Lab. The "Elementia" Play window is gone (How to Play is in Settings). With no saved run, the big button says Play.
 - Ghost Race: a ghost now remembers each round's challenge, so racing it later always gives the same ones; Mirror cards and galactic marks show on shared ghosts; the same challenge never comes twice in a row.
 - Draft & Craft showdowns (stations and ghosts) are a clear 1-on-1: their side on top in red with their name plate, yours below in blue with a "You" plate, both scores big with a VS between them, each side with its own Quark Meter and its own darker band for combo icons and badges; the winner gets a crown. Every showdown keeps the same layout; bigger displays just shrink to fit.
 - Ghost Race: a station rule's window now says what the rule does (it showed only its name).

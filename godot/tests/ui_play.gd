@@ -2108,7 +2108,7 @@ func _welcome(app: App) -> void:
 	Progress.trophies = fx.trophies
 	Progress.history = fx.history
 	Progress.history[1].mode = "hard"
-	top.call(WelcomeScreen)[0].get_node("Actions/Row2/Trophies").gui_input.emit(_release())
+	top.call(WelcomeScreen)[0].get_node("Dock/Buttons/Trophies").get_child(0).pressed.emit()
 	check(top.call(TrophiesWindow).size() == 1, "the title screen's Trophies opens them")
 	var tw: TrophiesWindow = top.call(TrophiesWindow)[0]
 	var tiles: Array = tw.get_node("Window/Content/Scroll/Pad/Grid").get_children()
@@ -2118,11 +2118,8 @@ func _welcome(app: App) -> void:
 	top.call(TrophyDetail)[0].get_node("Window/Content/Ok").gui_input.emit(_release())
 	tw.close()
 	await get_tree().process_frame
-	top.call(WelcomeScreen)[0].get_node("Actions/Play").gui_input.emit(_release())
-	await get_tree().process_frame
-	check(top.call(ClassicMode).size() == 1, "Play opens the Classic window")
-	top.call(ClassicMode)[0].get_node("Window/Content/History").pressed.emit()
-	check(top.call(HistoryWindow).size() == 1, "its History row opens History")
+	top.call(WelcomeScreen)[0].get_node("Dock/Buttons/History").get_child(0).pressed.emit()
+	check(top.call(HistoryWindow).size() == 1, "the title screen's History opens History")
 	var hw: HistoryWindow = top.call(HistoryWindow)[0]
 	var rows: Array = hw.get_node("Window/Content/Scroll/Rows").get_children()
 	check(_find_meta(rows[1], "hist:hard") != null and _find_meta(rows[0], "hist:hard") == null, "a Hard Mode run has its HARD badge")
@@ -2134,9 +2131,10 @@ func _welcome(app: App) -> void:
 	hw.close()
 	Progress.trophies = kept[0]
 	Progress.history = kept[1]
-	top.call(ClassicMode)[0].get_node("Window/Content/Card/Body/Buttons/Continue").gui_input.emit(_release())
+	check(top.call(WelcomeScreen)[0].get_node("Actions/Continue/Row/Words/Sub").text == "Turn %d" % visits, "Continue shows the saved run's turn")
+	top.call(WelcomeScreen)[0].get_node("Actions/Continue").gui_input.emit(_release())
 	await get_tree().process_frame
-	check(top.call(ClassicMode).is_empty() and top.call(WelcomeScreen).is_empty(), "Continue closes the window and the title screen")
+	check(top.call(WelcomeScreen).is_empty(), "Continue closes the title screen")
 	app.run_flow._show_end(false)
 	top.call(EndGame)[0].get_node("Window/Foot/MainMenu").gui_input.emit(_release())
 	await get_tree().process_frame
@@ -2158,13 +2156,8 @@ func _quick(app: App) -> void:
 	var top := func(cls): return app.get_children().filter(func(c): return is_instance_of(c, cls) and not c.is_queued_for_deletion())
 	var real := Game.state
 	var pins: Array = Progress.prefs.pinnedItems.duplicate()
-	WelcomeScreen.show_on(app)
-	var menu := ClassicMode.show_on(app, top.call(WelcomeScreen)[0])
-	menu.pressed.emit("Back")
-	await get_tree().process_frame
-	check(top.call(ClassicMode).is_empty() and top.call(WelcomeScreen).size() == 1, "the Play menu's Back: the title screen again")
-	menu = ClassicMode.show_on(app, top.call(WelcomeScreen)[0])
-	menu.get_node("Window/Content/HowToPlay").pressed.emit()
+	var menu := WelcomeScreen.show_on(app)
+	app.replay_tutorial()  # Settings' How to Play
 	check(QuickRules.running() and Game.ctx.get("demo") and Game.state != real and not menu.visible and not app.hub.visible, "Quick Rules: its own run, the menu and the hub out of sight")
 	var q := QuickRules.current
 	# Every picture is one of the game's images (no device emoji), and nothing wraps alone.
@@ -2231,7 +2224,7 @@ func _quick(app: App) -> void:
 	check(dealt, "the challenge's hand was dealt")
 	check(no_mouse.is_empty(), "Professor Mouse is on every step (missing: %s)" % [no_mouse])
 	check(Game.state == real and Game.state.items == ["Water", "Sand"] and Progress.prefs.pinnedItems == pins and not Game.ctx.has("demo"), "the real run and the pins are as they were")
-	check(menu.visible and app.hub.visible and app.hub.button("market").visible and app.panel == "", "back at the Play menu, the hub whole")
+	check(menu.visible and app.hub.visible and app.hub.button("market").visible and app.panel == "", "back at the title screen, the hub whole")
 	# ✕ and Back ask first.
 	QuickRules.begin(app, Callable())
 	await get_tree().process_frame

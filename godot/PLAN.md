@@ -155,7 +155,24 @@ trimmed", 2026-12-14).
    balance, `tools/make_sounds.py` makes the files; the style is written there).
    Music: the user brings their own later.
 3. **Draft & Craft: Ghost Race** (MECHANICS.md "F12", designed with the user 2026-12-18). Steps 1-4 built 2026-12-18 (create, race, share by code, built-in ghosts). The user adds built-in ghosts by code: `python godot/tools/add_ghost.py CODE` (into `data/ghosts.json`, empty so far).
-4. To talk through first: **Mega Projects** and **Adventure Mode**.
+3b. **Home screen and menus redesign** (the user, 2026-12-18: the title screen plus everything it opens: Play/Continue,
+   New Game, the mode pick, Ghost Race, Missions, History, Trophies, Collections, Settings). Reviewed 2026-12-18
+   (shots: welcome, classic_mode, mode_pick, missions, trophies, history_open, coll_menu, settings, race_list).
+   Go given 2026-12-18 (the user's mockup: Continue + "Turn 7", New Game, a wood dock of 4 round icons, gear top right).
+   **Built: d (the title, 2026-12-18; the Classic window removed).** Next: a, b, c, e, f. Flow like the showdown: reference images, an image-generator
+   mockup, then Godot. Proposed layout A: logo up top, one big Continue (the saved run's mode icon + turn) with New
+   Game under it, a row of round icon buttons like the hub's bottom bar (Collections, Trophies, History, Combo Lab),
+   the gear top right like the hub's; the Classic window goes. (B, not picked: the mode cards on the title itself.)
+   Steps, quick ones first:
+   a. Every menu window: X top right (no Back), whole rows tappable (no "Open"/"View" pills), the intro sentences
+      cut to a count chip and a "?" (History, Trophies, Ghosts, Collections).
+   b. Icons: Collections and Trophies stop sharing the trophy (Collections: star/book; Trophies: trophy); real
+      images, not device emoji, on the title and the mode pick.
+   c. Settings: Sound and Music on/off (none yet).
+   d. The title: layout A; History moves there from the Classic window.
+   e. New Game -> the mode pick over the title art, not over the old run's hub; mode cards with art, one short line;
+      Draft & Craft's Solo / Ghost Race as two buttons on its card (not a second window).
+   f. Collections' window matches the others (parchment, not navy inside parchment).
 5. **New mechanics, designed first with godot-grill** (draft ideas: MECHANICS.md):
    Catalysts (a choice of 2-4 passive rule-benders, awarded at points in the
    run), Stakes (difficulty picked at the start, like Balatro's), Station events
@@ -557,6 +574,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (12): Title screen layout A (PLAN 3b d): `WelcomeScreen` has Continue/New Game (moved from the deleted `ClassicMode`), a `HubWood` dock of `RoundButton`s (Collections, Trophies, History, Combo Lab), the gear; screens `welcome`, `welcome_new` (no save: Play, New Game hidden).
 - 2026-12-18 (11): Showdown redesign (`Showdown`): plates (`_plate`), muted halves with a gold seam, big scores + VS (`_score_row`), meters on coloured pills, combo icons/capstone icons/badges in one row per tray (`_tray_row`), fixed slots (`_lay`, `_fit`), crown on the winner; capstone button hidden there (rim tagged `mat:capstone:rim`). New screen `draft_showdown_big`.
 - 2026-12-18 (11): Ghost Race review fixes: each round keeps its shared challenge (`o`; racing uses the ghost's own, the seed only for older ghosts); Mirrors recorded as the card they copy; loaded ghosts keep galactic marks (`k`) and checked challenges; never the same challenge twice in a row; round `w` dropped. Left: deleting ghosts (needs UI), a rate limit on the service. Note: the redesigned showdown (34299b1) has texts under 11px (`--screens draft_showdown`).
 - 2026-12-18 (10): A station rule's window with no station display (a Ghost Race's) showed only its name: its words now under it (`OrderInfo._build`; screen `race_rule`).
