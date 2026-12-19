@@ -200,6 +200,21 @@ trimmed", 2026-12-14).
    gone). Open: 1 (reward picks with the thumb: a) the choices at the bottom, or b) instant picks with no
    confirm button); 4 (the run's end: review its order of events; Ghost Race ends the moment the progress bar is
    full, solo too; no Grand Exhibition in D&C; the results over the map).
+   **Area 6, pop-ups, rewards and end screens: reviewed 2026-12-19, waiting for the user's picks** (shots in
+   `build/area6`, sheets `build/area6_sheet0-3.png`; the results mock-up of work queue 8 shot in all 4 modes):
+   1. Bonus Dice with none (reward_open): 5 lines ("1,234 Quarks: below the first breakpoint", "Becomes any element
+      at your station", "Use it from the Convert menu"): "No bonus dice this time" and the +1 ? only (its ? tile
+      already explains it).
+   2. New Items Unlocked: the cards on the dark, no button: how it closes isn't shown; a Nice button as the others.
+   3. Gathering (expand) and Draft & Craft's "Tap to Gather Elements!": dark navy boxes: parchment like the windows.
+   4. "You Found:" two looks: cards on the dark with a floating title (draft_prize), a parchment window
+      (draft_found): one, the parchment window.
+   5. Results (queue 8 mock-up): BEST DISPLAY is a dark panel inside the parchment (against the UI rules): the
+      Display Mat's own tan felt instead, as it looks in play.
+   6. Results: the section titles (BEST DISPLAY, BADGES, NEW TROPHIES) look ~10px: 11 at least.
+   7. Results: Missions' old "Mission Complete!" dialog and the old EndGame still show today (end_over, end_done,
+      mission_won): fine till queue 8 replaces them; nothing to fix there now.
+   Fine as they are: Capstone complete, Grand Exhibition medals, Galactic Pack, Choose an Activity.
    **Area 5 done 2026-12-19 (the user's picks, after mockups):** 1 the Market's lines kept; 2 Item Reference stays
    dark, its search and Sort styled as the Inventory's; 3 "Expand"/"Collapse" (was "Full breakdown"); 4 "To-Do
    List", no instruction line; 5 the To-Do details and the whole To-Do list parchment, its title band the hub's dark
