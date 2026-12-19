@@ -159,7 +159,7 @@ trimmed", 2026-12-14).
    New Game, the mode pick, Ghost Race, Missions, History, Trophies, Collections, Settings). Reviewed 2026-12-18
    (shots: welcome, classic_mode, mode_pick, missions, trophies, history_open, coll_menu, settings, race_list).
    Go given 2026-12-18 (the user's mockup: Continue + "Turn 7", New Game, a wood dock of 4 round icons, gear top right).
-   **Built: d (the title, 2026-12-18; the Classic window removed); a, b, c (2026-12-18: Sound was in Game Rules, moved to Settings; Music waits for the music; the "?" by the counts skipped, nothing lost but "trophies again once a day").** e (2026-12-18: the mode pick over the title art; Draft & Craft card with Solo / Ghost Race; still no ✕ on it, and Ghosts/Missions after it open over the hub).** Next: f. Flow like the showdown: reference images, an image-generator
+   **Built: d (the title, 2026-12-18; the Classic window removed); a, b, c (2026-12-18: Sound was in Game Rules, moved to Settings; Music waits for the music; the "?" by the counts skipped, nothing lost but "trophies again once a day"); e (2026-12-18: the mode pick over the title art; Draft & Craft card with Solo / Ghost Race; still no ✕ on it, and Ghosts/Missions after it open over the hub).** Next: f. Flow like the showdown: reference images, an image-generator
    mockup, then Godot. Proposed layout A: logo up top, one big Continue (the saved run's mode icon + turn) with New
    Game under it, a row of round icon buttons like the hub's bottom bar (Collections, Trophies, History, Combo Lab),
    the gear top right like the hub's; the Classic window goes. (B, not picked: the mode cards on the title itself.)
