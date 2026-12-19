@@ -11,6 +11,7 @@ const MAT := Color("#122e3c")
 const QUARK := Color("#7b3fc4")  # the Quarks number: the one coloured stat
 
 var mode := "classic"
+var open_deck := ""  # "you" / "ghost": that deck's window open (a tap on CARDS / the ghost's side)
 var inner := 0.0
 
 
@@ -21,6 +22,9 @@ func _ready() -> void:
 	if i >= 0:
 		var m: PackedStringArray = list[i + 1].split(":")
 		mode = m[1]
+	var o := list.find("--open")
+	if o >= 0:
+		open_deck = list[o + 1]
 	await get_tree().process_frame
 	_build()
 
@@ -63,6 +67,50 @@ func _build() -> void:
 	var h := body.size.y + 62 + 26
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, (size.y - h) / 2)
+	if open_deck != "":
+		_deck_window("Your Deck" if open_deck == "you" else "Sunny Koala's Deck", _deck(open_deck == "you"))
+
+
+
+
+## Sample final decks.
+func _deck(mine: bool) -> Array:
+	var tier: Dictionary = Data.t("ITEM_TIER")
+	var all: Array = tier.keys().filter(func(n): return tier[n] != "CREATION")
+	return all.slice(0, 18) if mine else all.slice(20, 34)
+
+
+## A deck: every card, 4 a row with names, on parchment; the X closes it.
+func _deck_window(title: String, cards: Array) -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.5)
+	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(dim)
+	var w := minf(420, size.x - 20)
+	var iw := w - 2 * 22
+	var win: ParchmentWindow = Tok.make("res://ui/pieces/parchment_window.tscn")
+	win.title = title
+	add_child(win)
+	var count := Tok.label("%d cards" % cards.size(), 12, NOTE, 900)
+	count.position = Vector2(22, 50)
+	win.add_child(count)
+	var gap := 6.0
+	var cw := floorf((iw - 3 * gap) / 4)
+	var ch := cw * 1.25
+	for i in cards.size():
+		var c := ItemCard.make(cards[i], {})
+		c.size = Vector2(cw, ch)
+		c.position = Vector2(22 + (i % 4) * (cw + gap), 74 + (i / 4) * (ch + gap))
+		win.add_child(c)
+	var h := 74 + ceilf(cards.size() / 4.0) * (ch + gap) + 20
+	win.size = Vector2(w, h)
+	win.position = Vector2((size.x - w) / 2, (size.y - h) / 2)
+	var close := TextureRect.new()
+	close.texture = load("res://assets/ui/btn_close.webp")
+	close.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	close.size = Vector2(38, 38)
+	close.position = Vector2(w - 30, -8)
+	win.add_child(close)
 
 
 ## Sample runs, one per mode.
@@ -77,13 +125,13 @@ func _data() -> Dictionary:
 		"draft":  # the capstone isn't on the board: its own section on top
 			return {"title": "You Won!", "capstone": caps[2], "cards": cards.slice(1), "best": "2,150",
 				"row": ["badges", badges.slice(0, 7)], "row_title": "BADGES",
-				"stats": [["QUARKS", "5,600"], ["BEATEN", "6"], ["CARDS", "18"], ["TURNS", "21"]],
+				"stats": [["QUARKS", "5,600"], ["CARDS", "18"], ["TURNS", "21"]],
 				"go": "New Game", "other": "Main Menu"}
 		"race":
 			return {"title": "You Won!", "capstone": caps[2], "cards": cards.slice(1), "best": "1,500",
 				"vs": [[caps[2], "You", "1,500"], [caps[5], "Sunny Koala", "1,320"]],
 				"row": ["badges", badges.slice(3, 8)], "row_title": "BADGES",
-				"stats": [["ROUNDS", "11"], ["BEATEN", "5"], ["CARDS", "14"]],
+				"stats": [["ROUNDS", "11"], ["CARDS", "14"]],
 				"go": "Rematch", "other": "Main Menu"}
 		"mission":
 			return {"title": "Mission Complete!", "stars": 3, "cards": cards.slice(1, 5), "best": "640",
@@ -181,6 +229,12 @@ func _icon_row() -> Control:
 	return col
 
 
+func _deck_pic(px: float) -> TextureRect:
+	var t := Tok.icon("🃏", px)
+	t.size_flags_vertical = SIZE_SHRINK_CENTER
+	return t
+
+
 ## An item in a round gold rim (Classic's capstones row).
 func _round_icon(n: String, px: float) -> Control:
 	var r := ItemCard.round_rim(px)
@@ -208,7 +262,12 @@ func _versus(sides: Array) -> Control:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", -4)
 		col.add_child(Tok.label(side[1], 15, INK, 900))
-		col.add_child(Tok.label(side[2], 22, QUARK if i == 0 else NOTE, 900))
+		var sc := HBoxContainer.new()
+		sc.add_theme_constant_override("separation", 4)
+		sc.add_child(Tok.label(side[2], 22, QUARK if i == 0 else NOTE, 900))
+		if i == 1:  # tapped: the ghost's final deck
+			sc.add_child(_deck_pic(20))
+		col.add_child(sc)
 		row.add_child(col)
 	return row
 
@@ -239,9 +298,17 @@ func _stats() -> Control:
 		cell.add_theme_constant_override("separation", -2)
 		var t := Tok.label(st[i][0], 11, NOTE, 900)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var v := Tok.label(st[i][1], 26, QUARK if st[i][0] == "QUARKS" else INK, 900)
-		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var num := Tok.label(st[i][1], 26, QUARK if st[i][0] == "QUARKS" else INK, 900)
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var v: Control = num
 		cell.add_child(t)
+		if st[i][0] == "CARDS":  # tapped: the final deck
+			var hb := HBoxContainer.new()
+			hb.alignment = BoxContainer.ALIGNMENT_CENTER
+			hb.add_theme_constant_override("separation", 4)
+			hb.add_child(_deck_pic(22))
+			hb.add_child(v)
+			v = hb
 		cell.add_child(v)
 		row.add_child(cell)
 	return row

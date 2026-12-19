@@ -284,8 +284,10 @@ trimmed", 2026-12-14).
    best-scoring mat on the mat's dark cloth, its cards in two rows, size capped at 80px wide, its score on a gold chip);
    the icon row (Classic: CAPSTONES made; Draft/races: BADGES, 52px, 5 a row; missions: GOAL items); the stats strip
    (small label over a big number, no icons, gold lines between; QUARKS first and the only purple number; Classic:
-   Quarks, Items, Item Score, Capstones x/8; Draft: Quarks, Beaten, Cards, Turns; race: Rounds, Beaten, Cards (the scores
-   are in the VS line); mission: Turns, Quarks, Cards); NEW TROPHIES tiles as now; buttons: round 📖 Collection,
+   Quarks, Items, Item Score, Capstones x/8; Draft: Quarks, Cards, Turns; race: Rounds, Cards (the scores
+   are in the VS line); no "Beaten" (the user, 2026-12-19). A tap on CARDS (a 🃏 by its number) opens the run's final
+   deck; a race: a tap on the ghost's side of the VS line (a 🃏 by its score) opens the ghost's deck: a parchment window
+   with the X, "N cards", every card 4 a row (the game's deck view only shows the live deck: a new small window); mission: Turns, Quarks, Cards); NEW TROPHIES tiles as now; buttons: round 📖 Collection,
    brown other (Main Menu / Missions), green go (New Game / Rematch / Next Mission). Section titles kept.
    Dropped: the sentence under the title, Biggest Turn, Most Visited, the big headline number.
    Needs: the best display's cards saved per run (new save field next to `bestMatScore`; old saves: no display shown).
