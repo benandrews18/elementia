@@ -325,7 +325,7 @@ godot/
 
 ## Decisions
 
-- 2026-12-18: Showdowns are an arena split (muted red top, navy bottom, plates, two meters, big scores + VS) laid out in fixed slots: only the displays scale; trays are edge-to-edge darker bands, no box (the user).
+- 2026-12-18: Showdowns are an arena split (muted red top, navy bottom, plates, two meters, big scores + VS) laid out in fixed slots sized for the biggest display at full size (the hub's room used; shrinking only if a screen can't fit it); trays are edge-to-edge darker bands, no box (the user).
 - 2026-12-18: Station displays score from the 2nd breakpoint to halfway to the 3rd, with their own capstone's passive (the user).
 
 Recorded so they aren't re-argued. Add new ones with the date.

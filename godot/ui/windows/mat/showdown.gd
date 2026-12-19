@@ -10,13 +10,13 @@ signal finished(won: bool)
 signal tick  # both counts' beats, together
 
 const SLIDE := 0.45
-const GAP := 6.0
+const GAP := 4.0
 const HOLD := 1.1  # the result, a moment, before the rewards
 ## The arena split (the user, 2026-12-18): their half red on top, the player's blue below, a plate each, the scores and VS between.
-const PLATE := 58.0
-const S_H := 46.0
-const TRAY := 44.0  # each side's combo icons' band
-const BADGE_ROOM := 18.0  # under the player's page: its badges peek out
+const PLATE := 48.0
+const S_H := 38.0
+const TRAY := 36.0  # each side's combo icons' band
+const BADGE_ROOM := 10.0  # under the player's page: its badges peek out
 const RED := Color("#c0392b")
 const BLUE := Color("#2471c8")
 
@@ -59,7 +59,7 @@ static func play(app: App, station: Dictionary, done: Callable) -> Showdown:
 
 func _ready() -> void:
 	var w := size.x
-	var hub_top := size.y - HubBar.H
+	var hub_top := size.y  # the hub under the showdown, covered: its room is the displays' (the user, 2026-12-18: never shrink them unless they can't fit)
 	var bg := ColorRect.new()
 	bg.color = Color("#16324f")  # muted halves (the user, 2026-12-18)
 	bg.size = size
@@ -121,7 +121,7 @@ func _ready() -> void:
 	var H := QuarkMeter.H
 	var mw := w - 2 * _mat.side
 	var plate_y := _mat.top + 4
-	var you_y := hub_top - PLATE - 6
+	var you_y := hub_top - PLATE - 8
 	var sc_y := roundf((you_y - BADGE_ROOM - S_H + plate_y + PLATE) / 2)  # the scores: the two mats' slots alike
 	_lay = {"plate": plate_y, "sc": sc_y, "rq": sc_y - GAP - H, "tt": sc_y - 2 * GAP - H - TRAY,
 		"qm": sc_y + S_H + GAP, "mt": sc_y + S_H + 2 * GAP + H}
@@ -265,14 +265,14 @@ func _plate(key: String, text: String, col: Color, w: float) -> Control:
 	var c := Control.new()
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	c.size = Vector2(w, PLATE)
-	var px := Tok.fit_px(text, Tok.font(900), 26, w - PLATE - 120)
+	var px := Tok.fit_px(text, Tok.font(900), 22, w - PLATE - 120)
 	var tw := Tok.font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var pill_w := tw + 34 + PLATE * 0.5
 	var x := (w - PLATE - pill_w + PLATE * 0.5) / 2
 	var pill := Panel.new()
 	pill.add_theme_stylebox_override("panel", Tok.box(col, 999, 3, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.4)))
-	pill.position = Vector2(x + PLATE * 0.5, 9)
-	pill.size = Vector2(pill_w, PLATE - 18)
+	pill.position = Vector2(x + PLATE * 0.5, 7)
+	pill.size = Vector2(pill_w, PLATE - 14)
 	c.add_child(pill)
 	var l := Tok.label(text, px, Color.WHITE, 900)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
@@ -287,8 +287,8 @@ func _plate(key: String, text: String, col: Color, w: float) -> Control:
 	ring.size = Vector2(PLATE, PLATE)
 	ring.set_meta("cmp", "showdown:ring")
 	c.add_child(ring)
-	var ic := Tok.icon(key, PLATE - 20)
-	ic.position = Vector2(10, 10)
+	var ic := Tok.icon(key, PLATE - 16)
+	ic.position = Vector2(8, 8)
 	ring.add_child(ic)
 	Juice._ignore_mouse(c)
 	return c
@@ -299,7 +299,7 @@ func _score_row(w: float) -> Control:
 	var c := Control.new()
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	c.size = Vector2(w, S_H)
-	var vs := 58.0
+	var vs := 50.0
 	var pw := (w - 2 * _mat.side - vs - 8) / 2
 	for i in 2:
 		var col: Color = [RED, BLUE][i]
@@ -308,7 +308,7 @@ func _score_row(w: float) -> Control:
 		pill.size = Vector2(pw, S_H)
 		pill.position.x = _mat.side if i == 0 else w - _mat.side - pw
 		c.add_child(pill)
-		var n := Tok.label("0", 32, Color.WHITE, 900)
+		var n := Tok.label("0", 28, Color.WHITE, 900)
 		n.add_theme_color_override("font_outline_color", col.darkened(0.5))
 		n.add_theme_constant_override("outline_size", 6)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -322,7 +322,7 @@ func _score_row(w: float) -> Control:
 	v.size = Vector2(vs, vs)
 	v.position = Vector2((w - vs) / 2, (S_H - vs) / 2)
 	c.add_child(v)
-	var t := Tok.label("VS", 24, Tok.GLOW, 900)
+	var t := Tok.label("VS", 21, Tok.GLOW, 900)
 	t.add_theme_color_override("font_outline_color", Color("#3a2008"))
 	t.add_theme_constant_override("outline_size", 6)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
