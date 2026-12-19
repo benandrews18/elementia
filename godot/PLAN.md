@@ -223,6 +223,10 @@ trimmed", 2026-12-14).
    generated image mock-ups first, rebuilt in Godot for review, then built). Today: 3 layouts (Classic: the ask as
    the title, icons only, no words; D&C rules: "Station Challenge" or the rule's name with a line of text; the
    station's pick: Back/Go), tags in 3 colours, an X and an OK both, Cave-In's icon unrelated to its rule.
+   **Built 2026-12-19 (26e2b91):** 1-4, 5 (tan mat), R2 (no Capstones stat; the user kept the icons), station header
+   and map preview in `Tok.PARCH_WINDOW` (#fcdf98, the windows' paper; `PARCHMENT` stays the card faces). 6: titles were
+   11 already; R3: fine. **Next: the 8 station rule icons (the user makes them from the prompt), then the challenge
+   window rebuilt in Godot as a mock-up.**
    Also (the user, 2026-12-19): the station shop's header (name, elements found) should match the map's parchment
    station preview.
    **Area 5 done 2026-12-19 (the user's picks, after mockups):** 1 the Market's lines kept; 2 Item Reference stays
