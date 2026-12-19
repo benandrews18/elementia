@@ -200,7 +200,11 @@ trimmed", 2026-12-14).
    gone). Open: 1 (reward picks with the thumb: a) the choices at the bottom, or b) instant picks with no
    confirm button); 4 (the run's end: review its order of events; Ghost Race ends the moment the progress bar is
    full, solo too; no Grand Exhibition in D&C; the results over the map).
-   **Area 5, Market, Items, Inventory, To-Do List: reviewed 2026-12-19, waiting for the user's picks** (16 shots in
+   **Area 5 done 2026-12-19 (the user's picks, after mockups):** 1 the Market's lines kept; 2 Item Reference stays
+   dark, its search and Sort styled as the Inventory's; 3 "Expand"/"Collapse" (was "Full breakdown"); 4 "To-Do
+   List", no instruction line; 5 the To-Do details and the whole To-Do list parchment, its title band the hub's dark
+   brown (#44270f); 6 no "Here's your reward". Rule: windows and the To-Do tray parchment, screens dark.
+   **Area 5: reviewed 2026-12-19** (16 shots in
    `build/area5`, sheets `build/area5_sheet0-2.png`):
    1. Market: "Tap items to craft and earn" beside its title and "Must be crafted at their own station" beside
       Capstones: intro lines; drop them (the "?" stays).

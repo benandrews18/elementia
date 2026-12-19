@@ -18,6 +18,10 @@ static func make(n: int, done: Callable) -> RowReward:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var win: ParchmentWindow = $Window
+	$Window/Text.visible = false  # no "Here's your reward" (the user, 2026-12-19): the rest moves up into its place
+	for n in [$Window/Plus, $Window/Squares, $Window/Nice]:
+		n.position.y -= 30
+	win.size.y -= 30
 	var w := minf(420, size.x - 40)
 	var h := win.size.y
 	win.size.x = w

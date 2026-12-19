@@ -1,6 +1,6 @@
 ## One item on the Items screen (the user, 2026-12-03): its picture with 📌 on
 ## the corner, the name (✓ when owned) and suit costs, its points, its parts,
-## "▸ Full breakdown" and the stations that make it. A tap on the row opens or
+## "▸ Expand" and the stations that make it. A tap on the row opens or
 ## closes its breakdown (RefTree, dark) under it. The look is ui/pieces/ref_row.tscn.
 class_name RefRow
 extends Panel
@@ -47,7 +47,7 @@ func fill(e: Dictionary, w: float, open: bool, tree: RefTree) -> float:
 	$Pts/Row/Num.text = str(int(e.points))
 	for st in _homes(e.name):
 		$Where.add_child(Tok.icon(Catalog.station(st).emoji, 20))
-	$Expand/Label.text = "Hide full breakdown" if open else "Full breakdown"
+	$Expand/Label.text = "Collapse" if open else "Expand"  # short words (the user, 2026-12-19; was "Full breakdown")
 	var arrow := RefTree.arrow(open, Color("#ffebb3"))
 	arrow.scale = Vector2(0.7, 0.7)
 	arrow.position = Vector2(0, 6.5)

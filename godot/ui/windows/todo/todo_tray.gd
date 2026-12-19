@@ -101,22 +101,16 @@ func _redraw() -> void:
 	var y := 20.0
 	$Tray/Scroll/List/Pin.visible = not names.is_empty()
 	$Tray/Scroll/List/Pinned.visible = not names.is_empty()
-	$Tray/Scroll/List/Glass.visible = not names.is_empty()
-	$Tray/Scroll/List/Tracked.visible = not names.is_empty()
+	$Tray/Scroll/List/Glass.visible = false  # one line, "To-Do List" (the user, 2026-12-19)
+	$Tray/Scroll/List/Tracked.visible = false
 	$Tray/Scroll/List/Head.size.x = _scroll.size.x  # the title's darker band (the user, 2026-11-26)
 	if not names.is_empty():
-		y += 26 + 24 + 22  # the two-line title on its band
+		y += 26 + 24  # the title on its band
 		var hint = Game.todo_hint() if hint_open else null
 		_hint_name = hint.name if hint != null else ""
 		y = _hint_button(y) + 10
 		if hint_open:
 			y = _hint_card(hint, y, w) + 16
-		if Game.ctx.get("tracked") == null:  # a nudge, not a pick (the user, 2026-11-26)
-			var tip := Tok.label("Tap items to view details", 13, Tok.INK2, 700)  # the user's words, 2026-11-26
-			tip.position = Vector2(20, y)
-			tip.set_meta("cmp", "todo:tip")
-			_list.add_child(tip)
-			y += 22
 		y += 4
 		for n in names:
 			y = _row(Catalog.entry(n), y, _scroll.size.x)
@@ -200,14 +194,14 @@ func _toggle(path: String) -> void:
 func _hint_button(y: float) -> float:
 	var text := "Hide Hint" if hint_open else "Get a Hint"
 	var b := Panel.new()
-	b.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.08), 16))
+	b.add_theme_stylebox_override("panel", Tok.box(Color(0, 0, 0, 0.08), 16))
 	var tw := Tok.font(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	b.size = Vector2(tw + 26 + 28, 32)
 	b.position = Vector2(20, y)
 	var ic := Tok.icon(Data.t("ITEM_EMOJI")["Light Bulb"], 15)
 	ic.position = Vector2(16, 8.5)
 	b.add_child(ic)
-	var l := Tok.label(text, 13, Tok.INK2, 800)
+	var l := Tok.label(text, 13, Tok.PARCH_TEXT, 800)
 	l.position = Vector2(36, 6)
 	b.add_child(l)
 	b.gui_input.connect(func(ev): if Tap.tap(ev):
@@ -260,12 +254,12 @@ static func _trails(root: String, target: String) -> Array:
 ## for:" and each pinned item that needs it, then where it's made.
 func _hint_card(hint, y: float, w: float) -> float:
 	var card := Panel.new()
-	card.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.06), 12))
+	card.add_theme_stylebox_override("panel", Tok.box(Color(0, 0, 0, 0.06), 12))
 	card.position = Vector2(20, y)
 	card.set_meta("cmp", "todo:hintcard")
 	_list.add_child(card)
 	if hint == null:
-		var none := Tok.label("Everything on your list is already crafted!", 13, Tok.INK2, 700)
+		var none := Tok.label("Everything on your list is already crafted!", 13, Tok.PARCH_TEXT, 700)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.custom_minimum_size = Vector2(w - 28, 0)
 		none.position = Vector2(14, 12)
@@ -275,7 +269,7 @@ func _hint_card(hint, y: float, w: float) -> float:
 		card.size = Vector2(w, nh + 24)
 		return y + card.size.y
 	var ly := 10.0
-	var top := Tok.label("Try crafting...", 13, Tok.INK2, 800)
+	var top := Tok.label("Try crafting...", 13, Tok.PARCH_NOTE, 800)
 	top.position = Vector2(14, ly)
 	card.add_child(top)
 	ly += 24
@@ -288,19 +282,19 @@ func _hint_card(hint, y: float, w: float) -> float:
 					Game.set_tracked(null)
 				else:
 					Game.track(hn)))
-	ly = _icon_line(card, hint.entry.emoji, hint.name, ly, w - BTN - 8, 26, 16, Color.WHITE, 900, true)
+	ly = _icon_line(card, hint.entry.emoji, hint.name, ly, w - BTN - 8, 26, 16, Tok.PARCH_INK, 900, true)
 	var others: Array = hint.roots.filter(func(r): return r != hint.name)
 	if not others.is_empty():
 		ly += 4
-		var nf := Tok.label("Needed for:", 12, Tok.INK2, 800)
+		var nf := Tok.label("Needed for:", 12, Tok.PARCH_NOTE, 800)
 		nf.position = Vector2(14, ly)
 		card.add_child(nf)
 		ly += 20
 		for r in others:
-			ly = _icon_line(card, Catalog.entry(r).emoji, r, ly, w, 18, 13, Tok.INK, 700, true)
+			ly = _icon_line(card, Catalog.entry(r).emoji, r, ly, w, 18, 13, Tok.PARCH_INK, 700, true)
 	ly += 4
 	for h in hint.homes:  # where it's made
-		ly = _icon_line(card, Catalog.station(h).emoji, h, ly, w, 16, 12, Tok.GOLD, 700)
+		ly = _icon_line(card, Catalog.station(h).emoji, h, ly, w, 16, 12, Color("#9a6a12"), 700)
 	card.size = Vector2(w, ly + 8)
 	return y + card.size.y
 
@@ -335,7 +329,7 @@ func _row(e: Dictionary, y: float, w: float) -> float:
 	_list.add_child(row)
 	if detail == e.name:
 		var sel := ColorRect.new()  # lit while the panel shows it: a stronger wash and a gold edge
-		sel.color = Color(1, 1, 1, 0.16)
+		sel.color = Color(0, 0, 0, 0.08)
 		sel.size = row.size
 		sel.mouse_filter = MOUSE_FILTER_IGNORE
 		row.add_child(sel)
@@ -354,11 +348,11 @@ func _row(e: Dictionary, y: float, w: float) -> float:
 		g.set_meta("cmp", "todo:lead")
 		row.add_child(g)
 	var px := _name_px(e.name)  # the name stays readable beside the details panel
-	var nl := Tok.label(e.name, px, Color("#5fd38a") if owned else Color.WHITE, 800)
+	var nl := Tok.label(e.name, px, Color("#2e8b4f") if owned else Tok.PARCH_INK, 800)
 	nl.position = Vector2(56, 10 + (15 - px) * 0.6)
 	row.add_child(nl)
 	var pc := RefTree.parts(e)
-	var sub := Tok.label(_sub_text(e), 12, RefTree.GREEN if RefTree.ready(e.name) else Color("#8fa3b5"), 700)
+	var sub := Tok.label(_sub_text(e), 12, Color("#2e8b4f") if RefTree.ready(e.name) else Tok.PARCH_NOTE, 700)
 	sub.position = Vector2(56, 31)
 	sub.set_meta("cmp", "todo:bar:%d/%d" % [pc.x, pc.y])
 	row.add_child(sub)
@@ -374,7 +368,7 @@ func _row(e: Dictionary, y: float, w: float) -> float:
 				else:
 					Game.track(e.name)))
 	var line := ColorRect.new()
-	line.color = Color(1, 1, 1, 0.07)
+	line.color = Color(0, 0, 0, 0.08)
 	line.position = Vector2(14, ROW_H - 1)
 	line.size = Vector2(w - 28, 1)
 	line.mouse_filter = MOUSE_FILTER_IGNORE
@@ -388,8 +382,8 @@ const BTN := 34.0
 ## A row's square button: lit gold while on, else a raised dark tile.
 func _button(emoji: String, on: bool, at: Vector2, cmp: String, act: Callable) -> Control:
 	var b := Panel.new()
-	b.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD if on else Color(1, 1, 1, 0.12), 8, 1.5,
-		Color.BLACK if on else Color(1, 1, 1, 0.35), 3, 2, Color(0, 0, 0, 0.35)))
+	b.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD if on else Color(0, 0, 0, 0.08), 8, 1.5,
+		Color.BLACK if on else Color(0, 0, 0, 0.25), 3, 2, Color(0, 0, 0, 0.35)))
 	b.size = Vector2(BTN, BTN)
 	b.position = at
 	b.set_meta("cmp", cmp)
@@ -427,7 +421,7 @@ func _details() -> void:
 	var h: float = $Tray.size.y  # always full height (the user, 2026-11-27)
 	var panel := Panel.new()
 	panel.name = "Details"
-	panel.add_theme_stylebox_override("panel", Tok.box(Color("#1d4456"), 0, 0, Color.BLACK, 14, 0, Color(0, 0, 0, 0.5)))
+	panel.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 0, 0, Color.BLACK, 14, 0, Color(0, 0, 0, 0.5)))  # parchment (the user, 2026-12-19; was navy)
 	panel.position = Vector2(_left(), 0)
 	panel.size = Vector2(dw, h)
 	panel.set_meta("cmp", "todo:details")
@@ -445,7 +439,7 @@ func _details() -> void:
 	var dy := _details_head(body, e, dw)
 	if Game.ctx.get("tracked") == null and not QuickRules.no_track():  # a nudge, not a pick
 		body.add_child(_track_tip(Vector2(62, 103 + dy)))
-	var tree := RefTree.new(RefTree.FLAT, _toggle)
+	var tree := RefTree.new(RefTree.FLAT.merged({"ink": Tok.PARCH_INK, "dim": Tok.PARCH_NOTE, "have_ink": Color("#2e8b4f"), "rule": Color(0, 0, 0, 0.14)}, true), _toggle)
 	tree.hint_name = _hint_name if hint_open else focus
 	var y := tree.nodes(body, RefTree.components(e), "ref/" + e.name, {e.name: true}, Vector2(8, 122 + dy), dw - 16)
 	body.custom_minimum_size = Vector2(dw, y + 24)
@@ -476,15 +470,15 @@ func _details_head(body: Control, e: Dictionary, dw: float) -> float:
 	body.add_child(ic)
 	body.add_child(RefTree.suit_row(e.name, Vector2(36, 64), 14))  # its suit cost, under the picture
 	var px := Tok.fit_px(e.name, Tok.font(900), 19, dw - 68 - 50)
-	var nl := Tok.label(e.name, px, Color.WHITE, 900)
+	var nl := Tok.label(e.name, px, Tok.PARCH_INK, 900)
 	nl.position = Vector2(68, 12 + (19 - px) * 0.6)
 	body.add_child(nl)
 	var pc := RefTree.parts(e)
-	var line := Tok.label("%d/%d parts" % [pc.x, pc.y], 13, RefTree.GREEN if RefTree.ready(e.name) else Tok.INK2, 700)
+	var line := Tok.label("%d/%d parts" % [pc.x, pc.y], 13, Color("#2e8b4f") if RefTree.ready(e.name) else Tok.PARCH_TEXT, 700)
 	line.position = Vector2(68, 38)
 	body.add_child(line)
 	var bar := Panel.new()  # the parts bar
-	bar.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.12), 4))
+	bar.add_theme_stylebox_override("panel", Tok.box(Color(0, 0, 0, 0.12), 4))
 	bar.position = Vector2(68, 62)
 	bar.size = Vector2(dw - 68 - 16, 8)
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
@@ -500,12 +494,12 @@ func _details_head(body: Control, e: Dictionary, dw: float) -> float:
 		var sic := Tok.icon(Catalog.station(st).emoji, 14)
 		sic.position = Vector2(68, sy)
 		body.add_child(sic)
-		var sl := Tok.label(st, 12, Tok.INK2, 600)
+		var sl := Tok.label(st, 12, Tok.PARCH_TEXT, 600)
 		sl.position = Vector2(68 + 17, sy - 2)
 		body.add_child(sl)
 		sy += 18
 	var dy := maxf(0, sy - 98)  # past the first line
-	var head := Tok.label("PARTS", 11, Color("#8fa3b5"), 800)
+	var head := Tok.label("PARTS", 11, Tok.PARCH_NOTE, 800)
 	head.position = Vector2(14, 104 + dy)
 	body.add_child(head)
 	return dy
@@ -519,7 +513,7 @@ func _track_tip(at: Vector2) -> Control:
 	tip.set_meta("cmp", "todo:tip")
 	var x := 0.0
 	for part in ["Tap", "🔍", "on a part to track it"]:
-		var n: Control = Tok.icon(part, 14) if part == "🔍" else Tok.label(part, 12, Tok.GOLD, 700)
+		var n: Control = Tok.icon(part, 14) if part == "🔍" else Tok.label(part, 12, Color("#9a6a12"), 700)
 		n.position = Vector2(x, 1 if part == "🔍" else 0)
 		tip.add_child(n)
 		x += 14.0 if part == "🔍" else Tok.font(700).get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x

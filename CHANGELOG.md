@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 
+- To-Do List: parchment, one title ("To-Do List"), its item details parchment too. Item Reference: "Expand" on each item, the search and sort boxes match the Inventory's. "Market item made!" is shorter.
 - Map: a station's preview at the top is parchment (it was dark wood).
 - Draft & Craft's board: the finish is a checkered flag. The Round window says less (three short lines).
 - Draft & Craft: a run ends the moment your score fills the board (no Grand Exhibition, no rewards after it): the board fills to the top and the results show over it. Ghost Races too. The results show the run's total Quarks (it said 0).

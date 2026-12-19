@@ -38,6 +38,7 @@ func _ready() -> void:
 	add_child(_later)
 	$Scroll/Page/Title/Icon.texture = Data.icon("📖")
 	$Scroll/Page/Title/Icon.visible = $Scroll/Page/Title/Icon.texture != null
+	_style_bar()
 	$Bar/Search.text = query
 	$Bar/Search.text_changed.connect(func(t):
 		query = t
@@ -274,3 +275,29 @@ func _layout() -> void:
 ## The search bar: under the title, then stuck under the Quark bar (sticky).
 func _stick() -> void:
 	$Bar.position = Vector2(12, _scroll.position.y + maxf(0, 50.5 - _scroll.scroll_vertical))
+
+
+## The search field and the sort list as the Inventory's search (the user, 2026-12-19; were Godot's dark boxes).
+func _style_bar() -> void:
+	var field := Tok.box(Tok.SUNKEN, 8, 1.5, Tok.LINE)
+	field.content_margin_left = 10
+	field.content_margin_right = 8
+	var search: LineEdit = $Bar/Search
+	for k in ["normal", "focus"]:
+		search.add_theme_stylebox_override(k, field)
+	search.add_theme_color_override("font_color", Tok.INK)
+	search.add_theme_color_override("font_placeholder_color", Tok.MUTE)
+	search.add_theme_color_override("caret_color", Tok.INK)
+	var sort: OptionButton = $Bar/Sort
+	for k in ["normal", "hover", "pressed", "focus"]:
+		sort.add_theme_stylebox_override(k, field)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		sort.add_theme_color_override(k, Tok.INK)
+	var pop := sort.get_popup()
+	var menu := Tok.box(Tok.SUNKEN, 8, 1.5, Tok.LINE)
+	menu.set_content_margin_all(6)
+	pop.add_theme_stylebox_override("panel", menu)
+	pop.add_theme_stylebox_override("hover", Tok.box(Tok.LINE, 6))
+	pop.add_theme_color_override("font_color", Tok.INK)
+	pop.add_theme_color_override("font_hover_color", Tok.INK)
+	pop.add_theme_font_override("font", Tok.font(700))
