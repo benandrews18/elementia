@@ -2,6 +2,10 @@
 
 ## 2026-12-18
 
+- Sailboat now needs Water too (Canoe + Fabric + Water).
+- Badges on offer show their names under them, like Your Badges.
+- Choosing a badge: it flies into Your Badges (an empty place, or knocks out the one it replaces); the small badges by Pass are gone.
+- Ghost Race: the ghost's badges sit under its mat's bottom-right corner, like yours; on the map you and the ghost each have your own track; station stops no longer get red/blue rings.
 - Ghost Race, part 4: the game can now come with its own ghosts to race, listed under yours in the Ghosts list.
 - Ghost Race, part 3: send your ghosts to friends. Create a Ghost starts with picking your ghost's name. In the Ghosts list, tap ⧉ on a ghost to get its 6-letter code and Share it; a friend taps Enter a Code, types it, and races your ghost. Needs the internet only for sending and fetching.
 - Ghost Race, part 2: Ghost Race now opens your Ghosts list (like History). Create a Ghost, or tap a ghost to race it: after every round your display and the ghost's are counted side by side, its blue bar runs beside yours on the board, and station stops get a red ring (you won that round) or a blue one (the ghost did). First to the finish wins (same round: more Quarks; or a tie). The end shows both totals, the ghost's deck, and Rematch.

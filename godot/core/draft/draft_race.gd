@@ -74,16 +74,6 @@ static func ghost_score(s: Dictionary, cards: Array, f: Dictionary) -> Dictionar
 	return sc
 
 
-## Who won the round played at board stop i (1 on): 1 the player, -1 the ghost, 0 none yet or no ghost.
-static func stop_won(s: Dictionary, i: int) -> int:
-	if ghost_of(s).is_empty() or i < 1 or i > s.draft.race.stations.size():
-		return 0
-	var n: int = s.draft.race.stations[i - 1]
-	if n > s.draft.race.rounds.size():
-		return 0
-	return 1 if s.draft.race.rounds[n - 1].get("w", true) else -1
-
-
 ## The score on the board (Draft.advance()): first to the finish wins (same round: more Quarks,
 ## the same: a tie); the ghost finished and the player not: lost. Else a station node reached
 ## marks the next round as its. The round's place on the board is kept for its ghost.

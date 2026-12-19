@@ -26,6 +26,7 @@ const DROPS := 16  # Quarks flying from the meter
 const HOLD := 0.7  # once it's all in, before it closes
 const HOLD_DUE := 1.1  # a station reached: its firework seen, then the stations to choose from
 const FLIP := 0.44
+const LANE := 12.0  # a Ghost Race's two tracks: each this far from the middle (the user, 2026-12-18: two clear paths)
 
 ## The track: the brass, the groove in it, the Quarks filling it.
 @export var edge := Color("#4a2a08")
@@ -34,7 +35,6 @@ const FLIP := 0.44
 @export var fill := Color("#ffb31f")
 @export var shine := Color("#ffe9a3")
 @export var ghost_fill := Color("#4f9dff")  # a Ghost Race's other bar (MECHANICS.md "F12")
-@export var won_ring := Color("#e0463a")  # a station round won: red; the ghost's: blue
 
 var at := 0.0  # along the board: 0 the start, 1 the first station, ...
 var total := 0.0
@@ -157,6 +157,12 @@ func point(x: float) -> Vector2:
 
 func _draw_track() -> void:
 	var t: Control = $Track
+	if ghost >= 0:  # racing a ghost: two tracks side by side, a gap between (yours on the inside)
+		for off in [-LANE * _k, LANE * _k]:
+			var lane := _side(_pts, off)
+			for w in [[20.0, edge], [16.0, brass], [10.0, groove]]:
+				_line(t, lane, w[0] * _k, w[1])
+		return
 	for w in [[30.0, edge], [25.0, brass], [17.0, groove]]:
 		_line(t, _pts, w[0] * _k, w[1])
 	for i in DraftPath.STATIONS * HOLES + 1:  # the peg holes
@@ -168,16 +174,16 @@ func _draw_fill() -> void:
 	if ghost < 0:
 		_bar(t, at, fill, 0.0, 1.0)
 		return
-	_bar(t, ghost, ghost_fill, 4.5 * _k, 0.62)  # side by side, like a crib board's two tracks
-	_bar(t, at, fill, -4.5 * _k, 0.62)
+	_bar(t, ghost, ghost_fill, LANE * _k, 0.6)  # each in its own track (_draw_track)
+	_bar(t, at, fill, -LANE * _k, 0.6)
 
 
 ## One bar along the track to x, `off` to the side of the groove's middle, `k` as thick.
 func _bar(t: Control, x: float, c: Color, off: float, k: float) -> void:
 	var d := _dist(x)
 	var n := _len.bsearch(d)
-	var full := _side(_pts.slice(0, n), off)
-	var head := point(x) + _normal(_pts[clampi(n - 1, 0, _pts.size() - 1)], point(x)) * off
+	var full := _side(_pts, off).slice(0, n)  # shifted along the whole track: its ends turn right too
+	var head := point(x) + _normal(_pts[clampi(n - 1, 0, _pts.size() - 2)], _pts[clampi(n, 1, _pts.size() - 1)]) * off
 	full.append(head)
 	if full.size() > 1 and d > 0.5:
 		_line(t, full, 22 * _k * k, Color(c, 0.28))
@@ -231,7 +237,6 @@ func _place_stops() -> void:
 		disc.name = "Disc"
 		disc.position = Vector2.ONE * d * 0.07
 		disc.size = Vector2.ONE * d * 0.86
-		var who := DraftRace.stop_won(Game.state, i) if won else 0  # a race's: who won its round
 		disc.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(names[i]).darkened(0.25) if won and names[i] != "" else Color("#122e3c"), d / 2, 0, Color.BLACK, 6, 3, Color(0, 0, 0, 0.5)))
 		s.add_child(disc)
 		var key: String = "🏛️" if last else Catalog.station(names[i]).emoji if won and names[i] != "" else "✅" if won else ""
@@ -248,15 +253,6 @@ func _place_stops() -> void:
 		rim.size = s.size
 		rim.modulate = Color.WHITE if won or last else Color(0.72, 0.72, 0.78)
 		s.add_child(rim)
-		if who != 0:  # a ring round it in the winner's colour
-			var ring := Panel.new()
-			var sb := Tok.box(Color.TRANSPARENT, d * 0.6, 4 * _k, won_ring if who > 0 else ghost_fill)
-			sb.draw_center = false
-			ring.add_theme_stylebox_override("panel", sb)
-			ring.size = Vector2.ONE * d * 1.2
-			ring.position = -Vector2.ONE * d * 0.1
-			ring.set_meta("cmp", "board:won%d" % i)
-			s.add_child(ring)
 		Juice._ignore_mouse(s)
 		$Stops.add_child(s)
 		_stops.append(s)

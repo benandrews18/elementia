@@ -1669,10 +1669,6 @@ func _race_tests() -> void:
 	var won: Dictionary = at_end.call(1, 0, true)
 	check(won.ended and won.draft.won and won.draft.race.result == "won" and won.draft.race.done and won.draft.race.rounds[0].a == DraftPath.STATIONS, "race: finished first: won")
 	check(at_end.call(2, 110, true).draft.race.result == "tie" and at_end.call(2, 111, true).draft.race.result == "won" and at_end.call(2, 109, true).draft.race.result == "lost", "race: the same round: more Quarks wins, the same a tie")
-	var w: Dictionary = at_end.call(1, 0, false)
-	w.draft.race.stations = [1]
-	w.draft.race.rounds[0].w = false
-	check(DraftRace.stop_won(w, 1) == -1 and DraftRace.stop_won(w, 2) == 0, "race: a station round lost: the ghost's")
 	# A ghost from outside: only listed nicknames, real cards and badges get in.
 	var raw := {"nick": "Brave Otter", "cap": "Coral Reef", "seed": 5.0, "deck": ["Glass", "<b>hi</b>"], "rounds": [{"m": ["Glass", "Bogus", 3], "q": 50.0, "b": ["nope"], "u": {"Glass": 9, "X": 1}, "k": {"Glass": "x"}}]}
 	var c := GhostCodes.clean(raw)

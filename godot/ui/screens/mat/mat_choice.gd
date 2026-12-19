@@ -357,6 +357,7 @@ static func effect_text(text: String, box: Rect2) -> Control:
 
 
 const COST := 26.0
+const NAME_H := 16.0  # a badge on offer's name under it
 
 ## A badge on offer (the user, 2026-12-16): just the badge, its price down its top-right
 ## corner (those short faded); under it what it does, in a thin frame.
@@ -377,10 +378,16 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 		su.modulate.a = 0.35 if short.has(row.cost[i]) else 1.0
 		su.set_meta("cmp", "badge:cost%d" % i)
 		p.add_child(su)
+	var nm := Tok.label(row.name, 11, Tok.GLOW, 800)  # its name, as under Your Badges (_swap_row)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.position = Vector2(0, px + 1)
+	nm.size = Vector2(sz.x, NAME_H)
+	nm.set_meta("cmp", "badge:name")
+	p.add_child(nm)
 	var frame := Panel.new()
 	frame.add_theme_stylebox_override("panel", Tok.box(Color(0.06, 0.08, 0.12, 0.85), 8, 1.5, Tok.GOLD))
-	frame.position = Vector2(0, px + 4)
-	frame.size = Vector2(sz.x, sz.y - px - 4)
+	frame.position = Vector2(0, px + NAME_H + 2)
+	frame.size = Vector2(sz.x, sz.y - px - NAME_H - 2)
 	p.add_child(frame)
 	p.add_child(effect_text(row.text, Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6))))
 	return p
