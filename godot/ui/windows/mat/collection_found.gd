@@ -24,6 +24,6 @@ func _ready() -> void:
 	var card := ClueCard.make()
 	card.fill(collection, collection.items, "", true, "New collection!", "+%d on your mat whenever it's all there" % int(collection.bonus))
 	$Window/Content/CardHolder.add_child(card)
-	$Window/Content/Add/Row/Icon.texture = Data.icon("🏆")
+	$Window/Content/Add/Row/Icon.texture = Data.icon("📖")
 	$Window/Content/Add.gui_input.connect(func(ev): if Tap.tap(ev): close())
 	super()

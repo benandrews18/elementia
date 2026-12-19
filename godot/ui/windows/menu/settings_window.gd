@@ -1,4 +1,4 @@
-## Settings (the gear; #settings): How to Play, Game Rules, Tutorial
+## Settings (the gear; #settings): Sound (on/off, saved at once), How to Play, Game Rules, Tutorial
 ## Messages; Home (the title screen; the run stays saved); Reset (a new run,
 ## after asking); the version: 5 quick taps show (or hide) Dev Tools
 ## (dev.js). The layout is ui/windows/menu/settings_window.tscn.
@@ -25,6 +25,10 @@ func _ready() -> void:
 		var tw := t.get_theme_font("font").get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.get_theme_font_size("font_size")).x
 		arrow.position = Vector2((t.size.x - tw) / 2, (t.size.y - 16) / 2))
 	pressed.connect(_on_pressed)
+	$Window/Content/Sound.on = Sfx.on()
+	$Window/Content/Sound.toggled.connect(func(v: bool):
+		Progress.prefs.sound = v
+		Progress.save_all())
 	_sync_dev()
 
 

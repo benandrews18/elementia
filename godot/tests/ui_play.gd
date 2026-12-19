@@ -2112,7 +2112,7 @@ func _welcome(app: App) -> void:
 	check(top.call(TrophiesWindow).size() == 1, "the title screen's Trophies opens them")
 	var tw: TrophiesWindow = top.call(TrophiesWindow)[0]
 	var tiles: Array = tw.get_node("Window/Content/Scroll/Pad/Grid").get_children()
-	check(tiles.size() == Trophies.all().size() and tw.get_node("Window/Content/Count").text.begins_with("5 of %d earned" % tiles.size()), "every trophy, 5 earned")
+	check(tiles.size() == Trophies.all().size() and tw.get_node("Window/Content/Count").text.begins_with("5 / %d earned" % tiles.size()), "every trophy, 5 earned")
 	tiles[0].gui_input.emit(_release())
 	check(top.call(TrophyDetail).size() == 1 and top.call(TrophyDetail)[0].get_node("Window").title == "First Run", "a tile opens its detail")
 	top.call(TrophyDetail)[0].get_node("Window/Content/Ok").gui_input.emit(_release())

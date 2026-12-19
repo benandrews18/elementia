@@ -159,7 +159,7 @@ trimmed", 2026-12-14).
    New Game, the mode pick, Ghost Race, Missions, History, Trophies, Collections, Settings). Reviewed 2026-12-18
    (shots: welcome, classic_mode, mode_pick, missions, trophies, history_open, coll_menu, settings, race_list).
    Go given 2026-12-18 (the user's mockup: Continue + "Turn 7", New Game, a wood dock of 4 round icons, gear top right).
-   **Built: d (the title, 2026-12-18; the Classic window removed).** Next: a, b, c, e, f. Flow like the showdown: reference images, an image-generator
+   **Built: d (the title, 2026-12-18; the Classic window removed); a, b, c (2026-12-18: Sound was in Game Rules, moved to Settings; Music waits for the music; the "?" by the counts skipped, nothing lost but "trophies again once a day").** Next: e, then f. Flow like the showdown: reference images, an image-generator
    mockup, then Godot. Proposed layout A: logo up top, one big Continue (the saved run's mode icon + turn) with New
    Game under it, a row of round icon buttons like the hub's bottom bar (Collections, Trophies, History, Combo Lab),
    the gear top right like the hub's; the Classic window goes. (B, not picked: the mode cards on the title itself.)
@@ -574,6 +574,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (13): Menus (3b a-c): `SettingRow` button_text "" = no pill; Sound switch moved Game Rules -> Settings (saved at once); intro lines cut (History/Ghosts `Intro` hidden, Trophies/Collections counts short); Collections icon 📖, Trophies 🏆.
 - 2026-12-18 (12): Title screen layout A (PLAN 3b d): `WelcomeScreen` has Continue/New Game (moved from the deleted `ClassicMode`), a `HubWood` dock of `RoundButton`s (Collections, Trophies, History, Combo Lab), the gear; screens `welcome`, `welcome_new` (no save: Play, New Game hidden).
 - 2026-12-18 (11): Showdown redesign (`Showdown`): plates (`_plate`), muted halves with a gold seam, big scores + VS (`_score_row`), meters on coloured pills, combo icons/capstone icons/badges in one row per tray (`_tray_row`), fixed slots (`_lay`, `_fit`), crown on the winner; capstone button hidden there (rim tagged `mat:capstone:rim`). New screen `draft_showdown_big`.
 - 2026-12-18 (11): Ghost Race review fixes: each round keeps its shared challenge (`o`; racing uses the ghost's own, the seed only for older ghosts); Mirrors recorded as the card they copy; loaded ghosts keep galactic marks (`k`) and checked challenges; never the same challenge twice in a row; round `w` dropped. Left: deleting ghosts (needs UI), a rate limit on the service. Note: the redesigned showdown (34299b1) has texts under 11px (`--screens draft_showdown`).

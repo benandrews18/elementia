@@ -80,6 +80,7 @@ theme_override_constants/separation = 14
 [node name="Intro" type="Label" parent="Window/Content"]
 layout_mode = 2
 theme_type_variation = &"ParchText"
+visible = false
 text = "Past runs on this device, most recent first. Tap a run to see its turn-by-turn log."
 autowrap_mode = 3
 

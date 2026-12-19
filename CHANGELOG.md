@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Menus, tidier: Sound on/off is now at the top of Settings (it was inside Game Rules); rows in Settings and Tutorial Messages are tapped as a whole (no "Open"/"View" buttons); History, Ghosts, Trophies and Collections lost their explanation lines (Trophies: "5 / 68 earned"); Collections use a book icon and Trophies a trophy, so they no longer look alike.
 - New title screen: one big Continue (your run's mode and turn) with New Game under it, a ⚙️ in the top right, and a wooden bar of round buttons: Collections, Trophies, History, Combo Lab. The "Elementia" Play window is gone (How to Play is in Settings). With no saved run, the big button says Play.
 - Ghost Race: a ghost now remembers each round's challenge, so racing it later always gives the same ones; Mirror cards and galactic marks show on shared ghosts; the same challenge never comes twice in a row.
 - Draft & Craft showdowns (stations and ghosts) are a clear 1-on-1: their side on top in red with their name plate, yours below in blue with a "You" plate, both scores big with a VS between them, each side with its own Quark Meter and its own darker band for combo icons and badges; the winner gets a crown. Every showdown keeps the same layout; bigger displays just shrink to fit.

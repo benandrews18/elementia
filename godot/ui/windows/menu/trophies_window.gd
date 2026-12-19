@@ -17,7 +17,7 @@ static func show_on(on: Control) -> TrophiesWindow:
 func _ready() -> void:
 	var got: Dictionary = Progress.trophies
 	var all := Trophies.all()
-	$Window/Content/Count.text = "%d of %d earned -- each can be earned again once a day. Tap one to see how." % [
+	$Window/Content/Count.text = "%d / %d earned" % [
 		all.filter(func(t): return got.has(t.id)).size(), all.size()]
 	var grid: GridContainer = $Window/Content/Scroll/Pad/Grid
 	for t in all:

@@ -1,5 +1,6 @@
 ## A settings row (.setting-row): an icon, a label (and a smaller line
-## under it), and at the right either a button (Open, View) or a switch.
+## under it), and at the right a button (Restore, Clear), a switch, or
+## nothing (button_text "": the whole row is the button, PLAN 3b a).
 ## Two looks share this script: ui/pieces/setting_row.tscn (glossy wood, the
 ## Settings and Game Rules windows) and ui/pieces/plain_row.tscn (a
 ## parchment card, Tutorial Messages). The whole row is the button.
@@ -78,12 +79,12 @@ func _refresh() -> void:
 	lab.text = text
 	sl.text = sub
 	sl.visible = sub != ""
-	$Button.visible = not is_switch
+	$Button.visible = not is_switch and button_text != ""
 	$Switch.visible = is_switch
 	$Button/Text.text = button_text
 	# The button fits its text; the body takes what's between it and the icon.
 	var bt: Label = $Button/Text
-	var bw := bt.get_theme_font("font").get_string_size(button_text, HORIZONTAL_ALIGNMENT_LEFT, -1, bt.get_theme_font_size("font_size")).x + 26
+	var bw := 0.0 if button_text == "" else bt.get_theme_font("font").get_string_size(button_text, HORIZONTAL_ALIGNMENT_LEFT, -1, bt.get_theme_font_size("font_size")).x + 26
 	$Button.size.x = bw
 	var right: float = $Switch.size.x if is_switch else bw
 	var body: Control = $Body

@@ -41,7 +41,7 @@ static func from_button(at: Rect2) -> void:
 
 
 func _ready() -> void:
-	$Window.icon = Data.icon("🏆")
+	$Window.icon = Data.icon("📖")  # the title screen's Collections button (Trophies has the trophy)
 	var shop: Control = $Window/Content/Shop
 	shop.visible = from_menu
 	$Window/Content/ShopGap.visible = from_menu
@@ -79,7 +79,7 @@ func _build() -> void:
 	var all := Mat.collections()
 	var found: Array = Util.get_or(Progress.prefs, "everUnlockedMatCollections", [])
 	var clues: Dictionary = Util.get_or(Progress.prefs, "collectionClues", {})
-	$Window/Content/Count.text = "%d / %d Collections Unlocked" % [all.filter(func(c): return found.has(c.id)).size(), all.size()]
+	$Window/Content/Count.text = "%d / %d unlocked" % [all.filter(func(c): return found.has(c.id)).size(), all.size()]
 	var stars := int(Util.get_or(Progress.prefs, "stars", 0))
 	var cost := int(Data.t("CLUE_COST"))
 	var can := stars / cost

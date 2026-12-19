@@ -2,7 +2,7 @@
 ## What each one is lives in data/sounds.json; the files in assets/sounds/
 ## (tools/make_sounds.py). One pool of players on the SFX bus, a limiter on
 ## Master, per-sound cooldowns (twelve bounces aren't twelve clicks) and a
-## little random pitch. The Sound switch (Game Rules) mutes it all.
+## little random pitch. The Sound switch (Settings) mutes it all.
 extends Node
 
 const POOL := 16  # a craft's pickups never cut its fanfare short

@@ -42,7 +42,6 @@ func _ready() -> void:
 	$Window.icon = Data.icon("👻" if _ghosts else "🕓")  # left out if the game has no image for it
 	if _ghosts:
 		$Window.title = "Ghosts"
-		$Window/Content/Intro.text = "Tap a ghost to race it, ⧉ to share it."
 		$Window/Content/Empty.text = "No ghosts yet. Finish a Ghost Race to make one!"
 		$Window/Export.visible = false
 		var row := HBoxContainer.new()

@@ -82,11 +82,24 @@ texture = ExtResource("r4")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="Sound" parent="Window/Content" instance=ExtResource("r5")]
+layout_mode = 2
+text = "Sound"
+emoji = "🔊"
+button_text = ""
+is_switch = true
+on = true
+
+[node name="GapSound" type="Control" parent="Window/Content"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="HowToPlay" parent="Window/Content" instance=ExtResource("r5")]
 layout_mode = 2
 text = "How to Play"
 emoji = "▶️"
-button_text = "Open"
+button_text = ""
 
 [node name="Gap1" type="Control" parent="Window/Content"]
 custom_minimum_size = Vector2(0, 12)
@@ -97,7 +110,7 @@ mouse_filter = 2
 layout_mode = 2
 text = "Game Rules"
 emoji = "🎲"
-button_text = "Open"
+button_text = ""
 
 [node name="Gap2" type="Control" parent="Window/Content"]
 custom_minimum_size = Vector2(0, 12)
@@ -108,7 +121,7 @@ mouse_filter = 2
 layout_mode = 2
 text = "Tutorial Messages"
 emoji = "📖"
-button_text = "Open"
+button_text = ""
 
 [node name="DevGap" type="Control" parent="Window/Content"]
 visible = false
@@ -121,7 +134,7 @@ visible = false
 layout_mode = 2
 text = "Dev Tools"
 emoji = "🛠"
-button_text = "Open"
+button_text = ""
 
 [node name="Gap3" type="Control" parent="Window/Content"]
 custom_minimum_size = Vector2(0, 18)
