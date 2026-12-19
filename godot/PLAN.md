@@ -190,6 +190,18 @@ trimmed", 2026-12-14).
    per area (`--size=820x1180`).
    **Area 1, station screen + hub bar: dropped 2026-12-18** (the user saw mockups A and B and kept today's screen; the
    findings were captions, a band for 🔍/atom/pills, a "✓ n" chip, lighter pins, the dice bar, "!" badges). Next: area 2.
+   **Area 2, Display Mat + hand: reviewed 2026-12-18, proposed, waiting for the user's picks** (shots in
+   `build/area2`, sheet `build/area2_sheet.png`). Small fixes only, no new layout:
+   1. A full hand (2 overlapping rows): names hidden (Stainless Steel, Clock, Bridge, Robot): fan each row a bit
+      wider / lift the back row so every name shows.
+   2. The score pop-up (+232 = 400 with the combo chips) covers the mat's top row: put it above the mat, or fade it
+      sooner.
+   3. The three small square buttons under the mat (atom, deck, trophy): no label, unlike the round ones; make them
+      RoundButtons like the hub, or drop one.
+   4. The tapped card's bar (Plastic 9 + parts) repeats the card already lifted in the hand: keep only the parts.
+   5. Challenge Test's window: a 3-line intro and no X: one short line ("Pick a check") and the X.
+   6. The combo chips' counts are 8.8px (under 11) and the empty mat's grey "Three cards alike start a combo" is
+      hard to read: 11px, the line as a first-time 💡 hint.
 4. To talk through first: **Mega Projects** and **Adventure Mode**.
 5. **New mechanics, designed first with godot-grill** (draft ideas: MECHANICS.md):
    Catalysts (a choice of 2-4 passive rule-benders, awarded at points in the
