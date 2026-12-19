@@ -200,6 +200,17 @@ trimmed", 2026-12-14).
    gone). Open: 1 (reward picks with the thumb: a) the choices at the bottom, or b) instant picks with no
    confirm button); 4 (the run's end: review its order of events; Ghost Race ends the moment the progress bar is
    full, solo too; no Grand Exhibition in D&C; the results over the map).
+   **Area 3 #4, the run's end, proposed 2026-12-19 (waiting for the user's go):** now: Lock In, count, reward
+   window, elements, pack, cards, (sell), the map's pour; a full bar then means another challenge (solo: the Grand
+   Exhibition, its medals) or the race's finish; then the results over an empty dark screen. Seen in shots: the
+   results' Quarks say 0; "Review my collection" spills out of its button; draft_over (solo, challenge 24) shows
+   no results at all. Proposed: after the count, if the total fills the bar (or the ghost has finished, or
+   challenge 24 in solo), no reward and no choices: the mat closes, the map pours the score to the top, then the
+   results window over the map. Grand Exhibition gone (Draft.grand, its medals; old saves in it: ended, won).
+   Rules lock re-recorded. Runs get one challenge shorter in solo (balance).
+   **Area 3 #1 options (2026-12-19):** a) the 3 choices at the bottom, above the hub (a big rearrange); b) instant
+   picks; b2 (recommended) tap a choice to see it big, tap it again to take it: no Take button at all, the thumb
+   stays on the cards.
    **Area 3, Draft & Craft: reviewed 2026-12-19** (21 shots in
    `build/area3`, sheets `build/area3_sheet0/1.png`):
    1. Pack, badge and booster picks show two "go" buttons: a big purple Take/Open in the middle and the hub's
