@@ -227,6 +227,11 @@ trimmed", 2026-12-14).
    and map preview in `Tok.PARCH_WINDOW` (#fcdf98, the windows' paper; `PARCHMENT` stays the card faces). 6: titles were
    11 already; R3: fine. **Next: the 8 station rule icons (the user makes them from the prompt), then the challenge
    window rebuilt in Godot as a mock-up.**
+   **Challenge windows done 2026-12-19** (a2dd595 one shared pool; 8bef2b1 the 22 icons; a32899e..1e960d3): one
+   layout for all (badge, name, one line, an example on the felt, the effect's pill), names/lines in CHALLENGE_TEXT;
+   Keep Off the Grass a random pair of suits; Cave-In's slots rock cards; Flood redone (wave cards in hand and deck,
+   MECHANICS.md); Low Branches tier 1. Parked: Spotlight (a rule that helps: a station's cards score double).
+   **Next in 3c: area 3's open picks 1 and 4, then area 7 (tutorials), area 8 (Missions, Ghost Race), an iPad pass.**
    Also (the user, 2026-12-19): the station shop's header (name, elements found) should match the map's parchment
    station preview.
    **Area 5 done 2026-12-19 (the user's picks, after mockups):** 1 the Market's lines kept; 2 Item Reference stays
