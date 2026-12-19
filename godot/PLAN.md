@@ -200,6 +200,18 @@ trimmed", 2026-12-14).
    gone). Open: 1 (reward picks with the thumb: a) the choices at the bottom, or b) instant picks with no
    confirm button); 4 (the run's end: review its order of events; Ghost Race ends the moment the progress bar is
    full, solo too; no Grand Exhibition in D&C; the results over the map).
+   **Area 4, map and travel: reviewed 2026-12-19, waiting for the user's picks** (11 shots in `build/area4`, sheets
+   `build/area4_sheet0/1.png`):
+   1. Every station has a small magnifier badge (tracked_map: all 8), so it tells nothing: show it only where it
+      means something (the tracked item's stations), or drop it.
+   2. Draft & Craft's board: the finish still has the Grand Exhibition's museum icon: a finish flag (or the
+      capstone) now that it's gone.
+   3. The station peek (map_card): a dark brown panel at the top with no X; element names 9-10px under the tiles.
+      Parchment with an X like other windows, or leave it as a map overlay (tap elsewhere closes).
+   4. "YOU ARE HERE" is a tiny pill under the station: a ring or pin on the station itself instead.
+   5. The Round 7 / 24 window (quick_clock): 4 lines of explanation; one line ("Display Mat challenge every 3
+      rounds") and the clock.
+   Fine as they are: the hub's Travel/Shop, the track pill, the race and Draft & Craft boards' totals, Missions' turn pills.
    **Area 3 #1 and #4 built 2026-12-19 (the user: "Build both"):** the run ends at the count that fills the board (also solo's challenge 24, a ghost finished): no rewards, the board, the results over it; Grand Exhibition gone (older saves in it finish it). Choices: tap again to take, the mat's Take button gone, the hub's middle button kept (it takes too). Results: total Quarks, "My Collection".
    Was proposed: now: Lock In, count, reward
    window, elements, pack, cards, (sell), the map's pour; a full bar then means another challenge (solo: the Grand
