@@ -136,6 +136,7 @@ func _ghost_row(g: Dictionary) -> HistEntry:
 	e.set_meta("cmp", "ghost:" + str(g.get("nick", "")))
 	e.toggled.connect(_ask_race.bind(g))
 	e.copied.connect(func(_j): GhostCode.share(App.current, g))  # its ⧉: the code to send
+	e.get_node("Body/Line/Copy").visible = not g.get("builtin", false)  # the game's own: everyone has it
 	return e
 
 
@@ -144,7 +145,7 @@ func _dev() -> bool:
 
 
 func _runs() -> Array:
-	return Progress.ghosts if _ghosts else Progress.dev_history if _dev() else Progress.history
+	return Progress.ghosts + GhostCodes.built_in() if _ghosts else Progress.dev_history if _dev() else Progress.history
 
 
 ## ⧉ Share: every run as one code, then "Copied!" for a moment if it went

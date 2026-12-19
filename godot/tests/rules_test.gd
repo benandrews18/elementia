@@ -1680,4 +1680,6 @@ func _race_tests() -> void:
 		"race: a loaded ghost is cleaned")
 	check(GhostCodes.clean(raw.merged({"nick": "Rude Word"}, true)).is_empty() and GhostCodes.clean(raw.merged({"cap": "Glass"}, true)).is_empty() and GhostCodes.clean(raw.merged({"rounds": []}, true)).is_empty() and GhostCodes.clean("x").is_empty(),
 		"race: not a ghost: refused")
+	GhostCodes._built = null
+	check(GhostCodes.built_in().all(func(b): return b.builtin and b.nick != ""), "race: the built-in ghosts load, cleaned")
 	Progress.autosave = keep_auto

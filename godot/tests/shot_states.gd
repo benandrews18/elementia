@@ -280,7 +280,8 @@ func _ready() -> void:
 				GhostCode.pick_name(app, func(_n): pass)
 				return
 			if state == "race_list":
-				Progress.ghosts = [g, g.merged({"nick": "Brave Otter", "cap": "Coral Reef", "n": 19, "quarks": 2210.0}, true)]
+				Progress.ghosts = [g]
+				GhostCodes._built = [g.merged({"nick": "Brave Otter", "cap": "Coral Reef", "n": 19, "quarks": 2210.0, "builtin": true}, true)]
 				HistoryWindow.show_ghosts(app)
 				return
 			Game.start_draft(true, {} if state in ["race_stations", "race_end"] else g)

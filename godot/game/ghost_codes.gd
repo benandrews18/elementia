@@ -7,6 +7,17 @@ const URL := "https://elementia-ghosts.ben-andrews-18.workers.dev/ghost"
 const ALPHABET := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # the service's own: no I, L, O, 0, 1
 const LENGTH := 6
 const MAX_ROUNDS := 200
+const BUILT_IN := "res://data/ghosts.json"  # the user's own ghosts, shipped (tools/add_ghost.py CODE)
+
+static var _built: Variant = null
+
+
+## The ghosts that come with the game, cleaned like any loaded one, marked "builtin".
+static func built_in() -> Array:
+	if _built == null:
+		var raw = JSON.parse_string(FileAccess.get_file_as_string(BUILT_IN))
+		_built = (raw if raw is Array else []).map(clean).filter(func(g): return not g.is_empty()).map(func(g): return g.merged({"builtin": true}))
+	return _built
 
 
 ## Sends g; done(code) with "" if it failed. The request lives on `owner`.
