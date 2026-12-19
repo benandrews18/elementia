@@ -312,7 +312,7 @@ trimmed", 2026-12-14).
    Dropped: the sentence under the title, Biggest Turn, Most Visited, the big headline number.
    Needs: the best display's cards saved per run (new save field next to `bestMatScore`; old saves: no display shown).
    Motion: the cards deal onto the mat, Quarks count up, the badges pop in one by one; quick, never blocking a tap.
-   The background: the board (Draft) or the title art. Next: tighten text, images and UI on the mock-up, then build.
+   The background: the board (Draft) or the title art. Design approved (the user, 2026-12-19). Next: build it in the game.
 
 ## Ground rules
 
