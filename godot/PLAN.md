@@ -223,6 +223,8 @@ trimmed", 2026-12-14).
    generated image mock-ups first, rebuilt in Godot for review, then built). Today: 3 layouts (Classic: the ask as
    the title, icons only, no words; D&C rules: "Station Challenge" or the rule's name with a line of text; the
    station's pick: Back/Go), tags in 3 colours, an X and an OK both, Cave-In's icon unrelated to its rule.
+   Also (the user, 2026-12-19): the station shop's header (name, elements found) should match the map's parchment
+   station preview.
    **Area 5 done 2026-12-19 (the user's picks, after mockups):** 1 the Market's lines kept; 2 Item Reference stays
    dark, its search and Sort styled as the Inventory's; 3 "Expand"/"Collapse" (was "Full breakdown"); 4 "To-Do
    List", no instruction line; 5 the To-Do details and the whole To-Do list parchment, its title band the hub's dark
