@@ -1711,10 +1711,11 @@ func _collections(app: App) -> void:
 			break
 	# Several picked: Discard throws them all out, for one discard.
 	var two: Array = hd.hand.slice(0, 2)
+	var order_was: Array = dm._hand_view.get_children().map(func(c): return c.get_meta("hand", ""))
 	dm.hand._lift(two[0])
 	dm.hand._lift(two[1])
 	check(dm.picks == two and _find_meta(dm, "hand:viewer:" + two[1]) != null, "two hand cards picked: both raised, the last tapped in the row above")
-	check(dm._hand_view.get_child(-1).get_meta("hand") == two[1], "and over the other hand cards")
+	check(dm._hand_view.get_children().map(func(c): return c.get_meta("hand", "")) == order_was, "and in its own place in the fan, not over the others")
 	dm.hand._lift(two[1])
 	check(dm.picks == [two[0]] and dm._hand_view.top == "", "a picked card tapped again goes back; the other stays picked")
 	dm.hand._lift(two[1])

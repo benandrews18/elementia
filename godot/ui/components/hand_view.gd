@@ -5,9 +5,8 @@
 ## side, so every card's right side shows: its suits, its tier (the user, 2026-12-11,
 ## who chose it over the stations and points showing). A tap picks a card, another tap puts it back
 ## (lift(name): the screen keeps the picks, DisplayMatScreen). Picks sit
-## raised and ticked in the fan; the last one tapped is over the others, just
-## big enough to read its name (the user, 2026-12-03; its components are in the
-## row above the hand). A ⭐ marks cards of a known collection the hand can
+## raised and ticked in the fan, in their own places (the user, 2026-12-18: a pick
+## on top hid its neighbours; the row above the hand shows its name big). A ⭐ marks cards of a known collection the hand can
 ## finish. A tap on the hand's blank space: lift("") (let go of them all).
 class_name HandView
 extends Control
@@ -25,14 +24,14 @@ signal lift(name: String)  # a card tapped (pick or put back); "": a blank tap, 
 @export var deal_stagger := 0.09  # entering a check: one card after another,
 @export var deal_time := 0.32  # each flying up from below into its place
 
-const NAME_W := 96.0  # the last pick at least this wide: its name easy to read
 const SMALL := 72.0  # narrower: no name
+const LIFT := 32.0  # a pick raised this much
 
 var one_row := false  # a tablet: the whole hand in one row (the user, 2026-12-04)
 var foot_side := 0.0  # kept clear at each end of the front row
 var front_spread := false  # the front row spaced across the full width all the same (its cards still sized by foot_side): the corner buttons over its ends (the user, 2026-12-18: its names were hidden)
 var front_clear := false  # cards small enough that the front row hides none of its icons
-var top := ""  # the pick over the others
+var top := ""  # the last pick tapped (it stays in its place in the fan: the user, 2026-12-18, a pick on top hid its neighbours)
 var picks: Array = []  # picked: raised (two or more: ticked)
 var starred := {}  # card name -> its collection's id: its ⭐
 var zero: Array = []  # the cards a station's rule makes score 0
@@ -94,9 +93,6 @@ func show_hand(names: Array, picked: Array = [], stars := {}, last_tap := "") ->
 		if not names.has(_kept[k].get_meta("hand")):
 			_kept[k].queue_free()
 			_kept.erase(k)
-	for c in get_children():
-		if c.get_meta("hand") == top:
-			move_child(c, -1)
 
 
 func _fans(names: Array) -> void:
@@ -129,8 +125,6 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 	for i in range(n - 1, -1, -1):  # right to left: each card drawn over the one to its right
 		var nm: String = names[i]
 		var sz := Vector2(cw, ch)
-		if nm == top:
-			sz *= maxf(1, NAME_W / cw)
 		var o := {"size": true, "star": starred.get(nm, ""), "hand": true, "no_name": sz.x < SMALL, "zero": zero.has(nm)}
 		var card := _kept_node("fan|%s|%s|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top, zero.has(nm), DraftGalactic.effects(Game.state, nm).size()], func():  # an effect gained: built again
 			var made := ItemCard.make(nm, o)
@@ -150,8 +144,8 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 			move_child(card, -1)
 		else:
 			add_child(card)
-		if picks.has(nm):  # picked: raised; the last tapped a little more (the user, 2026-11-27)
-			card.position.y -= 26 if nm == picks.back() else 18
+		if picks.has(nm):
+			card.position.y -= LIFT  # its top-left station icons clear of the card over its left side (the user, 2026-12-18)
 		if picks.has(nm):  # raised and ticked: every pick alike (the user, 2026-11-27)
 			var tk := Tok.tick(Color.WHITE, 22, Tok.OK, Tok.CARD)
 			tk.position = Vector2(sz.x - 16, -8)
