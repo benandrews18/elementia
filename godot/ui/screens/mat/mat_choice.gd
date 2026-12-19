@@ -646,7 +646,7 @@ func _spotlight(page: Control) -> void:
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, r.position.y), dark)
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "", "stations": "Choose a Station!", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "Sell Cards?"}[phase], 26, Tok.GLOW, 900)
+	var t := Tok.label({"pick": "", "stations": "Choose a Station!", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -655,7 +655,7 @@ func _spotlight(page: Control) -> void:
 	t.set_meta("cmp", "choice:title")
 	if phase == "pick":
 		TierNumeral.in_title(t, "Choose a Tier", Draft.stage(Game.state), "Pack!")
-	t.visible = not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it
+	t.visible = phase != "sell" and not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it
 	spot.add_child(t)
 	mat._body.add_child(spot)
 	mat._body.move_child(spot, page.get_index())  # behind the mat

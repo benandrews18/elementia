@@ -30,7 +30,7 @@ static func bb(text: String, px: int, dark: bool) -> String:
 		elif low.ends_with("point") or low.ends_with("points"):
 			s = _b(w, pts)
 		elif w.ends_with("-Plated"):
-			s = _b(w, Tok.GOLD_BRIGHT if w.begins_with("Gold") else Color("#c9d3dc") if dark else Color("#6f7d89"))
+			s = _b(w, (Tok.GOLD_BRIGHT if dark else Color("#a8740a")) if w.begins_with("Gold") else Color("#c9d3dc") if dark else Color("#6f7d89"))
 		elif SUITS.has(low):
 			s = _img("suitdisc:" + low, px) + _b(w, Color(Data.t("SUIT_COLOR")[low]).lightened(0.25 if dark else 0.0))
 		elif ITEMS.has(w):

@@ -195,7 +195,12 @@ trimmed", 2026-12-14).
    tabs; 4 the viewer row (`wide_row(viewer)`): suits/stations top right, points bottom right, the name up to 16px,
    checked on Cruise Ship (`viewer_big`); 5 done; 6 no change, and the "Three cards alike" hint can't be a 💡
    since hints are off in Draft & Craft). Next: area 3.
-   **Area 3, Draft & Craft: reviewed 2026-12-19, proposed, waiting for the user's picks** (21 shots in
+   **Area 3 picks (the user, 2026-12-19):** 2 built (picture, corner icons, ability names; tap = full card); 3 built
+   (parchment, still pop-ups; Ability.box, also under a capstone's card view); 5 left as is; 6 built ("Sell Cards?"
+   gone). Open: 1 (reward picks with the thumb: a) the choices at the bottom, or b) instant picks with no
+   confirm button); 4 (the run's end: review its order of events; Ghost Race ends the moment the progress bar is
+   full, solo too; no Grand Exhibition in D&C; the results over the map).
+   **Area 3, Draft & Craft: reviewed 2026-12-19** (21 shots in
    `build/area3`, sheets `build/area3_sheet0/1.png`):
    1. Pack, badge and booster picks show two "go" buttons: a big purple Take/Open in the middle and the hub's
       middle button saying the same. Keep the hub's only.

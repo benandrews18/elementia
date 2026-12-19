@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19
+
+- Draft & Craft: the Capstone tab shows your capstone's picture and its two abilities' names (tap for its full card). Choosing a capstone, its ability boxes are parchment. Selling cards: just the "Sell Items" title.
+
 ## 2026-12-18
 
 - Playing cards: a picked card stays in its place in your hand (it no longer jumps on top of its neighbours or grows), raised just enough to show its station icons; the bar above the hand shows its name.

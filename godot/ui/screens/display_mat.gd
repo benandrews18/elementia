@@ -644,20 +644,36 @@ var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick'
 ## Draft & Craft's Capstones tab: the run's one capstone, its full card as big as fits (the user,
 ## 2026-12-14); the card alone, activated from the mat's button (the user, 2026-12-15).
 func _run_cap(page: Control) -> void:
+	# its picture with the corner icons, and its two abilities' names; a tap: its full card (the user, 2026-12-19)
 	var nm := DraftCaps.cap(Game.state)
-	var room := page.size - Vector2(16, 20)
-	var w := room.x
-	var big := CardPop.side_card(nm, w, false, 0.0, true)  # a capstone lies, as in its full view
-	var fit := room.y / (big.size.y * big.scale.y)
-	if fit < 1:
-		big.scale *= fit
-		w *= fit
-	big.position = Vector2((page.size.x - w) / 2, (page.size.y - big.size.y * big.scale.y) / 2)
-	big.set_meta("cmp", "caps:" + nm)
-	Juice._ignore_mouse(big)
-	big.mouse_filter = MOUSE_FILTER_STOP  # a tap: its full card, both abilities spelled out
-	big.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(nm))
-	page.add_child(big)
+	var h := page.size.y - 24
+	var card := ItemCard.make(nm, {"in_grid": false, "no_name": true})
+	card.size = Vector2(h * 0.8, h)
+	card.position = Vector2(14, 10)
+	card.set_meta("cmp", "caps:" + nm)
+	page.add_child(card)
+	var x := card.position.x + card.size.x + 14
+	const D := 44.0
+	var kinds: Array = Ability.KINDS
+	var gap := (h - kinds.size() * D) / (kinds.size() + 1)
+	for k in kinds.size():
+		var y := card.position.y + gap + k * (D + gap)
+		var d := Ability.disc(nm, kinds[k], D)
+		d.position = Vector2(x, y)
+		page.add_child(d)
+		var l := Tok.label(DraftCaps.ability(nm, kinds[k])[0], 17, Tok.CARD_INK, 900)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.position = Vector2(x + D + 10, y - 6)
+		l.size = Vector2(page.size.x - x - D - 24, D + 12)
+		l.set_meta("cmp", "caps:ability:" + str(kinds[k]))
+		page.add_child(l)
+	Juice._ignore_mouse(card)
+	var tap := Control.new()  # the whole page (it's reused: never connect to it)
+	tap.size = page.size
+	tap.set_meta("cmp", "caps:tap")
+	tap.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_card(nm))
+	page.add_child(tap)
 
 
 ## Activate on a capstone, for this challenge (DraftPay.activate).

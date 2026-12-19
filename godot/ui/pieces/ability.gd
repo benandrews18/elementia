@@ -90,16 +90,16 @@ static func _box_one(cap: String, kind: String, w: float) -> Panel:
 	const D := 40.0
 	const HEAD := 26.0
 	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", Tok.box(NAVY, 14, 3, Tok.GOLD))
+	p.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 14, 3, Tok.GOLD, 8, 3, Color(0, 0, 0, 0.45)))  # parchment (the user, 2026-12-19)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.set_meta("cmp", "ability:box:" + kind)
-	var head := Tok.label("Passive Ability" if kind == "always" else "Active Ability", 13, Tok.MUTE.lightened(0.4), 900)
+	var head := Tok.label("Passive Ability" if kind == "always" else "Active Ability", 13, Tok.PARCH_NOTE, 900)
 	head.position = Vector2(PAD, PAD - 4)
 	head.size = Vector2(0, 20)
 	head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	p.add_child(head)
 	if kind == "always":  # always on: ∞ after the title, big enough to read
-		var inf := Tok.label("∞", 24, Tok.GOLD_BRIGHT, 900)
+		var inf := Tok.label("∞", 24, Tok.PARCH_INK, 900)
 		inf.position = Vector2(PAD + head.get_minimum_size().x + 5, PAD - 10)
 		inf.size = Vector2(0, 30)
 		inf.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -119,10 +119,10 @@ static func _box_one(cap: String, kind: String, w: float) -> Panel:
 	var d := disc(cap, kind, D)
 	d.position = Vector2(PAD, y)
 	p.add_child(d)
-	var nl := Tok.label(ab[0], 17, Tok.GOLD_BRIGHT, 900)
+	var nl := Tok.label(ab[0], 17, Tok.PARCH_INK, 900)
 	nl.position = Vector2(PAD + D + 10, y)
 	p.add_child(nl)
-	var tl := Tok.label(ab[1], 14, Color.WHITE, 700)
+	var tl := Tok.label(ab[1], 14, Tok.PARCH_TEXT, 700)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.position = Vector2(nl.position.x, y + 22)
 	var more: String = EffectText.extra(cap, kind, 22)
