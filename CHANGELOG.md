@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 
+- Challenge windows redone: every challenge has its own badge icon (also on the Display Mat beside the Quark meter), a clear name, one short line, and a small example on the mat's felt (suits, stations or a plain card; banned ones crossed out). The effect's pill is green for requests, orange for restrictions, purple for rules.
 - One pool of challenges in every mode: Classic's later checks can now bring the station rules (Flood, Cave-In, Day-Old...), and Draft & Craft's stations each get a random challenge from the whole pool, shown before you pick where to go. Easy challenges early, hard ones late.
 - Station shop header and the map's station preview: parchment, the same warm paper as the windows (the To-Do List too). Results: the best display on the mat's tan felt; no Capstones number (the icon row shows them). "You Found:" is one parchment window for everything found at once. New Items Unlocked closes with Nice. Gathering box parchment.
 - New results screen at the end of every mode (Classic, Hard, Zen, Draft & Craft, Ghost Races, Missions): your best-scoring display on the mat, your capstones or badges, and big numbers (Quarks in purple). Draft & Craft shows your capstone on top; a Ghost Race shows you VS the ghost, each with their capstone. Tap Cards to see your final deck, or the ghost's score to see theirs. Missions end on the same screen (Next Mission). The cards deal in, the Quarks count up, the badges pop.

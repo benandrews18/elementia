@@ -2141,6 +2141,7 @@
  "BREAKPOINT_GAME_OVER": false,
  "HARD_MODE_USES": 3,
  "ZEN_DICE": 6,
+ "CHALLENGE_TEXT": {"stationWeek": ["Station Week", "Play 3 %s cards."], "collector": ["Collector", "Complete a collection."], "fullRecipe": ["Full Recipe", "Play a card and its whole recipe."], "suitSet": ["Suit Set", "Play 3 %s cards."], "commonThread": ["Common Thread", "Play 3 cards that share a part."], "rainbow": ["Rainbow", "Play cards of all 4 colors."], "grandTour": ["Grand Tour", "Play cards from 5 stations."], "drought": ["Drought", "No %s cards."], "closedStation": ["Closed Station", "No %s cards."], "freshFaces": ["Fresh Faces", "Mostly new cards."], "shortTable": ["Short Table", "Leave 1 slot empty."], "thinStock": ["Thin Stock", "3 or fewer tier 1 cards."], "trendShift": ["Trend Shift", "Fewer than 3 %s cards."], "doubleDrought": ["Double Drought", "No %s cards."], "spreadOut": ["Spread Out", "No 4 cards from one station."]},
  "STATION_CHALLENGES": {
   "The Ocean": {"rule": "flood"},
   "The Power Plant": {"rule": "shortCircuit"},

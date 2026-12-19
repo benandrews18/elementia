@@ -54,10 +54,10 @@ static func rule_text(o: Dictionary) -> String:
 ## The pill's words: "REQUEST ×2", "RESTRICTION −25%", "RULE".
 static func pill_text(o: Dictionary) -> String:
 	if Orders.is_rule(o):
-		return "RULE"
+		return "Changes the scoring"
 	if is_request(o):
-		return "REQUEST ×" + Util.js_str(Data.t("ORDER_REQUEST_MULT"))
-	return "RESTRICTION −%d%%" % roundi((1.0 - float(Data.t("ORDER_RESTRICT_MULT"))) * 100)
+		return "×%s Quarks" % Util.js_str(Data.t("ORDER_REQUEST_MULT"))
+	return "Broken: −%d%% Quarks" % roundi((1.0 - float(Data.t("ORDER_RESTRICT_MULT"))) * 100)
 
 
 static func mult_label(o: Dictionary) -> String:
@@ -188,108 +188,232 @@ func _build() -> void:
 	var grand: bool = o != null and o.id == "grand"
 	var win: ParchmentWindow = $Window
 	var w := minf(420, size.x - 40)
-	var inner := w - 2 * 38
+	var inner := w - 60
 	win.size.x = w  # first: the title fits this width
 	win.fit_title = true
-	win.title = Draft.short(_ask.station) if not _ask.is_empty() else "Station Challenge" if rival != null else title_of(o)
-	var text := "Win a medal at the final check"  # the Grand Exhibition's (the user, 2026-11-29); a challenge's: its pill
-	var d: Label = $Window/Desc
-	d.remove_theme_font_size_override("font_size")
-	var ruled: bool = o != null and Orders.is_rule(o)
-	if rival != null:  # Draft & Craft: the challenge, big, under the banner (the user, 2026-12-10)
-		text = "" if o == null else rule_text(o) if ruled else title_of(o)
-		d.add_theme_font_size_override("font_size", 18 if ruled else 26)
-	elif ruled:  # a station rule with no display to beat (a Ghost Race's): its name on the banner, what it does here
-		text = rule_text(o).trim_prefix(title_of(o) + ": ")
-		d.add_theme_font_size_override("font_size", 18)
-	d.visible = grand or ((rival != null or ruled) and text != "")
-	var f := d.get_theme_font("font")
-	var px := d.get_theme_font_size("font_size")
-	d.text = text.replace("⚛", "")
-	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	d.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var lines := f.get_multiline_string_size(d.text + "  ", HORIZONTAL_ALIGNMENT_LEFT, inner - 24, px).y / f.get_height(px)
-	var dh := roundf(lines) * px * 1.5 if d.visible else 0.0
-	d.size = Vector2(inner, dh)
-	d.position = Vector2(38, 59 + win.extra_height)
-	var rule: Control = $Window/Rule
-	for c in rule.get_children():
-		c.queue_free()
-	rule.size = Vector2.ZERO
+	# One layout for every challenge (the user, 2026-12-19): its badge over the banner's left end, its name on the
+	# banner, one short line, an example on the mat's felt, the effect's pill; OK and Reroll on the bottom edge.
+	win.title = Draft.short(_ask.station) if o == null else name_of(o)
+	for n in ["Desc", "Atom", "Rest", "Rule"]:
+		get_node("Window/" + n).visible = false
+	for c in _made:
+		if is_instance_valid(c):
+			c.queue_free()
+	_made.clear()
+	var y := 64.0 + win.extra_height
 	if o != null:
-		_rule(o, rule)
-	rule.position = Vector2(38 + (inner - rule.size.x) / 2, d.position.y + dh + 6 + 4)
-	var by := rule.position.y + rule.size.y + 12 + 18
-	if o == null:  # no rule under the text
-		by -= 26
-	var h := by + 26 + RoundButton.D / 2  # the pill where the buttons were; they ride the bottom edge
+		var line := Tok.label("Win a medal at the final check." if grand else line_of(o), 16, Tok.PARCH_INK, 800)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.position = Vector2(24, y)
+		line.size = Vector2(w - 48, 0)
+		line.set_meta("cmp", "order:line")
+		_add(line)
+		y += line.get_minimum_size().y + 10
+		var ex := _example(o)
+		var pieces: Array = ex[0]
+		var fh := 0.0
+		for pc: Control in pieces:
+			fh = maxf(fh, pc.size.y)
+		fh += 24
+		var felt := Panel.new()
+		felt.add_theme_stylebox_override("panel", Tok.box(FELT, 12, 2, FELT_LINE))
+		felt.position = Vector2(30, y)
+		felt.size = Vector2(inner, fh)
+		felt.mouse_filter = MOUSE_FILTER_IGNORE
+		felt.set_meta("cmp", "order:example")
+		_add(felt)
+		var gap := 10.0
+		var total: float = pieces.reduce(func(a, pc): return a + pc.size.x + gap, -gap)
+		var cx := (inner - total) / 2
+		for pc: Control in pieces:
+			pc.position = Vector2(cx, (fh - pc.size.y) / 2)
+			felt.add_child(pc)
+			cx += pc.size.x + gap
+		if ex[1]:  # a request met: the tick
+			var mark: Control = Tok.tick(Color.WHITE, 30, Tok.OK)
+			mark.position = Vector2(inner - 22, fh - 26)
+			felt.add_child(mark)
+		y += fh + 12
+		if not grand:
+			if is_instance_valid(_pill):
+				_pill.queue_free()
+			_pill = _make_pill(o)
+			_pill.position = Vector2((w - _pill.size.x) / 2, y)
+			win.add_child(_pill)
+			y += _pill.size.y + 12
+	var h := y + RoundButton.D / 2 + 6
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, maxf(40, (size.y - HubBar.H - h) / 2))
-	_place_atom(text, grand, inner, dh)
-	if is_instance_valid(_pill):
-		_pill.queue_free()
-	if o != null and not grand:
-		_pill = _make_pill(o)
-		_pill.position = Vector2((w - _pill.size.x) / 2, by)
-		win.add_child(_pill)
 	var clock: Control = $Window/Clock
 	for c in clock.get_children():
 		c.queue_free()
-	clock.visible = rival == null or o == null  # a station's: the challenge's icon in its place
-	clock.add_child(_clock(Draft.number(int(Game.state.visits)) if Draft.on(Game.state) else int(o.round)))
-	if has_node("Window/Badge"):
-		$Window/Badge.free()
-	if rival != null and o != null:  # the challenge's round icon on the banner's left end
-		_put_badge(o)
+	clock.visible = o == null or not Data.icons.has("chal:" + o.id)  # the Grand Exhibition: the round's clock
+	clock.add_child(_clock(Draft.number(int(Game.state.visits)) if Draft.on(Game.state) else int(o.round) if o != null else 0))
+	if o != null and Data.icons.has("chal:" + o.id):
+		var badge := Tok.icon("chal:" + o.id, 74)
+		badge.position = Vector2(-16, -24)
+		badge.set_meta("cmp", "order:badge")
+		_add(badge)
 	_place_buttons(o, o != null and not grand and rival == null)  # a station's challenge is its own
 
 
-## The multiplier's atom, after the text (a Noto image: not in Nunito),
-## when it all fits on one line.
-func _place_atom(text: String, grand: bool, inner: float, dh: float) -> void:
-	var d: Label = $Window/Desc
-	var f := d.get_theme_font("font")
-	var px := d.get_theme_font_size("font_size")
-	var atom: Control = $Window/Atom
-	var rest: Label = $Window/Rest
-	var tw := f.get_string_size(d.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	atom.visible = grand and text.contains("⚛") and tw < inner - 20
-	rest.visible = false
-	if atom.visible:
-		var mx := f.get_string_size(text.get_slice("⚛", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		var after := f.get_string_size(text.get_slice("⚛", 1), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		d.text = text.get_slice("⚛", 0)
-		d.autowrap_mode = TextServer.AUTOWRAP_OFF
-		var x0 := 38 + (inner - (mx + 18 + after)) / 2
-		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		d.position.x = x0
-		atom.position = Vector2(x0 + mx + 1, d.position.y + (dh - 16) / 2)
-		if after > 0:
-			rest.visible = true
-			rest.text = text.get_slice("⚛", 1)
-			rest.position = Vector2(x0 + mx + 18, d.position.y)
-			rest.size = Vector2(after + 4, dh)
-		d.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+const FELT := Color("#cda874")  # the Display Mat's felt (the results' best display too)
+const FELT_LINE := Color("#a67c4a")
+const KIND_COLOR := {"request": Color("#2e9a52"), "restriction": Color("#e0782a"), "rule": Color("#8a5ce0")}
+const S := 58.0  # an example's piece
+var _made: Array = []
 
 
-## The challenge's round icon on the banner's left end.
-func _put_badge(o: Dictionary) -> void:
-	var win: ParchmentWindow = $Window
-	win._fit()
-	var bn: Control = win.get_node("Banner")
-	var key := MatChips.glyph_of(o)
-	var badge := Panel.new()
-	badge.name = "Badge"
-	badge.mouse_filter = MOUSE_FILTER_IGNORE
-	const BD := 62.0
-	badge.add_theme_stylebox_override("panel", Tok.box(Tok.CREAM, BD / 2, 3, Tok.GOLD, 0, 2, Color(0, 0, 0, 0.4)))
-	badge.size = Vector2(BD, BD)
-	badge.position = Vector2(bn.position.x - BD * 0.55, bn.position.y + (bn.size.y - BD) / 2)
-	var gi := Tok.icon("suitdisc:" + o.p if key.begins_with("suit:") else key, BD * 0.7)
-	gi.position = Vector2(BD * 0.15, BD * 0.15)
-	badge.add_child(gi)
-	win.add_child(badge)
+func _add(c: Control) -> void:
+	$Window.add_child(c)
+	_made.append(c)
+
+
+## A challenge's name (the banner) and its line, from CHALLENGE_TEXT / STATION_RULES (the user, 2026-12-19).
+static func name_of(o: Dictionary) -> String:
+	if o.id == "grand":
+		return "Grand Exhibition!"
+	if Orders.is_rule(o):
+		return Data.t("STATION_RULES")[o.id].name
+	return Data.t("CHALLENGE_TEXT")[o.id][0]
+
+
+static func line_of(o: Dictionary) -> String:
+	if Orders.is_rule(o):
+		var t: String = Data.t("STATION_RULES")[o.id].text
+		return t % _suit_word(o.of) if t.contains("%s") else t
+	var t: String = Data.t("CHALLENGE_TEXT")[o.id][1]
+	if not t.contains("%s"):
+		return t
+	if o.id in ["suitSet", "drought", "doubleDrought"]:
+		return t % " or ".join(Array(String(o.p).split("|")).map(_suit_word))
+	return t % String(o.p).trim_prefix("The ")
+
+
+## The example: only what the challenge is about (the user, 2026-12-19): suit discs, station icons, slots or a
+## plain card; what's not allowed crossed out, what a rule does tagged. [pieces, a tick (a request met)].
+func _example(o: Dictionary) -> Array:
+	var p = o.p
+	var st := func(name, px := S): return _piece(Catalog.station(name).emoji, px)
+	var disc := func(su, banned := false): return _piece("suitdisc:" + su, S, banned)
+	match o.id:
+		"grand": return [[_medals()], false]
+		"stationWeek": return [[st.call(p), st.call(p), st.call(p)], true]
+		"collector": return [[_wrap(Tok.star(Tok.GOLD, S * 0.86))], true]
+		"fullRecipe":
+			var e = Catalog.entry("Light Bulb")
+			var out: Array = [_plain("Light Bulb", "")]
+			for r in e.reqs.slice(0, 2):
+				out.append(_piece(Data.t("ITEM_EMOJI").get(r.name if r is Dictionary else r, ""), S * 0.8))
+			return [out, true]
+		"suitSet": return [[disc.call(p), disc.call(p), disc.call(p)], true]
+		"commonThread": return [[_thread_trees()], true]
+		"rainbow": return [Data.t("ELEMENT_SUIT_LABEL").keys().map(func(su): return disc.call(su)), true]
+		"grandTour": return [Data.t("STATION_BY_NAME").keys().slice(0, int(Data.t("ORDER_GRAND_TOUR_STATIONS"))).map(func(n): return st.call(n, 42.0)), true]
+		"drought": return [[disc.call(p, true)], false]
+		"doubleDrought": return [Array(String(p).split("|")).map(func(su): return disc.call(su, true)), false]
+		"closedStation": return [[_piece(Catalog.station(p).emoji, S, true)], false]
+		"trendShift": return [[_text("3+"), _piece(Catalog.station(p).emoji, S, true)], false]
+		"spreadOut": return [[_text("4"), _piece("🏠", S, true)], false]
+		"shortTable": return [[_slot("card"), _slot("card"), _slot("card"), _slot("open")], true]
+		"thinStock": return [[_text("I"), _text("≤ 3")], false]
+		"freshFaces": return [[_wrap(Tok.loop_arrow(Tok.PARCH_INK, S * 0.8)), _text("≤ ½")], false]
+		"flood": return [[disc.call("organic", true), _piece(Catalog.station("The Ocean").emoji, S, true), _wrap(Tok.tick(Tok.OK, S * 0.6))], false]
+		"shortCircuit": return [[_slot("card"), _slot("card"), _slot("gone"), _slot("gone")], false]
+		"cropRotation":
+			return [["organic", "reactive", "earth"].map(func(su): return _tagged(disc.call(su), "+1")), false]
+		"caveIn": return [[_slot("open"), _slot("open"), _slot("blocked"), _slot("blocked")], false]
+		"lowBranches": return [[_plain(_tier3(), "½", "20+")], false]
+		"dayOld": return [[_tagged(_piece("🕒", S), ""), _plain(_tier3(), "0")], false]
+		"keepOffGrass": return [[_tagged(disc.call("organic"), "½"), _tagged(disc.call("reactive"), "½")], false]
+		"eclipse": return [[_tagged(disc.call(o.get("of", "metal")), "0")], false]
+	return [[], false]
+
+
+static func _tier3() -> String:
+	return Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION")[0].name
+
+
+func _piece(key: String, px := S, banned := false) -> Control:
+	var c := Control.new()
+	c.size = Vector2(px, px)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	var ic := Tok.icon(key, px * 0.86)
+	ic.position = Vector2(px * 0.07, px * 0.07)
+	c.add_child(ic)
+	if banned:  # not allowed: the no-entry sign over it
+		c.add_child(Tok.icon("🚫", px))
+	return c
+
+
+func _wrap(n: Control) -> Control:
+	var c := Control.new()
+	c.size = Vector2(S, S)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	n.position = (c.size - n.size) / 2
+	c.add_child(n)
+	return c
+
+
+func _text(t: String) -> Control:
+	var l := Tok.label(t, 26, Tok.PARCH_INK, 900)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = Vector2(maxf(S * 0.7, l.get_minimum_size().x), S)
+	return l
+
+
+## What a rule does to a piece: a purple tag on its corner ("½", "0", "+1").
+func _tagged(c: Control, tag: String) -> Control:
+	if tag == "":
+		return c
+	var t := Tok.label(tag, 15, Color.WHITE, 900)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.add_theme_stylebox_override("normal", Tok.box(KIND_COLOR.rule, 12, 2, Color.WHITE))
+	t.size = Vector2(maxf(26, t.get_minimum_size().x + 8), 24)
+	t.position = Vector2(c.size.x - t.size.x + 10, -8)
+	c.add_child(t)
+	return c
+
+
+## A plain card: its picture, nothing else; under it a number ("20+": the user, 2026-12-19).
+func _plain(name: String, tag: String, under := "") -> Control:
+	var c := Panel.new()
+	c.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 8, 2, Color("#2a1f14")))
+	c.size = Vector2(S, S * 1.2)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), S * 0.74)
+	ic.position = Vector2(S * 0.13, S * 0.23)
+	c.add_child(ic)
+	if under != "":
+		var l := Tok.label(under, 15, Tok.PARCH_INK, 900)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.position = Vector2(0, c.size.y + 2)
+		l.size = Vector2(S, 18)
+		c.add_child(l)
+		var box := Control.new()  # its height with the number under it
+		box.size = Vector2(S, c.size.y + 20)
+		box.mouse_filter = MOUSE_FILTER_IGNORE
+		box.add_child(c)
+		return _tagged(box, tag)
+	return _tagged(c, tag)
+
+
+## A mat or hand slot: "open", "blocked" (no-entry), "card" (a card's back) or "gone" (a card crossed out).
+func _slot(kind: String) -> Control:
+	var c := Panel.new()
+	var open := kind == "open"
+	c.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.3) if open else Color("#3a6fb0") if kind in ["card", "gone"] else Color(0.25, 0.18, 0.1, 0.55),
+		8, 2, Color(0, 0, 0, 0.3) if open or kind == "blocked" else Color.WHITE))
+	c.size = Vector2(S * 0.8, S * 1.1)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	if kind in ["blocked", "gone"]:
+		var no := Tok.icon("🚫", S * 0.6)
+		no.position = Vector2(S * 0.1, S * 0.25)
+		c.add_child(no)
+	return c
 
 
 ## OK on the middle of the bottom edge, Reroll beside it (not for the Grand Exhibition or a station).
@@ -312,66 +436,17 @@ func _place_buttons(o, swaps: bool) -> void:
 ## The pill on the window's bottom edge: green for a request, red for a
 ## restriction.
 func _make_pill(o: Dictionary) -> Label:
-	var p := Tok.label(pill_text(o), 13, Color.WHITE, 900)
-	var sb := Tok.box(Tok.OK if is_request(o) else Tok.GOLD if Orders.is_rule(o) else Tok.BAD, 14, 2, Tok.PARCH_INK, 3, 2, Color(0, 0, 0, 0.35))
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
+	var p := Tok.label(pill_text(o), 15, Color.WHITE, 900)
+	p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sb := Tok.box(KIND_COLOR[Orders.KINDS[o.id][0]], 15, 2.5, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.3))  # request green, restriction orange, rule purple
+	sb.content_margin_left = 22
+	sb.content_margin_right = 22
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 4
 	p.add_theme_stylebox_override("normal", sb)
 	p.size = p.get_minimum_size()
 	p.set_meta("cmp", "order:pill")
 	return p
-
-
-## .ord-rule: the rule in big icons and figures (ICON), 12px apart.
-func _rule(o: Dictionary, row: Control) -> void:
-	var parts: Array[Control] = []
-	var p = o.p
-	var I := ICON
-	var st := func(): return Tok.icon(Catalog.station(p).emoji, I)
-	var txt := func(t: String): return Tok.label(t, I * 0.85, Tok.PARCH_INK, 900)
-	var no := func(c: Control) -> Control:  # the red cross-out on top of what's restricted (the user, 2026-11-23)
-		var x := Tok.icon("🚫", I)
-		x.mouse_filter = MOUSE_FILTER_IGNORE
-		c.add_child(x)
-		x.set_anchors_and_offsets_preset(PRESET_FULL_RECT)  # follows the icon's size, set below
-		return c
-	if Orders.is_rule(o):
-		parts = [st.call()]  # the station whose rule it is
-	match o.id:
-		"grand": parts = [_medals()]
-		"eclipse": parts.append(no.call(_suit(o.of)))
-		"stationWeek": parts = [txt.call("3+"), st.call()]
-		"collector": parts = [Tok.star(Tok.GOLD, I), Tok.tick(Tok.OK, I * 0.9)]
-		"fullRecipe": parts = [Tok.icon("🧩", I), txt.call("×2")]
-		"suitSet": parts = [txt.call("3+"), _suit(p)]
-		"commonThread": parts = [_thread_trees()]
-		"rainbow":
-			for su in Data.t("ELEMENT_SUIT_LABEL"):
-				parts.append(_suit(su))
-		"grandTour": parts = [txt.call("%d+" % int(Data.t("ORDER_GRAND_TOUR_STATIONS"))), Tok.icon("🗺️", I)]
-		"drought": parts = [no.call(_suit(p))]
-		"closedStation": parts = [no.call(st.call())]
-		"freshFaces": parts = [Tok.loop_arrow(Tok.PARCH_INK, I * 0.9), txt.call("≤ ½")]
-		"shortTable": parts = [Tok.icon("⬜", I), txt.call("1+")]
-		"thinStock": parts = [txt.call("I ≤ 3")]
-		"trendShift": parts = [txt.call("3+"), no.call(st.call())]
-		"doubleDrought":
-			for su in String(p).split("|"):
-				parts.append(no.call(_suit(su)))
-		"spreadOut": parts = [txt.call("4+"), no.call(Tok.icon("🏠", I))]
-	var rh := I * 1.2
-	var x := 0.0
-	for c in parts:
-		var sz := Vector2(Tok.font(900).get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(I * 0.85))).x, rh) if c is Label else c.size
-		if c is TextureRect:
-			sz = Vector2(I, I)
-		c.size = sz
-		c.position = Vector2(x, (rh - sz.y) / 2)
-		row.add_child(c)
-		x += sz.x + 12
-	row.size = Vector2(x - 12, rh)
 
 
 ## The Grand Exhibition's rule: Bronze, Silver and Gold, each its medal
