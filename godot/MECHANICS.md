@@ -858,3 +858,5 @@ Race another player's recorded run, offline: their mats come from a code, compar
 ### Missions and ghosts
 - Missions and set pieces are one thing: built, see "Missions" above.
 - Ghosts: Draft & Craft's Ghost Race, see "F12". Live head-to-head last.
+
+- 2026-12-19 (the user): Flood is now 2 Flood cards in the first hand + 3 shuffled into the deck (`Hand.FLOOD_HAND/FLOOD_DECK`): the wave only, 0 points, no station/suit/recipe, never played (only discarded); run-only names "Flood", "Flood 2"... like Mirror (`Catalog.is_flood`). The old Flood (only shared-part combos) is scrapped. Low Branches halves tier 1 (was tier 3). Keep Off the Grass: a random pair of suits. Cave-In's slots show rock cards.

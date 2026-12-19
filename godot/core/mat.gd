@@ -219,11 +219,8 @@ static func groups(cards: Array) -> Dictionary:
 	return {"st": st, "su": su, "cp": cp}
 
 
-## groups() under a station rule: Flood keeps only the shared parts' combos,
-## Crop Rotation drops the colours'.
+## groups() under a station rule: Crop Rotation drops the colours'.
 static func _ruled(g: Dictionary, rule: String) -> Dictionary:
-	if rule == "flood":
-		return g.merged({"st": {}, "su": {}}, true)
 	if rule == "cropRotation":
 		return g.merged({"su": {}}, true)
 	return g
@@ -234,7 +231,7 @@ static func _ruled_points(c: Dictionary, p: float, rule: String, s: Dictionary) 
 	match rule:
 		"dayOld": return 0.0 if Util.get_or(s, "lastCheckedMat", []).has(c.name) else p
 		"eclipse": return 0.0 if c.pips.has(s.order.get("of")) else p  # the deck's main colour when the station was offered
-		"lowBranches": return p * (0.5 if c.tier == "CREATION" else 1.0)
+		"lowBranches": return p * (0.5 if is_tier1(c) else 1.0)  # tier 1 (the user, 2026-12-19; was tier 3)
 		"keepOffGrass":  # its two suits (an older save's: Organic and Reactive)
 			var two: PackedStringArray = str(s.order.get("of", "organic|reactive")).split("|")
 			return p * (0.5 if c.pips.has(two[0]) or c.pips.has(two[1]) else 1.0)

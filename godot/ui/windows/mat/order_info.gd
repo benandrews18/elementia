@@ -321,13 +321,13 @@ func _example(o: Dictionary) -> Array:
 			var t1: Array = Data.t("MAT_CARDS").filter(Mat.is_tier1).slice(0, 4).map(func(c): return c.name)
 			return [[_plain(t1[0], ""), _plain(t1[1], ""), _plain(t1[2], ""), _plain(t1[3], "", "", true)], false]
 		"freshFaces": return [[_wrap(Tok.loop_arrow(Tok.PARCH_INK, S * 0.8)), _text("≤ ½")], false]
-		"flood":  # colour and station combos gone; a shared part's still counts
-			return [[disc.call("organic", true), _piece(Catalog.station("The Ocean").emoji, S, true), _shared("Wire")], false]
+		"flood":  # its cards: the wave only, 0 points; 5 of them
+			return [[_plain("Flood", "0"), _plain("Flood", "0"), _text("×%d" % (Hand.FLOOD_HAND + Hand.FLOOD_DECK))], false]
 		"shortCircuit": return [[_hand()], false]
 		"cropRotation":
 			return [["organic", "reactive", "earth"].map(func(su): return _tagged(disc.call(su), "+1")), false]
 		"caveIn": return [[_slot("open"), _slot("open"), _slot("blocked"), _slot("blocked")], false]
-		"lowBranches": return [[_plain(_tier3(), "½", "20+")], false]
+		"lowBranches": return [[_plain(Data.t("MAT_CARDS").filter(Mat.is_tier1)[0].name, "½")], false]
 		"dayOld": return [[_piece("🕒", S), _plain("Banana Bread", "0")], false]
 		"keepOffGrass": return [Array(str(o.get("of", "organic|reactive")).split("|")).map(func(su): return _tagged(disc.call(su), "½")), false]
 		"eclipse": return [[_tagged(disc.call(o.get("of", "metal")), "0")], false]
@@ -387,7 +387,7 @@ func _plain(name: String, tag: String, under := "", banned := false) -> Control:
 	c.add_theme_stylebox_override("panel", Tok.box(Tok.PARCHMENT, 8, 2, Color("#2a1f14")))
 	c.size = Vector2(S, S * 1.2)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
-	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), S * 0.74)
+	var ic := Tok.icon(Catalog.mat_card(name).emoji, S * 0.74)
 	ic.position = Vector2(S * 0.13, S * 0.23)
 	c.add_child(ic)
 	if banned:
@@ -406,21 +406,6 @@ func _plain(name: String, tag: String, under := "", banned := false) -> Control:
 		box.add_child(c)
 		return _tagged(box, tag)
 	return _tagged(c, tag)
-
-
-## A part shared by cards: its picture in a gold ring, a tick on it.
-func _shared(name: String) -> Control:
-	var c := Panel.new()
-	c.add_theme_stylebox_override("panel", Tok.box(Color(Tok.GOLD, 0.25), S / 2, 3, Tok.GOLD))
-	c.size = Vector2(S, S)
-	c.mouse_filter = MOUSE_FILTER_IGNORE
-	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), S * 0.62)
-	ic.position = Vector2(S * 0.19, S * 0.19)
-	c.add_child(ic)
-	var t := Tok.tick(Color.WHITE, 22, Tok.OK)
-	t.position = Vector2(S - 16, -6)
-	c.add_child(t)
-	return c
 
 
 ## A hand of 4 card backs fanned, 2 of them crossed out (Short Circuit's discards).

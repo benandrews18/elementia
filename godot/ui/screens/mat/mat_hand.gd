@@ -188,7 +188,8 @@ func _show_preview() -> void:
 	var before: Dictionary = mat._sc  # the mat's score as drawn (picks don't change it)
 	var g = after.total - before.total if after != null else null
 	var d := roundi(g) if g != null else 0
-	var pill := Tok.label("No room on the mat" if g == null else "+%d" % d if d > 0 else "%d" % d if d < 0 else "±0", 13, Color.WHITE, 900)
+	var why := "Flood cards can't be played" if mat.picks.any(Catalog.is_flood) else "No room on the mat"
+	var pill := Tok.label(why if g == null else "+%d" % d if d > 0 else "%d" % d if d < 0 else "±0", 13, Color.WHITE, 900)
 	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sb := Tok.box(Tok.MUTE if g == null or d == 0 else Tok.OK if d > 0 else Tok.BAD, 10, 2, Color.WHITE, 3, 2, Color(0, 0, 0, 0.4))
 	sb.content_margin_left = 9

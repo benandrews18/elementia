@@ -21,6 +21,8 @@ static func station(name: String) -> Dictionary:
 
 static func mat_card(name: String) -> Variant:
 	var c = Data.t("MAT_CARD_BY_NAME").get(name)
+	if c == null and is_flood(name):
+		return {"name": name, "points": 0, "tier": "FLOOD", "emoji": FLOOD, "station": "", "stations": [], "pips": [], "components": [], "flood": true}
 	if c == null:
 		var o = mirror_of(name)
 		if o != null:
@@ -38,9 +40,18 @@ static func mirror_of(name: String) -> Variant:
 	return m.get(name) if m is Dictionary else null
 
 
-## A card's name as shown: every Mirror says "Mirror".
+## The Flood rule's cards (the user, 2026-12-19): "Flood", "Flood 2", ... in the hand and deck for that challenge
+## only. The wave and nothing else: 0 points, no station, no suit, no recipe; never played, only discarded.
+const FLOOD := "🌊"
+
+
+static func is_flood(name: String) -> bool:
+	return name == "Flood" or name.begins_with("Flood ") and name.trim_prefix("Flood ").is_valid_int()
+
+
+## A card's name as shown: every Mirror says "Mirror", every Flood card "Flood".
 static func shown(name: String) -> String:
-	return "Mirror" if mirror_of(name) != null else name
+	return "Mirror" if mirror_of(name) != null else "Flood" if is_flood(name) else name
 
 
 ## sortedDice(): a station's dice by atomic number.

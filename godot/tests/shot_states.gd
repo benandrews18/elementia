@@ -15,7 +15,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"welcome", "welcome_new", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
 	"mouse_bl", "mouse_tl", "mouse_c", "mouse_br", "hint_badge", "hint_open", "tut_intro", "tut_elements", "tut_coach",
-	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_full", "viewer_big", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "mat_cave", "mat_grand", "chips_full",
+	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_flood", "hand_full", "viewer_big", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "mat_cave", "mat_grand", "chips_full",
 	"dev_tools", "dev_jump", "dev_inv", "dev_snaps", "history_dev"]
 
 
@@ -865,6 +865,18 @@ func _ready() -> void:
 			var mat := app.panel_node as DisplayMatScreen
 			mat._redraw()
 			mat.hand._lift(Game.state.hand.hand[2])
+		"hand_flood":  # the Flood rule: its wave cards in the hand, one picked (it can't be played)
+			app.lab_flow.open_combo_lab()
+			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
+			app.lab_flow.start_challenge_test(12)
+			for c in app.get_children():
+				if c is OrderInfo:
+					c.queue_free()
+			Game.state.order = {"id": "flood", "p": "The Ocean", "round": int(Game.state.visits)}
+			Game.state.hand = Hand.deal(Game.state)
+			var mat := app.panel_node as DisplayMatScreen
+			mat.picks = ["Flood"]
+			mat._redraw()
 		"combo_info":  # the test's mat: a combo chip tapped lists the cards making it
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

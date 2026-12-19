@@ -2153,11 +2153,11 @@
   "The Observatory": {"rule": "eclipse"}
  },
  "STATION_RULES": {
-  "flood": {"name": "Flood", "text": "Only combos of a shared part count."},
+  "flood": {"name": "Flood", "text": "Flood cards fill your hand and deck. Discard them!"},
   "shortCircuit": {"name": "Short Circuit", "text": "Each play discards 2 random cards from your hand."},
   "cropRotation": {"name": "Crop Rotation", "text": "No color combos. +1 multiplier for each color on the mat."},
   "caveIn": {"name": "Cave-In", "text": "2 slots are blocked."},
-  "lowBranches": {"name": "Low Branches", "text": "Tier 3 cards score half."},
+  "lowBranches": {"name": "Low Branches", "text": "Tier 1 cards score half."},
   "dayOld": {"name": "Day-Old", "text": "Cards from your last challenge score 0."},
   "keepOffGrass": {"name": "Keep Off the Grass", "text": "%s cards score half."},
   "eclipse": {"name": "Eclipse", "text": "%s cards score 0."}

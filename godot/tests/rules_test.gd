@@ -841,11 +841,16 @@ func _ready() -> void:
 		r_pairs[Orders.half_pair(k)] = true
 	check(Mat.score([r_react], r_grass, {}).base == r_react.points and r_pairs.size() == 6, "station rule: Keep Off the Grass, its own 2 suits (6 pairs)")
 	var r_three := [r_react, r_react, r_react]
-	check(Mat.score(r_three, {"visits": r_round}, {}).combos.suit.size() == 1 and Mat.score(r_three, r_of.call("flood"), {}).combos.suit.is_empty()
-		and Mat.score(r_three, r_of.call("flood"), {}).combos.station.is_empty(), "station rule: Flood, only shared parts' combos")
 	var r_crop := Mat.score(r_three, r_of.call("cropRotation"), {})
-	check(r_crop.combos.suit.is_empty() and r_crop.mult == Mat.score(r_three, r_of.call("flood"), {}).mult + 1 + Mat.combo_bonus(Mat.groups(r_three).st),
+	var r_bare := Mat.score(r_three, {"visits": r_round}, {})
+	check(r_crop.combos.suit.is_empty() and r_bare.combos.suit.size() == 1 and r_crop.mult == r_bare.mult - Mat.combo_bonus(Mat.groups(r_three).su) + 1,
 		"station rule: Crop Rotation, no colour combos, +1 per colour")
+	var r_flood: Dictionary = r_of.call("flood").merged({"items": Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n))).slice(0, 20)}, true)
+	var r_fh := Hand.deal(r_flood)
+	var r_fl := func(a: Array): return a.filter(Catalog.is_flood).size()
+	check(r_fl.call(r_fh.hand) == Hand.FLOOD_HAND and r_fl.call(r_fh.deck) == Hand.FLOOD_DECK and r_fh.hand.size() == Hand.start()
+		and Hand.play(r_fh, r_flood, ["Flood"]) != "" and Catalog.mat_card("Flood 3").points == 0 and Catalog.mat_card("Flood 3").pips.is_empty()
+		and Hand.discard(r_fh, ["Flood", "Flood 2"], r_flood) == "" and r_fl.call(r_fh.hand) <= Hand.FLOOD_DECK, "station rule: Flood, its cards in the hand and deck, never played, discarded")
 	check(Mat.layout([], 3, Mat.mods(r_of.call("caveIn"))).kinds.count("locked") == Mat.layout([], 3).kinds.count("locked") + 2, "station rule: Cave-In, 2 slots blocked")
 	var r_ds: Dictionary = ds.duplicate(true)
 	r_ds.draft.n = 17

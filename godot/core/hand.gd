@@ -40,6 +40,10 @@ static func deal(s: Dictionary) -> Dictionary:
 		var best: String = h.deck.reduce(func(a, n): return n if Mat.card(s, n).points > Mat.card(s, a).points else a)
 		h.deck.erase(best)
 		h.deck.push_front(best)
+	var flood: bool = DraftStations.rule(s) == "flood"
+	if flood:  # Flood: its cards in the first hand ("Flood", "Flood 2"), ...
+		for i in range(FLOOD_HAND, 0, -1):
+			h.deck.push_front("Flood" if i == 1 else "Flood %d" % i)
 	var kept = Util.get_or(s.get("draft", {}), "kept", [])  # Message in a Bottle's and Hibernation's, from the last challenge
 	for n in kept if kept is Array else [kept]:  # an older save: one name
 		if h.deck.has(n):
@@ -48,6 +52,9 @@ static func deal(s: Dictionary) -> Dictionary:
 	if s.has("draft"):
 		s.draft.erase("kept")
 	draw(h, start() + 2 * Badges.count(s, "high_tide") - int(Util.get_or(s.get("draft", {}), "dock", 0)) - h.hand.size())  # Space Dock: 1 fewer each  # never past the most (draw())
+	if flood:  # ... and shuffled into the rest of the deck
+		for i in FLOOD_DECK:
+			h.deck.insert(int(floor(Rng.next() * (h.deck.size() + 1))), "Flood %d" % (FLOOD_HAND + 1 + i))
 	DraftCaps.magnet(s, h)  # Space Station: from now on Metal cards first
 	if Badges.has(s, "savings_bank"):  # the elements held as it starts
 		h.bank = s.get("elements", {}).values().reduce(func(a, n): return a + int(n), 0)
@@ -78,6 +85,8 @@ static func draw(h: Dictionary, n: int) -> int:
 
 ## The mat with `names` added, or why they don't fit.
 static func _after(s: Dictionary, names: Array) -> Variant:
+	if names.any(Catalog.is_flood):
+		return "Flood cards can't be played: discard them."
 	var mat: Array = s.mat + names
 	if Mat.fits(Mat.on_mat(s.merged({"mat": mat}, true)), Mat.stage(s), Mat.mods(s)):  # the whole state: upgrades, the picked capstones
 		return mat
@@ -106,6 +115,8 @@ static func play(h: Dictionary, s: Dictionary, names: Array) -> String:
 
 
 const SHORT_CIRCUIT := 2  # The Power Plant's rule: cards each play discards
+const FLOOD_HAND := 2  # The Ocean's rule: Flood cards in the first hand
+const FLOOD_DECK := 3  # and shuffled into the deck
 
 
 static func _toss(h: Dictionary, names: Array, s: Dictionary) -> void:

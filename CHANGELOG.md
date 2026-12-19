@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- New Flood rule (The Ocean): 2 Flood cards in your opening hand and 3 shuffled into your deck. They're just a wave, worth 0, and can't be played: discard them or draw past them. (The old Flood, only shared-part combos count, is gone.)
+- Low Branches now halves tier 1 cards (was tier 3).
 - Keep Off the Grass: a different pair of suits each time (6 versions). Cave-In's blocked slots show plain rock cards. Clearer challenge examples (Fruits for Collector, Light Bulb = Glass + Wire + Battery, Banana Bread for Day-Old, and more).
 - Challenge windows redone: every challenge has its own badge icon (also on the Display Mat beside the Quark meter), a clear name, one short line, and a small example on the mat's felt (suits, stations or a plain card; banned ones crossed out). The effect's pill is green for requests, orange for restrictions, purple for rules.
 - One pool of challenges in every mode: Classic's later checks can now bring the station rules (Flood, Cave-In, Day-Old...), and Draft & Craft's stations each get a random challenge from the whole pool, shown before you pick where to go. Easy challenges early, hard ones late.
