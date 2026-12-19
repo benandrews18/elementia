@@ -39,6 +39,9 @@ func _ready() -> void:
 	match state:
 		"map", "station":
 			pass
+		"mock_a", "mock_b":  # area 1 mockups (tests/mock_station.gd)
+			await get_tree().process_frame
+			load("res://tests/mock_station.gd").apply(app._screen, state == "mock_a")
 		"station_fold":  # crafted items folded into the header's bar
 			Game.state.collapseCraftedItems = true
 			Game.state_changed.emit()
