@@ -15,7 +15,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"welcome", "welcome_new", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
 	"mouse_bl", "mouse_tl", "mouse_c", "mouse_br", "hint_badge", "hint_open", "tut_intro", "tut_elements", "tut_coach",
-	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_full", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "mat_grand", "chips_full",
+	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_full", "viewer_big", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "mat_grand", "chips_full",
 	"dev_tools", "dev_jump", "dev_inv", "dev_snaps", "history_dev"]
 
 
@@ -842,24 +842,6 @@ func _ready() -> void:
 			var matc := app.panel_node as DisplayMatScreen
 			matc.view = "caps"
 			matc._redraw()
-		"mock_today", "mock_a", "mock_b":  # area 2 mockups (tests/mock_mat.gd): a Draft & Craft check, a full hand
-			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
-			Game.start_draft()
-			Draft.begin(Game.state, Game.state.draft.opts[0])
-			Game.state.draft.nodes = []
-			while Draft.phase(Game.state) == "packs":
-				Game.draft_do(DraftPacks.open_start_pack)
-			Draft.welcome(Game.state)
-			while not DraftPay.gathering(Game.state).is_empty():
-				DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
-			Game.start_draft_check()
-			app.open_panel("drawer")
-			await get_tree().process_frame
-			await load("res://tests/mock_mat.gd").apply(app, state)
-		"mock_test":
-			app.lab_flow.open_combo_lab()
-			app.lab_flow._challenge_pick()
-			load("res://tests/mock_mat.gd").test_window(app)
 		"challenge_pick":  # the lab's Challenge Test: pick a check round
 			app.lab_flow.open_combo_lab()
 			app.lab_flow._challenge_pick()
@@ -1030,7 +1012,7 @@ func _ready() -> void:
 		"keep_fan":  # a craft's kept component cards peeking up from behind the hub, fanned
 			Juice.craft_keep(app, ["Water", "Steel", "Glass", "Clay"], app.hub, 2.0)
 			await get_tree().create_timer(0.75).timeout
-		"hand_full":  # the most a hand holds, the mat fully grown
+		"hand_full", "viewer_big":  # the most a hand holds, the mat fully grown; viewer_big: Cruise Ship picked, its many suits and stations in the viewer
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
 			app.lab_flow.start_challenge_test(20)
@@ -1040,8 +1022,10 @@ func _ready() -> void:
 			var mat10 := app.panel_node as DisplayMatScreen
 			Game.state.hand.hand = ["Soil", "Rubber", "Tree", "Cloud", "Plastic", "Computer", "Stainless Steel", "Clock", "Bridge", "Robot"]
 			Game.state.mat = ["Fiberglass", "Building", "Car", "Glass", "Magnet"]
+			if state == "viewer_big":
+				Game.state.hand.hand[4] = "Cruise Ship"
 			mat10._redraw()
-			mat10.hand._lift("Plastic")
+			mat10.hand._lift("Cruise Ship" if state == "viewer_big" else "Plastic")
 		"hand_picks":  # two hand cards picked: raised and ticked, Play in full colour
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

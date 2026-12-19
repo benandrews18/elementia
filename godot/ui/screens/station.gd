@@ -425,7 +425,9 @@ func _shop_list(page: Control, station: String, w: float, y: float) -> float:
 const WIDE_ROW_H := 66.0
 const ROW_ICONS := 1.5  # row_parts' size here
 
-static func wide_row(name: String, lw: float, uses := false) -> Panel:
+## viewer: the hand's viewer row (the user, 2026-12-18): its suits and stations
+## in the top right corner, the points in the bottom right, the name bigger.
+static func wide_row(name: String, lw: float, uses := false, viewer := false) -> Panel:
 	var row := Panel.new()
 	var level := Mat.level(Game.state, name)
 	row.add_theme_stylebox_override("panel", Tok.box(Tok.ROW_FACE if level == 0 else ItemCard.LEVELS[level], 10, 1.5, Tok.ROW_LINE, 2, 1, Color(0, 0, 0, 0.25)))
@@ -483,10 +485,20 @@ static func wide_row(name: String, lw: float, uses := false) -> Panel:
 		mx += 22
 	marks.scale = Vector2.ONE * minf(1.0, (lw - 26 - marks.position.x) / maxf(1.0, mx))  # clear of the owned tick
 	var room := lw - 26 - x  # clear of the owned tick
+	if viewer:
+		marks.scale = Vector2.ONE * minf(1.25, (lw - 160) / maxf(1.0, mx))
+		marks.position = Vector2(lw - 6 - mx * marks.scale.x, 4)
+		pts.position = Vector2(lw - 6 - pts.size.x, WIDE_ROW_H - pts.size.y - 4)
+		var px := 16
+		while px > 12 and Tok.font(800).get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > marks.position.x - x - 6:
+			px -= 1
+		nm.add_theme_font_size_override("font_size", px)
+		nm.position = Vector2(x, 15 - Tok.font(800).get_height(px) / 2)
+		room = pts.position.x - 4 - x
 	var parts := MatInventory.row_parts(name, Vector2(x, 28.5), room, 0, ROW_ICONS)
 	row.size = Vector2(lw, WIDE_ROW_H)
 	if parts.get_child_count() == 0:  # Draft & Craft: made of elements only, its name in the middle
-		for n: Control in [pts, nm, marks]:
+		for n: Control in ([nm] if viewer else [pts, nm, marks]):
 			n.position.y += WIDE_ROW_H / 2 - 15
 	if parts.get_meta("fit", 1.0) < 0.6:  # Planet
 		parts.free()

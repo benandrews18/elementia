@@ -1590,7 +1590,7 @@ func _collections(app: App) -> void:
 	var first: String = hd.hand[0]
 	dm.hand._lift(first)
 	check(dm._page == page_was and dm.picks == [first], "picking a card doesn't rebuild the mat")
-	check(_find_meta(dm._page, "hand:gain") != null and not app.hub.muted, "picked: what it adds shows over the mat; Play in full colour")
+	check(dm._qm._gain.visible and not app.hub.muted, "picked: what it adds shows under the score; Play in full colour")
 	check(_find_meta(dm._page, "hand:landing") != null, "picked: the slot it would take lights up")
 	var deck_n: int = hd.deck.size()
 	app._on_hub("home")

@@ -190,12 +190,11 @@ trimmed", 2026-12-14).
    per area (`--size=820x1180`).
    **Area 1, station screen + hub bar: dropped 2026-12-18** (the user saw mockups A and B and kept today's screen; the
    findings were captions, a band for 🔍/atom/pills, a "✓ n" chip, lighter pins, the dice bar, "!" badges). Next: area 2.
-   **Area 2 picks (the user, 2026-12-18):** 1 yes, Draft & Craft too (the front row is squeezed between the ★ and
-   deck buttons: spread it like the back row); 2 the gain goes to the score pill top right, the combo icons stay,
-   a bit higher over the mat's top edge; 3 no (the squares are the mat's tabs); 4 keep the bar, its suit and
-   station icons a little bigger, the bar the same size; 5 yes; 6 counts to 9px, the line a 💡 hint. Mockups first
-   (`tests/mock_mat.gd`, states mock_today/a/b/test, `build/mock2_compare.png`; A: the pill shows the new total,
-   the gain under it; B: today's total, the gain on its left). Waiting for A or B.
+   **Area 2 built 2026-12-18** (the user's picks: 1 front row spread on phones, all modes; 2 A: the score pill shows
+   the total the picks would bring, "+n" under it, the combo icons over the mat's top edge; 3 no, the squares are
+   tabs; 4 the viewer row (`wide_row(viewer)`): suits/stations top right, points bottom right, the name up to 16px,
+   checked on Cruise Ship (`viewer_big`); 5 done; 6 no change, and the "Three cards alike" hint can't be a 💡
+   since hints are off in Draft & Craft). Next: area 3.
    **Area 2, Display Mat + hand: reviewed 2026-12-18** (shots in
    `build/area2`, sheet `build/area2_sheet.png`). Small fixes only, no new layout:
    1. A full hand (2 overlapping rows): names hidden (Stainless Steel, Clock, Bridge, Robot): fan each row a bit

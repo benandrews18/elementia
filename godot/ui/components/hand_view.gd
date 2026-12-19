@@ -30,6 +30,7 @@ const SMALL := 72.0  # narrower: no name
 
 var one_row := false  # a tablet: the whole hand in one row (the user, 2026-12-04)
 var foot_side := 0.0  # kept clear at each end of the front row
+var front_spread := false  # the front row spaced across the full width all the same (its cards still sized by foot_side): the corner buttons over its ends (the user, 2026-12-18: its names were hidden)
 var front_clear := false  # cards small enough that the front row hides none of its icons
 var top := ""  # the pick over the others
 var picks: Array = []  # picked: raised (two or more: ticked)
@@ -114,7 +115,7 @@ func _fans(names: Array) -> void:
 	var gap := minf(ch + 4, size.y - 8 - ch)  # foot to foot: apart when there's room, else tucked
 	for r in rows.size():  # the back row first: the front one over it
 		var foot := size.y - 6 - (rows.size() - 1 - r) * gap
-		_fan(rows[r], cw, foot, 0 if r == 0 else rows[0].size(), foot_side if r == rows.size() - 1 else 0.0)
+		_fan(rows[r], cw, foot, 0 if r == 0 else rows[0].size(), foot_side if r == rows.size() - 1 and not front_spread else 0.0)
 
 
 ## One row, its cards' feet on `foot`.

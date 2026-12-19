@@ -44,8 +44,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat._hand_view.arc = 0.9 if wide else 1.5
 	mat._hand_view.tilt_deg = 1.8 if wide else 3.0
 	mat._hand_view.foot_side = 12.0 if block else DisplayMatScreen.CORNER + (12.0 if wide else 0.0)  # the front row between the corner buttons
-	if mock_wide_front:  # shortcut: area 2 mockup only (tests/mock_mat.gd), removed once the user picks
-		mat._hand_view.foot_side = 0.0
+	mat._hand_view.front_spread = not wide and not block  # a phone: spread as wide as the back row
 	mat._hand_view.front_clear = Draft.on(Game.state)
 	mat._hand_view.position = Vector2(0, top_y)
 	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
@@ -95,7 +94,7 @@ func _show_viewer() -> void:
 		n = mat.last_tap
 	if n == "" or Catalog.entry(n) == null:
 		return  # nothing yet: no empty box (the user, 2026-12-16: it looked like a stray bar)
-	var row := StationScreen.wide_row(n, mat._viewer.size.x)
+	var row := StationScreen.wide_row(n, mat._viewer.size.x, false, true)
 	row.set_meta("cmp", "hand:viewer:" + n)
 	Juice._ignore_mouse(row)
 	row.get_child(0).mouse_filter = Control.MOUSE_FILTER_PASS  # its picture opens the full card (wide_row)
@@ -108,8 +107,6 @@ func _show_viewer() -> void:
 func can_pass() -> bool:
 	return Game.check_hand() != null and mat.picks.is_empty() and not mat.playing and mat.rival.is_empty() and HandView.deal_at >= 0
 
-
-static var mock_wide_front := false
 
 const PASS_AFTER := 800  # ms after a play: a second tap on Play never passes
 var _played_at := -PASS_AFTER
@@ -198,39 +195,31 @@ func _show_preview() -> void:
 	pill.position = Vector2((mat._page.size.x - pill.size.x) / 2, 6)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.set_meta("cmp", "hand:gain")
-	# Before Play: the combos the picks would make or grow, and the score
-	# they'd bring the mat to (the user, 2026-11-24: playing blind was too
-	# much of a gamble against the breakpoint).
+	# Before Play: the combos the picks would make or grow (the user, 2026-11-24:
+	# playing blind was too much of a gamble), over the mat's top edge; the
+	# score they'd bring is on the meter's total (the user, 2026-12-18).
 	var shown: Control = pill
 	if after != null:
 		var chips := MatChips._preview_chips(before, after)
-		var box := Panel.new()
-		box.add_theme_stylebox_override("panel", Tok.box(Color(1, 0.953, 0.839, 0.96), 12, 2, Tok.GOLD, 0, 3, Color(0, 0, 0, 0.35)))
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var x := 8.0
-		var ch := 0.0
-		for c in chips:
-			c.position = Vector2(x, 4)  # its count badge rides 6px up
-			c.size = c.custom_minimum_size
-			Juice._ignore_mouse(c)
-			box.add_child(c)
-			x += c.size.x + 2
-			ch = maxf(ch, c.size.y)
-		var tot := Tok.label("= %d" % roundi(after.total), 13, Tok.CARD_INK, 900)
-		var bh := maxf(ch + 6, 32)
-		pill.add_theme_stylebox_override("normal", StyleBoxEmpty.new())  # one piece with the chips (the user, 2026-11-26): the gain as green text
-		pill.add_theme_color_override("font_color", Tok.OK.darkened(0.25) if d > 0 else Tok.BAD if d < 0 else Tok.MUTE)
-		pill.add_theme_font_size_override("font_size", 16)
-		pill.size = pill.get_minimum_size()
-		pill.position = Vector2(x + 4, (bh - pill.size.y) / 2)
-		box.add_child(pill)
-		tot.position = Vector2(pill.position.x + pill.size.x + 6, (bh - tot.get_minimum_size().y) / 2)
-		tot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(tot)
-		box.size = Vector2(tot.position.x + tot.get_minimum_size().x + 10, bh)
-		box.position = Vector2((mat._page.size.x - box.size.x) / 2, 4)
-		box.set_meta("cmp", "hand:preview")
-		shown = box
+		shown = null
+		if not chips.is_empty():
+			var box := Panel.new()
+			box.add_theme_stylebox_override("panel", Tok.box(Color(1, 0.953, 0.839, 0.96), 12, 2, Tok.GOLD, 0, 3, Color(0, 0, 0, 0.35)))
+			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var x := 8.0
+			var ch := 0.0
+			for c in chips:
+				c.position = Vector2(x, 4)  # its count badge rides 6px up
+				c.size = c.custom_minimum_size
+				Juice._ignore_mouse(c)
+				box.add_child(c)
+				x += c.size.x + 2
+				ch = maxf(ch, c.size.y)
+			box.size = Vector2(x + 6, maxf(ch + 6, 32))
+			box.position = Vector2((mat._page.size.x - box.size.x) / 2, 10 - box.size.y)
+			box.set_meta("cmp", "hand:preview")
+			shown = box
+		pill.free()
 	var layer := Control.new()  # the lit slots, then the pill over them: one queue_free clears it all
 	layer.size = mat._page.size
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -245,7 +234,8 @@ func _show_preview() -> void:
 			lit.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			lit.set_meta("cmp", "hand:landing")
 			layer.add_child(lit)
-	layer.add_child(shown)
+	if shown:
+		layer.add_child(shown)
 
 
 ## With cards picked (the user, 2026-12-03): the mat's live combos they share

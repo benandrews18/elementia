@@ -19,6 +19,7 @@ const LAST := 28.0  # the Unknown Element
 
 var _icon: TextureRect
 var _total: Label
+var _gain: Label  # with cards picked: what they add, under the total (the total shows the score they'd bring)
 var _segs: Array[Panel] = []
 var _fills: Array[Panel] = []
 var _ghosts: Array[Panel] = []  # what the picked cards would add
@@ -79,6 +80,12 @@ func _init() -> void:
 	_total.add_theme_stylebox_override("normal", Tok.box(Tok.GOLD_SOFT, 999, 1.5, Tok.GOLD))
 	_total.set_meta("cmp", "qm:total")
 	add_child(_total)
+	_gain = Tok.label("", 13, Color.WHITE, 900)
+	_gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gain.set_meta("cmp", "qm:gain")
+	_gain.mouse_filter = MOUSE_FILTER_IGNORE
+	_gain.visible = false
+	add_child(_gain)
 	resized.connect(_layout)
 
 
@@ -108,6 +115,11 @@ func show_score(total: float, tiers: Dictionary) -> void:
 		var lit := _part(total, i) >= 1
 		_fills[i].add_theme_stylebox_override("panel", Tok.box(Color(Tok.GOLD if lit else Tok.GOLD.darkened(0.2)), 6))
 	_total.text = Util.thousands(int(total))
+	_total.add_theme_color_override("font_color", Tok.GOLD)
+	_total.add_theme_stylebox_override("normal", Tok.box(Tok.GOLD_SOFT, 999, 1.5, Tok.GOLD))
+	_gain.visible = false
+	_gain.text = ""
+	_gain.remove_theme_stylebox_override("normal")
 	_light()
 	_layout()
 
@@ -116,6 +128,19 @@ func show_score(total: float, tiers: Dictionary) -> void:
 ## the dice it would earn (the user, 2026-12-03). The score itself: nothing lit.
 func show_potential(total: float) -> void:
 	_potential = maxf(total, _score)
+	var d := roundi(total - _score) if total > 0 else 0
+	_gain.visible = d != 0 and not bare
+	var ink: Color = Tok.OK if d > 0 else Tok.BAD
+	_total.text = Util.thousands(int(_score + d))
+	_total.add_theme_color_override("font_color", ink.darkened(0.3) if d != 0 else Tok.GOLD)
+	_total.add_theme_stylebox_override("normal", Tok.box(Tok.GOLD_SOFT, 999, 2.5 if d != 0 else 1.5, ink if d != 0 else Tok.GOLD))
+	_gain.text = "%+d" % d if _gain.visible else ""  # hidden: as a new meter's
+	_gain.remove_theme_stylebox_override("normal")
+	if _gain.visible:
+		var sb := Tok.box(ink, 9, 1.5, Color.WHITE)
+		sb.content_margin_left = 6
+		sb.content_margin_right = 6
+		_gain.add_theme_stylebox_override("normal", sb)
 	_light()
 	_layout()
 
@@ -176,6 +201,8 @@ func _layout() -> void:
 	var tsz := Vector2(maxf(56, tw + 23), 15 * 1.1 + 8 + 3)
 	_total.size = tsz
 	_total.position = Vector2(size.x - tsz.x, mid - tsz.y / 2)
+	_gain.size = _gain.get_minimum_size()
+	_gain.position = Vector2(_total.position.x + (tsz.x - _gain.size.x) / 2, _total.position.y + tsz.y - 4)  # hanging under the total
 	var x0 := icon_sz.x + LINE_GAP
 	var w := size.x - x0 - tsz.x - LINE_GAP
 	var n := _n

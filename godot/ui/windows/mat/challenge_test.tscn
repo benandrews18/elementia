@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="win"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="pill"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="x"]
 
 [node name="ChallengeTest" type="Control"]
 layout_mode = 3
@@ -34,7 +35,7 @@ theme_override_constants/separation = 16
 [node name="Message" type="Label" parent="Window/Content"]
 layout_mode = 2
 theme_type_variation = &"ParchText"
-text = "Practise a check with cards. Your run's items are the deck and its mat stays on; nothing is saved. Which check?"
+text = "Pick a check"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -43,3 +44,15 @@ layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 4
+
+[node name="Close" type="TextureRect" parent="Window"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -44.0
+offset_right = 0.0
+offset_bottom = 44.0
+texture = ExtResource("x")
+expand_mode = 1
+stretch_mode = 5
