@@ -1689,6 +1689,24 @@ func _race_tests() -> void:
 		"race: a loaded ghost is cleaned")
 	check(GhostCodes.clean(raw.merged({"nick": "Rude Word"}, true)).is_empty() and GhostCodes.clean(raw.merged({"cap": "Glass"}, true)).is_empty() and GhostCodes.clean(raw.merged({"rounds": []}, true)).is_empty() and GhostCodes.clean("x").is_empty(),
 		"race: not a ghost: refused")
+	# A ghost's own challenges raced as they were; marks and challenges kept, unknown ones dropped; Mirrors as their card.
+	var gk := GhostCodes.clean(raw.merged({"rounds": [{"m": ["Glass"], "q": 5.0, "k": {"Glass": "meteorite", "Glass2": "x"}, "o": {"id": "drought", "p": "metal"}},
+		{"m": [], "q": 1.0, "o": {"id": "drought", "p": "<b>"}}, {"m": [], "q": 1.0, "o": null}]}, true))
+	check(gk.rounds[0].k == {"Glass": "meteorite"} and gk.rounds[0].o == {"id": "drought", "p": "metal"} and not gk.rounds[1].has("o") and gk.rounds[2].has("o") and gk.rounds[2].o == null,
+		"race: a loaded ghost keeps its marks and challenges, unknown ones dropped")
+	Game.start_draft(true, gk)
+	var ro: Dictionary = Game.state
+	check(DraftRace.order(ro, 1).id == "drought" and DraftRace.order(ro, 1).p == "metal" and DraftRace.order(ro, 3) == null and DraftRace.order(ro, 2) == DraftRace.order(ro, 2), "race: the ghost's own challenges raced")
+	var rs: Array = range(3, 40).map(func(n): return DraftRace._id(77, n))
+	check(range(rs.size() - 1).all(func(i): return rs[i] != rs[i + 1]), "race: never the same challenge twice in a row")
+	Game.start_draft(true)
+	var mr: Dictionary = Game.state
+	mr.mirrors = {"Mirror": "Glass"}
+	mr.items = ["Glass", "Mirror"]
+	mr.mat = ["Mirror"]
+	mr.ups = {"Mirror": 1}
+	DraftRace.record(mr, 10.0)
+	check(mr.draft.race.rounds[-1].m == ["Glass"] and mr.draft.race.rounds[-1].u == {"Glass": 1} and DraftRace.to_ghost(mr).deck == ["Glass", "Glass"], "race: a Mirror recorded as the card it copies")
 	GhostCodes._built = null
 	check(GhostCodes.built_in().all(func(b): return b.builtin and b.nick != ""), "race: the built-in ghosts load, cleaned")
 	Progress.autosave = keep_auto

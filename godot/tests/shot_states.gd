@@ -314,7 +314,7 @@ func _ready() -> void:
 			if state == "race_board":  # 5 rounds in, a station's round lost to the ghost: its stop ringed blue
 				var gs := Game.state
 				gs.checkLog = range(5).map(func(i): return {"v": Draft.round_of(i + 1), "q": 140.0})
-				gs.draft.race.rounds = range(5).map(func(i): return {"m": [], "q": 140.0, "w": i != 2})
+				gs.draft.race.rounds = range(5).map(func(i): return {"m": [], "q": 140.0})
 				gs.draft.race.stations = [3]
 				gs.draft.merge({"n": 6, "stop": 1}, true)
 				Draft.set_round(gs)

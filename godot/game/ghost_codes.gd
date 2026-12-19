@@ -57,8 +57,33 @@ static func _call(owner: Node, url: String, method: int, body: String, done: Cal
 			done.call(false, null)
 
 
+## A round's challenge from outside, or null if it isn't one the game has: {id, p}.
+static func _order(o: Variant) -> Variant:
+	if not o is Dictionary:
+		return null
+	var id := str(o.get("id", ""))
+	var p = o.get("p")
+	var stations: Array = Data.t("STATION_BY_NAME").keys()
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
+	var rules: Dictionary = {}
+	for st in Data.t("STATION_CHALLENGES"):
+		rules[Data.t("STATION_CHALLENGES")[st].rule] = st
+	var ok := false
+	if id in ["stationWeek", "closedStation"]:
+		ok = stations.has(p)
+	elif id in ["suitSet", "drought"]:
+		ok = suits.has(p)
+	elif id == "doubleDrought":
+		ok = p is String and Array(p.split("|")).size() == 2 and Array(p.split("|")).all(func(x): return suits.has(x))
+	elif rules.has(id):
+		ok = p == rules[id]
+	else:
+		ok = id in DraftRace.REQUESTS + DraftRace.RESTRICTIONS and p == null
+	return {"id": id, "p": p} if ok else null
+
+
 ## A ghost from outside, made safe, or {} if it isn't one: a listed nickname, a real capstone,
-## and in its rounds only real cards (levels 0-2) and badges; marks dropped (its scores are kept).
+## and in its rounds only real cards (levels 0-2), badges, galactic marks and challenges (its scores are kept).
 static func clean(v: Variant) -> Dictionary:
 	if not v is Dictionary:
 		return {}
@@ -85,6 +110,17 @@ static func clean(v: Variant) -> Dictionary:
 					u[n] = clampi(int(r.u[n]), 0, Draft.GOLD)
 		if not u.is_empty():
 			e.u = u
+		if r.get("k") is Dictionary:  # its galactic marks: real cards, real effects
+			var k := {}
+			for n in r.k:
+				if card.call(n) and Data.t("GALACTIC_BY_ID").has(str(r.k[n])):
+					k[n] = str(r.k[n])
+			if not k.is_empty():
+				e.k = k
+		if r.has("o"):  # its challenge: one the game knows, or none
+			var o = _order(r.o)
+			if o != null or r.o == null:
+				e.o = o
 		if r.get("a") is float or r.get("a") is int:
 			e.a = clampf(float(r.a), 0, DraftPath.STATIONS)
 		out_rounds.append(e)

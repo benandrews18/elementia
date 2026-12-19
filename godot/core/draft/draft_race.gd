@@ -2,9 +2,10 @@
 ## one shared list (the same for whoever races it), no station displays (a station node's round
 ## is played as usual, then 1 of 3 stations is visited, win or lose), no round cap, and an end at
 ## the board's finish. Each round is recorded: the finished run is a ghost others can race.
-## s.draft.race: {seed, nick, rounds: [{m, u, k, q, b, w, a}], stations: [the rounds played at a station node],
+## s.draft.race: {seed, nick, rounds: [{m, u, k, q, b, o, a}], stations: [the rounds played at a station node],
 ##   ghost: the one raced (to_ghost()'s form) or none, done: the finish reached, result: "won", "lost" or "tie"}
-## A round's w: it beat the ghost's (a tie is the player's, as a station's); a: where the board stood after it.
+## A round's o: its shared challenge ({id, p} or null: none), raced as it was even after the game's lists change;
+## a: where the board stood after it.
 class_name DraftRace
 
 const REQUESTS := ["stationWeek", "collector", "fullRecipe", "suitSet", "commonThread", "rainbow", "grandTour"]
@@ -105,23 +106,15 @@ static func pool(n: int) -> Array:
 	return RESTRICTIONS + Data.t("STATION_CHALLENGES").values().map(func(c): return c.rule)
 
 
-## Round n's challenge id from the seed alone (never the player's cards), not the one before's.
+## Round n's challenge id from the seed alone (never the player's cards), never the one before's.
 static func _id(seed: int, n: int) -> String:
 	var ids := pool(n)
 	if ids.is_empty():
 		return ""
 	var i := _rng(seed, n).randi() % ids.size()
-	if n > 1 and ids[i] == _pick(seed, n - 1):
+	if n > 1 and ids[i] == _id(seed, n - 1):  # the round before's real one (it looks back the same way)
 		i = (i + 1) % ids.size()
 	return ids[i]
-
-
-## As _id() without looking back: what the round before drew first.
-static func _pick(seed: int, n: int) -> String:
-	var ids := pool(n)
-	if ids.is_empty():
-		return ""
-	return ids[_rng(seed, n).randi() % ids.size()]
 
 
 ## Round n's own numbers: plain arithmetic on the seed, the same on every device and version.
@@ -134,6 +127,19 @@ static func _rng(seed: int, n: int, salt := 0) -> RandomNumberGenerator:
 ## Round n's challenge, as Orders.draw() gives one, or null: the same for both racers. A station
 ## rule's p is its station; Eclipse's suit is the player's own main one, as a station's always was.
 static func order(s: Dictionary, n: int) -> Variant:
+	var o = shared(s, n)
+	if o != null and o.id == "eclipse":
+		o.of = DraftStations.main_suit(s)
+	return o
+
+
+## Round n's challenge as both race it: the ghost's own, kept in its round (GhostCodes.clean() checked
+## it), else from the seed. {id, p, round} or null.
+static func shared(s: Dictionary, n: int) -> Variant:
+	var g := ghost_of(s)
+	if not g.is_empty() and n <= g.rounds.size() and g.rounds[n - 1].has("o"):
+		var kept = g.rounds[n - 1].o
+		return null if kept == null else {"id": kept.id, "p": kept.get("p"), "round": Draft.round_of(n)}
 	var seed := int(s.draft.race.seed)
 	var id := _id(seed, n)
 	if id == "":
@@ -153,8 +159,6 @@ static func order(s: Dictionary, n: int) -> Variant:
 	for st in Data.t("STATION_CHALLENGES"):
 		if Data.t("STATION_CHALLENGES")[st].rule == id:
 			o.p = st
-	if id == "eclipse":
-		o.of = DraftStations.main_suit(s)
 	return o
 
 
@@ -168,23 +172,30 @@ static func at_station(s: Dictionary, n: int) -> bool:
 static func record(s: Dictionary, total: float) -> void:
 	if not on(s):
 		return
-	var mat: Array = Util.get_or(s, "mat", []).duplicate()
-	var e := {"m": mat, "q": total, "b": Util.get_or(s.draft, "badges", []).duplicate()}
-	var f = foe(s, int(s.draft.n))
-	if f != null:
-		e.w = total >= float(f.score)
+	var mat := []
 	var ups := {}
 	var marks := {}
-	for n in mat:
+	for n in Util.get_or(s, "mat", []):
+		var real := real_name(s, n)
+		if mat.has(real):  # a Mirror beside its own card: one of them (a mat holds each card once)
+			continue
+		mat.append(real)
 		if int(Util.get_or(s, "ups", {}).get(n, 0)) > 0:
-			ups[n] = int(s.ups[n])
+			ups[real] = int(s.ups[n])
 		if Util.get_or(s, "marks", {}).has(n):
-			marks[n] = s.marks[n]
+			marks[real] = s.marks[n]
+	var o = shared(s, int(s.draft.n))
+	var e := {"m": mat, "q": total, "b": Util.get_or(s.draft, "badges", []).duplicate(), "o": null if o == null else {"id": o.id, "p": o.p}}
 	if not ups.is_empty():
 		e.u = ups
 	if not marks.is_empty():
 		e.k = marks.duplicate(true)
 	s.draft.race.rounds.append(e)
+
+
+## A card as anyone else's game knows it: a Mirror (a galactic pack's copy, "Mirror 2") as the card it copies.
+static func real_name(s: Dictionary, n: String) -> String:
+	return str(Util.get_or(s, "mirrors", {}).get(n, n))
 
 
 ## A station node's round counted (Draft.finish()): its elements as any round's, the stop passed,
@@ -232,4 +243,4 @@ static func to_ghost(s: Dictionary) -> Dictionary:
 	return {"nick": s.draft.race.nick, "date": Time.get_datetime_string_from_system(true) + "Z", "cap": s.draft.get("cap", ""),
 		"n": s.draft.race.rounds.size(), "quarks": Draft.quarks(s), "seed": int(s.draft.race.seed),
 		"rounds": s.draft.race.rounds.duplicate(true), "stations": s.draft.race.stations.duplicate(),
-		"deck": s.items.duplicate(), "ups": Util.get_or(s, "ups", {}).duplicate()}
+		"deck": s.items.map(func(n): return real_name(s, n)), "ups": Util.get_or(s, "ups", {}).duplicate()}

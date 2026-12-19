@@ -406,7 +406,7 @@ func mission_done(id: String, stars: int) -> void:
 	prefs.missions = best
 
 
-## recordHistory(): the finished run, for the History screen and exports.
+## The ghosts list written (Ghost Race, MECHANICS.md "F12").
 func save_ghosts() -> void:
 	if autosave:
 		_write(GHOSTS_PATH, ghosts)
@@ -430,6 +430,7 @@ func keep_ghost() -> void:
 		_write(GHOSTS_PATH, ghosts)
 
 
+## recordHistory(): the finished run, for the History screen and exports.
 func record_history() -> void:
 	if int(Game.state.get("visits", 0)) <= 0 or Game.state.get("mode") == "mission":  # also no run at all (first launch); a mission keeps its stars
 		return
