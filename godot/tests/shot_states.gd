@@ -5,7 +5,7 @@
 ## Animations are left to settle (--wait); nothing random is shown.
 extends Control
 
-const STATES := ["map", "map_card", "map_card_parch", "station", "bench", "drawer", "drawer_elements", "drawer_selected", "drawer_list", "drawer_mini", "station_list",
+const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elements", "drawer_selected", "drawer_list", "drawer_mini", "station_list",
 	"convert", "picker", "unknown", "market", "explain", "suit_counts", "market_craft", "row_reward", "todo", "todo_list", "todo_quest", "todo_tools", "pin_ask", "confirm", "reward",
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
@@ -42,8 +42,7 @@ func _ready() -> void:
 		"station_fold":  # crafted items folded into the header's bar
 			Game.state.collapseCraftedItems = true
 			Game.state_changed.emit()
-		"map_card", "map_card_parch":
-			MapScreen.mock_parch = state == "map_card_parch"
+		"map_card":
 			Game.ctx.selectedMapStation = "The Ocean"
 			Game.state_changed.emit()
 		"bench":

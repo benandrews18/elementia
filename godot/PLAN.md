@@ -200,10 +200,10 @@ trimmed", 2026-12-14).
    gone). Open: 1 (reward picks with the thumb: a) the choices at the bottom, or b) instant picks with no
    confirm button); 4 (the run's end: review its order of events; Ghost Race ends the moment the progress bar is
    full, solo too; no Grand Exhibition in D&C; the results over the map).
-   **Area 4 picks (the user, 2026-12-19):** 1 keep the magnifiers (they mark the tracked item's whole tree; the To-Do
-   overhaul's pick of an item in the capstone's tree already keeps them down); 2 built (🏁 at the finish); 3 a
-   mockup (map_card_parch, `MapScreen.mock_parch`): parchment, stays an overlay closed by a tap elsewhere, text as
-   it is; 4 keep "YOU ARE HERE"; 5 built (3 short lines: each move starts a round; a challenge every 3; Quarks earn
+   **Area 4 done 2026-12-19 (the user's picks):** 1 keep the magnifiers (they mark the tracked item's whole tree; the To-Do
+   overhaul's pick of an item in the capstone's tree already keeps them down); 2 built (🏁 at the finish); 3 built
+   (parchment, still an overlay closed by a tap elsewhere, text as it is; also its uses in Quick Rules and the
+   capstone pick); 4 keep "YOU ARE HERE"; 5 built (3 short lines: each move starts a round; a challenge every 3; Quarks earn
    bonus dice).
    **Area 4, map and travel: reviewed 2026-12-19** (11 shots in `build/area4`, sheets
    `build/area4_sheet0/1.png`):

@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 
+- Map: a station's preview at the top is parchment (it was dark wood).
 - Draft & Craft's board: the finish is a checkered flag. The Round window says less (three short lines).
 - Draft & Craft: a run ends the moment your score fills the board (no Grand Exhibition, no rewards after it): the board fills to the top and the results show over it. Ghost Races too. The results show the run's total Quarks (it said 0).
 - Draft & Craft: no Take button under the mat: tap a card, pack or badge to look at it, tap it again to take it ("Tap again to confirm" under it) (the bottom bar's middle button still takes it too). Reroll sits on the mat's top-left corner, opposite Pass.
