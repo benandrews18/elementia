@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Choose a Mode: shown over the title picture (not over your old game); one short line per mode; Draft & Craft has Solo and Ghost Race buttons right on its card (no second window).
 - Menus, tidier: Sound on/off is now at the top of Settings (it was inside Game Rules); rows in Settings and Tutorial Messages are tapped as a whole (no "Open"/"View" buttons); History, Ghosts, Trophies and Collections lost their explanation lines (Trophies: "5 / 68 earned"); Collections use a book icon and Trophies a trophy, so they no longer look alike.
 - New title screen: one big Continue (your run's mode and turn) with New Game under it, a ⚙️ in the top right, and a wooden bar of round buttons: Collections, Trophies, History, Combo Lab. The "Elementia" Play window is gone (How to Play is in Settings). With no saved run, the big button says Play.
 - Ghost Race: a ghost now remembers each round's challenge, so racing it later always gives the same ones; Mirror cards and galactic marks show on shared ghosts; the same challenge never comes twice in a row.

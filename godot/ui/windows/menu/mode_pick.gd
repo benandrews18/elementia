@@ -1,6 +1,7 @@
 ## New Game's mode pick (MECHANICS.md "Game modes", the user 2026-11-28):
-## a card per mode (Classic, Hard, Zen); a tap starts the capstone choice in that
-## mode. Shown only once a normal game has been finished (Progress.finished_classic).
+## a card per mode over the title screen's art (PLAN 3b e); a tap starts that
+## mode. Draft & Craft's card, across the window, has Solo and Ghost Race on it
+## (MECHANICS.md "F12"). Shown only once a normal game has been finished (Progress.finished_classic).
 class_name ModePick
 extends Control
 
@@ -8,25 +9,20 @@ const SCENE := "res://ui/windows/menu/mode_pick.tscn"
 ## [mode, icon, title, line under it ("": none; the user, 2026-11-28: keep it short)]
 const MODES := [
 	["classic", "⚗️", "Classic", ""],
-	["hard", "💥", "Hard Mode", "Items break after 3 crafts!"],
-	["zen", "🧘", "Zen Mode", "No challenges. Fly anywhere!"],
-	["draft", "🃏", "Draft & Craft", "Build a deck. Reach the finish!"],
-	["mission", "🎯", "Missions", "Short puzzles. Earn 3 stars on each!"],  # across both columns
+	["hard", "💥", "Hard Mode", "Items break!"],
+	["zen", "🧘", "Zen Mode", "No challenges"],
+	["mission", "🎯", "Missions", "Earn 3 stars"],
+	["draft", "🃏", "Draft & Craft", "Build a deck"],  # across both columns, Solo and Ghost Race on it
 ]
-## Draft & Craft's own pick (MECHANICS.md "F12").
-const DRAFT_MODES := [
-	["draft", "🃏", "Solo", "Beat the stations!"],
-	["race", "👻", "Ghost Race", "Make a ghost for a friend!"],
-]
+## Draft & Craft's buttons: mode, word.
+const DRAFT := [["draft", "Solo"], ["race", "Ghost Race"]]
 
-var modes: Array = MODES
 var on_pick: Callable  # on_pick(mode)
 
 
-static func ask(on: Control, pick: Callable, of := MODES) -> ModePick:
+static func ask(on: Control, pick: Callable) -> ModePick:
 	var d: ModePick = Tok.make(SCENE)
 	d.on_pick = pick
-	d.modes = of
 	d.size = on.size
 	on.add_child(d)
 	return d
@@ -39,15 +35,15 @@ func _ready() -> void:
 	var w := minf(420, size.x - 40)
 	var inner: float = w - 2 * $Window/Content.position.x
 	var cw: float = (inner - cards.get_theme_constant("h_separation")) / cards.columns
-	for m in modes:
-		if m[0] == "mission":
+	for m in MODES:
+		if m[0] == "draft":
 			$Window/Content.add_child(_card(m, inner))
 		else:
 			cards.add_child(_card(m, cw))
 	$Window/Content.size = Vector2(inner, $Window/Content.get_combined_minimum_size().y)
 	var h: float = $Window/Content.position.y + $Window/Content.size.y + 52
 	win.size = Vector2(w, h)
-	win.position = Vector2((size.x - w) / 2, maxf(20, (size.y - HubBar.H - h) / 2))
+	win.position = Vector2((size.x - w) / 2, maxf(20, (size.y - h) / 2))
 
 
 func _card(m: Array, cw: float) -> Control:
@@ -56,7 +52,7 @@ func _card(m: Array, cw: float) -> Control:
 	var wood := Frame9.new()  # the hub buttons' wood (the user, 2026-12-04)
 	wood.mouse_filter = MOUSE_FILTER_IGNORE
 	card.add_child(wood)
-	card.custom_minimum_size = Vector2(cw, cw * 0.98 if cw < 200 else 114.0)
+	card.custom_minimum_size = Vector2(cw, cw * 0.9 if cw < 200 else 0.0)
 	card.set_meta("cmp", "mode:" + m[0])
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -66,6 +62,8 @@ func _card(m: Array, cw: float) -> Control:
 	pad.mouse_filter = MOUSE_FILTER_IGNORE
 	for side in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + side, 12)
+	if m[0] == "draft":  # its icon clear of the frame's top
+		pad.add_theme_constant_override("margin_top", 14)
 	pad.add_child(box)
 	card.add_child(pad)
 	var ic := Tok.icon(m[1], 40)
@@ -75,16 +73,38 @@ func _card(m: Array, cw: float) -> Control:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
 	_shade(t)
-	card.gui_input.connect(func(ev): if Tap.tap(ev): _pick(m[0]))
-	if m[3] == "":
-		return card
-	var b := Tok.label(m[3], 12, Color("#ffe9c4"), 700)
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.custom_minimum_size = Vector2(cw - 24, 0)
-	_shade(b)
-	box.add_child(b)
+	if m[0] != "draft":  # Draft & Craft: its buttons pick
+		card.gui_input.connect(func(ev): if Tap.tap(ev): _pick(m[0]))
+	if m[3] != "":
+		var b := Tok.label(m[3], 13, Color("#ffe9c4"), 700)
+		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_shade(b)
+		box.add_child(b)
+	if m[0] == "draft":
+		box.add_child(_draft_buttons(box))
 	return card
+
+
+## Solo and Ghost Race, side by side under Draft & Craft's line.
+func _draft_buttons(box: VBoxContainer) -> Control:
+	box.add_theme_constant_override("separation", 6)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_top", 4)
+	pad.add_theme_constant_override("margin_bottom", 14)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	for d in DRAFT:
+		var p: Control = Tok.make("res://ui/pieces/pill_button.tscn")
+		p.get_node("Text").text = d[1]
+		p.custom_minimum_size = Vector2(0, 42)
+		p.size_flags_horizontal = SIZE_EXPAND_FILL
+		p.set_meta("cmp", "mode:" + d[0])
+		p.gui_input.connect(func(ev): if Tap.tap(ev): _pick(d[0]))
+		row.add_child(p)
+	pad.add_child(row)
+	return pad
 
 
 ## A dark edge, to read on the wood's grain.
