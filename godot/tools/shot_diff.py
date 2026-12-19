@@ -65,6 +65,10 @@ def shoot(out: Path, only=(), size="390x844"):
     (out / "small_text.txt").write_text(chr(10).join(small), encoding="utf-8")
     for l in small:
         print("text under 11px: " + l)
+    lint = [l[len("ui_lint "):] for l in lines if l.startswith("ui_lint ")]  # the UI rules a script sees (tests/text_floor.gd lint): a report, never a failure
+    (out / "ui_lint.txt").write_text(chr(10).join(lint), encoding="utf-8")
+    if lint:
+        print(f"{len(lint)} UI rule notes (list: {out / 'ui_lint.txt'})")
     done = any(l.startswith(f"shot_batch: {len(plan)} saved") for l in lines)
     if small:
         print(f"{len(small)} texts under 11px (list: {out / 'small_text.txt'})")

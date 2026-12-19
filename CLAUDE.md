@@ -48,6 +48,31 @@ finished; a brand new player gets Quick Rules, then Classic).
 - Player-facing changes: `CHANGELOG.md`. Lasting decisions: PLAN.md
   "Decisions" (dated). Draft & Craft design: MECHANICS.md.
 
+## UI rules (2026-12-18, from the home redesign; every new or changed screen)
+
+- **Windows:** parchment (`ParchDialog`, `parchment_window.tscn`), closed by
+  the X image top right (node `Close`, `assets/ui/btn_close.webp`): never a
+  text ✕, never a Back button. A window that asks for a choice (confirm,
+  reward, pick) may have no X; Android Back then opens Settings. No dark
+  panels inside parchment; ink colours from the theme (`ParchText`,
+  `ParchNote`, `ParchLabel`).
+- **Buttons:** green pill (`pill_button`) = the one main "go" action; brown
+  wood (`gloss_button`) = the other choices; round gold-rimmed
+  (`RoundButton`) = icon buttons (the hub, the title's dock). A settings-style
+  row is tapped as a whole (no Open/View pill).
+- **Icons:** the game's images only (`Data.icon`, `Tok.icon`: Noto or
+  `assets/icons/`), never emoji or symbols as text (✕ ∞ ⌫ −). One icon per
+  thing everywhere (Collections 📖, Trophies 🏆, History 🕒, Combo Lab 🧪,
+  Settings: the gear top right).
+- **Text:** at least 11px on the phone (`Tok.MIN_TEXT`). No intro
+  sentences: a count ("5 / 68 earned") or a "?" instead; at most one short
+  line under a title.
+- **Menus** (from the title screen) sit over the title art, not over the
+  game's hub.
+- **Scan:** `python godot/tools/shot_diff.py shoot godot/build/lint` (every
+  screen, ~5 min: only for a UI review) writes `ui_lint.txt` (emoji as text,
+  windows with no X) and `small_text.txt`. A list to review, not to clear.
+
 ## Checks
 
 - `python godot/tools/check.py fast` after a change (add `--only <section>`

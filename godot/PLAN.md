@@ -173,10 +173,14 @@ trimmed", 2026-12-14).
    e. New Game -> the mode pick over the title art, not over the old run's hub; mode cards with art, one short line;
       Draft & Craft's Solo / Ghost Race as two buttons on its card (not a second window).
    f. Collections' window matches the others (parchment, not navy inside parchment).
-3c. **Whole-game UI review** (the user asked for a plan, 2026-12-18; **proposed, waiting for go**). The 3b loop, one
+3c. **Whole-game UI review** (the user asked for a plan, 2026-12-18; go given; **step 0 done 2026-12-18**: the rules are
+   in CLAUDE.md "UI rules", the scan is `tests/text_floor.gd` lint via `shot_diff.py shoot`). First scan: text ✕ instead of
+   the X image (LabBar, How to Play's Hide, Mat Rules, Pin Tip, Order Tip); ∞ ⌫ − as text (Draft start, capstone, Enter
+   a Code, dev); info windows with no X (Tutorial Messages, Trophy detail, Clock info, Mat Rules, the tutorial intros);
+   34 texts under 11px (combo chips full, capstones tab, showdowns). Next: area 1. The 3b loop, one
    area at a time: shoot that area's states (`--screens <prefix>`), numbered findings against one checklist, the
    user picks, a mockup only for a real redesign, build, release, compact.
-   0. First a short **UI rules** sheet in EDITING.md, so every area is judged the same way: parchment windows with
+   0. First a short **UI rules** sheet (in CLAUDE.md), so every area is judged the same way: parchment windows with
       an X top right; green pill = go, brown wood = other choices, round gold-rimmed = icon buttons; Noto/own images,
       never device emoji; the smallest text; the ink colours; no intro sentences; whole rows tappable. Plus a cheap
       scan over all screens for what a script can catch (windows with no X, tiny text, device emoji).
@@ -586,6 +590,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-18 (16): UI rules in CLAUDE.md; `TextFloor.lint` (emoji as text, parchment windows with no Close) printed by shot_batch, listed by shot_diff in `ui_lint.txt` (a report, not a failure).
 - 2026-12-18 (15): Collections in parchment (3b f): `CollectionRow` on parch_box, ink colours, tiles tan-edged; the window's dark Body gone. ModePick ✕ (`_pick("")`: the title screen).
 - 2026-12-18 (14): Mode pick (3b e): title art behind (`Art` in mode_pick.tscn), `DRAFT` buttons on the wide Draft & Craft card, `DRAFT_MODES` and screen `race_pick` gone; `mode_picked` starts draft/race/mission directly.
 - 2026-12-18 (13): Menus (3b a-c): `SettingRow` button_text "" = no pill; Sound switch moved Game Rules -> Settings (saved at once); intro lines cut (History/Ghosts `Intro` hidden, Trophies/Collections counts short); Collections icon 📖, Trophies 🏆.
