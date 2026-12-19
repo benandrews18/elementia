@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "race_pick", "race_stations", "race_end", "race_list", "race_showdown", "race_board", "race_won", "race_share", "race_enter", "race_name", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_city", "draft_caps_tab", "draft_packs", "draft_open", "draft_hand", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_ask", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_over", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "race_pick", "race_stations", "race_end", "race_list", "race_showdown", "race_board", "race_won", "race_share", "race_enter", "race_name", "race_rule", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_city", "draft_caps_tab", "draft_packs", "draft_open", "draft_hand", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_ask", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_over", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "classic_mode", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -262,11 +262,18 @@ func _ready() -> void:
 			ModePick.ask(app, func(_m): pass)
 		"race_pick":  # Draft & Craft's own pick (MECHANICS.md "F12")
 			ModePick.ask(app, func(_m): pass, ModePick.DRAFT_MODES)
-		"race_stations", "race_end", "race_list", "race_showdown", "race_board", "race_won", "race_share", "race_enter", "race_name":  # a Ghost Race: a station node's round done, 3 stations on the mat; its finish; the ghosts; racing one
+		"race_stations", "race_end", "race_list", "race_showdown", "race_board", "race_won", "race_share", "race_enter", "race_name", "race_rule":  # a Ghost Race: a station node's round done, 3 stations on the mat; its finish; the ghosts; racing one
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			var marks: Array = Data.t("BADGE_BY_ID").keys().slice(0, 2)
 			var g := {"nick": "Sunny Koala", "cap": "Robot", "seed": 77, "n": 12, "quarks": 1440.0, "deck": ["Robot", "Glass", "Solar Panel", "Battery", "Microchip", "Magnet", "Light Bulb"],
 				"rounds": range(12).map(func(i): return {"m": ["Glass", "Solar Panel", "Battery", "Microchip"], "q": 120.0, "b": marks, "u": {"Glass": 1}})}
+			if state == "race_rule":  # a station rule in a race with no ghost: its words under its name
+				Game.start_draft(true)
+				Game.start_draft_check()
+				Game.state.order = {"id": "lowBranches", "p": "Old Growth Forest", "round": int(Game.state.visits)}
+				app.open_panel("drawer")
+				OrderInfo.open(app)
+				return
 			if state == "race_share":
 				GhostCode.share(app, g.merged({"code": "K7QM2P"}))
 				return

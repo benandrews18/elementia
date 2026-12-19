@@ -195,10 +195,14 @@ func _build() -> void:
 	var text := "Win a medal at the final check"  # the Grand Exhibition's (the user, 2026-11-29); a challenge's: its pill
 	var d: Label = $Window/Desc
 	d.remove_theme_font_size_override("font_size")
+	var ruled: bool = o != null and Orders.is_rule(o)
 	if rival != null:  # Draft & Craft: the challenge, big, under the banner (the user, 2026-12-10)
-		text = "" if o == null else rule_text(o) if Orders.is_rule(o) else title_of(o)
-		d.add_theme_font_size_override("font_size", 18 if o != null and Orders.is_rule(o) else 26)
-	d.visible = grand or (rival != null and text != "")
+		text = "" if o == null else rule_text(o) if ruled else title_of(o)
+		d.add_theme_font_size_override("font_size", 18 if ruled else 26)
+	elif ruled:  # a station rule with no display to beat (a Ghost Race's): its name on the banner, what it does here
+		text = rule_text(o).trim_prefix(title_of(o) + ": ")
+		d.add_theme_font_size_override("font_size", 18)
+	d.visible = grand or ((rival != null or ruled) and text != "")
 	var f := d.get_theme_font("font")
 	var px := d.get_theme_font_size("font_size")
 	d.text = text.replace("⚛", "")

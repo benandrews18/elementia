@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Ghost Race: a station rule's window now says what the rule does (it showed only its name).
 - Fruit Cake's Shopping List: choose a card from your hand, then pick 2 of its ingredients to put straight into your hand, even ones not in your deck (those are only for this challenge).
 - Meteorite can be used on the same card twice: +25 each time.
 - Draft & Craft capstones: their two abilities now show as two small windows, "Passive Ability ∞" and "Active Ability" with its 3 elements.
