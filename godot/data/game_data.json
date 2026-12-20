@@ -2086,7 +2086,7 @@
    "button": "Overdrive: +1 multiplier for each Silver-Plated card displayed. +2 multiplier for each Gold-Plated card displayed."
   },
   "Homestead": {
-   "always": "Love and Care: Greenhouse cards played gain +1 point permanently.",
+   "always": "Love and Care: Every card on your display gains +1 point permanently.",
    "button": "Prize Crop: Choose 1 card on your display or in your hand to gain +5 points permanently."
   },
   "Maglev Train": {

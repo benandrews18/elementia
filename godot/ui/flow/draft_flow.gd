@@ -245,6 +245,9 @@ Are you sure?", _draft_lock_in.bind(true))
 		var rent: Array = Game.draft_do(DraftCaps.rent)  # Metropolis: paid as soon as the display is counted (the user, 2026-12-20)
 		if not rent.is_empty() and app.panel_node is DisplayMatScreen:
 			await _rent_show(app.panel_node, rent)
+		var grown: Array = Game.draft_do(DraftCaps.grow)  # Homestead: every card +1, its points seen going up (the user, 2026-12-20)
+		if not grown.is_empty() and app.panel_node is DisplayMatScreen:
+			await _grow_show(app.panel_node, grown)
 		if final:
 			_end_run()
 			return
@@ -317,6 +320,22 @@ func _rent_show(mat: DisplayMatScreen, rent: Array) -> void:
 	await get_tree().create_timer(0.6).timeout
 
 
+## Love and Care shown: every card's points circle on the mat bounces once, 1 more.
+func _grow_show(mat: DisplayMatScreen, grown: Array) -> void:
+	if not Juice.on():
+		return
+	Sfx.play("plink")
+	for n in grown:
+		var card = mat._mat_nodes.get(n)
+		if not (card is ItemCard and is_instance_valid(card)):
+			continue
+		var num: Label = card.get_node_or_null("Badge/Num")
+		if num and num.text.is_valid_int():
+			num.text = str(int(num.text) + DraftCaps.GROW * (2 if card.opts.get("complete") else 1))
+		MatCount.bounce(card.get_node_or_null("Badge"), 1.5)
+	await get_tree().create_timer(0.6).timeout
+
+
 ## The run's last count (the user, 2026-12-19): the mat closes, the board fills, then the
 ## results over it (RunFlow._show_end()).
 func _end_run() -> void:
@@ -361,6 +380,9 @@ func _to_pour(step: Callable) -> Dictionary:
 	var late := DraftPath.unmapped(s)  # its score is counted already, a station's stop too
 	var q: float = s.checkLog[-1].q if late else Game.mat_score().total
 	var p := {"from": DraftPath.board_at(s), "was": Draft.quarks(s) - (q if late else 0.0), "q": q, "tiers": Orders.tiers(int(s.checkLog[-1].v if late else s.visits))}
+	var solo := DraftPath.solo_board(s)
+	if solo:  # from where the bar stood: a station's node, the score past it faded
+		p.from = minf(DraftPath.free_at(s, p.was), DraftPath.reach(s))
 	var beaten := DraftPath.beaten_stations(s).size() - int(DraftPath.stop_unmapped(s))
 	var nodes: Array = s.draft.get("nodes", [])
 	var left := range(nodes.size()).filter(func(i): return not nodes[i].get("got"))
@@ -368,6 +390,9 @@ func _to_pour(step: Callable) -> Dictionary:
 	p.nodes = left.filter(func(i): return nodes[i].get("got"))
 	p.beat = beaten if DraftPath.beaten_stations(s).size() > beaten else -1
 	p.to = DraftPath.board_at(s)
+	if solo and DraftPath.solo_board(s):  # one fill: the run's total, the solid part held at the next station
+		p.free = maxf(DraftPath.free_at(s, p.was + q), DraftPath.reach(s) if s.draft.get("won") else 0.0)  # the finish: the whole path
+		p.to = minf(p.free, DraftPath.reach(s))
 	p.due = DraftPath.station_due(s) or Draft.grand(s) or s.get("ended") and s.draft.get("won") == true
 	return p
 

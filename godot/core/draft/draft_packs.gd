@@ -23,7 +23,10 @@ static func start_packs(s: Dictionary, station: String) -> Array:
 	var out := []
 	var own: Array = s.items
 	s.items = own.duplicate()
-	for k in Hand._shuffled(kinds) + Hand._shuffled(kinds):  # a kind can come twice: none of the same cards
+	var order: Array = Hand._shuffled(kinds) + Hand._shuffled(kinds)  # a kind can come twice: none of the same cards
+	if Data.t("DRAFT_START_CARDS").has(station):  # its given card's pack always among them (a kind could otherwise be left out)
+		order.push_front({"kind": "station", "name": station})
+	for k in order:
 		var p: Dictionary = k.duplicate()
 		if out.size() == START or pack_pool(s, p, 1).size() < PACK or p.kind == "item" and s.items.has(p.name):
 			continue

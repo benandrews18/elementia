@@ -30,6 +30,20 @@ static func station_due(s: Dictionary) -> bool:
 	return not unmapped(s)  # the board hasn't its score yet
 
 
+## A solo run's board (no ghost): its bar is the run's total itself (free_at), held at
+## reach() (the user, 2026-12-20: one continuous fill, faded only past a station it stops at).
+static func solo_board(s: Dictionary) -> bool:
+	return Draft.on(s) and s.draft.has("leg") and DraftRace.ghost_of(s).is_empty()
+
+
+## How far the solid bar may go: the next station not yet beaten (one just beaten whose score
+## isn't on the board yet still holds it), or the finish.
+static func reach(s: Dictionary) -> float:
+	if s.draft.get("won"):
+		return float(stations(s))
+	return minf(int(s.draft.get("stop", 0)) - int(stop_unmapped(s)) + 1, stations(s))
+
+
 ## Where q Quarks would be on the board with no stop to wait at: the banked score's
 ## faded bar ahead of the marker (the user, 2026-12-20).
 static func free_at(s: Dictionary, q: float) -> float:

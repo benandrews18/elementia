@@ -86,16 +86,22 @@ static func rent(s: Dictionary) -> Array:
 	return out
 
 
-## A challenge passed: Homestead's growth (+1 for good to each Greenhouse card played).
-## Returns the elements, [{face, sym}] for RollPopup (none now).
-static func after(s: Dictionary) -> Array:
-	var played: Array = Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n))  # never a visitor (Space Station's)
-	match cap(s):
-		"Homestead":
-			s.grow = Util.get_or(s, "grow", {})
-			for n in played:
-				if of(Catalog.mat_card(n), "Greenhouse"):
-					s.grow[n] = int(s.grow.get(n, 0)) + GROW
+## Homestead's Love and Care, right after the count, won or lost (the user, 2026-12-20; was
+## Greenhouse cards only, with the rewards): every card displayed +1 for good. Once a
+## challenge. Returns the cards grown, for the mat to show.
+static func grow(s: Dictionary) -> Array:
+	if not Draft.on(s) or cap(s) != "Homestead" or int(s.draft.get("grown", -1)) == int(s.draft.n):
+		return []
+	s.draft.grown = int(s.draft.n)
+	s.grow = Util.get_or(s, "grow", {})
+	var out: Array = _unique(Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n)))  # never a visitor (Space Station's)
+	for n in out:
+		s.grow[n] = int(s.grow.get(n, 0)) + GROW
+	return out
+
+
+## A challenge passed: nothing now (Homestead's growth and Metropolis' rent come at the count).
+static func after(_s: Dictionary) -> Array:
 	return []
 
 const GROW := 1  # Homestead's "Love and Care"

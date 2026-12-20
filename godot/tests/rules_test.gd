@@ -1557,7 +1557,7 @@ func _badge_tests() -> void:
 	home.items.append(gh)
 	home.mat = [gh]
 	var gh_pts: float = Mat.card(home, gh).points
-	DraftCaps.after(home)
+	check(DraftCaps.grow(home) == [gh] and DraftCaps.grow(home).is_empty(), "capstone: Homestead, every card displayed grows, once a challenge")
 	home.ups = {gh: 1}
 	check(Mat.card(home, gh).points == row.call(gh).points * 2 + 1 and gh_pts == row.call(gh).points, "capstone: Homestead, +1 for good after a challenge, never doubled by silver")
 	var eco: Dictionary = cp.call("Ecosystem")

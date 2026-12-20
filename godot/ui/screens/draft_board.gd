@@ -37,6 +37,7 @@ const LANE := 12.0  # a Ghost Race's two tracks: each this far from the middle (
 @export var ghost_fill := Color("#4f9dff")  # a Ghost Race's other bar (MECHANICS.md "F12")
 
 var at := 0.0  # along the board: 0 the start, 1 the first station, ...
+var _free := -1.0  # a solo run's total on the board, past `at` (a station it stops at): faded there
 var total := 0.0
 var score := {}  # a challenge's to pour in: {from, to: along the board, was: the total before, q, tiers, due: a station's or the finish is reached, beat: the stop just beaten (-1: none), wait: closed by a tap, not by itself (a screenshot), nodes: the reward nodes passed}
 var done: Callable
@@ -77,6 +78,11 @@ func _ready() -> void:
 	at = score.get("from", DraftPath.board_at(Game.state))
 	var late := DraftPath.unmapped(Game.state)  # looked at before the last score is in: as it was
 	total = score.get("was", Draft.quarks(Game.state) - (float(Game.state.checkLog[-1].q) if late else 0.0))
+	if score.is_empty() and DraftPath.solo_board(Game.state):  # looked at: the total, held at the next station
+		_free = DraftPath.free_at(Game.state, total)
+		at = minf(_free, DraftPath.reach(Game.state))
+	elif score.has("free"):
+		_free = score.from
 	var g := DraftRace.ghost_of(Game.state)
 	if not g.is_empty():  # its bar beside the player's, to the same round
 		var k: int = Game.state.draft.race.rounds.size()
@@ -175,9 +181,8 @@ func _draw_track() -> void:
 func _draw_fill() -> void:
 	var t: Control = $Fill
 	if ghost < 0:
-		var banked := DraftPath.free_at(Game.state, total) if Game.state.get("draft", {}).has("leg") else at
-		if banked > at + 0.05:  # the score past the stop it waits at, faded ahead of it
-			_bar(t, minf(banked, DraftPath.stations(Game.state)), Color(fill, 0.35), 0.0, 1.0)
+		if _free > at + 0.02:  # only past a station it stops at: the rest of the score, faded (the user, 2026-12-20)
+			_bar(t, minf(_free, DraftPath.stations(Game.state)), Color(fill, 0.35), 0.0, 1.0)
 		_bar(t, at, fill, 0.0, 1.0)
 		return
 	_bar(t, ghost, ghost_fill, LANE * _k, 0.6)  # each in its own track (_draw_track)
@@ -375,7 +380,7 @@ func _pour() -> void:
 	if not Juice.on():
 		_finish()
 		return
-	var long := clampf(1.3 + absf(score.to - score.from) * 1.1, 1.4, 2.4)
+	var long := clampf(1.3 + absf(score.get("free", score.to) - score.from) * 1.1, 1.4, 2.4)
 	_tween = create_tween()
 	_tween.tween_interval(0.45)
 	if _face_down >= 0:
@@ -405,6 +410,10 @@ func _step(p: float) -> void:
 	_meter.show_score(score.q * (1 - p), score.tiers)
 	if _ghost_to >= 0:
 		ghost = lerpf(_ghost_from, _ghost_to, p)
+	if score.has("free"):  # one continuous fill; the solid part stops at the station, the rest goes on faded
+		_free = lerpf(score.from, score.free, p)
+		_show(minf(_free, score.to), score.was + score.q * p)
+		return
 	_show(lerpf(score.from, score.to, p), score.was + score.q * p)
 
 
