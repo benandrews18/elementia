@@ -21,9 +21,10 @@ trimmed", 2026-12-14).
 
 0a. **The 2026-12-20 batch** (the user; rules in MECHANICS.md's table: "Run and board", "Elements held", "Draw and discard", "Capstone button"). One step at a time:
    A. Quick fixes: (1) web Share on a desktop copies the code (the Windows "Share 1 item" window came up: `RunCode.share` uses `navigator.share` only on touch screens); (2) a Solo run's end says "You Win!", not "Game Over"; (3) the results screen opens twice at the end (reproduce first); (4) badge choice: Pass on the display mat's top right corner, "Choose a Badge!" just above the mat (both now over "Your Badges"); (5) after a station, its 2 activities shown low, the display down, like the other choices (it's up only in a challenge and when selling); (6) Prized Crop's button: pick a card in the hand or on the mat.
+   **A done 2026-12-20** except (6): Prize Crop already offers hand and mat cards (rules test; CardPick lists both): asked the user what they saw. (4) not reproduced: a redraw now follows the page if it moved under its title and Pass.
    B. Draw and discard once each a challenge, both lit until used, the "pick cards first" note; the 5 reworded badges/rule; old saves load.
    C. The board: stations chain when the score passes 2+ stops; the banked score a faded bar ahead of the marker.
-   D. Elements held: every 3 of one colour, +1 multiplier for that colour's combos (shown in the score); rules lock re-recorded.
+   D. Elements held: every 3 of one colour, +1 multiplier for that colour's combos; no new combo icons up top: the counted elements bounce on the element strip when the combo scores; rules lock re-recorded.
    Then: the user shares new ghosts (newest run not on the server, 2026-12-20) -> retune `DRAFT_STOPS`.
    Parked: the capstone button recharging at each station (hurts Prized Crop; the element changes may be enough).
 0. **Quick Draft: a half-length Draft & Craft** (the user, 2026-12-20): **built** (MECHANICS.md "F13"; `Draft.quick/clock/cap`, `DraftPath.stations`, `DRAFT_QUICK_STOPS`). Next: the user plays 2-3 Quick ghosts and uploads them; then retune `DRAFT_QUICK_STOPS` and `QUICK_TARGETS` from them.
@@ -742,6 +743,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
   doesn't get cleaned up; update "Setup facts" if it moves.
 
 ## Log
+
+- 2026-12-20: Step 0a.A: results twice (close_panel cleared endShown at the run's end: closed before the count; play test catches it), solo "You Win!", desktop web Share copies, the gather at the foot (`gathering` laid out like a choice; RollPopup uses the page's landing y, header only), `_page_moved` redraw. Not tested on the phone or website by hand.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 

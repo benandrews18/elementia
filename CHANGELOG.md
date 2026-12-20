@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Draft & Craft: a solo run's end says "You Win!". Fixed the results opening twice at the end.
+- Draft & Craft: after a challenge, the activities to tap sit at the foot, above the buttons, like the choices after them.
+- Draft & Craft: the badge choice's title and Pass stay with the mat if it moves.
+- Website on a computer: Share copies the ghost code (it opened the Windows share window).
+
 - New: Quick Draft, Draft & Craft in about 10-12 turns. Tap Quick on Draft & Craft in New Game. Everything opens up twice as fast (better cards, harder challenges, stronger stations), the targets are lower, there are 6 stations, and the finish is 50,000 Quarks. Ghosts: Quick makes a Quick Draft ghost; a ghost is always raced at its own length.
 - Challenge windows: the effect's pill (×1.5 Quarks, −25% Quarks) sits under the line, above the example; rules (Cave-In, Flood...) no longer show a "Changes the scoring" pill.
 - Fixed: the fade between full screens showed the old screen zoomed in on phones.
