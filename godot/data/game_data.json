@@ -2174,7 +2174,7 @@
   {"id": "jupiter", "name": "Supercharge", "emoji": "suitdisc:reactive", "cards": 3, "text": "Convert up to 3 cards to Reactive."},
   {"id": "comet", "name": "Comet", "emoji": "☄️", "cards": 0, "text": "Collect a random badge."},
   {"id": "solar_flare", "name": "Solar Flare", "emoji": "☀️", "cards": 0, "text": "Double your element stock (max. +5)."},
-  {"id": "lucky_star", "name": "Lucky Star", "emoji": "⭐", "cards": 0, "text": "Upgrade a random card to Gold-Plated."},
+  {"id": "lucky_star", "name": "Lucky Star", "emoji": "⭐", "cards": 1, "text": "Upgrade 1 card to Gold-Plated."},
   {"id": "pulsar", "name": "Pulsar", "emoji": "💫", "cards": 1, "text": "Increase a card's score by +10 points."},
   {"id": "quasar", "name": "Quasar", "emoji": "🔆", "cards": 1, "text": "Give 1 card: \"+1 multiplier\"."},
   {"id": "prism", "name": "Prism", "emoji": "🌈", "cards": 1, "text": "Give 1 card: \"All 4 element colours\"."},

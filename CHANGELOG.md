@@ -2,6 +2,7 @@
 
 ## 2026-12-20
 
+- Draft & Craft: Lucky Star lets you choose which card becomes Gold-Plated (was a random card).
 - Draft & Craft: Homestead's Love and Care gives every card on your display +1 point for good, right after the count; their point circles bounce up by 1.
 - Draft & Craft: the board fills in one go. The bar stops at a station it reaches and the rest of the score goes on faded past it; after that station, the leftover and the new score fill together.
 - Draft & Craft: Space Station is stronger: +1 multiplier for each Metal card displayed, and Supply Drop offers 3 Tier III cards to play this challenge.

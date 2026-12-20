@@ -44,11 +44,6 @@ static func choose_galactic(s: Dictionary, id: String) -> bool:
 			return true
 		"space_dock":  # one more badge, one card fewer in each first hand
 			s.draft.dock = int(s.draft.get("dock", 0)) + 1
-		"lucky_star":
-			var cards: Array = s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) and Mat.level(s, n) < Draft.GOLD)
-			if not cards.is_empty():  # always (the user, 2026-12-16)
-				s.ups = Util.get_or(s, "ups", {})
-				s.ups[Rng.pick(cards)] = Draft.GOLD
 	DraftPacks.after_cards(s)
 	return true
 
@@ -59,6 +54,7 @@ static func cosmic_cards(s: Dictionary) -> Array:
 	if c == null:
 		return []
 	return s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) \
+		and (c.id != "lucky_star" or Mat.level(s, n) < Draft.GOLD) \
 		and (c.id != "nebula" or Catalog.mat_card(n).tier != "CREATION" and not _nova(s, n).is_empty()) and (c.id != "supernova" or not _nova(s, n).is_empty()) and (c.id != "big_bang" or not _parts(s, n).is_empty()))
 
 
@@ -93,6 +89,9 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 				if Util.get_or(s, k, {}).has(name):
 					s[k][m] = s[k][name].duplicate() if s[k][name] is Array else s[k][name]
 			s.items.insert(s.items.find(name) + 1, m)
+		"lucky_star":  # the card chosen (the user, 2026-12-20; was a random one)
+			s.ups = Util.get_or(s, "ups", {})
+			s.ups[name] = Draft.GOLD
 		"pulsar":
 			s.cardBonus = Util.get_or(s, "cardBonus", {})
 			s.cardBonus[name] = int(s.cardBonus.get(name, 0)) + 10

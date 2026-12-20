@@ -1416,6 +1416,9 @@ func _badge_tests() -> void:
 	check(not neb.items.has(neb_from) and neb_new.size() == 1 and tiers.find(Catalog.mat_card(neb_new[0]).tier) == tiers.find(Catalog.mat_card(neb_from).tier) + 1
 		and Catalog.mat_card(neb_new[0]).stations.any(func(st): return Catalog.mat_card(neb_from).stations.has(st)) and Draft.phase(neb) != "galactic", "galactic: Nebula, a card of the next item tier from its station; fewer picked, on")
 	check(DraftGalactic.effects(neb, neb_new[0]).is_empty(), "galactic: no icon for an effect the card shows")
+	var luck: Dictionary = gal.call("lucky_star")
+	var luck_on: String = DraftGalactic.cosmic_cards(luck)[-1]
+	check(Draft.phase(luck) == "galactic" and DraftGalactic.cosmic_card(luck, luck_on) and Mat.level(luck, luck_on) == Draft.GOLD and Draft.phase(luck) != "galactic", "galactic: Lucky Star, the card chosen turns Gold-Plated (the user, 2026-12-20)")
 	var nova: Dictionary = gal.call("supernova")
 	var nova_from: String = DraftGalactic.cosmic_cards(nova)[0]
 	DraftGalactic.cosmic_card(nova, nova_from)
