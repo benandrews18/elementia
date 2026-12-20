@@ -50,10 +50,8 @@ static func rule_text(o: Dictionary) -> String:
 	return "%s: %s" % [title_of(o), line_of(o)]
 
 
-## The pill's words: "REQUEST ×2", "RESTRICTION −25%", "RULE".
+## The pill's words: "×1.5 Quarks", "Broken: −25% Quarks" (a rule has none: the user, 2026-12-20).
 static func pill_text(o: Dictionary) -> String:
-	if Orders.is_rule(o):
-		return "Changes the scoring"
 	if is_request(o):
 		return "×%s Quarks" % Util.js_str(Data.t("ORDER_REQUEST_MULT"))
 	return "Broken: −%d%% Quarks" % roundi((1.0 - float(Data.t("ORDER_RESTRICT_MULT"))) * 100)
@@ -209,7 +207,7 @@ func _build() -> void:
 		line.set_meta("cmp", "order:line")
 		_add(line)
 		y += line.get_minimum_size().y + 10
-		if not grand:  # under the line, over the example (the user, 2026-12-20)
+		if not grand and not Orders.is_rule(o):  # under the line, over the example (the user, 2026-12-20)
 			if is_instance_valid(_pill):
 				_pill.queue_free()
 			_pill = _make_pill(o)
@@ -470,7 +468,7 @@ func _place_buttons(o, swaps: bool) -> void:
 func _make_pill(o: Dictionary) -> Label:
 	var p := Tok.label(pill_text(o), 15, Color.WHITE, 900)
 	p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sb := Tok.box(KIND_COLOR[Orders.KINDS[o.id][0]], 15, 2.5, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.3))  # request green, restriction orange, rule purple
+	var sb := Tok.box(KIND_COLOR[Orders.KINDS[o.id][0]], 15, 2.5, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.3))  # request green, restriction orange (a rule: no pill)
 	sb.content_margin_left = 22
 	sb.content_margin_right = 22
 	sb.content_margin_top = 4
