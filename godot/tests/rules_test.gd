@@ -76,7 +76,7 @@ func _board(s: Dictionary) -> void:
 	qd.draft.stop = DraftPath.QUICK_STATIONS - 1
 	DraftPath.next_leg(qd)
 	var row: Array = Data.t("DRAFT_TIERS")[6]
-	check(Draft.clock(qd) == 7 and Draft.stage(qd) == 1 and Draft.stage_at(Draft.clock(qd)) == 2 and Draft.cap(qd) == Draft.QUICK_CAP and is_equal_approx(Draft.breakpoints(4, qd)[1], row[1] * Draft.QUICK_TARGETS)
+	check(Draft.clock(qd) == 7 and Draft.stage(qd) == 1 and Draft.stage_at(Draft.clock(qd)) == 2 and is_equal_approx(Draft.breakpoints(4, qd)[1], row[1] * Draft.QUICK_TARGETS)
 		and DraftPath.stations(qd) == 7 and qd.draft.leg.to == float(Data.t("DRAFT_QUICK_STOPS")[-1]) and Data.t("DRAFT_QUICK_STOPS").size() == 7
 		and DraftPath.new_nodes(qd).size() == 14 and Draft.breakpoints(4) == Data.t("DRAFT_TIERS")[3], "quick: twice the clock, lower targets, 6 stations, a full run's unchanged")
 
@@ -1093,9 +1093,9 @@ func _ready() -> void:
 	Draft.finish(ds, 0)
 	check(not ds.ended and int(ds.draft.n) == 5 and Draft.phase(ds) == "map" and DraftPay.gathering(ds).is_empty() and ds.draft.opts.is_empty() and Draft.quarks(ds) == miss_q,
 		"draft: a miss goes on to the board with no rewards")
-	ds.draft.merge({"n": Draft.CAP, "phase": "check"}, true)
+	ds.draft.merge({"n": 40, "phase": "check"}, true)
 	Draft.finish(ds, 3)
-	check(ds.ended and not ds.draft.won, "draft: the run ends after challenge %d" % Draft.CAP)
+	check(not ds.ended, "draft: no turn cap: only the finish ends a run (the user, 2026-12-20)")
 	var keep_hist := Progress.history
 	Progress.history = [{"mode": "hard", "checks": [{"final": true}]}, {"checks": [{"v": 3}]}]
 	var no := Progress.finished_classic()

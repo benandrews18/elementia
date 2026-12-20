@@ -245,16 +245,12 @@ Are you sure?", _draft_lock_in.bind(true))
 		if final:
 			_end_run()
 			return
-		if tier == 0 and (int(s.draft.n) < Draft.cap(s) or DraftRace.on(s)):  # a miss: no rewards, on to the board (the user, 2026-12-16)
+		if tier == 0:  # a miss: no rewards, on to the board (the user, 2026-12-16)
 			if app.panel_node is DisplayMatScreen:
 				app.panel_node.rival = {}
 				app.panel_node._show_toast("No rewards this time")
 			Game.finish_draft_check()
 			_draft_next()
-			return
-		if tier == 0:
-			app.close_panel(false)
-			Game.finish_draft_check()
 			return
 		var dlg := LockInReward.make()
 		var foe = DraftStations.rival(s, int(s.visits))

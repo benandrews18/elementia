@@ -2,6 +2,7 @@
 
 ## 2026-12-20
 
+- Draft & Craft: no turn limit. A run ends only when you reach the finish. Quick Draft's finish is now 100,000 Quarks, with its stations spread further apart (about one every 2 challenges for a strong run).
 - Draft & Craft: stations can come one after another. If your total is already past the next station's stop, that station comes next, even right after another one. While you wait at a station, the score past it shows as a faded bar ahead on the track.
 - Draft & Craft: one draw and one discard per challenge (a discard can be any number of cards). Both buttons stay lit until used, with no numbers; Discard with nothing picked asks you to pick cards first. Low Tide: 1 more discard. Spare Battery: +2 multiplier for an unused discard. Dig Deeper: discards draw 2 extra cards.
 - Draft & Craft: a solo run's end says "You Win!". Fixed the results opening twice at the end.

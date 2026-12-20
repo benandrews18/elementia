@@ -23,14 +23,13 @@
 class_name Draft
 
 const BASE := 300  # round_of(0)
-const CAP := 24  # the run ends after this challenge, at the finish or not (the user, 2026-12-16)
 const LAST := 23  # DRAFT_TIERS' last challenge: a longer run stays at its breakpoints; the row after it is the Grand Exhibition's medals
 const MIDDLE := 6  # the run's middle and late stages start at these challenges (the user, 2026-12-14):
 const LATE := 13  # better cards on offer; from LATE capstones too, on displays and in packs
 const GOLD := 2  # the last upgrade (Mat.level)
 ## Quick Draft (MECHANICS.md "F13"): a half-length run, s.draft.quick. Its clock runs twice as fast,
-## its targets are scaled down for its smaller deck (assumed, to retune), its cap is half.
-const QUICK_CAP := 12
+## its targets are scaled down for its smaller deck (assumed, to retune). No run has a turn cap: it
+## ends only at the finish (the user, 2026-12-20; was 24 challenges, Quick 12).
 const QUICK_TARGETS := 0.6
 
 
@@ -47,11 +46,6 @@ static func quick(s: Dictionary) -> bool:
 static func clock(s: Dictionary, n := -1) -> int:
 	n = int(s.draft.n) if n < 0 else n
 	return 2 * n - 1 if quick(s) else n
-
-
-## The challenge the run ends after, at the finish or not.
-static func cap(s: Dictionary) -> int:
-	return QUICK_CAP if quick(s) else CAP
 
 
 static func phase(s: Dictionary) -> String:
@@ -120,10 +114,10 @@ static func advance(s: Dictionary, ahead := {}) -> void:
 
 
 ## The challenge just counted ends the run (the user, 2026-12-19: no Grand Exhibition, no rewards
-## after it): the bar full; solo, challenge CAP (a race has none, 2026-12-18); a race, the ghost finished.
+## after it): the bar full (no turn cap: the user, 2026-12-20); a race, the ghost finished.
 ## An older save's Grand Exhibition too. counting: its score not in yet (the count, before Game.finish_draft_check()).
 static func ends(s: Dictionary, counting := 0.0, ahead := 0) -> bool:
-	return grand(s) or DraftPath.full(s, counting) or int(s.draft.n) >= cap(s) and not DraftRace.on(s) or DraftRace.ghost_done(s, ahead)
+	return grand(s) or DraftPath.full(s, counting) or DraftRace.ghost_done(s, ahead)
 
 
 ## The run's over: won at the finish (a race: DraftRace.end()).
@@ -256,7 +250,7 @@ static func waiting(s: Dictionary) -> bool:
 	return on(s) and (s.draft.has("gather") or s.draft.has("prize") or phase(s) == "map" or phase(s) == "stations" and not DraftRace.on(s))  # a race's stations: on the mat
 
 
-## The challenge scored `tier` (0-4): the run ends (the Grand Exhibition, or the CAP), a miss
+## The challenge scored `tier` (0-4): the run ends (the finish), a miss
 ## goes on to the board with nothing, or its elements wait in DraftPay.gathering() and the next
 ## phase starts. Returns what a badge gave, [{face, sym}] for RollPopup.
 static func finish(s: Dictionary, tier: int) -> Array:
