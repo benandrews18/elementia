@@ -24,6 +24,7 @@ trimmed", 2026-12-14).
    **A done 2026-12-20** (6) dropped: Prize Crop already offers hand and mat cards (the user: fine as it is). (4) not reproduced: a redraw now follows the page if it moved under its title and Pass.
    **B done 2026-12-20** (Steady Hands and the Blue rule were never built: only noted).
    B. (Draft & Craft only, the user 2026-12-20) Draw and discard once each a challenge, both lit until used, the "pick cards first" note; the 5 reworded badges/rule; old saves load.
+   **C done 2026-12-20** (`DraftPath.station_due` chains, `free_at` + the board's faded bar; screen `draft_banked`).
    C. The board: stations chain when the score passes 2+ stops; the banked score a faded bar ahead of the marker.
    D. Elements held: every 3 of one colour, +1 multiplier for that colour's combos; no new combo icons up top: the counted elements bounce on the element strip when the combo scores; rules lock re-recorded.
    Then: the user shares new ghosts -> retune `DRAFT_STOPS`. Run 1 in: `playtests/2026-12-20_desktop.txt` (a run code, `tools/run_code.py`): Quick Draft, Robot, tier 4 every challenge, the button every challenge; stations at 3,5,7,9,11 (the alternation), 50,000 passed at 10 but the finish waited for the last station: ended at the cap (12), 88,901 total. Rivals far under (212 to beat vs 2,898 scored; 2,640 vs 10,780): `DRAFT_TIERS`/rival aim look low for a strong player.

@@ -175,6 +175,9 @@ func _draw_track() -> void:
 func _draw_fill() -> void:
 	var t: Control = $Fill
 	if ghost < 0:
+		var banked := DraftPath.free_at(Game.state, total) if Game.state.get("draft", {}).has("leg") else at
+		if banked > at + 0.05:  # the score past the stop it waits at, faded ahead of it
+			_bar(t, minf(banked, DraftPath.stations(Game.state)), Color(fill, 0.35), 0.0, 1.0)
 		_bar(t, at, fill, 0.0, 1.0)
 		return
 	_bar(t, ghost, ghost_fill, LANE * _k, 0.6)  # each in its own track (_draw_track)

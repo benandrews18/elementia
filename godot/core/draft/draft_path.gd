@@ -22,15 +22,23 @@ static func next_leg(s: Dictionary) -> void:
 	s.draft.leg = {"from": 0.0 if k == 0 else float(stops[k - 1]), "to": float(stops[k])}
 
 
-## The next challenge is a station's: the total has reached the next stop. Never
-## two in a row, and after a single mat challenge only if it reached its top breakpoint.
+## The next challenge is a station's: the total has reached the next stop. Stations chain:
+## a total past two stops gives two in a row (the user, 2026-12-20; was never two in a row).
 static func station_due(s: Dictionary) -> bool:
-	var n := int(s.draft.n)
 	if Draft.grand(s) or int(s.draft.get("stop", 0)) >= stations(s) - 1 or not s.draft.has("leg") or Draft.quarks(s) < float(s.draft.leg.to):
 		return false
-	if unmapped(s) or station_at(s, n - 1):  # the board hasn't its score yet
-		return false
-	return not station_at(s, n - 2) or int(s.draft.get("tier", 0)) >= 4
+	return not unmapped(s)  # the board hasn't its score yet
+
+
+## Where q Quarks would be on the board with no stop to wait at: the banked score's
+## faded bar ahead of the marker (the user, 2026-12-20).
+static func free_at(s: Dictionary, q: float) -> float:
+	var stops: Array = Data.t("DRAFT_QUICK_STOPS" if Draft.quick(s) else "DRAFT_STOPS")
+	for k in stops.size():
+		var from := 0.0 if k == 0 else float(stops[k - 1])
+		if q < float(stops[k]):
+			return k + maxf(0.0, q - from) / maxf(1.0, float(stops[k]) - from)
+	return float(stops.size())
 
 
 ## Challenge n was (or is) a station's: its display faced, or a race's round at a station node.

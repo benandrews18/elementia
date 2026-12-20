@@ -32,13 +32,11 @@ func _board(s: Dictionary) -> void:
 	s.draft.tier = 1
 	check(not DraftPath.station_due(s), "board: no station before its stop")
 	s.checkLog.append({"v": s.visits, "q": leg.to})
-	check(not DraftPath.station_due(s), "board: never two stations in a row")
-	s.draft.n = 3  # one mat challenge since
-	check(not DraftPath.station_due(s) and DraftPath.board_at(s) < 1, "board: after one mat challenge, not without its top breakpoint: just short of it")
-	s.draft.tier = 4
-	check(DraftPath.station_due(s) and DraftPath.board_at(s) == 1, "board: with it, the station's reached")
-	s.draft.merge({"n": 4, "tier": 1}, true)
-	check(DraftPath.station_due(s), "board: after two, the Quarks are enough")
+	check(DraftPath.station_due(s) and DraftPath.board_at(s) == 1, "board: stations chain: right after a station, its stop reached is enough (the user, 2026-12-20)")
+	check(is_equal_approx(DraftPath.free_at(s, float(Data.t("DRAFT_STOPS")[0])), 1.0) and DraftPath.free_at(s, 0.0) == 0.0 and DraftPath.free_at(s, 1e9) == DraftPath.STATIONS, "board: the banked score's place on the board")
+	s.draft.unmapped = true
+	check(not DraftPath.station_due(s), "board: not before its score is on the board")
+	s.draft.erase("unmapped")
 	s.draft.stop = DraftPath.STATIONS - 1
 	check(not DraftPath.station_due(s), "board: the last leg is to the finish")
 	var end := s.duplicate(true)

@@ -552,6 +552,8 @@ func _draft(app: App) -> void:
 		Game.state_changed.emit()
 		if n == 2:  # the next stop within reach
 			Game.state.draft.leg.to = Draft.quarks(Game.state) + 1
+		elif n == 1:  # stations chain now (the user, 2026-12-20): the stop out of reach this time
+			Game.state.draft.leg.to = 1e9
 		if n == 0:  # the first score passes two reward nodes (the user, 2026-12-12): elements, then a card
 			Game.state.draft.nodes[0] = {"k": "elements", "suit": "metal", "n": 2}
 			Game.state.draft.nodes[1] = {"k": "card"}
