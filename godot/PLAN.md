@@ -231,7 +231,12 @@ trimmed", 2026-12-14).
    layout for all (badge, name, one line, an example on the felt, the effect's pill), names/lines in CHALLENGE_TEXT;
    Keep Off the Grass a random pair of suits; Cave-In's slots rock cards; Flood redone (wave cards in hand and deck,
    MECHANICS.md); Low Branches tier 1. Parked: Spotlight (a rule that helps: a station's cards score double).
-   **Next in 3c: area 3's open picks 1 and 4, then area 7 (tutorials), area 8 (Missions, Ghost Race), an iPad pass.**
+   **Area 3 pick 1 built 2026-12-19:** Draft & Craft's choices (packs, cards, badges, galactic, sell) at the screen's
+   foot over the hub, in thumb reach; the deck's list or Your Badges between the header and them; selling's own
+   Sell/Done button gone (the hub's says it). Pick 4 (the run's ending order) folded into area 8.
+   **Next in 3c, in this order (the user, 2026-12-19):** area 7 tutorials (Quick Rules, hints; check they suit
+   Draft & Craft too, lightly: the tutorial already teaches challenges and cards, the rest is self-explanatory),
+   area 8 (Missions, Ghost Race), an iPad pass (needs extra tweaking), the results screen's background.
    Also (the user, 2026-12-19): the station shop's header (name, elements found) should match the map's parchment
    station preview.
    **Area 5 done 2026-12-19 (the user's picks, after mockups):** 1 the Market's lines kept; 2 Item Reference stays

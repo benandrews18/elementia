@@ -89,11 +89,9 @@ func selling() -> bool:
 	return Draft.phase(Game.state) == "sell" and _draft_cards()
 
 
-const DROP := 24.0  # the round button's middle under the mat's edge: clear of the cards' text (the user, 2026-12-12)
 const PASS_D := 58.0  # Pass, smaller than Take, on the mat's top-right corner
 
 
-## How far under the mat the deck's list starts: below the round button.
 ## "Your Item Card Deck" over the deck's list (the user, 2026-12-17); its height.
 const DECK_HEAD := 28.0
 static func deck_head(at: Vector2, w: float) -> Label:
@@ -108,9 +106,10 @@ static func deck_head(at: Vector2, w: float) -> Label:
 	return l
 
 
-static func under() -> float:
-	var phase := Draft.phase(Game.state)
-	return RoundButton.D / 2 + 8 + (0.0 if phase == "sell" else DROP)
+## Under the choices' page: the suits, clear of the hub's raised buttons.
+const FOOT := DisplayMatScreen.ROW + 30
+var head_end := 0.0  # the station's header's foot: the deck's list or Your Badges under it
+var list_end := 0.0  # their foot: the title over the choices
 
 
 func take_choice() -> void:
@@ -633,7 +632,6 @@ func _sell() -> void:
 		return
 	Juice.buzz()
 	Sfx.play("coin")
-	DisplayMatScreen._find_cmp(mat._body, "choice:take").visible = false
 	_deck_list(mat._scroll.position.y)
 	var of := {}
 	for g in got:
@@ -666,7 +664,7 @@ func _spotlight(page: Control) -> void:
 	glow.draw_center = false  # round the mat, not over it
 	spot.draw.connect(func():
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
-		spot.draw_rect(Rect2(0, 0, mat.size.x, r.position.y), dark)
+		spot.draw_rect(Rect2(0, 0, mat.size.x, head_end), dark)  # the deck's list under it stays lit
 		spot.draw_style_box(glow, r.grow(4)))
 	var t := Tok.label({"pick": "", "stations": "Choose a Station!", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -687,27 +685,12 @@ func _spotlight(page: Control) -> void:
 		spot.create_tween().tween_property(spot, "modulate:a", 1.0, 0.3)
 
 
-## Selling's button on the mat's bottom edge (Sell, Done; the user, 2026-12-10). Any other choice
-## has none: tapped again, it's taken (the user, 2026-12-19); the hub's middle button takes it too.
+## No Take button: tapped again, it's taken (the user, 2026-12-19); the hub's middle button takes it
+## too, and sells (Sell, Done: the page at the foot, its own button would sit on the hub's).
 ## Reroll on the top-left corner for cards (the user, 2026-12-19). Pass is its own button on the mat's
 ## top-right corner (the user, 2026-12-18).
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
-	var picked := mat.choice != ""
-	var up: bool = picked and phase == "cards" and Game.state.items.has(mat.choice)
-	var sells := phase == "sell"
-	var word: String = ("Done" if sale.is_empty() else "Sell") if sells \
-		else {"pick": "Open", "stations": "Visit", "badges": "Swap" if swapping() else "Pick" if Game.state.draft.has("twin") else "Take", "galactic": "Use", "cards": "Upgrade" if up else "Take"}[phase]
-	var b := RoundButton.make(word, Color("#3fb46c") if sells and sale.is_empty() else Color("#8a5ce0"))
-	b.add_theme_font_size_override("font_size", 13 if up else 16)
-	b.disabled = not picked and not sells or _short()  # with 4 badges and none tapped to go: it says so (take_choice)
-	b.position = Vector2(r.get_center().x - b.size.x / 2, r.end.y - b.size.y / 2 + (0.0 if sells else DROP))
-	b.set_meta("cmp", "choice:take")
-	b.pressed.connect(take_choice)
-	if sells:
-		mat._body.add_child(b)
-	else:
-		b.queue_free()  # only its place is used (Reroll's)
 	if phase in ["galactic", "badges", "cards"]:
 		var pass_b := RoundButton.make("Pass", Color("#3fb46c"), PASS_D)
 		pass_b.add_theme_font_size_override("font_size", 14)
@@ -758,7 +741,7 @@ func _swap_row(y: float) -> void:
 	var cw := (mat.size.x - 16 - (room - 1) * gap) / room
 	var x := 8.0
 	var text_y := y + 6 + SWAP_PX + 32
-	var text_h := minf(150.0, mat.size.y - mat._hub_h - 8 - text_y)
+	var text_h := minf(150.0, list_end - text_y)
 	var fit_h := 0.0  # the frames fit the longest text (the user, 2026-12-18), all the same height
 	for id: String in held:
 		var tx: String = Data.t("BADGE_BY_ID")[id].text
@@ -815,7 +798,7 @@ func _swap_row(y: float) -> void:
 func _deck_list(y: float) -> void:
 	mat.selected = ""
 	mat._scroll.position = Vector2(0, y)
-	mat._scroll.size = Vector2(mat.size.x, mat.size.y - mat._hub_h - y)
+	mat._scroll.size = Vector2(mat.size.x, list_end - y)
 	var key := "deck|%d|%d|%s" % [Game.state.items.size(), int(mat.size.x), Game.state.get("ups")]
 	if key == mat._inv_key:
 		_lit_rows()

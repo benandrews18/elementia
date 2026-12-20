@@ -352,7 +352,7 @@ func _draft_sells(app: App) -> void:
 	s.items = s.items.filter(func(n): return Data.t("CAPSTONES").has(n)) + ["Wire"] + plain.slice(0, 6)  # 7 cards: one can go
 	dm._redraw()
 	await get_tree().process_frame
-	check(app.hub.face == "done" and not app.hub.muted and _find_meta(dm, "choice:take").text == "Done", "sell: none picked, Done")
+	check(app.hub.face == "done" and not app.hub.muted and _find_meta(dm, "choice:take") == null, "sell: none picked, Done (the hub's)")
 	var of: Array = s.items.filter(func(n): return not Data.t("CAPSTONES").has(n))
 	of.erase("Wire")
 	of.push_front("Wire")  # tier 1: its own station gives 1 of its elements
@@ -361,7 +361,7 @@ func _draft_sells(app: App) -> void:
 	tap.call(of[0])
 	await get_tree().process_frame
 	check(dm.draft.sale == [of[0]] and pays == {"any": 1} and _find_meta(dm, "inv:" + of[0]).has_node("Lit") and _find_meta(dm, "sell:" + pays.keys()[0]) != null and _find_meta(dm, "sell:card:" + of[0]) != null, "sell: a row tapped is picked, its icon and what it pays on the mat")
-	check(app.hub.face == "sell" and _find_meta(dm, "choice:take").text == "Sell", "sell: then Sell")
+	check(app.hub.face == "sell", "sell: then Sell")
 	tap.call(of[1])
 	check(dm.draft.sale == [of[0]] and is_instance_valid(dm._toast), "sell: 6 cards stay")
 	tap.call(of[0])
@@ -370,7 +370,7 @@ func _draft_sells(app: App) -> void:
 	await get_tree().process_frame
 	var had: float = s.elements.values().reduce(func(a, b): return a + b, 0.0)
 	s.draft.unmapped = true  # as after a station: the map comes after the sale
-	_find_meta(dm, "choice:take").pressed.emit()
+	app._on_hub("home")
 	check(not s.items.has(of[0]) and s.elements.values().reduce(func(a, b): return a + b, 0.0) == had + pays.values()[0], "sell: sold, its elements in")
 	app._on_hub("home")  # a second tap does nothing
 	check(await _until(func(): return _find_meta(app, "draft:board") != null) and Draft.phase(s) == "ready" and not DraftPath.unmapped(s), "sell: then the map")

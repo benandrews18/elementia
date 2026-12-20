@@ -154,7 +154,7 @@ func _draw_mat() -> void:
 	if choosing:
 		view = "mat"
 		_cap_chips = []  # the title's there instead (_spotlight)
-	var chips_h := 40.0 if choosing else _chips(sc, Vector2(side, y), w)
+	var chips_h := 0.0 if choosing else _chips(sc, Vector2(side, y), w)
 	_qm.show_icon(not _chip_nodes.has("order"))
 	var edge := CAP_EDGE if not (_cap_chips.is_empty() and (choosing or _edge_badges(choosing).is_empty()) and _edge_ability(choosing) == "") else 0.0  # a badge choice's: inside the page  # the capstones and badges ride the page's top edge
 	y += chips_h + 6 + edge
@@ -167,6 +167,10 @@ func _draw_mat() -> void:
 		_page = _page_node
 		var page := _page
 		var elements := view == "elements"
+		if choosing:  # the choices at the foot, in thumb reach; the deck or badges between the header and them (the user, 2026-12-19)
+			draft.head_end = MatChoice._head_rect(_qm.get_rect()).end.y + 6
+			y = maxf(y + 50, size.y - _hub_h - MatChoice.FOOT - room.height - 14)
+			draft.list_end = y - 50  # over the title
 		page.add_theme_stylebox_override("panel", elements_page if elements else mat_page)
 		put(page, Vector2((size.x - room.width) / 2, y))
 		page.size = Vector2(room.width, room.height + 14)
@@ -243,12 +247,12 @@ func _draw_choosing(y: float) -> void:
 	var s := Game.state
 	_scroll.visible = not draft.yours()
 	if draft.yours():  # the badges held instead of the deck (one to replace when full)
-		draft._swap_row(y + MatChoice.under())
+		draft._swap_row(draft.head_end + 8)
 	else:
-		_body.add_child(MatChoice.deck_head(Vector2(0, y + MatChoice.under()), size.x))
-		draft._deck_list(y + MatChoice.under() + MatChoice.DECK_HEAD)
+		_body.add_child(MatChoice.deck_head(Vector2(0, draft.head_end + 8), size.x))
+		draft._deck_list(draft.head_end + 8 + MatChoice.DECK_HEAD)
 	draft._spotlight(_page)
-	var head := MatChoice.station_head(_qm.get_rect(), size.x, _page.position.y - 8)  # over the dark
+	var head := MatChoice.station_head(_qm.get_rect(), size.x, draft.head_end)
 	if head:
 		_body.add_child(head)
 		for n in _body.get_children():  # the title and the gear over it
