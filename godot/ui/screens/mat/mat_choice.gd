@@ -290,7 +290,7 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 		else {"top": "⭐", "galactic": "🌌"}.get(kind, Data.t("ITEM_EMOJI").get(n, "")), px)
 	ic.position = Vector2((sz.x - px) / 2, sz.y * 0.435 - px / 2 - (13 if seen else 0) if pack else 19)
 	p.add_child(ic)
-	var l := Tok.label({"station": Draft.short(n), "suit": n.capitalize(), "top": "Top Cards", "galactic": n}.get(kind, "Contains
+	var l := Tok.label({"station": Draft.short(n), "suit": n.capitalize(), "top": "Top Cards", "galactic": n}.get(kind, n if pack else "Contains
 " + n), 14, Color.WHITE, 900)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -298,7 +298,7 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	l.add_theme_constant_override("line_spacing", -5)
 	l.position = Vector2(6, 19 + px)
 	l.size = Vector2(sz.x - 12, sz.y - px - 19 - 6)
-	if pack:  # on the art's band (y 77-83 %), spilling evenly over it
+	if pack:  # on the art's band (y 77-83 %), spilling evenly over it; an item's pack: its name alone, one line (the user, 2026-12-20: "Contains" ran off the band)
 		l.add_theme_font_size_override("font_size", 13)
 		l.add_theme_constant_override("outline_size", 4)
 		l.add_theme_color_override("font_outline_color", Color("#2a0f55"))
@@ -495,6 +495,7 @@ func _sell_page(page: Control) -> void:
 ## filling it (tier 1 one square, the rest a column; picture and icons, a tap: back),
 ## on the right a darker "Payout" box with the elements they pay ({suit: n}, "any").
 var _discs: Array = []
+var _payout: Control  # its box: bounces when the sale is made
 func _pays(of: Dictionary) -> void:
 	for c in _tally.get_children():
 		_tally.remove_child(c)
@@ -552,6 +553,7 @@ func _pays(of: Dictionary) -> void:
 			pts.visible = false
 	var bx := GAP + cols * (col + 6)
 	var box := Panel.new()
+	_payout = box
 	box.add_theme_stylebox_override("panel", Tok.box(Color(0, 0, 0, 0.18), 10))
 	box.position = Vector2(bx, top)
 	box.size = Vector2(GAP + w - bx, h)
@@ -602,6 +604,24 @@ func _sell() -> void:
 	var names := sale.duplicate()
 	sale.clear()
 	mat.playing = true  # stays as it is till the next challenge's curtain
+	if Juice.on() and not names.is_empty():  # seen to go, paid or not: the cards shrink away, the Payout bounces (the user, 2026-12-20)
+		Sfx.play("unpick")
+		for n in names:
+			var gone: Array = [mat._inv_cards.get(n)] + _tally.get_children().filter(func(c): return c.get_meta("cmp", "") == "sell:card:" + n)
+			for c in gone:
+				if c is Control and is_instance_valid(c):
+					c.pivot_offset = c.size / 2
+					var tw: Tween = c.create_tween().set_parallel()
+					tw.tween_property(c, "scale", Vector2.ONE * 0.2, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+					tw.tween_property(c, "modulate:a", 0.0, 0.3)
+		MatCount.bounce(_payout, 1.15)
+		create_tween().tween_callback(_sold.bind(names)).set_delay(0.45)
+		return
+	_sold(names)
+
+
+## The sale made, the elements paid (if any).
+func _sold(names: Array) -> void:
 	var got: Array = Game.draft_do(DraftPay.sell, [names])
 	if got.is_empty():
 		App.current.draft_flow._draft_next()

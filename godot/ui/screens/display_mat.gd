@@ -1043,10 +1043,13 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 		return {"mini": mini, "in_grid": false, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
 			"combo": in_combo.has(c.name), "zero": zero.has(c.name), "no_name": true,  # no collection star: the Collections button's "!" is the sign (the user, 2026-12-18)
 			"level": Mat.level(Game.state, c.name) if rival.is_empty() else int(rival.get("ghost", {}).get("u", {}).get(c.name, 0)), "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
+	var at_col := []  # a column's place among the open ones: the extra column (Corner Lot, Metropolis) sits right after them, not past locked ones off the page (the user, 2026-12-20)
+	for c in cols:
+		at_col.append(range(c).filter(func(j): return L.kinds[j] != "locked" or L.get("rocks", {}).has(j)).size())  # a Cave-In rock keeps its place
 	for i in pack.slot.size():
 		var sl: Dictionary = pack.slot[i]
 		var r: int = i / cols
-		var c: int = i % cols
+		var c: int = at_col[i % cols]
 		var pos := Vector2(page_pad + 2 + c * (col_w + cols_gap), page_pad + 2 + r * (row_h + cols_gap))
 		if sl.kind == "locked":
 			var rocks: Dictionary = L.get("rocks", {})

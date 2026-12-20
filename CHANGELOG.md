@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- Draft & Craft: the opening packs sit at the foot of the screen, in thumb reach, with your deck above them.
+- Draft & Craft: an item pack shows the item's name on its band (was "Contains ...", which ran off it).
+- Fixed: Metropolis's extra slot (and Corner Lot's) showed off the edge of the display with no outline.
+- Draft & Craft: selling now shows the sale: the cards shrink away from the deck and the display, and the Payout box bounces, even when it pays nothing.
 - Fixed: some capstone ability boxes cut off their last line (Homestead's Love and Care, Metropolis's Rent, Space Station's button). Every box now grows to fit its text.
 - Draft & Craft: a new badge at The Observatory, Steady Hands: 1 more draw per challenge.
 - Draft & Craft: the elements you hold now score. Every 3 of one colour adds +1 multiplier to that colour's combo on your display (a colour with no combo there adds nothing). When the display is counted, those elements bounce on the element strip and show their +×. Spending elements (draws, cards, the capstone) lowers it.

@@ -371,6 +371,8 @@ func _draft_sells(app: App) -> void:
 	var had: float = s.elements.values().reduce(func(a, b): return a + b, 0.0)
 	s.draft.unmapped = true  # as after a station: the map comes after the sale
 	app._on_hub("home")
+	check(s.items.has(of[0]) and is_instance_valid(dm.draft._payout), "sell: the cards shrink away first, the Payout bounces")
+	await get_tree().create_timer(0.5).timeout
 	check(not s.items.has(of[0]) and s.elements.values().reduce(func(a, b): return a + b, 0.0) == had + pays.values()[0], "sell: sold, its elements in")
 	app._on_hub("home")  # a second tap does nothing
 	check(await _until(func(): return _find_meta(app, "draft:board") != null) and Draft.phase(s) == "ready" and not DraftPath.unmapped(s), "sell: then the map")

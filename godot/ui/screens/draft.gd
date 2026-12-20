@@ -149,8 +149,9 @@ func _packs() -> void:
 	const K := 0.86  # 4 packs (the user, 2026-12-18): two rows, their names still readable
 	var sz := SZ * K
 	var rows := ceili(DraftPacks.START / 2.0)
-	page.position.y = $Packs/Title.get_rect().end.y + 10
 	page.size.y = rows * sz.y + (rows - 1) * GAP + 28
+	page.position.y = size.y - HubBar.H - MatChoice.FOOT - page.size.y  # at the foot, in thumb reach, as the choices after a challenge (the user, 2026-12-20)
+	$Packs/Title.position.y = page.position.y - 50
 	for i in left.size():
 		var p := MatChoice.choice_tile(left[i], SZ, 1)
 		p.size = SZ
@@ -167,8 +168,9 @@ func _packs() -> void:
 			p.position.x += size.x
 			p.create_tween().tween_property(p, "position", to, 0.55).set_delay(0.15 + i * 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_swooped = true
-	_deck.add_child(MatChoice.deck_head(Vector2(0, page.get_rect().end.y + 8), size.x))
-	_deck_list(page.get_rect().end.y + 8 + MatChoice.DECK_HEAD)
+	const TOP := 58.0  # the deck above, between the gear and the title
+	_deck.add_child(MatChoice.deck_head(Vector2(0, TOP), size.x))
+	_deck_list(TOP + MatChoice.DECK_HEAD, size.y - HubBar.H - 30 - $Packs/Title.position.y + 4)
 
 
 ## The deck as rows by points, lowest first, as on the mat's choices.
