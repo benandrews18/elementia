@@ -1,3 +1,42 @@
+# Milestone review (planned 2026-12-20)
+
+The user, 2026-12-20: the game as it stands is a milestone; review nearly
+everything. A key goal: **a programmer new to Godot can follow the folders,
+the scenes and the code.**
+
+**How it runs.** Review first, fix later: each pass below only writes
+numbered findings here (each with a recommendation), the user answers
+("1 fix, 2 leave"), and nothing is changed until all passes are in. Then
+one fix batch in PLAN.md's queue (quick fixes first, big restructures last),
+then one closing check on the phone. One pass a session, compact between.
+No agent fan-outs; plugin skills named per pass (godot-prompter `gp:`,
+ponytail `pt:`). Cost: S small, M medium, L large.
+
+| # | Pass | Looks at | Skills | Cost |
+|---|------|----------|--------|------|
+| R1 | **The newcomer's map** | Read the repo cold, as a new Godot programmer: where to start, what each folder/autoload/scene is, PLAN.md "Architecture", EDITING.md. Is anything named for its history, not its job? Leftovers (tests/tmp, dev/, stray .uid, `game/` vs `godot/game/` confusion). | gp:scene-organization, gp:godot-project-setup | S |
+| R2 | **Rules code** | `core/`, `core/draft/`, `game/` (autoloads, saves and `Progress.upgrade()`). Typing, one job a file, rules free of nodes, data computed not copied, dead code. | gp:godot-code-review, gp:gdscript-patterns, gp:save-load | M |
+| R3 | **Scene and UI structure** | `ui/app` + `flow/`, then screens, windows, components, pieces, tutorial. Scene vs built-in-code UI, signals vs reaching into other nodes, `Tok.make()` use, the biggest files (display_mat 1189 lines, mat_choice 948, app 917, station 901, game 863: split or fine?), components vs pieces (is the line clear?). | gp:godot-code-review, gp:scene-organization, gp:godot-ui, gp:component-system | L |
+| R4 | **Whole-repo audit** | Bugs, what breaks, untested risky code, what to delete/merge; tests/ and tools/ (ui_play 2767 lines, rules_test 1772) for clarity and dead checks; unused assets of the 995 files. | pt:ponytail-audit, gp:godot-testing | M |
+| R5 | **Data and rules vs the docs** | game_data.json against MECHANICS.md and the in-game text (numbers that disagree, tables no code reads, rules a card says but the code doesn't do). | pt:ponytail-review | M |
+| R6 | **Screens, menus, UI rules** | The scan (`shot_diff.py shoot`, ~5 min, once): every screen at phone and iPad size against CLAUDE.md's UI rules (X top right, button kinds, icons not emoji, 11px text, no intro sentences, no boxes in boxes, things that look/sit/act the same). | gp:godot-ui, gp:responsive-ui | M |
+| R7 | **Text** | Every player-facing string in one list: kid reading level, the same word for the same thing, length on the phone, typos, stray single-word lines. | (none; a list tool) | S |
+| R8 | **Motion and transitions** | Every screen change and animation: quick, shows cause and effect, never delays a tap, the same kind of move done the same way; tweens killed/replaced cleanly. Felt on the phone over adb. | gp:tween-animation, gp:animation-system | M |
+| R9 | **Images and sound** | Icons consistent in style and size, missing or blurry art, one icon per thing; sounds present, balanced, working on the phone and web. Art gaps get ready-to-paste image prompts. | gp:assets-pipeline, gp:audio-system | S |
+| R10 | **Game flow, mode by mode** | Classic, Hard, Zen, Missions, Draft & Craft (full, Quick), Quick Rules, Guided Tutorial, hints, Home and resume: first launch to the end screen, dead ends, unclear next steps, saves across quitting. Driven on the phone; a checklist for the user's own play. | gp:godot-debugging | L |
+| R11 | **Balance** | From the uploaded ghosts and playtests/ (no simulations unless the user allows one): per mode, too easy/hard, dominant or dead cards/capstones/badges, run length. Fixed numbers only for Draft & Craft (cribbage board rule). Folds in queue step 0a-E. | gp:godot-grill for open questions | M |
+| R12 | **Speed and the web build** | Tap cost (perf.gd), load size and first load of the web build, memory on the phone; the 2026-11-27 numbers again. | gp:godot-optimization, gp:web-export | S |
+| R13 | **The docs themselves** | PLAN.md (946 lines), MECHANICS.md, EDITING.md, CHANGELOG, CLAUDE.md: trimmed, current, no rule written two ways. Last, so it records what the fixes changed. | pt:ponytail-review | S |
+
+Order: R1-R5 (code, cheap, no device), R6-R10 (look and feel; R10 the
+biggest), R11-R12, then the fix batch, then R13.
+
+## Findings
+
+(Each pass adds a dated section here.)
+
+---
+
 # Whole-game review (2026-11-27)
 
 godot-prompter (code review, optimization, scene organization, audio-system)
