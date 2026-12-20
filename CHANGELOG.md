@@ -2,6 +2,7 @@
 
 ## 2026-12-20
 
+- Draft & Craft Quick: the stations use the full game's first 7 stops (1,000 to a 60,000 finish), each gap a little bigger than the last.
 - Draft & Craft Quick: the display grows after the 1st, 2nd and 4th stations (was the 1st, 3rd and 5th).
 - Draft & Craft: Lucky Star lets you choose which card becomes Gold-Plated (was a random card).
 - Draft & Craft: Homestead's Love and Care gives every card on your display +1 point for good, right after the count; their point circles bounce up by 1.
