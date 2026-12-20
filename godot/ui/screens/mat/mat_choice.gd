@@ -144,8 +144,10 @@ func _choice(page: Control) -> void:
 	var places := 0
 	for n in opts:
 		places += _places(n)
-	var cw := minf((page.size.y - 2 * DisplayMatScreen.CHOICE_GAP) / mat.card_ratio,  # 4 with Seed Tray: narrower
+	var cw := minf((page.size.y - 2 * DisplayMatScreen.CHOICE_GAP - 48) / mat.card_ratio,  # 48: room for "Tap again" under 2 tall ones; 4 with Seed Tray: narrower
 		(page.size.x - (places + 1) * DisplayMatScreen.CHOICE_GAP) / maxf(1, places))
+	if Draft.phase(Game.state) == "pick":  # packs: 1.3x the cards inside (3 across), not the whole mat (the user, 2026-12-19)
+		cw = minf(cw, 1.3 * (page.size.x - (DraftPacks.PACK + 1) * DisplayMatScreen.CHOICE_GAP) / DraftPacks.PACK)
 	var x := (page.size.x - places * cw - (places - 1) * DisplayMatScreen.CHOICE_GAP) / 2
 	if _jumped != opts:
 		_jumped = opts.duplicate()

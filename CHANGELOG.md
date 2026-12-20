@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 
+- Draft & Craft: after a challenge you choose 1 of 2 packs (was 3), each a little bigger than a card, with the mat showing round them.
 - Draft & Craft: card, pack and badge choices now sit at the bottom of the screen, in thumb reach, with your deck (or Your Badges) above them; selling keeps the mat on top, the deck under it, and uses the big middle button (Sell / Done). The mat slides between top and bottom.
 - Smoother screens: going to or from the map, a station, the Display Mat, the title screen or the Items screen now dips briefly to dark instead of cutting.
 - New Flood rule (The Ocean): 2 Flood cards in your opening hand and 3 shuffled into your deck. They're just a wave, worth 0, and can't be played: discard them or draw past them. (The old Flood, only shared-part combos count, is gone.)

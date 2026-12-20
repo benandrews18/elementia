@@ -1,4 +1,4 @@
-## Draft & Craft's card packs: which 3 are offered after a challenge and what's
+## Draft & Craft's card packs: which 2 are offered after a challenge and what's
 ## in them, how strong their cards are at each stage of the run, the two that
 ## open it, and taking, passing or rerolling a card.
 ## s.draft: {opts: the packs or cards on offer, from: the pack they came from,
@@ -6,6 +6,7 @@
 class_name DraftPacks
 
 const PACK := 3  # cards in a pack
+const OFFER := 2  # packs offered after a challenge (the user, 2026-12-19: was 3)
 const START := 4  # packs a run opens with: 12 cards, more than a hand (the user, 2026-12-18; was 2)
 const ITEM_MOST := 12  # points: the most an item pack's tier 2 cards have (every station has an item then)
 
@@ -59,7 +60,7 @@ const FIRST_MOST := 10  # points: the most a tier I pack's tier 2 cards have
 const MIDDLE_MOST := 21  # points: the most a tier II pack's tier 3 cards have
 
 
-## Can this pack have the card? The choice after a challenge (the user, 2026-12-03) is 1 of 3 packs,
+## Can this pack have the card? The choice after a challenge (the user, 2026-12-03) is 1 of 2 packs,
 ## then 1 of the 3 cards in it. A pack is {kind, name}: every card in it shows its icon,
 ## a station's or an element suit's; a suit's also has the tier 1 cards (they
 ## show no suit) of the stations with that colour (the user, 2026-12-04).
@@ -106,7 +107,7 @@ static func pack_pool(s: Dictionary, pack: Dictionary, tier: int, owned := false
 		and (open_at(n, tier) or pack.kind == "item" and Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= ITEM_MOST))
 
 
-## The 3 packs to choose from (fewer, or none, once nearly every card is owned).
+## The packs to choose from (OFFER; fewer, or none, once nearly every card is owned).
 static func packs(s: Dictionary, tier: int, least := 3) -> Array:
 	var left := {"station": Data.t("STATION_BY_NAME").keys(), "suit": Data.t("ELEMENT_SUIT_LABEL").keys()}
 	for kind in left:
@@ -125,7 +126,7 @@ static func packs(s: Dictionary, tier: int, least := 3) -> Array:
 				return p
 		return {}
 	var out := []
-	for i in 3:
+	for i in OFFER:
 		for kind in Hand._shuffled(left.keys()):
 			var p: Dictionary = draw.call(kind)
 			if not p.is_empty():

@@ -13,7 +13,7 @@
 ## The run's own part of the state is s.draft (each file says which parts are its own):
 ##   phase: "start" (choose 1 of 3 capstones) -> "packs" (2 to open) -> "ready" (the next challenge
 ##     waits) -> "check" (it's being played) -> after a station "badges" (1 of 3 of its badges), else "pick"
-##     (1 of 3 packs; a Galactic Pack: "galactic") -> "cards" (1 of 3 cards, or skip) -> after a station "sell"
+##     (1 of 2 packs; a Galactic Pack: "galactic") -> "cards" (1 of 3 cards, or skip) -> after a station "sell"
 ##     (cards to it) -> "map" (the score goes into the board: advance()) -> "stations" if a stop's reached
 ##     (1 of 3 to face) -> "ready" again
 ##   n: the challenge faced, from 1; grand: it's the Grand Exhibition; badges: those held; log: note()

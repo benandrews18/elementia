@@ -596,7 +596,7 @@ func _ready() -> void:
 			elif state in ["draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_chart", "draft_galactic"]:
 				if state == "draft_boosters":  # a galactic pack and Tier IV's among them
 					Game.state.draft.opts[0] = DraftGalactic.GALACTIC.duplicate()
-					Game.state.draft.opts[2] = DraftPacks.TOP.duplicate()
+					Game.state.draft.opts[1] = DraftPacks.TOP.duplicate()
 				if state == "draft_galactic":  # its 2 effects
 					Game.state.draft.opts[0] = DraftGalactic.GALACTIC.duplicate()
 					DraftPacks.choose_pack(Game.state, "Galactic Pack")

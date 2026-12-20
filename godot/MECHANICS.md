@@ -242,7 +242,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | Nothing taken | Skipping is always allowed and pays 1 element of the pack's colour (a display: of the station's colours) | The user | |
 | Silver and gold in packs | Mixed in all run; gold rare | The user | playtests |
 | Shops | Gone: no station shop, roll, selling or shop packs | Streamlines the mode | |
-| After a regular challenge | Elements, then 1 of 3 packs, then 1 of its 3 cards | Kept | |
+| After a regular challenge | Elements, then 1 of 2 packs (3 until 2026-12-19), then 1 of its 3 cards | Kept | |
 | After a station | 1 of 3 badges, then 1 of 3 cards from its display | The user | |
 | Rival difficulty | (2026-12-18: all aim at the 2nd to 2.5 breakpoint, their capstone's passive on; 2026-12-13: the 2nd) Easy / Medium / Hard kept; a harder display has stronger cards to take afterwards; every station offers 3 badges | The user: good players will go for it | |
 | Run and board (the user, 2026-12-11; replaces 12 challenges with a station every 3rd) | No fixed number of challenges (2026-12-13; was 24): the run ends at the count whose score fills the track to its finish: no rewards or choices after it, the board fills, the results over it; no Grand Exhibition (the user, 2026-12-19; was: the Grand Exhibition next). Solo still ends at challenge 24 short of it; a Ghost Race also at the round its ghost finished. The pace is tuned for 20 to 24, and the user likes it. Opening: the 6 elements of the starting capstone's station, then its station challenge at once. After it 7 stops on a crib-board track of the run's total Quarks: a station challenge comes only when the total reaches the next stop, set when a station is beaten (0.8 x the next two challenges' second breakpoints x the square root of the recent form: `DraftPath.next_leg`). Never two in a row; after a single mat challenge only with its top breakpoint | The user: 2-3 challenges between stations, 2 when doing well, 1 rare. Simulated runs: 1: 10%, 2: 62%, 3: 21%, 4+: 7% | playtests |
@@ -470,7 +470,7 @@ and F6 ("the next station: before the packs").
 
 | After | Order |
 |---|---|
-| A normal challenge | Gather, 1 of 3 packs, 1 of its cards, the map (the score, the nodes passed, the next station if its stop's reached), the next challenge |
+| A normal challenge | Gather, 1 of 2 packs, 1 of its cards, the map (the score, the nodes passed, the next station if its stop's reached), the next challenge |
 | A station beaten | Gather, badge, 1 of 3 of the cards on its display (the user, 2026-12-13; its pack's before, which now only fills in if fewer are left to take), selling, the map, the next challenge. From gathering to selling its name and icon stand over the Quark Meter: all of it is the reward for beating it |
 
 **How.** `Draft.finish` sets `s.draft.unmapped` after every challenge; `Draft.advance()` pays the nodes

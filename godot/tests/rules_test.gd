@@ -639,7 +639,7 @@ func _ready() -> void:
 		for su in DraftPay.station_suits(st):
 			d_suit_n[su] = d_suit_n.get(su, 0) + 1
 	check(d_suit_n.size() == 4 and d_suit_n.values().min() >= 5, "gather: no suit is rare over all the stations")
-	check(rolled.size() == 2 and [1, 2, 3, 4].map(Draft.dice) == [1, 2, 3, 3] and Draft.dice(1, true) == 4 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == 3, "draft: an element per breakpoint, up to 3, a station 4; then 3 packs")
+	check(rolled.size() == 2 and [1, 2, 3, 4].map(Draft.dice) == [1, 2, 3, 3] and Draft.dice(1, true) == 4 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == DraftPacks.OFFER, "draft: an element per breakpoint, up to 3, a station 4; then 2 packs")
 	for pack_n in [5, 12, 13]:  # the last choice of a stage, and the late one's first (n - 1 is the challenge just played)
 		var pack_tier := Draft.stage_at(pack_n)
 		for t in 30:
@@ -967,7 +967,7 @@ func _ready() -> void:
 	d_v5 = Progress.upgrade(d_v5)
 	check(d_v5.draft.rival.score == floorf(DraftStations.rival_score(d_v5, d_three.map(func(n): return Catalog.mat_card(n)), null).total) and d_v5.draft.rival.score > 1, "save: the station faced scores without tier 1 suits")
 	var d_stops := Progress.upgrade({"mode": "draft", "saveVersion": 7, "visits": Draft.round_of(4), "items": ["Water"], "elements": {}, "checkLog": [{"v": Draft.round_of(3), "q": 500.0}], "draft": {"phase": "stations", "n": 4, "opts": ["Deep Mine"], "nodes": [], "stop": 0, "tier": 4, "leg": {"from": 0.0, "to": 400.0}, "rivals": {"Deep Mine": {"cards": d_three, "score": 1.0, "order": null}}}})
-	check(Draft.phase(d_stops) == "pick" and d_stops.draft.opts.size() == 3, "save: a run choosing its station gets its packs first")
+	check(Draft.phase(d_stops) == "pick" and d_stops.draft.opts.size() == DraftPacks.OFFER, "save: a run choosing its station gets its packs first")
 	d_stops.draft.phase = "map"
 	Draft.advance(d_stops)
 	check(Draft.phase(d_stops) == "stations", "save: then its station again")
