@@ -976,7 +976,7 @@ func _ready() -> void:
 			var gs := {"mode": "draft", "draft": {"n": 5, "stop": k, "quick": quick}}
 			Draft.set_round(gs)
 			return gs.demoStage)
-	check(grows.call(true) == [0, 1, 2, 2, 2, 3, 3] and grows.call(false) == [0, 1, 1, 2, 2, 3, 3], "draft: the mat grows after stations 1, 2, 5 in Quick (the user, 2026-12-20), 1, 3, 5 in the full game")
+	check(grows.call(true) == [0, 1, 2, 2, 3, 3, 3] and grows.call(false) == [0, 1, 1, 2, 2, 3, 3], "draft: the mat grows after stations 1, 2, 4 in Quick (the user, 2026-12-20), 1, 3, 5 in the full game")
 	var d_grown := {"mode": "draft", "visits": Draft.round_of(7), "demoStage": 1, "draft": {"phase": "check"}}
 	check(MatExpand.due(d_grown) and not MatExpand.due(d_grown.merged({"matExpandSeen": 1})) and not MatExpand.due({"visits": 7}) and MatExpand.due({"visits": 6, "checkRound": 6}), "expansion: once, in Draft & Craft too; Classic's on its turns")
 	var d_three := ["Wire", "Steel", "Brass"]
