@@ -65,6 +65,7 @@ static func show_on(app: App, pour := {}, then := Callable()) -> DraftBoard:
 	var b: DraftBoard = Tok.make(SCENE)
 	b.score = pour
 	b.done = then
+	app.dip()  # the map: faded in, never cut
 	app.add_child(b)
 	return b
 
@@ -483,6 +484,7 @@ func _tap() -> void:
 			get_tree().create_timer(Shutter.CLOSE + 0.05).timeout.connect(queue_free)
 			return
 	if score.is_empty() or not Juice.on():
+		App.current.dip()
 		queue_free()
 		return
 	var tw := create_tween()

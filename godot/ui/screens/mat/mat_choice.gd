@@ -108,7 +108,8 @@ static func deck_head(at: Vector2, w: float) -> Label:
 
 ## Under the choices' page: the suits, clear of the hub's raised buttons.
 const FOOT := DisplayMatScreen.ROW + 30
-var head_end := 0.0  # the station's header's foot: the deck's list or Your Badges under it
+var head_end := 0.0  # the station's header's foot
+var list_top := 0.0  # the deck's list or Your Badges: under the header (selling: under the mat)
 var list_end := 0.0  # their foot: the title over the choices
 
 

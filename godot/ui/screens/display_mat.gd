@@ -53,6 +53,8 @@ var _chip_nodes := {}  # "kind:name" -> its combo chip
 var slot_rects := {}  # slot index -> its rect on screen (the expansion reveal)
 var stage_override := -1  # the growth reveal draws the mat as it was first (grow())
 var _page: Panel
+var _page_y := -1.0  # where the page was last drawn (-1: not shown): a move up or down slides
+var _slid_at := 0  # when it last started sliding: what rides on it fades in after
 var picks: Array = []  # the hand cards picked (up to 5), for Play (the hub's middle button) or Discard
 var _glows: Array = []  # _show_glow's
 var last_tap := ""  # at a check: the last card tapped (hand or mat), its compact row under the mat
@@ -169,10 +171,17 @@ func _draw_mat() -> void:
 		var elements := view == "elements"
 		if choosing:  # the choices at the foot, in thumb reach; the deck or badges between the header and them (the user, 2026-12-19)
 			draft.head_end = MatChoice._head_rect(_qm.get_rect()).end.y + 6
-			y = maxf(y + 50, size.y - _hub_h - MatChoice.FOOT - room.height - 14)
-			draft.list_end = y - 50  # over the title
+			if Draft.phase(s) == "sell":  # selling picks from the deck: the mat on top, the list under it (the user, 2026-12-19)
+				y = maxf(y, draft.head_end + 8)
+				draft.list_top = y + room.height + 14 + 6 + ROW + 6
+				draft.list_end = size.y - _hub_h
+			else:
+				y = maxf(y + 50, size.y - _hub_h - MatChoice.FOOT - room.height - 14)
+				draft.list_top = draft.head_end + 8
+				draft.list_end = y - 50  # over the title
 		page.add_theme_stylebox_override("panel", elements_page if elements else mat_page)
 		put(page, Vector2((size.x - room.width) / 2, y))
+		_slide_page(page, y)
 		page.size = Vector2(room.width, room.height + 14)
 		page.clip_contents = elements
 		if elements:
@@ -191,7 +200,9 @@ func _draw_mat() -> void:
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
 			_draw_choosing(y)
+			_after_slide()
 			return
+	_page_y = -1.0 if _page == null else _page_y
 	if not rival.is_empty():
 		count._rival_head()
 	var h = Game.check_hand()
@@ -221,6 +232,32 @@ func _draw_mat() -> void:
 	inventory._filter_button()
 
 
+## The page moved up or down since it was last drawn (a challenge's mat on top, the choices at the
+## foot): it slides there (the user, 2026-12-19: never a jump).
+func _slide_page(page: Control, y: float) -> void:
+	var was := _page_y
+	_page_y = y
+	if was < 0 or absf(was - y) < 30 or not Juice.on():
+		return
+	page.position.y = was
+	Juice._tween(page).tween_property(page, "position:y", y, SLIDE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slid_at = Time.get_ticks_msec()
+
+const SLIDE := 0.3
+
+
+## While it slides, the buttons and title placed where it ends (Pass, Reroll, the suits) fade in after it.
+func _after_slide() -> void:
+	var left := SLIDE - (Time.get_ticks_msec() - _slid_at) / 1000.0
+	if left <= 0:
+		return
+	for n in _body.get_children():
+		var tag: String = str(n.get_meta("cmp", ""))
+		if n != _page and (tag.begins_with("choice:") or tag.begins_with("reroll:") or tag == "mat:suits"):
+			n.modulate.a = 0.0
+			n.create_tween().tween_property(n, "modulate:a", 1.0, 0.15).set_delay(left)
+
+
 ## The Quark Meter along the top, with the gear.
 func _draw_meter(sc: Dictionary, y: float, lab: bool) -> void:
 	var s := Game.state
@@ -247,10 +284,10 @@ func _draw_choosing(y: float) -> void:
 	var s := Game.state
 	_scroll.visible = not draft.yours()
 	if draft.yours():  # the badges held instead of the deck (one to replace when full)
-		draft._swap_row(draft.head_end + 8)
+		draft._swap_row(draft.list_top)
 	else:
-		_body.add_child(MatChoice.deck_head(Vector2(0, draft.head_end + 8), size.x))
-		draft._deck_list(draft.head_end + 8 + MatChoice.DECK_HEAD)
+		_body.add_child(MatChoice.deck_head(Vector2(0, draft.list_top), size.x))
+		draft._deck_list(draft.list_top + MatChoice.DECK_HEAD)
 	draft._spotlight(_page)
 	var head := MatChoice.station_head(_qm.get_rect(), size.x, draft.head_end)
 	if head:

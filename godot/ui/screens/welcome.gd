@@ -20,6 +20,8 @@ const DOCK := [["collections", "📖", "Collections"], ["trophies", "🏆", "Tro
 static func show_on(on: Control) -> WelcomeScreen:
 	var w: WelcomeScreen = Tok.make(SCENE)
 	w.size = on.size
+	if on is App:
+		on.dip()
 	on.add_child(w)
 	return w
 
@@ -69,11 +71,18 @@ func _continue() -> void:
 	var app := App.current
 	if not app:
 		return
-	queue_free()
+	_leave()
 	if _fresh():
 		app.run_flow.new_game()
 	elif Draft.phase(Game.state) == "ready":  # its next challenge, curtain and all
 		app.draft_flow._draft_home()
+
+
+## Off the title screen: faded, never cut (App.dip).
+func _leave() -> void:
+	if App.current:
+		App.current.dip()
+	queue_free()
 
 
 func _new_game() -> void:
@@ -81,11 +90,11 @@ func _new_game() -> void:
 	if not app:
 		return
 	if not Progress.has_save():
-		queue_free()
+		_leave()
 		app.run_flow.new_game()
 		return
 	ConfirmDialog.ask(app, "Start a new run? Your current save will be erased.", func():
-		queue_free()
+		_leave()
 		app.run_flow.new_game())
 
 
@@ -99,7 +108,7 @@ func _open(id: String) -> void:
 		"history":
 			HistoryWindow.show_on(app)
 		"lab":  # leaves the title screen for the lab
-			queue_free()
+			_leave()
 			app.lab_flow.open_combo_lab()
 
 

@@ -113,6 +113,8 @@ func _sync() -> void:
 	if want != _screen_name:
 		var from := _screen_name
 		_screen_name = want
+		if from != "":
+			dip()
 		if is_instance_valid(_screen):
 			_screen.queue_free()
 		_screen = DraftScreen.make() if want == "draft" else StationScreen.make() if want == "station" else MapScreen.make()
@@ -124,9 +126,6 @@ func _sync() -> void:
 		if from in ["map", "draft"] and _screen is StationScreen:
 			_screen.arrive()
 			arrived = true
-		elif from == "station" and Juice.on():
-			_screen.modulate.a = 0.0
-			_screen.create_tween().tween_property(_screen, "modulate:a", 1.0, 0.15)
 	if is_instance_valid(_screen):
 		_screen.visible = not screen_covered()  # not drawn under an opaque panel
 		if _screen.visible and _screen.stale:
@@ -389,6 +388,8 @@ func open_panel(name: String) -> void:
 			c.queue_free()
 	if name == "drawer":
 		Game.deal_hand()  # a check's mat: its hand, the first time
+	if name in ["drawer", "codex"]:  # full screen: faded, never cut (the trays slide)
+		dip()
 	panel = name
 	if name == "codex" and is_instance_valid(_items):
 		panel_node = _items
@@ -410,6 +411,8 @@ func close_panel(back := true) -> void:
 	var stay := back and (Game.check_hand() != null or draft_flow._draft_mat())
 	if stay and panel == "drawer":
 		return
+	if panel in ["drawer", "codex"] and (back or not is_instance_valid(_under)):
+		dip()
 	if is_instance_valid(_items) and panel_node == _items:
 		_items.hide()
 	elif is_instance_valid(panel_node):
@@ -758,6 +761,42 @@ func go_map(sure := false) -> void:
 		Shutter.play(self, "Final Score!", OrderInfo.shutter_line(Orders.current(Game.state)), func():
 			open_panel("drawer")
 			check_flow._challenge())
+
+
+## A full-screen change is never a hard cut (the user, 2026-12-19): the last frame drawn stays over
+## the new screen, dims, then the dark lifts off it. Nothing waits: taps go to the new screen.
+## Once a frame (a panel closing as the screen changes: one dip).
+func dip() -> void:
+	if not Juice.on() or not is_inside_tree() or DisplayServer.get_name() == "headless" or Engine.get_process_frames() == _dip_frame:
+		return
+	_dip_frame = Engine.get_process_frames()
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 90  # over every window
+	var old := TextureRect.new()
+	old.texture = ImageTexture.create_from_image(img)
+	old.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	old.stretch_mode = TextureRect.STRETCH_SCALE
+	old.mouse_filter = MOUSE_FILTER_IGNORE
+	var dark := ColorRect.new()
+	dark.color = Color(0.02, 0.03, 0.05, 0.0)
+	dark.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	dark.mouse_filter = MOUSE_FILTER_IGNORE
+	layer.add_child(old)
+	layer.add_child(dark)
+	layer.set_meta("cmp", "dip")
+	add_child(layer)
+	var tw := layer.create_tween()
+	tw.tween_property(dark, "color:a", 0.9, DIP_OUT)
+	tw.tween_callback(old.hide)
+	tw.tween_property(dark, "color:a", 0.0, DIP_IN)
+	tw.tween_callback(layer.queue_free)
+
+const DIP_OUT := 0.12
+const DIP_IN := 0.18
+var _dip_frame := -1
 
 
 ## fadeThroughBlack(): black over everything (.5s), midpoint() under it,
