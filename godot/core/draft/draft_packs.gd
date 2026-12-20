@@ -28,6 +28,9 @@ static func start_packs(s: Dictionary, station: String) -> Array:
 		if out.size() == START or pack_pool(s, p, 1).size() < PACK or p.kind == "item" and s.items.has(p.name):
 			continue
 		p.cards = [p.name] if p.kind == "item" else []
+		var given: String = Data.t("DRAFT_START_CARDS").get(p.name, "") if p.kind == "station" else ""
+		if given != "" and not s.items.has(given):  # The City's: a Building for Metropolis' Rent from the start (the user, 2026-12-20)
+			p.cards = [given]
 		s.items.append_array(p.cards)
 		var more := draw_cards(s, p, 1, PACK - p.cards.size(), false)
 		s.items.append_array(more)  # the second has none of the first's

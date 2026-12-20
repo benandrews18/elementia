@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Draft & Craft Quick: the finish line is at 75,000 (was 100,000), the stations earlier to match.
+- Draft & Craft: starting with Metropolis, The City's opening pack holds a Building.
 - Draft & Craft: Metropolis's Rent pays every element on each building card (was 1), right after the display is counted, won or lost: the buildings pop and their elements fly to your element counters.
 - Draft & Craft: an activated capstone and its elements glow gold under the display (was a checkmark).
 - Draft & Craft: losing to a station still gives 1 of its activities (2 elements), and you can still sell it cards.

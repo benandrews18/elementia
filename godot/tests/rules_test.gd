@@ -588,6 +588,7 @@ func _ready() -> void:
 			var sp := DraftPacks.start_packs(ds, st)
 			if sp.size() != DraftPacks.START or sp.any(func(p): return p.cards.size() != 3 or p.cards.any(func(n): return not DraftPacks.shows(n, p)) or p.kind == "item" and not p.cards.has(p.name)):
 				check(false, "draft: %s's starting packs: %s" % [st, sp])
+	check(DraftPacks.start_packs(ds, "The City").any(func(p): return p.kind == "station" and p.cards.has("Building")), "draft: The City's starting pack holds a Building (the user, 2026-12-20)")
 	ds.draft.opts = ["Coral Reef", "Robot", "Homestead"]
 	check(not Draft.begin(ds, "Fruit Cake") and Draft.begin(ds, "Coral Reef") and ds.items == ["Coral Reef"]
 		and Mat.caps_owned(ds) == ["Coral Reef"] and Mat.caps_on(ds).is_empty(), "draft: the capstone chosen is owned (off the board till activated); its station's packs to open")

@@ -29,6 +29,12 @@ finished; a brand new player gets Quick Rules, then Classic).
   colours' elements, rival stations' displays to beat, a board (map) path,
   badges, one capstone a run; ends at the board's end (about turn 20-24,
   pace liked: don't retune unasked).
+  **A fixed board, like a cribbage board (the user, 2026-12-20):** station
+  stops, station goals and the finish total are set numbers, the same for
+  every player and capstone. Never propose goals, stops or totals that
+  scale with the player's own scores (no rubber-banding, no "a % of your
+  recent average"), not even as an option. Balance by changing the fixed
+  numbers.
 - Tutorials: **Quick Rules** (the first New Game, and How to Play), the
   Guided Tutorial (Professor Mouse; out of the menus), later-play 💡 hints.
   Leaving to the title screen (Settings' Home) keeps the run saved.
