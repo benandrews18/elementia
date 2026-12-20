@@ -283,10 +283,10 @@ Are you sure?", _draft_lock_in.bind(true))
 ## results over it (RunFlow._show_end()).
 func _end_run() -> void:
 	Game.ctx.endShown = "ended"  # not before the board's pour
+	app.close_panel(false)  # before the count: on an ended run it clears endShown, and the results opened twice (the user, 2026-12-20)
 	var p := _to_pour(func(): Game.finish_draft_check())
 	p.nodes = []  # nothing to collect any more
 	p.end = true
-	app.close_panel(false)
 	DraftBoard.show_on(app, p, func(): app.run_flow._show_end(false))
 
 

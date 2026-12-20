@@ -784,11 +784,15 @@ func _draft(app: App) -> void:
 	app.draft_flow._draft_lock_in(true)
 	check(await _until(func(): return _find_meta(app, "draft:board") != null), "finale: the count, then the board")
 	var last: DraftBoard = _find_meta(app, "draft:board")
+	await get_tree().process_frame
+	check(not app.get_children().any(func(c): return c is EndGame), "finale: no results while the board pours (they opened twice: the user, 2026-12-20)")
 	check(last.score.get("end") and last.score.to == DraftPath.STATIONS and last.score.due and app.panel == "" and not app.get_children().any(func(c): return c is LockInReward), "finale: no rewards, the mat closed, the score fills the path to its end")
 	check(await _until(func(): return app.get_children().any(func(c): return c is EndGame)) and Game.state.ended and Game.state.draft.won and is_instance_valid(last) and not last.is_queued_for_deletion(),
 		"finale: the run's won, the results over the board")
 	var res: EndGame = app.get_children().filter(func(c): return c is EndGame)[0]
-	await get_tree().process_frame
+	await get_tree().create_timer(3.0).timeout
+	var ends: Array = app.get_children().filter(func(c): return c is EndGame)
+	check(ends.size() == 1 and ends[0] == res and is_instance_valid(res) and not res.is_queued_for_deletion(), "finale: the results open once (the user, 2026-12-20: they opened twice), got %d" % ends.size())
 	check(_find_meta(res, "end:display") != null and _find_meta(res, "end:display").find_children("*", "ItemCard", true, false).size() > 0,
 		"finale's results: the best display's cards")
 	_find_meta(res, "end:deck").gui_input.emit(_release())
