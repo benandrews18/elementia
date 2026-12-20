@@ -43,7 +43,7 @@ static func title_text() -> String:
 			return "You Finished!"
 		return {"won": "You Won!", "lost": "%s Won!" % g.nick, "tie": "It's a Tie!"}.get(s.draft.race.get("result", ""), "Game Over")
 	if Draft.on(s):
-		return "You Won!" if s.draft.get("won") else "Game Over"
+		return "You Win!"  # a solo run's end, at the finish or its last challenge (the user, 2026-12-20; was "Game Over" short of it)
 	if s.get("runComplete") and not s.ended:
 		return "Run Complete!"
 	if s.get("craftedEverything"):
