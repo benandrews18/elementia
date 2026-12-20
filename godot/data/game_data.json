@@ -2102,7 +2102,7 @@
    "button": "Shopping List: Choose a card from your hand, then 2 of its ingredients to add to your hand. Ones not in your deck are for this challenge only."
   },
   "Metropolis": {
-   "always": "Rent: Each building on your display pays 1 element after the challenge.",
+   "always": "Rent: Each building on your display pays the elements on its card.",
    "button": "Expansion: +1 extra display slot this challenge."
   },
   "Space Station": {

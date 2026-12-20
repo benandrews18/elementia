@@ -1573,7 +1573,8 @@ func _badge_tests() -> void:
 	city.items.append(bld)
 	city.mat = [bld]
 	city.elements = {}
-	check(DraftCaps.after(city).size() == 1 and Catalog.count(city, Rng.pick(Mat.card(city, bld).pips)) >= 0 and city.elements.values().reduce(func(a, n): return a + n, 0.0) == 1.0, "capstone: Metropolis, rent: an element a building")
+	var paid := DraftCaps.rent(city)
+	check(paid == [[bld, Mat.card(city, bld).pips]] and city.elements.values().reduce(func(a, n): return a + n, 0.0) == Mat.card(city, bld).pips.size() and DraftCaps.rent(city).is_empty() and DraftCaps.after(city).is_empty(), "capstone: Metropolis, rent: every element on each building, once a challenge")
 	var mag: Dictionary = cp.call("Space Station")
 	var mh := Hand.deal(mag)
 	var metal_left: Array = mh.deck.filter(func(n): return Mat.card(mag, n).pips.has("metal"))

@@ -75,15 +75,17 @@ const CAP_STEP := deg_to_rad(46)  # between its suits, round it
 
 ## Draft & Craft's Capstone Activation button (the user, 2026-12-11), in the
 ## challenge's place in the middle, over the mat's bottom edge: the capstone's icon in
-## the hub's brass rim, the suits it costs curved round its foot, a little over the rim, those not all held faded. Active: a tick, no
-## suits. A tap opens its window (CapConfirm): Activate there.
+## the hub's brass rim, the suits it costs curved round its foot, a little over the rim, those not all held faded. Active: it and its
+## suits glow gold, no tick (the user, 2026-12-20: on the board, its elements count too). A tap opens its window (CapConfirm): Activate there.
 func _capstone(y: float) -> void:
 	var nm := DraftPay.button_cap(Game.state)
 	var active := Mat.caps_on(Game.state).has(nm)
-	var suits: Array = [] if active else Data.t("ITEM_SUIT_COST_TABLE").get(nm, [])
+	var suits: Array = Data.t("ITEM_SUIT_COST_TABLE").get(nm, [])
 	var short := DraftPay.lacks(Game.state, DraftPay.cap_price(nm))
 	var d := StationScreen.SUIT_D
 	var mid := Vector2(mat.size.x / 2, y - CAP_UP + CAP_D / 2)
+	if active:
+		mat._body.add_child(_glow(mid, CAP_D + 8, "mat:capstone:glow"))
 	var circle := MatChips._icon_circle(Data.t("ITEM_EMOJI")[nm], Tok.PARCHMENT)
 	circle.scale = Vector2.ONE * CAP_D / circle.size.x
 	circle.position = mid - Vector2.ONE * CAP_D / 2
@@ -99,19 +101,26 @@ func _capstone(y: float) -> void:
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rim.set_meta("cmp", "mat:capstone:rim")
 	mat._body.add_child(rim)
-	if active:
-		var t := Tok.tick(Color.WHITE, 20, Tok.OK, Tok.CARD)
-		t.position = circle.position + Vector2(CAP_D - 16, CAP_D - 18)
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		t.set_meta("cmp", "mat:capstone:tick")
-		mat._body.add_child(t)
 	for i in suits.size():
 		var ring := Tok.icon("suitdisc:" + suits[i], d)
 		ring.position = mid + Vector2.DOWN.rotated(((suits.size() - 1) / 2.0 - i) * CAP_STEP) * ((CAP_D + 8 + d) / 2 - CAP_LAP) - Vector2.ONE * d / 2
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ring.modulate.a = 0.35 if short.has(suits[i]) else 1.0
+		ring.modulate.a = 0.35 if short.has(suits[i]) and not active else 1.0
+		if active:
+			mat._body.add_child(_glow(ring.position + Vector2.ONE * d / 2, d, "mat:capstone:suitglow%d" % i))
 		ring.set_meta("cmp", "mat:capstone:suit%d" % i)
 		mat._body.add_child(ring)
+
+
+## A gold glow round a circle of diameter `dia` centred at `at`.
+func _glow(at: Vector2, dia: float, cmp: String) -> Panel:
+	var g := Panel.new()
+	g.add_theme_stylebox_override("panel", Tok.box(Color(Tok.GOLD_BRIGHT, 0.35), dia / 2 + 3, 3, Tok.GLOW, 10, 0, Color(Tok.GOLD_BRIGHT, 0.7)))
+	g.size = Vector2.ONE * (dia + 6)
+	g.position = at - g.size / 2
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.set_meta("cmp", cmp)
+	return g
 
 
 ## The room its suits take under the row.

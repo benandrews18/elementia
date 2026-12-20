@@ -513,7 +513,7 @@ func _draft(app: App) -> void:
 			check(await _until(func(): return not app.get_children().any(func(c): return c is CardPop)), "draft: the card flies off")
 			check(app.panel_node._chip_nodes["cap:" + cap].modulate.a == 1.0, "draft: onto its icon on the mat")
 			await get_tree().process_frame
-			check(_find_meta(app.panel_node, "mat:capstone:suit0") == null, "draft: active, no suits to pay")
+			check(_find_meta(app.panel_node, "mat:capstone:glow") != null and _find_meta(app.panel_node, "mat:capstone:suitglow0") != null and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a == 1.0, "draft: active, it and its suits glow")
 			var ab := _find_meta(app.panel_node, "mat:ability:button")
 			check(ab != null and app.panel_node._chip_nodes["cap:" + cap] == ab, "draft: active, its station's icon on the mat's edge")
 			if ab:

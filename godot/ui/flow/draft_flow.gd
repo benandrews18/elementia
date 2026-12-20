@@ -242,6 +242,9 @@ Are you sure?", _draft_lock_in.bind(true))
 	if station == null:  # a Ghost Race's: a showdown every round (MECHANICS.md "F12")
 		station = DraftRace.foe(s, int(s.draft.n))
 	var counted := func():
+		var rent: Array = Game.draft_do(DraftCaps.rent)  # Metropolis: paid as soon as the display is counted (the user, 2026-12-20)
+		if not rent.is_empty() and app.panel_node is DisplayMatScreen:
+			await _rent_show(app.panel_node, rent)
 		if final:
 			_end_run()
 			return
@@ -280,6 +283,38 @@ Are you sure?", _draft_lock_in.bind(true))
 		Showdown.play(app, station, func(_won: bool): counted.call())
 	else:
 		app.check_flow._count_then(counted)
+
+
+## Rent shown: each building on the mat pops, its elements fly from it to their
+## counters on the strip, which bounce as they land.
+func _rent_show(mat: DisplayMatScreen, rent: Array) -> void:
+	if not Juice.on():
+		return
+	const PX := 30.0
+	var i := 0
+	for r in rent:
+		var card: Control = mat._mat_nodes.get(r[0])
+		if not is_instance_valid(card):
+			continue
+		MatCount.bounce(card, 1.2)
+		var from := card.get_global_rect().get_center()
+		for su in r[1]:
+			var ring: Control = mat.buttons.suit_ring(su)
+			var ic := Tok.icon("suitdisc:" + su, PX)
+			ic.set_meta("flying", true)
+			app.add_child(ic)
+			ic.global_position = from - Vector2(PX, PX) / 2
+			var to := (ring.get_global_rect().get_center() if ring else from) - Vector2(PX, PX) / 2
+			var tw := ic.create_tween()
+			tw.tween_interval(0.12 + i * 0.08)
+			tw.tween_property(ic, "global_position", to, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_callback(func():
+				Sfx.play("plink", i)
+				MatCount.bounce(ring, 1.4)
+				ic.queue_free())
+			i += 1
+		await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.6).timeout
 
 
 ## The run's last count (the user, 2026-12-19): the mat closes, the board fills, then the

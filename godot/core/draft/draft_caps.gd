@@ -68,9 +68,25 @@ static func join_level(s: Dictionary, name: String, lv: int) -> int:
 	return lv
 
 
-## A challenge passed: Homestead's growth (+1 for good to each Greenhouse card played) and
-## Metropolis' rent (an element for each building played, a random colour of its icons).
-## Returns the elements, [{face, sym}] for RollPopup.
+## Metropolis' rent, right after the count, won or lost (the user, 2026-12-20; was 1 random
+## element of each, with the rewards): each building displayed pays every element on its card.
+## Once a challenge. Returns [[card name, [suits]]] for the mat to show.
+static func rent(s: Dictionary) -> Array:
+	if not Draft.on(s) or cap(s) != "Metropolis" or int(s.draft.get("rent", -1)) == int(s.draft.n):
+		return []
+	s.draft.rent = int(s.draft.n)
+	var out := []
+	for n in Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n)):  # never a visitor (Space Station's)
+		var pips: Array = Mat.card(s, n).pips
+		if Data.t("DRAFT_BUILDINGS").has(n) and not pips.is_empty():
+			for su in pips:
+				Draft.give_element(s, su)
+			out.append([n, pips])
+	return out
+
+
+## A challenge passed: Homestead's growth (+1 for good to each Greenhouse card played).
+## Returns the elements, [{face, sym}] for RollPopup (none now).
 static func after(s: Dictionary) -> Array:
 	var played: Array = Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n))  # never a visitor (Space Station's)
 	match cap(s):
@@ -79,13 +95,6 @@ static func after(s: Dictionary) -> Array:
 			for n in played:
 				if of(Catalog.mat_card(n), "Greenhouse"):
 					s.grow[n] = int(s.grow.get(n, 0)) + GROW
-		"Metropolis":
-			var got := []
-			for n in played:
-				var pips: Array = Mat.card(s, n).pips
-				if Data.t("DRAFT_BUILDINGS").has(n) and not pips.is_empty():
-					got.append(Draft.give_element(s, Rng.pick(pips)))
-			return got
 	return []
 
 const GROW := 1  # Homestead's "Love and Care"
