@@ -2106,8 +2106,8 @@
    "button": "Expansion: +1 extra display slot this challenge."
   },
   "Space Station": {
-   "always": "Magnetic: Metal cards are always drawn first, after your first hand.",
-   "button": "Supply Drop: Choose 1 of 3 random cards to play immediately."
+   "always": "Magnetic: Metal cards are drawn first, after your first hand. +1 multiplier for each Metal card displayed.",
+   "button": "Supply Drop: Choose 1 of 3 Tier III cards to play this challenge."
   }
  },
  "DRAFT_BUILDINGS": ["Log Cabin", "Building", "Lighthouse", "Skyscraper", "Library", "Museum", "University"],
@@ -2281,6 +2281,7 @@
  "DRAFT_STOPS": [1000, 3500, 6000, 12000, 22000, 40000, 60000, 100000],
  "DRAFT_QUICK_STOPS": [1000, 7500, 17500, 26000, 40000, 52500, 75000],
  "DRAFT_START_CARDS": {"The City": "Building"},
+ "DRAFT_RARE": {"Cruise Ship": 0.35},
  "DRAFT_PACK_SUITS": {
   "The Ocean": ["organic", "earth"],
   "Old Growth Forest": ["organic", "earth"],

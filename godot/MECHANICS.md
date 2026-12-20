@@ -690,7 +690,7 @@ Draft & Craft only. Until a step is built, the older rows above (F2 on) say what
 | Ecosystem | Each Forest card you discard: +1 multiplier, this challenge. | Take back up to 3 discarded cards. |
 | Fruit Cake | [Water], [Sugar] and [Furnace] are always included in recipes (all recipes; the icons in the text). | Pick a card in your hand, then 2 of its ingredients into your hand: the deck's own from the deck (or discards), any other only for this challenge, like Space Station's (the user, 2026-12-18; was all its ingredients from the deck). |
 | Metropolis, "Rent" | Each building on your mat pays every element on its card, right after the count, won or lost (the user, 2026-12-20; was 1). | 1 extra slot this challenge. |
-| Space Station, "Magnetic" | After your first hand, Metal cards are always drawn first. | Choose 1 of 3 random cards to play immediately. |
+| Space Station, "Magnetic" | After your first hand, Metal cards are drawn first; +1 multiplier for each Metal card displayed (the user, 2026-12-20: it scored far too little). | Choose 1 of 3 Tier III cards to play this challenge, never kept (was any card). |
 
 - **Homestead's growth** is added after silver or gold, never multiplied by them (a complete recipe still doubles it).
 - **Rent**: Log Cabin, Building, Lighthouse, Skyscraper, Library, Museum, University; no limit (the user: a board of buildings isn't

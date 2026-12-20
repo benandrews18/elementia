@@ -183,8 +183,14 @@ static func roll_shine(s: Dictionary, names: Array) -> Dictionary:
 
 
 ## owned: cards the deck has can come too (taken again, they're upgraded), but never only gold ones.
+## A card with its own lower chance (DRAFT_RARE: Cruise Ship, the user 2026-12-20) can be
+## offered this time; any other card always.
+static func rare_ok(n: String) -> bool:
+	return not Data.t("DRAFT_RARE").has(n) or Rng.next() < float(Data.t("DRAFT_RARE")[n])
+
+
 static func draw_cards(s: Dictionary, pack: Dictionary, tier: int, n: int, owned := true) -> Array:
-	var all := pack_pool(s, pack, tier, owned)
+	var all := pack_pool(s, pack, tier, owned).filter(rare_ok)
 	var left := all.filter(func(n): return not s.items.has(n) or Rng.next() < OWNED_ODDS)
 	if left.size() < n:  # owned ones skipped: back in, so a pack stays full
 		for c in all:

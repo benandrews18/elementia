@@ -40,6 +40,7 @@ static func mult(s: Dictionary, cards: Array) -> int:
 	match cap(s):
 		"Coral Reef": return cards.filter(func(c): return Mat.direct_items(c).has("Water")).size()
 		"Ecosystem": return tossed_forest(s)
+		"Space Station": return cards.filter(func(c): return c.pips.has("metal")).size()  # Magnetic: +1 a Metal card (the user, 2026-12-20)
 		"Robot":
 			if Mat.caps_on(s).has("Robot"):
 				return cards.reduce(func(a, c): return a + Mat.level(s, c.name), 0)
@@ -112,7 +113,7 @@ static func sig(s: Dictionary, cards: Array, complete: Array) -> Dictionary:
 	var label := ""
 	var on := true
 	match nm:
-		"Coral Reef", "Ecosystem":
+		"Coral Reef", "Ecosystem", "Space Station":
 			var n := mult(s, cards)
 			label = "+%d" % n
 			on = n > 0
@@ -236,10 +237,11 @@ static func own_on_mat(s: Dictionary) -> Array:
 	return _unique(Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n)))
 
 
-## Space Station's 3: any card but capstones, not the deck's, that fits on the mat now.
+## Space Station's 3: tier III cards (the user, 2026-12-20; was any), not the deck's, that fit on the mat now.
+## Played this challenge only, never kept.
 static func visitors(s: Dictionary) -> Array:
 	var on: Array = Util.get_or(s, "mat", [])
-	var all: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE" and Catalog.mat_card(n) != null and not s.items.has(n) and not on.has(n))
+	var all: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and DraftPacks.rare_ok(n) and Catalog.mat_card(n) != null and not s.items.has(n) and not on.has(n))
 	var out := []
 	for n in Hand._shuffled(all):
 		if out.size() == 3:

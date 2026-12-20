@@ -1577,6 +1577,10 @@ func _badge_tests() -> void:
 	var paid := DraftCaps.rent(city)
 	check(paid == [[bld, Mat.card(city, bld).pips]] and city.elements.values().reduce(func(a, n): return a + n, 0.0) == Mat.card(city, bld).pips.size() and DraftCaps.rent(city).is_empty() and DraftCaps.after(city).is_empty(), "capstone: Metropolis, rent: every element on each building, once a challenge")
 	var mag: Dictionary = cp.call("Space Station")
+	var metals: Array = ["Magnet", "Engine", "Water"].map(func(n): return Catalog.mat_card(n))
+	check(DraftCaps.mult(mag, metals) == metals.filter(func(c): return c.pips.has("metal")).size() and DraftCaps.mult(mag, metals) >= 1, "capstone: Space Station, +1 multiplier a Metal card displayed")
+	var cruise := range(400).filter(func(_i): return DraftPacks.rare_ok("Cruise Ship")).size()
+	check(cruise > 80 and cruise < 200 and DraftPacks.rare_ok("Engine"), "draft: Cruise Ship offered at its own lower chance (35%), others always")
 	var mh := Hand.deal(mag)
 	var metal_left: Array = mh.deck.filter(func(n): return Mat.card(mag, n).pips.has("metal"))
 	Hand.draw(mh, 1)
@@ -1644,7 +1648,7 @@ func _badge_tests() -> void:
 	var me_slots: int = Mat.layout([], 0, Mat.mods(me)).kinds.count("full")
 	check(DraftPay.activate(me, "Metropolis") and Mat.layout([], 0, Mat.mods(me)).kinds.count("full") == me_slots + 1, "capstone button: Metropolis, 1 extra slot")
 	var ss: Dictionary = press.call("Space Station")
-	check(DraftPay.activate(ss, "Space Station") and DraftCaps.press_cards(ss).size() == 3, "capstone button: Space Station, 3 cards to choose")
+	check(DraftPay.activate(ss, "Space Station") and DraftCaps.press_cards(ss).size() == 3 and DraftCaps.press_cards(ss).all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION"), "capstone button: Space Station, 3 tier III cards to choose")
 	var vis: String = DraftCaps.press_cards(ss)[0]
 	check(DraftCaps.press_pick(ss, vis) and ss.mat == [vis] and not ss.items.has(vis) and Mat.on_mat(ss).any(func(c): return c.name == vis), "capstone button: Space Station, played at once, never the deck's")
 	# Step 4: late-game cards once seen in Classic or Hard, whatever the capstone; element draws at random, no tier 1.
