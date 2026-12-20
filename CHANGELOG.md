@@ -3,6 +3,7 @@
 ## 2026-12-20
 
 - New: Quick Draft, Draft & Craft in about 10-12 turns. Tap Quick on Draft & Craft in New Game. Everything opens up twice as fast (better cards, harder challenges, stronger stations), the targets are lower, there are 6 stations, and the finish is 50,000 Quarks. Ghosts: Quick makes a Quick Draft ghost; a ghost is always raced at its own length.
+- Fixed: the fade between full screens showed the old screen zoomed in on phones.
 - Inventory list: each row is laid out like the hand's item viewer (suits and stations top right, points bottom right, bigger name). The hand / discard / mat marker on a deck row sits on its picture's corner.
 - Draft & Craft: a choice is taken with the big middle button only (tapping the picked one again no longer takes it). Fixed the gold glow and the title staying where the choice panel was when it slides up or down, and an old title showing over the new one.
 - Draft & Craft: the board is the same every game. The stations sit at fixed Quark totals and the finish is always 100,000 Quarks, so a better run gets there in fewer turns.

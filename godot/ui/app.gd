@@ -779,6 +779,7 @@ func dip() -> void:
 	old.texture = ImageTexture.create_from_image(img)
 	old.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	old.stretch_mode = TextureRect.STRETCH_SCALE
+	old.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # the image is in device pixels: kept at its size, a phone's showed zoomed in
 	old.mouse_filter = MOUSE_FILTER_IGNORE
 	var dark := ColorRect.new()
 	dark.color = Color(0.02, 0.03, 0.05, 0.0)

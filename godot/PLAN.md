@@ -737,6 +737,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-20: Inventory list rows `wide_row(viewer)`; deck rows' where-mark top left. `App.dip()`: the snapshot `EXPAND_IGNORE_SIZE` (device-pixel image kept its size: zoomed on phones, unseen at 390x844 on desktop).
 - 2026-12-20: Draft & Craft choices: the spotlight (glow, title, Pass) placed where the sliding page lands (`_page_y`), not where it starts; `_spotlight` returns its spot (`_find_cmp` found the last redraw's, whose title then outlived it); tap again to take and its pill removed (the hub's middle button only).
 - 2026-12-20: Quick Draft built: `s.draft.quick`; `Draft.clock()` (turn n = the full run's 2n-1) for stages, station challenges and displays, shine and Tier IV odds; `breakpoints(n, s)` x0.6; cap 12; 7-stop board (`DraftPath.stations()`), 14 nodes; ghosts keep `quick` (ghost server redeployed to keep it).
 - 2026-12-20: Fixed board (`DraftPath.next_leg` reads `DRAFT_STOPS`; `form()`/`LEG` gone; the bar never runs backwards). Older saves keep their current leg till their next station.
