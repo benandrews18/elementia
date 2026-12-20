@@ -36,11 +36,12 @@ static func _compact(v: Variant) -> Variant:
 
 
 ## Shares the code: on the web the phone's share menu (Messages, mail...),
-## falling back to the clipboard; elsewhere the clipboard. Returns true if
+## falling back to the clipboard; elsewhere (and a desktop browser: the user, 2026-12-20, it's
+## the Windows share window there) the clipboard. Returns true if
 ## it went to the clipboard (the caller says "Copied!").
 static func share(code: String) -> bool:
 	if OS.has_feature("web"):
-		var js := "(function(t){if(navigator.share){navigator.share({text:t}).catch(function(){});return 1}return 0})(%s)" % JSON.stringify(code)
+		var js := "(function(t){if(navigator.share&&matchMedia('(pointer: coarse)').matches){navigator.share({text:t}).catch(function(){});return 1}return 0})(%s)" % JSON.stringify(code)
 		if JavaScriptBridge.eval(js, true) == 1:
 			return false
 	DisplayServer.clipboard_set(code)
