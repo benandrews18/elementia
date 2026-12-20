@@ -19,6 +19,13 @@ One step at a time, in this order unless the user says otherwise. Finished
 steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
 trimmed", 2026-12-14).
 
+0a. **The 2026-12-20 batch** (the user; rules in MECHANICS.md's table: "Run and board", "Elements held", "Draw and discard", "Capstone button"). One step at a time:
+   A. Quick fixes: (1) web Share on a desktop copies the code (the Windows "Share 1 item" window came up: `RunCode.share` uses `navigator.share` only on touch screens); (2) a Solo run's end says "You Win!", not "Game Over"; (3) the results screen opens twice at the end (reproduce first); (4) badge choice: Pass on the display mat's top right corner, "Choose a Badge!" just above the mat (both now over "Your Badges"); (5) after a station, its 2 activities shown low, the display down, like the other choices (it's up only in a challenge and when selling); (6) Prized Crop's button: pick a card in the hand or on the mat.
+   B. Draw and discard once each a challenge, both lit until used, the "pick cards first" note; the 5 reworded badges/rule; old saves load.
+   C. The board: stations chain when the score passes 2+ stops; the banked score a faded bar ahead of the marker.
+   D. Elements held: every 3 of one colour, +1 multiplier for that colour's combos (shown in the score); rules lock re-recorded.
+   Then: the user shares new ghosts (newest run not on the server, 2026-12-20) -> retune `DRAFT_STOPS`.
+   Parked: the capstone button recharging at each station (hurts Prized Crop; the element changes may be enough).
 0. **Quick Draft: a half-length Draft & Craft** (the user, 2026-12-20): **built** (MECHANICS.md "F13"; `Draft.quick/clock/cap`, `DraftPath.stations`, `DRAFT_QUICK_STOPS`). Next: the user plays 2-3 Quick ghosts and uploads them; then retune `DRAFT_QUICK_STOPS` and `QUICK_TARGETS` from them.
 1. **Draft & Craft: 4 badges, one capstone with a playstyle** (MECHANICS.md "F10", written 2026-12-14).
    Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges), step 2 (one capstone, always on, packs lean), step 3 (its button), step 4 (late-game cards once seen, random element draws), step 5 (a "!" on the star button).** Next: the user plays.
@@ -501,6 +508,7 @@ godot/
 
 ## Decisions
 
+- 2026-12-20: **Draft & Craft: stations chain, elements held score, one draw and one discard** (the user; MECHANICS.md's table): a score past two stops gives two stations in a row; every 3 held elements of one colour +1 multiplier to that colour's combos; draw and discard once each a challenge (Steady Hands +1 draw, Low Tide +1 discard, Spare Battery +2 multiplier if unused, Dig Deeper +2 cards, Blue: no discard). The capstone button stays as it is (a recharge parked).
 - 2026-12-20: **Draft & Craft's board is fixed**: the same stops and finish every game (`DRAFT_STOPS`: 1,500 / 3,500 / 6,000 / 12,000 / 22,000 / 40,000 / 60,000 / finish 100,000), set from the 3 ghost-server runs (M3BRG9, MTMJGP, S49GBB). Replaces the form-based legs (the user).
 - 2026-12-19: **One shared challenge pool in every mode** (godot-grill with the user): requests, restrictions and rules (Flood, Cave-In, ...) are one list; each mode only sets when it gets harder (Classic: requests to turn 15, easy from then, hard from 21; Draft & Craft stations: requests in stage 1, easy in the middle, hard late; races: requests 3-6, easy 7-10, hard 11+). Gentle rules (Low Branches, Day-Old, Keep Off the Grass) count as easy, the harsh ones as hard. Stations no longer own challenges: each offered station gets one drawn at random when offered, seen before choosing (1 of 3). One challenge per check; the two-suit ban stays a hard restriction. Reroll as before. Replaces STATION_CHALLENGES' request/rule pairs (the table now only gives a rule's home station for its icon till rules have their own).
 - 2026-12-18: Showdowns are an arena split (muted red top, navy bottom, plates, two meters, big scores + VS) laid out in fixed slots sized for the biggest display at full size (the hub's room used; shrinking only if a screen can't fit it); trays are edge-to-edge darker bands, no box (the user).
