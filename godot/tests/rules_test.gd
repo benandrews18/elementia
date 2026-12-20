@@ -63,14 +63,15 @@ func _board(s: Dictionary) -> void:
 	s.draft.merge({"stop": 1, "grand": true}, true)
 	check(not DraftPath.station_due(s), "board: the Grand Exhibition is never a station's")
 	s.draft.erase("grand")
-	var legs := []
-	for q in [0.5, 1.0, 4.0]:  # of the second breakpoint
+	var stops: Array = Data.t("DRAFT_STOPS")
+	var at := []
+	for k in [0, 3, DraftPath.STATIONS - 1]:
 		var t := s.duplicate(true)
-		t.draft.n = 10
-		t.checkLog = [7, 8, 9].map(func(n): return {"v": Draft.round_of(n), "q": q * Data.t("DRAFT_TIERS")[n - 1][1]})
+		t.draft.stop = k
+		t.checkLog = [{"v": Draft.round_of(9), "q": 4.0 * Data.t("DRAFT_TIERS")[8][1]}]  # a big score moves no stop
 		DraftPath.next_leg(t)
-		legs.append((t.draft.leg.to - Draft.quarks(t)) / q)
-	check(legs[0] > legs[1] and legs[1] > legs[2] and legs[2] * 4 > legs[1], "board: scoring well, the next stop is further but still sooner reached")
+		at.append([t.draft.leg.from, t.draft.leg.to])
+	check(stops.size() == DraftPath.STATIONS and at == [[0.0, float(stops[0])], [float(stops[2]), float(stops[3])], [float(stops[-2]), float(stops[-1])]], "board: fixed stops, the last one the finish")
 
 
 ## Every sound the game plays is in data/sounds.json, its files there (a wrong name is only silence).

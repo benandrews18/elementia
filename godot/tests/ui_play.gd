@@ -603,6 +603,7 @@ func _draft(app: App) -> void:
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(10)
 		if n == 0:  # the station beaten: its elements, 1 of 3 of its badges, then its display's cards on the mat, then Skip and Gather; only then the map
+			Game.state.draft.leg.to = Draft.quarks(Game.state) * 1.2  # the fixed first stop is beyond a test hand: this score passes its 2 nodes
 			check(await _until(func(): return Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()) and _find_meta(app, "draft:board") == null and not Game.state.draft.nodes[0].has("got"), "draft 1: no map yet")
 			check(await _until(func(): return app.panel == "drawer" and Draft.phase(Game.state) == "badges" and app.panel_node.draft._draft_cards()), "draft 1: the station's badges to choose from")
 			var badge: String = Game.state.draft.opts[0]

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20
+
+- Draft & Craft: the board is the same every game. The stations sit at fixed Quark totals and the finish is always 100,000 Quarks, so a better run gets there in fewer turns.
+
 ## 2026-12-19
 
 - Draft & Craft: after a challenge you choose 1 of 2 packs (was 3), each a little bigger than a card, with the mat showing round them.

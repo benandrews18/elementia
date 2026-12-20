@@ -6,32 +6,14 @@ class_name DraftPath
 
 ## The stops on the board: the start (the opening station), STATIONS - 1 more, the finish.
 const STATIONS := 8
-const LEG := 0.8  # of the next two challenges' second breakpoints: the Quarks to the next stop
-const FORM := 3  # the last challenges that say how the player's doing
 
-
-## How the last few scores compare with their challenges' second breakpoint (1: as it).
-static func form(s: Dictionary) -> float:
-	var last: Array = Util.get_or(s, "checkLog", []).slice(-FORM)
-	if last.is_empty():
-		return 1.0
-	var sum := 0.0
-	for c in last:
-		sum += float(c.q) / Draft.breakpoints(Draft.number(int(c.v)))[1]
-	return clampf(sum / last.size(), 0.1, 10.0)
-
-
-## A station beaten: the next stop is set from the Quarks so far. Its distance
-## is the next two challenges' breakpoints, more for a player who scores well
-## above them and less for one below (the square root: scoring well still gets
-## there sooner). Tuned on tests/draft_sim: 2 mat challenges in 60%, 3 in 22%, 1 in 9%.
-## s.draft.leg: {from: the total before that station's score, to}.
+## A station beaten (or the opening one): the next stop, at its fixed Quark total
+## (DRAFT_STOPS, from 3 play-tested runs: the user, 2026-12-20; was form-based legs).
+## The last stop is the finish. s.draft.leg: {from: the stop before (0 at the start), to}.
 static func next_leg(s: Dictionary) -> void:
-	var n := int(s.draft.n)  # the next challenge
-	var total := Draft.quarks(s)
-	var past: Array = Util.get_or(s, "checkLog", [])
-	s.draft.leg = {"from": total - (float(past[-1].q) if not past.is_empty() else 0.0),
-		"to": total + LEG * (Draft.breakpoints(n)[1] + Draft.breakpoints(n + 1)[1]) * sqrt(form(s))}
+	var stops: Array = Data.t("DRAFT_STOPS")
+	var k := clampi(int(s.draft.get("stop", 0)), 0, STATIONS - 1)
+	s.draft.leg = {"from": 0.0 if k == 0 else float(stops[k - 1]), "to": float(stops[k])}
 
 
 ## The next challenge is a station's: the total has reached the next stop. Never
@@ -89,7 +71,7 @@ static func board_at(s: Dictionary) -> float:
 		return stop
 	var leg: Dictionary = s.draft.leg
 	var late: float = s.checkLog[-1].q if unmapped(s) else 0.0
-	var part: float = (Draft.quarks(s) - late - leg.from) / maxf(1, leg.to - leg.from)
+	var part: float = maxf(0, Draft.quarks(s) - late - leg.from) / maxf(1, leg.to - leg.from)  # a race station can come short of its stop
 	return stop + (1.0 if part >= 1 and (station_due(s) or finish_due(s) or station_at(s, int(s.draft.n)))
 		else part if part < 0.8 else 0.87 - 0.07 * exp(-3 * (part - 0.8)))  # slower and slower: a score always moves it
 

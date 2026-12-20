@@ -19,6 +19,7 @@ One step at a time, in this order unless the user says otherwise. Finished
 steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
 trimmed", 2026-12-14).
 
+0. **Draft & Craft: a half-length run (10-12 turns)** (the user, 2026-12-20; the fixed board above done first). Added beside the full run as its own choice, so both can be tested. Same rewards each turn; the scaling of everything that climbs with the turn (challenge targets `DRAFT_TIERS`, card stages `MIDDLE`/`LATE`, board finds, rival displays, `CAP`) runs twice as fast. 6 stations. Hand, plays, capstones and the finish rule unchanged. Its own fixed stops and finish to set. Next: talk through how (the user decides), then build.
 1. **Draft & Craft: 4 badges, one capstone with a playstyle** (MECHANICS.md "F10", written 2026-12-14).
    Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges), step 2 (one capstone, always on, packs lean), step 3 (its button), step 4 (late-game cards once seen, random element draws), step 5 (a "!" on the star button).** Next: the user plays.
    To judge while playing, from F9 too: are runs too easy or too hard (`DRAFT_TIERS`), which suits run
@@ -500,6 +501,7 @@ godot/
 
 ## Decisions
 
+- 2026-12-20: **Draft & Craft's board is fixed**: the same stops and finish every game (`DRAFT_STOPS`: 1,500 / 3,500 / 6,000 / 12,000 / 22,000 / 40,000 / 60,000 / finish 100,000), set from the 3 ghost-server runs (M3BRG9, MTMJGP, S49GBB). Replaces the form-based legs (the user).
 - 2026-12-19: **One shared challenge pool in every mode** (godot-grill with the user): requests, restrictions and rules (Flood, Cave-In, ...) are one list; each mode only sets when it gets harder (Classic: requests to turn 15, easy from then, hard from 21; Draft & Craft stations: requests in stage 1, easy in the middle, hard late; races: requests 3-6, easy 7-10, hard 11+). Gentle rules (Low Branches, Day-Old, Keep Off the Grass) count as easy, the harsh ones as hard. Stations no longer own challenges: each offered station gets one drawn at random when offered, seen before choosing (1 of 3). One challenge per check; the two-suit ban stays a hard restriction. Reroll as before. Replaces STATION_CHALLENGES' request/rule pairs (the table now only gives a rule's home station for its icon till rules have their own).
 - 2026-12-18: Showdowns are an arena split (muted red top, navy bottom, plates, two meters, big scores + VS) laid out in fixed slots sized for the biggest display at full size (the hub's room used; shrinking only if a screen can't fit it); trays are edge-to-edge darker bands, no box (the user).
 - 2026-12-19: Draft & Craft board finds: plain cards only, tier 1 on the first half, tier 1 or 2+ on the second; silver/gold only by finding a card already owned; no gold, Tier IV or "up" finds (the user).
@@ -735,6 +737,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-20: Fixed board (`DraftPath.next_leg` reads `DRAFT_STOPS`; `form()`/`LEG` gone; the bar never runs backwards). Older saves keep their current leg till their next station.
 - 2026-12-19: One results screen for every mode (work queue 8): `EndGame` rebuilt (best display from `checkLog`, capstone/VS line/stars, icon row, stats, deck windows), missions end on it; tests updated (missions, Main Menu, the finale's display and deck tap).
 - 2026-12-19: Board finds (`DraftPath._open_prize`): 7 plain card finds by board half, shine only from owning the card; "up" nodes read as cards (no save change).
 - 2026-12-18 (17): Scan quick fixes (3c): "Hide"/lab bar without ✕, ghost keypad ⬅️, `Close` on trophy_detail/clock_info; the lint flags only characters the font lacks.
