@@ -357,7 +357,7 @@ func hand_discard() -> void:
 	if h == null or mat.playing:
 		return
 	if mat.picks.is_empty():
-		mat._show_toast("Tap cards in your hand first.")
+		mat._show_toast("Select the cards to discard from your hand first.")
 		return
 	var tossed := mat.picks.duplicate()
 	var from := _hand_rects(tossed)

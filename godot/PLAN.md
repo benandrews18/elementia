@@ -21,11 +21,12 @@ trimmed", 2026-12-14).
 
 0a. **The 2026-12-20 batch** (the user; rules in MECHANICS.md's table: "Run and board", "Elements held", "Draw and discard", "Capstone button"). One step at a time:
    A. Quick fixes: (1) web Share on a desktop copies the code (the Windows "Share 1 item" window came up: `RunCode.share` uses `navigator.share` only on touch screens); (2) a Solo run's end says "You Win!", not "Game Over"; (3) the results screen opens twice at the end (reproduce first); (4) badge choice: Pass on the display mat's top right corner, "Choose a Badge!" just above the mat (both now over "Your Badges"); (5) after a station, its 2 activities shown low, the display down, like the other choices (it's up only in a challenge and when selling); (6) Prized Crop's button: pick a card in the hand or on the mat.
-   **A done 2026-12-20** except (6): Prize Crop already offers hand and mat cards (rules test; CardPick lists both): asked the user what they saw. (4) not reproduced: a redraw now follows the page if it moved under its title and Pass.
-   B. Draw and discard once each a challenge, both lit until used, the "pick cards first" note; the 5 reworded badges/rule; old saves load.
+   **A done 2026-12-20** (6) dropped: Prize Crop already offers hand and mat cards (the user: fine as it is). (4) not reproduced: a redraw now follows the page if it moved under its title and Pass.
+   **B done 2026-12-20** (Steady Hands and the Blue rule were never built: only noted).
+   B. (Draft & Craft only, the user 2026-12-20) Draw and discard once each a challenge, both lit until used, the "pick cards first" note; the 5 reworded badges/rule; old saves load.
    C. The board: stations chain when the score passes 2+ stops; the banked score a faded bar ahead of the marker.
    D. Elements held: every 3 of one colour, +1 multiplier for that colour's combos; no new combo icons up top: the counted elements bounce on the element strip when the combo scores; rules lock re-recorded.
-   Then: the user shares new ghosts (newest run not on the server, 2026-12-20) -> retune `DRAFT_STOPS`.
+   Then: the user shares new ghosts -> retune `DRAFT_STOPS`. Run 1 in: `playtests/2026-12-20_desktop.txt` (a run code, `tools/run_code.py`): Quick Draft, Robot, tier 4 every challenge, the button every challenge; stations at 3,5,7,9,11 (the alternation), 50,000 passed at 10 but the finish waited for the last station: ended at the cap (12), 88,901 total. Rivals far under (212 to beat vs 2,898 scored; 2,640 vs 10,780): `DRAFT_TIERS`/rival aim look low for a strong player.
    Parked: the capstone button recharging at each station (hurts Prized Crop; the element changes may be enough).
 0. **Quick Draft: a half-length Draft & Craft** (the user, 2026-12-20): **built** (MECHANICS.md "F13"; `Draft.quick/clock/cap`, `DraftPath.stations`, `DRAFT_QUICK_STOPS`). Next: the user plays 2-3 Quick ghosts and uploads them; then retune `DRAFT_QUICK_STOPS` and `QUICK_TARGETS` from them.
 1. **Draft & Craft: 4 badges, one capstone with a playstyle** (MECHANICS.md "F10", written 2026-12-14).

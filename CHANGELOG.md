@@ -2,6 +2,7 @@
 
 ## 2026-12-20
 
+- Draft & Craft: one draw and one discard per challenge (a discard can be any number of cards). Both buttons stay lit until used, with no numbers; Discard with nothing picked asks you to pick cards first. Low Tide: 1 more discard. Spare Battery: +2 multiplier for an unused discard. Dig Deeper: discards draw 2 extra cards.
 - Draft & Craft: a solo run's end says "You Win!". Fixed the results opening twice at the end.
 - Draft & Craft: after a challenge, the activities to tap sit at the foot, above the buttons, like the choices after them.
 - Draft & Craft: the badge choice's title and Pass stay with the mat if it moves.

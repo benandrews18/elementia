@@ -35,7 +35,7 @@ static func deal(s: Dictionary) -> Dictionary:
 				fresh.append(n)
 	var rest: Array = s.items.filter(func(n): return ok.call(n) and not fresh.has(n))
 	var h := {"deck": _shuffled(fresh) + _shuffled(rest), "hand": [], "discards": [], "fresh": fresh,
-		"tosses": int(Data.t("HAND_DISCARDS")) + 2 * Badges.count(s, "low_tide")}
+		"tosses": discards(s), "pulls": int(Data.t("DRAFT_DRAWS"))}
 	if Badges.has(s, "wishing_star") and not h.deck.is_empty():  # the highest card in the first hand (the user, 2026-12-14)
 		var best: String = h.deck.reduce(func(a, n): return n if Mat.card(s, n).points > Mat.card(s, a).points else a)
 		h.deck.erase(best)
@@ -131,6 +131,23 @@ static func _toss(h: Dictionary, names: Array, s: Dictionary) -> void:
 	h.tossed = h.get("tossed", []) + names  # Message in a Bottle and Ecosystem look at them
 
 
+## Discards a challenge: Draft & Craft 1, +1 for each Low Tide (the user, 2026-12-20; was 3, +2).
+static func discards(s: Dictionary) -> int:
+	if Draft.on(s):
+		return int(Data.t("DRAFT_DISCARDS")) + Badges.count(s, "low_tide")
+	return int(Data.t("HAND_DISCARDS")) + 2 * Badges.count(s, "low_tide")
+
+
+## Element draws left this challenge: Draft & Craft one (the user, 2026-12-20); elsewhere no limit (-1).
+static func pulls(h: Dictionary, s: Dictionary) -> int:
+	return int(h.get("pulls", 1)) if Draft.on(s) else -1
+
+
+static func _pulled(h: Dictionary, s: Dictionary) -> void:
+	if Draft.on(s):
+		h.pulls = pulls(h, s) - 1
+
+
 ## Do these cards fit on the mat now?
 static func fits(s: Dictionary, names: Array) -> bool:
 	return _after(s, names) is Array
@@ -173,7 +190,7 @@ static func discard(h: Dictionary, names: Array, s := {}) -> String:
 		return "No discards left this check."
 	_toss(h, names, s)
 	h.tosses -= 1
-	draw(h, names.size() + Badges.count(s, "dig_deeper"))
+	draw(h, names.size() + 2 * Badges.count(s, "dig_deeper"))  # 2 each (the user, 2026-12-20; was 1)
 	return ""
 
 
@@ -197,6 +214,8 @@ static func draws_left(h: Dictionary, s: Dictionary) -> int:
 		if _match(i, opts, held, by, {}):
 			matched += 1
 	var n := matched + mini(int(Util.get_or(s, "emptyElements", 0)), h.deck.size() - matched)
+	if pulls(h, s) >= 0:
+		n = mini(n, pulls(h, s))
 	return mini(n, most() - h.hand.size())
 
 
@@ -224,6 +243,8 @@ static func _match(i: int, opts: Array, held: Dictionary, by: Dictionary, seen: 
 ## (the player's pick), or the deck's first.
 static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> String:
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
+	if pulls(h, s) == 0:
+		return "You've drawn this challenge."
 	if Catalog.count(s, sym) < 1:
 		return "You have no %s." % sym
 	if h.hand.size() >= most():
@@ -239,6 +260,7 @@ static func suit_draw(h: Dictionary, s: Dictionary, sym: String, card := "") -> 
 		s.elements.erase(sym)
 	h.deck.erase(card)
 	h.hand.append(card)
+	_pulled(h, s)
 	return ""
 
 
@@ -286,6 +308,8 @@ static func hibernate(h: Dictionary, s: Dictionary) -> void:
 
 ## Any card from the deck, for 1 Unknown Element token.
 static func pick_draw(h: Dictionary, s: Dictionary, name: String) -> String:
+	if pulls(h, s) == 0:
+		return "You've drawn this challenge."
 	if int(Util.get_or(s, "emptyElements", 0)) < 1:
 		return "You have no Unknown Elements."
 	if not h.deck.has(name):
@@ -295,4 +319,5 @@ static func pick_draw(h: Dictionary, s: Dictionary, name: String) -> String:
 	s.emptyElements = int(s.emptyElements) - 1
 	h.deck.erase(name)
 	h.hand.append(name)
+	_pulled(h, s)
 	return ""

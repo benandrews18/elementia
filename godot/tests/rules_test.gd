@@ -1312,7 +1312,13 @@ func _badge_tests() -> void:
 	var plain := Hand.deal(hs.call([]))
 	var s1: Dictionary = hs.call(["high_tide", "low_tide"])
 	var h1 := Hand.deal(s1)
-	check(h1.hand.size() == plain.hand.size() + 2 and h1.tosses == plain.tosses + 2, "badges: High Tide 2 more cards, Low Tide 2 more discards")
+	check(h1.hand.size() == plain.hand.size() + 2 and h1.tosses == plain.tosses + 1 and plain.tosses == 1, "badges: High Tide 2 more cards, Low Tide 1 more discard (Draft & Craft: 1 a challenge)")
+	var one_h := Hand.deal(hs.call([]))
+	var sd1: Dictionary = hs.call([])
+	sd1.elements = {"organic": 3}
+	sd1.emptyElements = 2
+	check(Hand.draws_left(one_h, sd1) <= 1 and (Hand.suit_card(one_h, "organic", sd1) == "" or Hand.suit_draw(one_h, sd1, "organic") == "" and Hand.suit_draw(one_h, sd1, "organic") != "" and Hand.draws_left(one_h, sd1) == 0),
+		"Draft & Craft: one draw a challenge (the user, 2026-12-20)")
 	var s2: Dictionary = hs.call(["wormhole"])
 	var h2 := Hand.deal(s2)
 	var out: String = h2.hand[0]
@@ -1320,7 +1326,7 @@ func _badge_tests() -> void:
 	var sd: Dictionary = hs.call(["dig_deeper"])
 	var hd := Hand.deal(sd)
 	var n_hand: int = hd.hand.size()
-	check(Hand.discard(hd, hd.hand.slice(0, 2), sd) == "" and hd.hand.size() == n_hand + 1, "badges: Dig Deeper, a discard draws 1 more")
+	check(Hand.discard(hd, hd.hand.slice(0, 2), sd) == "" and hd.hand.size() == n_hand + 2, "badges: Dig Deeper, a discard draws 2 more")
 	var sw: Dictionary = hs.call(["wishing_star"])
 	var best_pts: float = deck.map(func(n): return Mat.card(sw, n).points).max()
 	check(range(5).all(func(_i): return Hand.deal(sw).hand.any(func(n): return Mat.card(sw, n).points == best_pts)), "badges: Wishing Star, the highest card in the first hand")

@@ -171,7 +171,7 @@ static func mult(s: Dictionary, cards: Array, cols: int, g := {}) -> int:
 	if bs.has("sprout"): out += count(s, "sprout") * (int(s.draft.get("stop", 0)) - int(s.draft.get("sprout", 0)))  # +1 for each station beaten since, nothing at first (the user, 2026-12-16)
 	if bs.has("chain_reaction"): out += count(s, "chain_reaction") * (plays.size())  # no limit (the user, 2026-12-16)
 	if bs.has("power_surge") and plays.any(func(p): return p.size() >= 5): out += count(s, "power_surge") * (3)
-	if bs.has("spare_battery") and h is Dictionary: out += count(s, "spare_battery") * (int(h.tosses))
+	if bs.has("spare_battery") and h is Dictionary: out += count(s, "spare_battery") * 2 * int(h.tosses)  # +2 each (the user, 2026-12-20; was +1)
 	if bs.has("under_pressure"): out += count(s, "under_pressure") * (pk.slot.filter(func(x): return x.kind == "full" and x.get("stack", []).size() >= pk.L.perSlot).size())
 	if bs.has("quiet_forest") and s.items.size() <= 12: out += count(s, "quiet_forest") * (3)
 	if bs.has("sugar_rush") and full and plays.size() <= 2: out += count(s, "sugar_rush") * (4)

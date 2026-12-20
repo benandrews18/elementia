@@ -665,8 +665,13 @@ func sync_hub() -> void:
 		hub.muted = not mat.browsing and not passes and not mat.hand.can_play()
 		var h: Dictionary = Game.check_hand()
 		var draws := Hand.draws_left(h, Game.state)  # Discard and Draw on the hub (the user, 2026-11-28), counts on their badges
-		hub.show_state("hand" if mat.browsing else "play" if not passes else "pass_lit" if MatHand.pass_hint(h) else "pass", {"market": is_instance_valid(mat.draw_tray)}, {"inv": str(int(h.tosses)), "market": str(int(draws))}, false, true,
-			{"inv": h.tosses <= 0 or mat.picks.is_empty(), "market": draws <= 0, "jobs": not Draft.on(s)})  # no To-Do List in a challenge
+		var counts := {"inv": str(int(h.tosses)), "market": str(int(draws))}
+		var off := {"inv": h.tosses <= 0 or mat.picks.is_empty(), "market": draws <= 0, "jobs": not Draft.on(s)}  # no To-Do List in a challenge
+		if Draft.on(s):  # once each: lit till used, a count only past 1 (Low Tide) (the user, 2026-12-20)
+			counts = {"inv": str(int(h.tosses))} if int(h.tosses) > 1 else {}
+			off.inv = h.tosses <= 0
+			off.market = Hand.pulls(h, s) <= 0
+		hub.show_state("hand" if mat.browsing else "play" if not passes else "pass_lit" if MatHand.pass_hint(h) else "pass", {"market": is_instance_valid(mat.draw_tray)}, counts, false, true, off)
 		return
 	if check_flow._check_convert():  # Close goes back to the hand
 		hub.greyed = false
