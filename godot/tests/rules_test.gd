@@ -1311,6 +1311,9 @@ func _badge_tests() -> void:
 	var s1: Dictionary = hs.call(["high_tide", "low_tide"])
 	var h1 := Hand.deal(s1)
 	check(h1.hand.size() == plain.hand.size() + 2 and h1.tosses == plain.tosses + 1 and plain.tosses == 1, "badges: High Tide 2 more cards, Low Tide 1 more discard (Draft & Craft: 1 a challenge)")
+	var held_s := {"mode": "draft", "draft": {}, "elements": {"metal": 7, "organic": 5, "earth": 2}}
+	check(Mat.held_mult(held_s, {"su": {"metal": 3, "organic": 1, "earth": 4}}) == {"metal": 2} and Mat.held_mult({"mode": "classic", "elements": {"metal": 9}}, {"su": {"metal": 3}}).is_empty(),
+		"Draft & Craft: every 3 elements of a colour held, +1 multiplier for that colour's combo; none without one (the user, 2026-12-20)")
 	var one_h := Hand.deal(hs.call([]))
 	var sd1: Dictionary = hs.call([])
 	sd1.elements = {"organic": 3}

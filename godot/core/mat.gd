@@ -363,7 +363,8 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var crops: int = groups(cards).su.size() if rule == "cropRotation" else 0  # Crop Rotation: +1 per colour
 	crops += cards.filter(func(c): return c.get("mark") == "quasar").size()  # a galactic pack's Quasar: +1 each
 	crops += gravity(s)
-	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size(), g) + DraftCaps.mult(s, cards)
+	var held := held_mult(s, g)
+	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size(), g) + DraftCaps.mult(s, cards) + int(held.values().reduce(func(a, x): return a + x, 0))
 	var layered: bool = classic and has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult
@@ -386,8 +387,21 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	if has(cards, "Space Station"): sigs.append({"name": "Space Station", "label": "+%d" % mission, "on": mission > 0})
 	return {"base": base, "colBonus": col_bonus, "mult": mult, "layered": layered, "orderMult": order_mult,
 		"combos": {"station": all_groups(g.st), "suit": all_groups(g.su), "component": all_groups(g.cp)},
-		"cols": cols, "completeNames": complete, "sigs": sigs, "together": tg,
+		"cols": cols, "completeNames": complete, "sigs": sigs, "together": tg, "held": held,
 		"total": Util.js_round((pre * 2 if layered else pre) * order_mult)}
+
+
+## Draft & Craft's elements held (the user, 2026-12-20): every 3 of a colour, +1 multiplier for
+## that colour's combo on the mat; a colour with no combo there adds nothing. {suit: +n}.
+static func held_mult(s: Dictionary, g: Dictionary) -> Dictionary:
+	var out := {}
+	if not Draft.on(s):
+		return out
+	for su in g.su:
+		var n: int = int(Util.get_or(s, "elements", {}).get(su, 0)) / int(Data.t("HELD_PER_MULT"))
+		if combo_tier(int(g.su[su])) > 0 and n > 0:
+			out[su] = n
+	return out
 
 
 ## Gravity's (a galactic pack): +1 multiplier for each such card still in the hand.

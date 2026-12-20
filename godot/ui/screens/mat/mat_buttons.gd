@@ -228,6 +228,16 @@ const LIT := preload("res://ui/theme/styles/suit_lit.tres")
 const LIT_UP := 1.18  # a lit ring's size
 
 
+## The element strip's icon for a suit (null: none shown).
+func suit_ring(suit: String) -> Control:
+	if not is_instance_valid(_suits):
+		return null
+	for ring: Control in _suits.get_children():
+		if ring.get_meta("cmp", "") == "suits:ring:" + suit:
+			return ring
+	return null
+
+
 ## The counter's suits that pay for the picked card (DraftPay.payment(); {}: none)
 ## lit (the user, 2026-12-12).
 func light_suits(pay: Dictionary) -> void:

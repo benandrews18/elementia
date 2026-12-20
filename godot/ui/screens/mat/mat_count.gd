@@ -166,7 +166,11 @@ func play_lock_in(on_done: Callable) -> void:
 			if node is ItemCard and kind in ["suit", "station"]:
 				for ic in node.icons_for(kind, what):
 					bounce(ic, 1.7)
-		if b.has("badge"):
+		if b.has("held"):
+			var ring = mat.buttons.suit_ring(b.held)
+			bounce(ring, 1.6)
+			_beat_pop(ring, b)
+		elif b.has("badge"):
 			var badge = mat._badge_chips.get(b.badge)
 			bounce(badge)
 			if b.points + b.mult > 0:
@@ -255,6 +259,8 @@ static func score_beats(cards: Array, sc: Dictionary) -> Array:
 			var members: Array = cards.filter(func(c): return (c.stations.has(g.name) if kind == "station"
 				else c.pips.has(g.name) if kind == "suit" else c.name == g.name or Mat.direct_items(c).has(g.name)))
 			beats.append({"cards": members.map(func(c): return c.name), "points": 0, "mult": g.bonus, "chip": kind + ":" + g.name})
+	for su in sc.get("held", {}):  # the elements held (the user, 2026-12-20): they bounce on the strip, no chip of their own
+		beats.append({"cards": [], "points": 0, "mult": sc.held[su], "held": su})
 	# Made inside one play: counted again (Mat.together).
 	var tg: Dictionary = sc.get("together", {"combos": [], "complete": [], "cols": []})
 	for g in tg.combos:
