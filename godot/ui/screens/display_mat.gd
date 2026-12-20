@@ -288,15 +288,14 @@ func _draw_choosing(y: float) -> void:
 	else:
 		_body.add_child(MatChoice.deck_head(Vector2(0, draft.list_top), size.x))
 		draft._deck_list(draft.list_top + MatChoice.DECK_HEAD)
-	draft._spotlight(_page)
+	var spot := draft._spotlight(_page)  # this redraw's: _find_cmp would find the last one's first, and its title would outlive it
 	var head := MatChoice.station_head(_qm.get_rect(), size.x, draft.head_end)
 	if head:
 		_body.add_child(head)
 		for n in _body.get_children():  # the title and the gear over it
 			if n.get_meta("cmp", "") == "settings":
 				_body.move_child(n, -1)
-		var spot := _find_cmp(_body, "choice:spot")
-		var t := _find_cmp(spot, "choice:title") if spot else null
+		var t := _find_cmp(spot, "choice:title")
 		if t:
 			t.reparent(_body)
 			_body.move_child(t, -1)

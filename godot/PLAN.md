@@ -273,7 +273,7 @@ trimmed", 2026-12-14).
    5. The Round 7 / 24 window (quick_clock): 4 lines of explanation; one line ("Display Mat challenge every 3
       rounds") and the clock.
    Fine as they are: the hub's Travel/Shop, the track pill, the race and Draft & Craft boards' totals, Missions' turn pills.
-   **Area 3 #1 and #4 built 2026-12-19 (the user: "Build both"):** the run ends at the count that fills the board (also solo's challenge 24, a ghost finished): no rewards, the board, the results over it; Grand Exhibition gone (older saves in it finish it). Choices: tap again to take, the mat's Take button gone, the hub's middle button kept (it takes too). Results: total Quarks, "My Collection".
+   **Area 3 #1 and #4 built 2026-12-19 (the user: "Build both"):** the run ends at the count that fills the board (also solo's challenge 24, a ghost finished): no rewards, the board, the results over it; Grand Exhibition gone (older saves in it finish it). Choices: the mat's Take button gone, the hub's middle button takes (tap again to take removed 2026-12-20, the user). Results: total Quarks, "My Collection".
    Was proposed: now: Lock In, count, reward
    window, elements, pack, cards, (sell), the map's pour; a full bar then means another challenge (solo: the Grand
    Exhibition, its medals) or the race's finish; then the results over an empty dark screen. Seen in shots: the
@@ -737,6 +737,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-20: Draft & Craft choices: the spotlight (glow, title, Pass) placed where the sliding page lands (`_page_y`), not where it starts; `_spotlight` returns its spot (`_find_cmp` found the last redraw's, whose title then outlived it); tap again to take and its pill removed (the hub's middle button only).
 - 2026-12-20: Quick Draft built: `s.draft.quick`; `Draft.clock()` (turn n = the full run's 2n-1) for stages, station challenges and displays, shine and Tier IV odds; `breakpoints(n, s)` x0.6; cap 12; 7-stop board (`DraftPath.stations()`), 14 nodes; ghosts keep `quick` (ghost server redeployed to keep it).
 - 2026-12-20: Fixed board (`DraftPath.next_leg` reads `DRAFT_STOPS`; `form()`/`LEG` gone; the bar never runs backwards). Older saves keep their current leg till their next station.
 - 2026-12-19: One results screen for every mode (work queue 8): `EndGame` rebuilt (best display from `checkLog`, capstone/VS line/stars, icon row, stats, deck windows), missions end on it; tests updated (missions, Main Menu, the finale's display and deck tap).

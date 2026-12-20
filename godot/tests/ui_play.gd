@@ -614,13 +614,16 @@ func _draft(app: App) -> void:
 			check(_find_meta(app.panel_node, "choice:pass") != null and _find_meta(app.panel_node, "badge:cost0").modulate.a < 1.0, "draft 1: Pass with none picked; its price faded, short of it")
 			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
 			await get_tree().process_frame
-			check(_find_meta(app.panel_node, "choice:take") == null, "draft 1: no Take button: tapped again, it's taken")
+			check(_find_meta(app.panel_node, "choice:take") == null, "draft 1: no Take button: the hub's middle button takes it")
 			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
+			await get_tree().process_frame
+			check(Draft.phase(Game.state) == "badges" and app.panel_node.choice == badge, "draft 1: tapped again, still only picked")
+			app._on_hub("home")
 			await get_tree().process_frame
 			check(not Badges.has(Game.state, badge) and Draft.phase(Game.state) == "badges", "draft 1: the badge can't be paid")
 			Game.state.elements = DraftPay.price([badge]).merged({"metal": 4.0}, true)
 			app.panel_node._redraw()
-			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
+			app._on_hub("home")
 			check(await _until(func(): return Badges.has(Game.state, badge)), "draft 1: the badge bought (once it lands in the corner)")
 			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:reroll") != null), "draft 1: the station's cards to choose from")
 			var played: Array = Game.state.draft.rival.cards
@@ -684,13 +687,13 @@ func _draft(app: App) -> void:
 			var cost := DraftPay.price([buy])
 			if not cost.is_empty():
 				var was: int = Game.state.items.size()
-				_find_meta(app.panel_node, "choice:big").gui_input.emit(_release())  # tapped again
+				app._on_hub("home")
 				await get_tree().process_frame
 				check(Game.state.items.size() == was, "draft %d: not enough elements, not taken" % (n + 1))
 			Game.state.elements = {"metal": 4.0, "organic": 4.0, "reactive": 4.0, "earth": 4.0}
 			app.panel_node._redraw()
 			check(["metal", "organic", "reactive", "earth"].filter(func(x): return _find_meta(app.panel_node, "suits:ring:" + x).has_node("Lit")).size() == cost.size(), "draft %d: the counter lights what it costs" % (n + 1))
-			_find_meta(app.panel_node, "choice:big").gui_input.emit(_release())
+			app._on_hub("home")
 			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == 16.0 - cost.values().reduce(func(a, b): return a + b, 0), "draft %d: paid" % (n + 1))
 			check(Game.state.items.size() == 1 + 3 * DraftPacks.START + n + kept, "draft %d: one taken" % (n + 1))
 			var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)

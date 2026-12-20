@@ -131,11 +131,9 @@ func _step() -> void:
 			if not tiles.is_empty():
 				tiles[0].gui_input.emit(_release())
 				await _frames(2)
-				if not app.panel_node.draft.selling() and app.panel_node.draft.chosen():  # tapped again: taken
-					var again := _meta(app.panel_node, "choice:big") if _meta(app.panel_node, "choice:big") else tiles[0]
-					if is_instance_valid(again):
-						again.gui_input.emit(_release())
-						await _frames(2)
+				if not app.panel_node.draft.selling() and app.panel_node.draft.chosen():  # taken by the hub's middle button
+					app._on_hub("home")
+					await _frames(2)
 			var take := _meta(app.panel_node, "choice:take")
 			var skip := _meta(app.panel_node, "choice:pass")
 			if take and not take.disabled:

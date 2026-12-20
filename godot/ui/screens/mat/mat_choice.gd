@@ -144,7 +144,7 @@ func _choice(page: Control) -> void:
 	var places := 0
 	for n in opts:
 		places += _places(n)
-	var cw := minf((page.size.y - 2 * DisplayMatScreen.CHOICE_GAP - 48) / mat.card_ratio,  # 48: room for "Tap again" under 2 tall ones; 4 with Seed Tray: narrower
+	var cw := minf((page.size.y - 2 * DisplayMatScreen.CHOICE_GAP - 48) / mat.card_ratio,  # 48: room under 2 tall ones; 4 with Seed Tray: narrower
 		(page.size.x - (places + 1) * DisplayMatScreen.CHOICE_GAP) / maxf(1, places))
 	if Draft.phase(Game.state) == "pick":  # packs: 1.3x the cards inside (3 across), not the whole mat (the user, 2026-12-19)
 		cw = minf(cw, 1.3 * (page.size.x - (DraftPacks.PACK + 1) * DisplayMatScreen.CHOICE_GAP) / DraftPacks.PACK)
@@ -169,10 +169,7 @@ func _choice(page: Control) -> void:
 			page.add_child(card)
 			_jump(card, i)
 			continue
-		card.gui_input.connect(func(ev): if Tap.tap(ev):
-			if mat.choice == n:  # the picked one again: taken (the user, 2026-12-19: no Take button, the thumb stays on the cards)
-				take_choice()
-				return
+		card.gui_input.connect(func(ev): if Tap.tap(ev):  # taken by the hub's middle button only (the user, 2026-12-20: no tap again)
 			mat.choice = n
 			mat._redraw()
 			if App.current:
@@ -202,36 +199,12 @@ func _choice(page: Control) -> void:
 		big.set_meta("cmp", "choice:big")
 		Juice._ignore_mouse(big)
 		big.mouse_filter = Control.MOUSE_FILTER_STOP
-		big.gui_input.connect(func(ev): if Tap.tap(ev): take_choice())  # tapped again: taken
 		page.add_child(big)
 		if Juice.on():
 			big.scale = Vector2.ONE * k * 0.7
 			var grow := big.create_tween()
 			grow.tween_property(big, "scale", Vector2.ONE * k, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			big.set_meta("grow", grow)
-	_confirm_pill(page)
-
-
-## Under the picked choice (the big card, if it's one): "Tap again to confirm" (the user, 2026-12-19),
-## only when it can be taken.
-func _confirm_pill(page: Control) -> void:
-	var at := DisplayMatScreen._find_cmp(page, "choice:big")
-	if at == null:
-		at = DisplayMatScreen._find_cmp(page, "choice:" + mat.choice) if mat.choice != "" else null
-	if at == null or not chosen():
-		return
-	var pill := Tok.label("Tap again to confirm", 13, Color.WHITE, 900)
-	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sb := Tok.box(Tok.OK, 10, 2, Color.WHITE, 3, 2, Color(0, 0, 0, 0.4))  # as the hand's gain pill
-	sb.content_margin_left = 9
-	sb.content_margin_right = 9
-	pill.add_theme_stylebox_override("normal", sb)
-	pill.size = pill.get_minimum_size()
-	var foot: Vector2 = at.get_meta("slot", at.position) + Vector2(at.size.x / 2, at.size.y)  # its place (it may still be flying in); the big card grows from its foot
-	pill.position = Vector2(clampf(foot.x - pill.size.x / 2, 4, page.size.x - pill.size.x - 4), foot.y + 4)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.set_meta("cmp", "choice:confirm")
-	page.add_child(pill)
 
 
 ## The picked one's ring, round something this big.
@@ -656,12 +629,13 @@ func _sell() -> void:
 ## While they choose (the user, 2026-12-03): all but the mat
 ## dark, a gold glow round the mat, the title over it. Taps go through: the
 ## deck below can still be looked through.
-func _spotlight(page: Control) -> void:
+func _spotlight(page: Control) -> Control:
 	var spot := Control.new()
 	spot.size = Vector2(mat.size.x, mat.size.y - mat._hub_h)
 	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.set_meta("cmp", "choice:spot")
 	var r := page.get_rect()
+	r.position.y = mat._page_y  # where it lands: while it slides (_slide_page) it still sits where it was
 	var phase := Draft.phase(Game.state)
 	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Tok.GLOW, 12, 0, Color(Tok.GOLD_BRIGHT, 0.6))
 	glow.draw_center = false  # round the mat, not over it
@@ -686,10 +660,10 @@ func _spotlight(page: Control) -> void:
 	if Juice.on() and Time.get_ticks_msec() - _jumped_at < 100:
 		spot.modulate.a = 0
 		spot.create_tween().tween_property(spot, "modulate:a", 1.0, 0.3)
+	return spot
 
 
-## No Take button: tapped again, it's taken (the user, 2026-12-19); the hub's middle button takes it
-## too, and sells (Sell, Done: the page at the foot, its own button would sit on the hub's).
+## No Take button: the hub's middle button takes it (no tap again: the user, 2026-12-20), and sells (Sell, Done: the page at the foot, its own button would sit on the hub's).
 ## Reroll on the top-left corner for cards (the user, 2026-12-19). Pass is its own button on the mat's
 ## top-right corner (the user, 2026-12-18).
 func _action(r: Rect2) -> void:
