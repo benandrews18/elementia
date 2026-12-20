@@ -191,7 +191,7 @@ func _build() -> void:
 	win.size.x = w  # first: the title fits this width
 	win.fit_title = true
 	# One layout for every challenge (the user, 2026-12-19): its badge over the banner's left end, its name on the
-	# banner, one short line, an example on the mat's felt, the effect's pill; OK and Reroll on the bottom edge.
+	# banner, one short line, the effect's pill, an example on the mat's felt; OK and Reroll on the bottom edge.
 	win.title = Draft.short(_ask.station) if o == null else name_of(o)
 	for n in ["Desc", "Atom", "Rest", "Rule"]:
 		get_node("Window/" + n).visible = false
@@ -209,6 +209,13 @@ func _build() -> void:
 		line.set_meta("cmp", "order:line")
 		_add(line)
 		y += line.get_minimum_size().y + 10
+		if not grand:  # under the line, over the example (the user, 2026-12-20)
+			if is_instance_valid(_pill):
+				_pill.queue_free()
+			_pill = _make_pill(o)
+			_pill.position = Vector2((w - _pill.size.x) / 2, y)
+			win.add_child(_pill)
+			y += _pill.size.y + 12
 		var ex := _example(o)
 		var pieces: Array = ex[0]
 		var fh := 0.0
@@ -234,13 +241,6 @@ func _build() -> void:
 			mark.position = Vector2(inner - 20, fh - 22)
 			felt.add_child(mark)
 		y += fh + 12
-		if not grand:
-			if is_instance_valid(_pill):
-				_pill.queue_free()
-			_pill = _make_pill(o)
-			_pill.position = Vector2((w - _pill.size.x) / 2, y)
-			win.add_child(_pill)
-			y += _pill.size.y + 12
 	var h := y + RoundButton.D / 2 + 6
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, maxf(40, (size.y - HubBar.H - h) / 2))
