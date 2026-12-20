@@ -551,7 +551,7 @@ times, always from challenge 13. A pack's tier came from the score, so a good sc
 | Station rules | From the middle stage on (was challenge 13) | **proposed** |
 | Choosing a station | A tap opens a second window with the station's challenge: Back to the 3, or Go | The user, 2026-12-14 |
 | New rules | Day-Old, Eclipse (the color one) and Short Circuit, in place of those stations' old rules | The user, 2026-12-14 |
-| Mat expansion | Classic's reveal, the first time the bigger mat shows | The user |
+| Mat expansion | Classic's reveal, the first time the bigger mat shows. Grows after the board's stations 1, 3 and 5; Quick: 1, 2 and 5 (the user, 2026-12-20; `DRAFT_GROW_AT`, `DRAFT_QUICK_GROW_AT`) | The user |
 | Breakpoints | Unchanged until it's been played: slower decks lower the scores | **proposed** |
 
 | Station | Rule now | New rule |

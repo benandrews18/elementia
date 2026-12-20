@@ -2,6 +2,7 @@
 
 ## 2026-12-20
 
+- Draft & Craft Quick: the display grows after the 1st and 2nd stations (was the 1st and 3rd).
 - Draft & Craft: Lucky Star lets you choose which card becomes Gold-Plated (was a random card).
 - Draft & Craft: Homestead's Love and Care gives every card on your display +1 point for good, right after the count; their point circles bounce up by 1.
 - Draft & Craft: the board fills in one go. The bar stops at a station it reaches and the rest of the score goes on faded past it; after that station, the leftover and the new score fill together.

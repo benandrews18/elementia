@@ -187,7 +187,8 @@ static func any_suit() -> String:
 ## The challenge faced (s.draft.n) as the rest of the game knows it: its round, the mat's size.
 static func set_round(s: Dictionary) -> void:
 	s.visits = round_of(int(s.draft.n))
-	s.demoStage = mini(3, (int(s.draft.get("stop", 0)) + 1) / 2)  # the mat grows after the board's stations 1, 3 and 5 (the user, 2026-12-17; was every 6 challenges)
+	var at: Array = Data.t("DRAFT_QUICK_GROW_AT" if quick(s) else "DRAFT_GROW_AT")  # the mat grows after these stations of the board (the user, 2026-12-17: 1, 3, 5; Quick 1, 2, 5: 2026-12-20)
+	s.demoStage = at.filter(func(k): return int(s.draft.get("stop", 0)) >= int(k)).size()
 
 
 ## n of these at random.
