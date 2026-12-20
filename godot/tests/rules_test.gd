@@ -1314,6 +1314,7 @@ func _badge_tests() -> void:
 	var held_s := {"mode": "draft", "draft": {}, "elements": {"metal": 7, "organic": 5, "earth": 2}}
 	check(Mat.held_mult(held_s, {"su": {"metal": 3, "organic": 1, "earth": 4}}) == {"metal": 2} and Mat.held_mult({"mode": "classic", "elements": {"metal": 9}}, {"su": {"metal": 3}}).is_empty(),
 		"Draft & Craft: every 3 elements of a colour held, +1 multiplier for that colour's combo; none without one (the user, 2026-12-20)")
+	check(int(Hand.deal(hs.call(["steady_hands"])).pulls) == 2 and ResourceLoader.exists("res://assets/badges/steady_hands.png"), "badges: Steady Hands, 1 more draw a challenge")
 	var one_h := Hand.deal(hs.call([]))
 	var sd1: Dictionary = hs.call([])
 	sd1.elements = {"organic": 3}

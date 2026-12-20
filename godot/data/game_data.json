@@ -2236,6 +2236,7 @@
   {"id": "shooting_star", "station": "The Observatory", "cost": ["reactive", "reactive"], "name": "Shooting Star", "kind": "score", "text": "1 random card in your display scores x3 points."},
   {"id": "constellation", "station": "The Observatory", "cost": ["metal", "reactive"], "name": "Constellation", "kind": "score", "text": "+1 multiplier for each different station shown in your display."},
   {"id": "wormhole", "station": "The Observatory", "cost": ["reactive", "reactive"], "name": "Wormhole", "kind": "hand", "text": "Discarded cards go to the bottom of your deck instead."},
+  {"id": "steady_hands", "station": "The Observatory", "cost": ["metal", "reactive"], "name": "Steady Hands", "kind": "hand", "text": "1 more draw per challenge."},
   {"id": "ice_cream", "station": "The Bakery", "cost": ["organic", "reactive"], "name": "Ice Cream", "kind": "score", "text": "+6 multiplier. 1 less after each challenge."},
   {"id": "synthesis", "station": "Greenhouse", "cost": ["organic", "earth"], "name": "Synthesis", "kind": "score", "text": "Organic cards also count as Earth for combos."},
   {"id": "fusion", "station": "The Power Plant", "cost": ["reactive", "metal"], "name": "Fusion", "kind": "score", "text": "Reactive cards also count as Metal for combos."},
