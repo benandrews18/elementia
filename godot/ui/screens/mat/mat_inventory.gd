@@ -230,7 +230,7 @@ func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width:
 		_stage_in(list, y + i * step, func():
 			var row: Control = kept.get(look(c.name))
 			if row == null:
-				row = StationScreen.wide_row(c.name, w, true)
+				row = StationScreen.wide_row(c.name, w, true, true)  # laid out as the hand's viewer (the user, 2026-12-20)
 				row.set_meta("cmp", "inv:" + c.name)
 				row.gui_input.connect(mat._on_card_input.bind(c.name))
 				row.set_meta("look", look(c.name))

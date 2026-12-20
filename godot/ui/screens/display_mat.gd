@@ -581,7 +581,7 @@ func _mark_where(row: Control, n: String) -> void:
 	d.name = "Where " + n.validate_node_name()  # beside the card, not in it: never faded with it
 	d.add_theme_stylebox_override("panel", Tok.box(Color(WHERE[k][1]), px / 2, 1.5, Tok.GOLD, 0, 2, Color(0, 0, 0, 0.4)))
 	d.size = Vector2(px, px)
-	d.position = row.position + (Vector2(row.size.x - px * 0.6, -px * 0.4) if row is ItemCard else Vector2(row.size.x - px * 0.75, -px * 0.25))  # over the corner, its own icons clear
+	d.position = row.position + (Vector2(row.size.x - px * 0.6, -px * 0.4) if row is ItemCard else Vector2(-px * 0.25, -px * 0.25))  # over the corner, its own icons clear (a row's: the picture's, its suits are top right)
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE  # no z_index: under the screen's buttons and the hub
 	var path: String = WHERE[k][0]
 	var ic: TextureRect = Tok.icon("ui:play", px * 0.7)
