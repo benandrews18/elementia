@@ -19,7 +19,7 @@ One step at a time, in this order unless the user says otherwise. Finished
 steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
 trimmed", 2026-12-14).
 
-0. **Draft & Craft: a half-length run (10-12 turns)** (the user, 2026-12-20; the fixed board above done first). Added beside the full run as its own choice, so both can be tested. Same rewards each turn; the scaling of everything that climbs with the turn (challenge targets `DRAFT_TIERS`, card stages `MIDDLE`/`LATE`, board finds, rival displays, `CAP`) runs twice as fast. 6 stations. Hand, plays, capstones and the finish rule unchanged. Its own fixed stops and finish to set. Next: talk through how (the user decides), then build.
+0. **Quick Draft: a half-length Draft & Craft** (the user, 2026-12-20): decisions in MECHANICS.md "F13" (godot-grill). Next: the user's go, then build.
 1. **Draft & Craft: 4 badges, one capstone with a playstyle** (MECHANICS.md "F10", written 2026-12-14).
    Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges), step 2 (one capstone, always on, packs lean), step 3 (its button), step 4 (late-game cards once seen, random element draws), step 5 (a "!" on the star button).** Next: the user plays.
    To judge while playing, from F9 too: are runs too easy or too hard (`DRAFT_TIERS`), which suits run

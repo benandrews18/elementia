@@ -841,6 +841,23 @@ Race another player's recorded run, offline: their mats come from a code, compar
 3. The code: Share (a 6-letter code), Load (typed in). **Service live 2026-12-18**: `ghost_server/` (a Cloudflare Worker + KV, the user's account): POST /ghost -> {code}, GET /ghost/CODE. It keeps only a ghost's fields and "Word Word" nicknames; the game must still drop unknown card names on load. **Game side built 2026-12-18**: `GhostCodes` (upload, download, `clean()`: only listed nicknames, real capstones, cards and badges, levels 0-2, marks dropped); `GhostCode` window: Create a Ghost picks a name first (3 from the list, Other names), a ghost row's ⧉ shows its code (sent once, kept as `code`) with Share, Enter a Code (the game's own letter keypad, the code's 31 letters) fetches it into the Ghosts list and asks to race. Android export has the internet permission. `tests/ghost_live.tscn`: a by-hand round trip with the live service.
 4. Built-in ghosts (the user plays them). **Built 2026-12-18**: `data/ghosts.json` (`GhostCodes.built_in()`, each through `clean()`), listed under the player's own, no ⧉; added by code with `python godot/tools/add_ghost.py CODE`.
 
+### F13. Quick Draft: a half-length run (godot-grill with the user, 2026-12-20; not built, waits for the user's go)
+
+Draft & Craft in 10-12 turns, every progression kept in the same order, twice as fast. Beside the full run, to test both.
+
+| Decision | Choice | Why | Revisit when |
+|---|---|---|---|
+| Where it's picked | Its own entry in New Game: "Quick Draft", next to Draft & Craft | One tap, easy to tell apart | it replaces the full run |
+| Rewards | The same as the full run, each turn (1 of 2 packs, its cards, elements by breakpoint, station badges) | The user | play-tests say the deck is too thin |
+| The clock | Everything that climbs with the challenge count climbs twice as fast: card stages (`MIDDLE`, `LATE`), challenge kinds (requests, easy, hard), station displays' strength, the challenge's `DRAFT_TIERS` row (turn n uses row 2n-1) | Same progression in half the turns | - |
+| Smaller deck | The score targets on the fast clock are scaled down (one factor, **assumed** 0.6 to start), so the half-sized deck can reach them | The user picked lower targets over a bigger deck or bigger rewards | after the first short runs |
+| Stations | 6 stops after the opening, then the finish | The user | - |
+| Track | Fixed like the full one; provisional: the full track's shape, finish **50,000** (stops scaled the same: 750 / 1,750 / 3,000 / 6,000 / 11,000 / 20,000 is **assumed**, to retune) | No short-run data yet | the user has uploaded 2-3 short runs as ghosts |
+| Turn cap | **assumed** 12 (the full run's 24, halved) | - | - |
+| Ghost Races | Only against a ghost of the same length (a ghost records its length) | Fair races | - |
+
+Unchanged: hand size, plays per challenge, capstone abilities, the run ending the moment the board fills, saves (a run keeps the length it started with; older saves are full runs).
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its
