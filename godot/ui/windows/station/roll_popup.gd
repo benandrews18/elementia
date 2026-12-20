@@ -117,8 +117,8 @@ func _ready() -> void:
 func _head() -> void:
 	if offer.is_empty() or not App.current or not App.current.panel_node is DisplayMatScreen:
 		return
-	var r := page.get_global_rect() if page else Rect2(0, 120, 0, 0)
-	var head := MatChoice.station_head(App.current.panel_node._qm.get_rect(), size.x, r.position.y - 8)
+	var qm: Rect2 = App.current.panel_node._qm.get_rect()
+	var head := MatChoice.station_head(qm, size.x, MatChoice._head_rect(qm).end.y + 6)  # the header only, as the choices after it
 	if head:
 		add_child(head)
 		move_child(head, 1)  # over the dark, under the title
@@ -132,6 +132,9 @@ func _head() -> void:
 ## (MatChoice._spotlight), the element counter lit over the dark.
 func _on_mat() -> void:
 	var r := page.get_global_rect()
+	var mat = App.current.panel_node if App.current else null
+	if mat is DisplayMatScreen and mat._page_y >= 0:  # where it lands: it may still be sliding down (the user, 2026-12-20)
+		r.position.y += mat._page_y - page.position.y
 	_box.position = r.position - global_position
 	_box.size = r.size
 	_box.add_theme_stylebox_override("panel", page.get_theme_stylebox("panel"))

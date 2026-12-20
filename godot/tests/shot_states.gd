@@ -482,6 +482,7 @@ func _ready() -> void:
 				app.add_child(won)
 			elif state in ["draft_gather", "draft_gather_station"]:  # Nice tapped: the stations to gather from; the one beaten
 				Game.start_draft_check()
+				Game.ctx.gathering = true  # as DraftFlow._draft_gather: the mat at the foot
 				app.open_panel("drawer")
 				Game.state.draft.gather = {"n": 3, "opts": ["Old Growth Forest", "The Power Plant", "The Observatory"]} if state == "draft_gather" else {"n": 2, "opts": ["Greenhouse"], "acts": [0, 1]}
 				if state == "draft_gather_station":

@@ -153,10 +153,11 @@ func _draw_mat() -> void:
 	y += _qm.size.y + 4
 	# Combo chips (min height 40, one row closing up).
 	var choosing := draft._draft_cards()
-	if choosing:
+	var gathering: bool = Draft.on(s) and Game.ctx.get("gathering", false)  # the activities at the foot, as the choices after them (the user, 2026-12-20)
+	if choosing or gathering:
 		view = "mat"
 		_cap_chips = []  # the title's there instead (_spotlight)
-	var chips_h := 0.0 if choosing else _chips(sc, Vector2(side, y), w)
+	var chips_h := 0.0 if choosing or gathering else _chips(sc, Vector2(side, y), w)
 	_qm.show_icon(not _chip_nodes.has("order"))
 	var edge := CAP_EDGE if not (_cap_chips.is_empty() and (choosing or _edge_badges(choosing).is_empty()) and _edge_ability(choosing) == "") else 0.0  # a badge choice's: inside the page  # the capstones and badges ride the page's top edge
 	y += chips_h + 6 + edge
@@ -179,6 +180,8 @@ func _draw_mat() -> void:
 				y = maxf(y + 50, size.y - _hub_h - MatChoice.FOOT - room.height - 14)
 				draft.list_top = draft.head_end + 8
 				draft.list_end = y - 50  # over the title
+		elif gathering:
+			y = maxf(y + 50, size.y - _hub_h - MatChoice.FOOT - room.height - 14)
 		page.add_theme_stylebox_override("panel", elements_page if elements else mat_page)
 		put(page, Vector2((size.x - room.width) / 2, y))
 		_slide_page(page, y)
@@ -201,6 +204,9 @@ func _draw_mat() -> void:
 		if choosing:
 			_draw_choosing(y)
 			_after_slide()
+			return
+		if gathering:  # the activities over the page: nothing under it but what there is to spend
+			buttons.show_suits(y)
 			return
 	_page_y = -1.0 if _page == null else _page_y
 	if not rival.is_empty():
@@ -246,6 +252,13 @@ func _slide_page(page: Control, y: float) -> void:
 const SLIDE := 0.3
 
 
+## The page isn't where the choice's title and Pass were placed for (the user, 2026-12-20: both sat
+## up on the badges row, the page at the foot): drawn again, all of it together.
+func _page_moved() -> void:
+	if is_instance_valid(_page) and _page.is_inside_tree() and Draft.on(Game.state) and not playing and absf(_page.position.y - _page_y) > 2:
+		_redraw()
+
+
 ## While it slides, the buttons and title placed where it ends (Pass, Reroll, the suits) fade in after it.
 func _after_slide() -> void:
 	var left := SLIDE - (Time.get_ticks_msec() - _slid_at) / 1000.0
@@ -288,6 +301,7 @@ func _draw_choosing(y: float) -> void:
 	else:
 		_body.add_child(MatChoice.deck_head(Vector2(0, draft.list_top), size.x))
 		draft._deck_list(draft.list_top + MatChoice.DECK_HEAD)
+	get_tree().create_timer(SLIDE + 0.1).timeout.connect(_page_moved)
 	var spot := draft._spotlight(_page)  # this redraw's: _find_cmp would find the last one's first, and its title would outlive it
 	var head := MatChoice.station_head(_qm.get_rect(), size.x, draft.head_end)
 	if head:
