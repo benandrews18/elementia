@@ -372,8 +372,8 @@ trimmed", 2026-12-14).
 ## Working with the user (standing rules)
 
 - Each step ends with `check.py full` (or `release` when every screen or the
-  hub changed), a commit, then `python godot/tools/phone.py` (skipped if no
-  phone) and `python godot/tools/web.py "What changed"`, without asking; then
+  hub changed), a commit, then `python godot/tools/web.py "What changed"` (website only:
+  the user, 2026-12-20; no phone build unless asked), without asking; then
   the user compacts.
 - A step building a new system loads its godot-prompter skill and reports
   the pattern picked (and the one rejected) before code; reviews use

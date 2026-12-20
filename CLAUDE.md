@@ -99,13 +99,10 @@ finished; a brand new player gets Quick Rules, then Classic).
 
 ## Releases
 
-- **Phone (the user's, Android):** `python godot/tools/phone.py` builds the
-  release-signed APK and installs it over Wi-Fi (setup: PLAN.md "Phone
-  builds"). No need to ask; not connected (`adb devices`): skip it, say so.
-- **Web (testers, iPhones/iPads):** the Godot web export is the website:
-  `python godot/tools/web.py "What changed"`. The user's default
-  (2026-11-21): publish every finished batch to both the phone and the
-  site without asking. Never push `master` to the site repo's `main`.
+- **Website only** (the user, 2026-12-20; was the phone APK too): the Godot
+  web export is the website, `python godot/tools/web.py "What changed"`.
+  Publish every finished batch without asking. Never push `master` to the
+  site repo's `main`. No phone build (`phone.py`) unless the user asks.
 - Add a `CHANGELOG.md` entry for changes players see.
 
 ## Working with the user on Elementia
