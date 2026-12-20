@@ -15,7 +15,7 @@ const OPENING := 50.0  # the opening station's display: at most this (the user, 
 ## easy ones in the middle, hard ones late. The same each time it's asked (its own numbers); the display faces it too.
 static func station_order(s: Dictionary, station: String) -> Dictionary:
 	var n := int(s.draft.n)
-	var tiers: Array = [["request", "easy"], ["easy"], ["hard"]][Draft.stage_at(n) - 1]
+	var tiers: Array = [["request", "easy"], ["easy"], ["hard"]][Draft.stage_at(Draft.clock(s, n)) - 1]
 	var all := []
 	for t in tiers:  # a request the deck can't meet yet: an easy one
 		if all.is_empty():
@@ -156,7 +156,7 @@ static func offer_stations(s: Dictionary, ahead := {}) -> void:
 ## out on the spot by Draft.advance(), or ahead of it by the screen, a step() at a time.
 static func displays(s: Dictionary) -> Dictionary:
 	var of: Array = Hand._shuffled(Data.t("STATION_BY_NAME").keys())
-	if Draft.stage_at(int(s.draft.n)) > 1:
+	if Draft.stage_at(Draft.clock(s)) > 1:
 		var bites := {}
 		for st in of:
 			bites[st] = bite(s, st)
@@ -179,13 +179,13 @@ static func rival(s: Dictionary, round: int) -> Variant:
 
 ## The score a station's display stays under: halfway from the challenge's 2nd mark to its 3rd.
 static func station_most(s: Dictionary) -> float:
-	var t := Draft.breakpoints(int(s.draft.n))
+	var t := Draft.breakpoints(int(s.draft.n), s)
 	return lerpf(t[1], t[2], MOST)
 
 
 ## The score a station's display reaches if it can: the challenge's 2nd mark (the user, 2026-12-18: 2 to 2.5).
 static func station_least(s: Dictionary) -> float:
-	return Draft.breakpoints(int(s.draft.n))[1]
+	return Draft.breakpoints(int(s.draft.n), s)[1]
 
 
 ## The station to face next; then its challenge.

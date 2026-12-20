@@ -28,10 +28,30 @@ const LAST := 23  # DRAFT_TIERS' last challenge: a longer run stays at its break
 const MIDDLE := 6  # the run's middle and late stages start at these challenges (the user, 2026-12-14):
 const LATE := 13  # better cards on offer; from LATE capstones too, on displays and in packs
 const GOLD := 2  # the last upgrade (Mat.level)
+## Quick Draft (MECHANICS.md "F13"): a half-length run, s.draft.quick. Its clock runs twice as fast,
+## its targets are scaled down for its smaller deck (assumed, to retune), its cap is half.
+const QUICK_CAP := 12
+const QUICK_TARGETS := 0.6
 
 
 static func on(s: Dictionary) -> bool:
 	return s.get("mode") == "draft" and s.get("draft") is Dictionary
+
+
+## A Quick Draft run (MECHANICS.md "F13").
+static func quick(s: Dictionary) -> bool:
+	return on(s) and s.draft.get("quick", false) == true
+
+
+## Where challenge n (-1: the one faced) stands on the full run's clock: a Quick Draft's turn n is the full run's 2n - 1.
+static func clock(s: Dictionary, n := -1) -> int:
+	n = int(s.draft.n) if n < 0 else n
+	return 2 * n - 1 if quick(s) else n
+
+
+## The challenge the run ends after, at the finish or not.
+static func cap(s: Dictionary) -> int:
+	return QUICK_CAP if quick(s) else CAP
 
 
 static func phase(s: Dictionary) -> String:
@@ -60,8 +80,10 @@ static func number(round: int) -> int:
 	return 0 if round <= BASE else (round - BASE) / int(Data.t("MAT_CHECK_EVERY"))
 
 
-## A challenge's breakpoints.
-static func breakpoints(n: int) -> Array:
+## A challenge's breakpoints (s: a Quick Draft's are on its clock, scaled down).
+static func breakpoints(n: int, s := {}) -> Array:
+	if quick(s):
+		return Data.t("DRAFT_TIERS")[clampi(clock(s, n), 1, LAST) - 1].map(func(x): return x * QUICK_TARGETS)
 	return Data.t("DRAFT_TIERS")[clampi(n, 1, LAST) - 1]
 
 
@@ -101,7 +123,7 @@ static func advance(s: Dictionary, ahead := {}) -> void:
 ## after it): the bar full; solo, challenge CAP (a race has none, 2026-12-18); a race, the ghost finished.
 ## An older save's Grand Exhibition too. counting: its score not in yet (the count, before Game.finish_draft_check()).
 static func ends(s: Dictionary, counting := 0.0, ahead := 0) -> bool:
-	return grand(s) or DraftPath.full(s, counting) or int(s.draft.n) >= CAP and not DraftRace.on(s) or DraftRace.ghost_done(s, ahead)
+	return grand(s) or DraftPath.full(s, counting) or int(s.draft.n) >= cap(s) and not DraftRace.on(s) or DraftRace.ghost_done(s, ahead)
 
 
 ## The run's over: won at the finish (a race: DraftRace.end()).
@@ -121,7 +143,7 @@ static func beaten(s: Dictionary) -> int:
 
 ## The breakpoints of a round's challenge, as Orders.tiers() gives them.
 static func tiers(round: int) -> Dictionary:
-	var r: Array = breakpoints(number(round))
+	var r: Array = breakpoints(number(round), Game.state)
 	if grand(Game.state) and round == int(Game.state.visits):  # the medals
 		r = Orders.medals()
 		return {"one": r[0], "two": r[1], "three": r[2], "four": r[2]}
@@ -133,9 +155,11 @@ static func tiers(round: int) -> Dictionary:
 
 
 ## A new run: 1 of 3 capstones to choose first.
-static func start(s: Dictionary) -> void:
+static func start(s: Dictionary, is_quick := false) -> void:
 	s.draft = {"phase": "start", "n": 1, "opts": pick_some(Data.t("CAPSTONES"), 3), "stop": 0, "seed": int(Rng.next() * 2147483647)}  # seed: the stations' challenges
-	s.draft.nodes = DraftPath.new_nodes()
+	if is_quick:
+		s.draft.quick = true
+	s.draft.nodes = DraftPath.new_nodes(s)
 	s.capsOn = []  # none beside the mat till activated in a challenge (DraftPay.activate())
 	set_round(s)
 
@@ -184,7 +208,7 @@ static func stage_at(n: int) -> int:
 
 ## The stage of what's on offer now: the challenge just played's. The packs' tier.
 static func stage(s: Dictionary) -> int:
-	return stage_at(int(s.draft.n) - 1)
+	return stage_at(clock(s, int(s.draft.n) - 1))
 
 
 ## The opening's elements: one tap gathers 1 of each suit (the user, 2026-12-18; was its

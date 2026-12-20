@@ -126,5 +126,5 @@ static func clean(v: Variant) -> Dictionary:
 		out_rounds.append(e)
 	var stations: Array = Array(v.get("stations", [])).filter(func(n): return n is float or n is int).map(func(n): return int(n)) if v.get("stations") is Array else []
 	return {"nick": " ".join(nick), "cap": cap, "seed": int(v.seed), "rounds": out_rounds, "n": out_rounds.size(),
-		"quarks": out_rounds.reduce(func(a, r): return a + r.q, 0.0), "stations": stations,
+		"quarks": out_rounds.reduce(func(a, r): return a + r.q, 0.0), "stations": stations, "quick": v.get("quick") == true,
 		"deck": Array(v.get("deck", [])).filter(card) if v.get("deck") is Array else [], "date": str(v.get("date", "")).left(30)}

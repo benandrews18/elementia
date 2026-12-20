@@ -59,7 +59,7 @@ static func ghost_at(g: Dictionary, k: int) -> float:
 	var r: Dictionary = g.rounds[mini(k, g.rounds.size()) - 1]
 	if r.has("a"):
 		return float(r.a)
-	return DraftPath.STATIONS * ghost_quarks(g, k) / maxf(1.0, ghost_quarks(g, g.rounds.size()))
+	return (DraftPath.QUICK_STATIONS if g.get("quick") == true else DraftPath.STATIONS) * ghost_quarks(g, k) / maxf(1.0, ghost_quarks(g, g.rounds.size()))
 
 
 ## The ghost's display scored as the showdown counts it: its own badges, capstone, card levels
@@ -104,7 +104,7 @@ static func end(s: Dictionary) -> void:
 	var theirs := ghost_quarks(g, k)
 	finish(s, "won" if done and (g.is_empty() or k < gn or mine > theirs) else "tie" if done and k == gn and mine == theirs else "lost")
 	if k > 0:
-		s.draft.race.rounds[k - 1].a = float(DraftPath.STATIONS) if done else DraftPath.board_at(s)
+		s.draft.race.rounds[k - 1].a = float(DraftPath.stations(s)) if done else DraftPath.board_at(s)
 
 
 ## The challenge ids round n draws from.
@@ -254,5 +254,5 @@ static func finish(s: Dictionary, result := "won") -> void:
 static func to_ghost(s: Dictionary) -> Dictionary:
 	return {"nick": s.draft.race.nick, "date": Time.get_datetime_string_from_system(true) + "Z", "cap": s.draft.get("cap", ""),
 		"n": s.draft.race.rounds.size(), "quarks": Draft.quarks(s), "seed": int(s.draft.race.seed),
-		"rounds": s.draft.race.rounds.duplicate(true), "stations": s.draft.race.stations.duplicate(),
+		"rounds": s.draft.race.rounds.duplicate(true), "stations": s.draft.race.stations.duplicate(), "quick": Draft.quick(s),
 		"deck": s.items.map(func(n): return real_name(s, n)), "ups": Util.get_or(s, "ups", {}).duplicate()}

@@ -83,7 +83,7 @@ func new_game(guided := false) -> void:
 ## A mode chosen: the game in brief first, every game until hidden (step 25);
 ## not for Draft & Craft or Missions, other games (the user, 2026-12-04).
 func mode_picked(mode: String) -> void:
-	if mode in ["draft", "race", "mission"]:
+	if mode in ["draft", "quick", "race", "mission"]:
 		_start_mode(mode)
 	else:
 		HowToPlay.play(app, _start_mode.bind(mode))
@@ -99,9 +99,9 @@ func _start_mode(mode := "classic") -> void:
 	if mode == "race":  # the ghosts to race, or Create a Ghost (MECHANICS.md "F12")
 		HistoryWindow.show_ghosts(app)
 		return
-	if mode == "draft":
+	if mode in ["draft", "quick"]:
 		app._opening = false
-		Game.start_draft()
+		Game.start_draft(false, {}, "", mode == "quick")
 		return
 	var c := CapstoneChoice.make()
 	c.mode = mode
@@ -110,10 +110,10 @@ func _start_mode(mode := "classic") -> void:
 
 
 ## A Ghost Race against g ({}: Create a Ghost); the run before ends first (Rematch, the ghost list).
-func race(g := {}, nick := "") -> void:
+func race(g := {}, nick := "", quick := false) -> void:
 	app.end_run()
 	app._opening = false
-	Game.start_draft(true, g, nick)
+	Game.start_draft(true, g, nick, quick)
 
 
 ## A mission's curtain, its name and goal on it.

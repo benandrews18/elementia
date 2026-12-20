@@ -15,7 +15,7 @@ const MODES := [
 	["draft", "🃏", "Draft & Craft", "Build a deck"],  # across both columns, Solo and Ghost Race on it
 ]
 ## Draft & Craft's buttons: mode, word.
-const DRAFT := [["draft", "Solo"], ["race", "Ghost Race"]]
+const DRAFT := [["draft", "Solo"], ["quick", "Quick"], ["race", "Ghost Race"]]  # Quick: Quick Draft (MECHANICS.md "F13")
 
 var on_pick: Callable  # on_pick(mode)
 

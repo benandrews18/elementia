@@ -19,7 +19,7 @@ One step at a time, in this order unless the user says otherwise. Finished
 steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
 trimmed", 2026-12-14).
 
-0. **Quick Draft: a half-length Draft & Craft** (the user, 2026-12-20): decisions in MECHANICS.md "F13" (godot-grill). Next: the user's go, then build.
+0. **Quick Draft: a half-length Draft & Craft** (the user, 2026-12-20): **built** (MECHANICS.md "F13"; `Draft.quick/clock/cap`, `DraftPath.stations`, `DRAFT_QUICK_STOPS`). Next: the user plays 2-3 Quick ghosts and uploads them; then retune `DRAFT_QUICK_STOPS` and `QUICK_TARGETS` from them.
 1. **Draft & Craft: 4 badges, one capstone with a playstyle** (MECHANICS.md "F10", written 2026-12-14).
    Go given 2026-12-14. **Built: step 0 (pictures open the full card), step 1 (badges), step 2 (one capstone, always on, packs lean), step 3 (its button), step 4 (late-game cards once seen, random element draws), step 5 (a "!" on the star button).** Next: the user plays.
    To judge while playing, from F9 too: are runs too easy or too hard (`DRAFT_TIERS`), which suits run
@@ -737,6 +737,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-10: git, this file before "PLAN.md trimmed").
 
+- 2026-12-20: Quick Draft built: `s.draft.quick`; `Draft.clock()` (turn n = the full run's 2n-1) for stages, station challenges and displays, shine and Tier IV odds; `breakpoints(n, s)` x0.6; cap 12; 7-stop board (`DraftPath.stations()`), 14 nodes; ghosts keep `quick` (ghost server redeployed to keep it).
 - 2026-12-20: Fixed board (`DraftPath.next_leg` reads `DRAFT_STOPS`; `form()`/`LEG` gone; the bar never runs backwards). Older saves keep their current leg till their next station.
 - 2026-12-19: One results screen for every mode (work queue 8): `EndGame` rebuilt (best display from `checkLog`, capstone/VS line/stars, icon row, stats, deck windows), missions end on it; tests updated (missions, Main Menu, the finale's display and deck tap).
 - 2026-12-19: Board finds (`DraftPath._open_prize`): 7 plain card finds by board half, shine only from owning the card; "up" nodes read as cards (no save change).

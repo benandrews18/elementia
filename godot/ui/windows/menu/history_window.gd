@@ -46,7 +46,7 @@ func _ready() -> void:
 		$Window/Export.visible = false
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		for b in [["Create a Ghost", "create"], ["Enter a Code", "enter"]]:
+		for b in [["Create", "create"], ["Quick", "quick"], ["Enter a Code", "enter"]]:  # Quick: a Quick Draft ghost
 			var p: Control = Tok.make("res://ui/pieces/pill_button.tscn")
 			p.get_node("Text").text = b[0]
 			p.custom_minimum_size = Vector2(0, 46)
@@ -111,10 +111,10 @@ func _build() -> void:
 
 ## Create a Ghost: its name first, then the race; Enter a Code: the ghost fetched, then race it?
 func _ghost_button(id: String) -> void:
-	if id == "create":
+	if id in ["create", "quick"]:
 		GhostCode.pick_name(App.current, func(nick: String):
 			queue_free()
-			App.current.run_flow.race({}, nick))
+			App.current.run_flow.race({}, nick, id == "quick"))
 		return
 	GhostCode.enter(App.current, func(g: Dictionary):
 		_build()

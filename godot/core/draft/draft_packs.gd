@@ -168,7 +168,7 @@ const OWNED_ODDS := 0.35  # a card the deck has stays in a pack's pool this ofte
 
 ## The upgrades these cards come with, {name: 1 silver, 2 gold}.
 static func roll_shine(s: Dictionary, names: Array) -> Dictionary:
-	var k := clampf((int(s.draft.n) - 2) / float(Draft.LAST - 1), 0, 1)  # n is the next challenge's: the one just played's odds
+	var k := clampf((Draft.clock(s, int(s.draft.n) - 1) - 1) / float(Draft.LAST - 1), 0, 1)  # n is the next challenge's: the one just played's odds
 	var out := {}
 	for n in names:
 		var r := Rng.next()
@@ -295,7 +295,7 @@ static func top_cards() -> Array:
 
 ## Now and then one of the packs on offer is Tier IV's or a galactic one.
 static func _special_packs(s: Dictionary, out: Array) -> void:
-	var done := int(s.draft.n) - 1  # the challenge just played
+	var done := Draft.clock(s, int(s.draft.n) - 1)  # the challenge just played, on the full run's clock
 	var top := 0.0
 	for r in TOP_ODDS:
 		if done >= r[0]:

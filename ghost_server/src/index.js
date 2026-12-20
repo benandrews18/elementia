@@ -28,6 +28,7 @@ function ghost(g) {
     ups: g.ups && typeof g.ups === "object" && !Array.isArray(g.ups) ? g.ups : {},
     date: typeof g.date === "string" ? g.date.slice(0, 30) : "",
     v: Number(g.v) || 1,
+    quick: g.quick === true, // Quick Draft's (MECHANICS.md "F13"): raced at its own length
   };
 }
 

@@ -6,13 +6,19 @@ class_name DraftPath
 
 ## The stops on the board: the start (the opening station), STATIONS - 1 more, the finish.
 const STATIONS := 8
+const QUICK_STATIONS := 7  # Quick Draft: 6 stations, then the finish (the user, 2026-12-20)
+
+
+## The board's stops for this run (STATIONS, or a Quick Draft's).
+static func stations(s: Dictionary) -> int:
+	return QUICK_STATIONS if Draft.quick(s) else STATIONS
 
 ## A station beaten (or the opening one): the next stop, at its fixed Quark total
 ## (DRAFT_STOPS, from 3 play-tested runs: the user, 2026-12-20; was form-based legs).
 ## The last stop is the finish. s.draft.leg: {from: the stop before (0 at the start), to}.
 static func next_leg(s: Dictionary) -> void:
-	var stops: Array = Data.t("DRAFT_STOPS")
-	var k := clampi(int(s.draft.get("stop", 0)), 0, STATIONS - 1)
+	var stops: Array = Data.t("DRAFT_QUICK_STOPS" if Draft.quick(s) else "DRAFT_STOPS")
+	var k := clampi(int(s.draft.get("stop", 0)), 0, stations(s) - 1)
 	s.draft.leg = {"from": 0.0 if k == 0 else float(stops[k - 1]), "to": float(stops[k])}
 
 
@@ -20,7 +26,7 @@ static func next_leg(s: Dictionary) -> void:
 ## two in a row, and after a single mat challenge only if it reached its top breakpoint.
 static func station_due(s: Dictionary) -> bool:
 	var n := int(s.draft.n)
-	if Draft.grand(s) or int(s.draft.get("stop", 0)) >= STATIONS - 1 or not s.draft.has("leg") or Draft.quarks(s) < float(s.draft.leg.to):
+	if Draft.grand(s) or int(s.draft.get("stop", 0)) >= stations(s) - 1 or not s.draft.has("leg") or Draft.quarks(s) < float(s.draft.leg.to):
 		return false
 	if unmapped(s) or station_at(s, n - 1):  # the board hasn't its score yet
 		return false
@@ -40,7 +46,7 @@ static func station_coming(s: Dictionary) -> bool:
 ## The total has reached the board's finish: the bar is full, the run ends at once (the user, 2026-12-19).
 ## more: a score not in the total yet (the count, before Game.finish_draft_check()).
 static func full(s: Dictionary, more := 0.0) -> bool:
-	return int(s.draft.get("stop", 0)) >= STATIONS - 1 and s.draft.has("leg") and Draft.quarks(s) + more >= float(s.draft.leg.to)
+	return int(s.draft.get("stop", 0)) >= stations(s) - 1 and s.draft.has("leg") and Draft.quarks(s) + more >= float(s.draft.leg.to)
 
 
 ## The same, its last score on the board (an older save's, past its count).
@@ -65,7 +71,7 @@ static func beaten_stations(s: Dictionary) -> Array:
 ## ..., STATIONS the finish. Waits at (or just short of) a stop till its station's beaten.
 static func board_at(s: Dictionary) -> float:
 	if s.draft.get("won"):
-		return STATIONS
+		return stations(s)
 	var stop := int(s.draft.get("stop", 0))
 	if not s.draft.has("leg"):
 		return stop
@@ -96,11 +102,12 @@ const HIGHER := 0.5  # a card found on the board's second half: tier 2+ this oft
 ## Two between every two stops, in order along the board. Each is {k, ...}:
 ## "elements" (suit, n), "unknown" (n), "card" (one card, _open_prize(); "up" nodes became cards,
 ## the user 2026-12-19); got: passed, and paid.
-static func new_nodes() -> Array:
+static func new_nodes(s := {}) -> Array:
 	var others := Hand._shuffled(["unknown", "unknown", "unknown", "card", "card", "card", "card", "card"])
+	var more := stations(s) - 4  # a half's others: a Quick Draft's board has 2 nodes fewer
 	var out := []
 	for half in 2:
-		var kinds: Array = ["elements", "elements", "elements", "card"] + others.slice(4 * half, 4 * half + 4)
+		var kinds: Array = ["elements", "elements", "elements", "card"] + others.slice(more * half, more * half + more)
 		for k in Hand._shuffled(kinds):
 			match k:
 				"elements": out.append({"k": k, "suit": Draft.any_suit(), "n": 2 + half})

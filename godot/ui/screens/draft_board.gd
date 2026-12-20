@@ -137,6 +137,8 @@ func _layout() -> void:
 	var at_turn := turns.map(func(i): return _len[i])
 	# The stations: the start, halfway up, the two top turns, halfway down, the two bottom turns, halfway up the middle, the finish.
 	_legs = PackedFloat32Array([0.0, at_turn[0] / 2, at_turn[0], at_turn[1], (at_turn[1] + at_turn[2]) / 2, at_turn[2], at_turn[3], (at_turn[3] + _len[-1]) / 2, _len[-1]])
+	if Draft.quick(Game.state):  # 6 stations: halfway down the right side, the middle of the last U bend (the user, 2026-12-20)
+		_legs = PackedFloat32Array([0.0, at_turn[0] / 2, at_turn[0], at_turn[1], (at_turn[1] + at_turn[2]) / 2, (at_turn[2] + at_turn[3]) / 2, (at_turn[3] + _len[-1]) / 2, _len[-1]])
 	$Track.queue_redraw()
 	_place_stops()
 	_place_nodes()
@@ -145,7 +147,7 @@ func _layout() -> void:
 
 ## How far along the track this is on the board: even from each stop to the next.
 func _dist(x: float) -> float:
-	var i := clampi(int(x), 0, DraftPath.STATIONS - 1)
+	var i := clampi(int(x), 0, DraftPath.stations(Game.state) - 1)
 	return lerpf(_legs[i], _legs[i + 1], clampf(x - i, 0, 1))
 
 
@@ -166,7 +168,7 @@ func _draw_track() -> void:
 		return
 	for w in [[30.0, edge], [25.0, brass], [17.0, groove]]:
 		_line(t, _pts, w[0] * _k, w[1])
-	for i in DraftPath.STATIONS * HOLES + 1:  # the peg holes
+	for i in DraftPath.stations(Game.state) * HOLES + 1:  # the peg holes
 		t.draw_circle(point(i / float(HOLES)), 2.4 * _k, Color(brass, 0.55), true, -1, true)
 
 
@@ -224,8 +226,8 @@ func _place_stops() -> void:
 		s.queue_free()
 	_stops.clear()
 	var names := DraftPath.beaten_stations(Game.state)
-	for i in DraftPath.STATIONS + 1:
-		var last := i == DraftPath.STATIONS
+	for i in DraftPath.stations(Game.state) + 1:
+		var last := i == DraftPath.stations(Game.state)
 		var d := (END if last else STOP) * _k
 		var s := Control.new()
 		s.size = Vector2(d, d)
@@ -341,7 +343,7 @@ func _left() -> String:
 		return "The Grand Exhibition!"
 	if not s.draft.has("leg"):
 		return "Beat your first station"
-	var last := int(s.draft.stop) >= DraftPath.STATIONS - 1
+	var last := int(s.draft.stop) >= DraftPath.stations(s) - 1
 	var more := int(ceilf(s.draft.leg.to - total))
 	if more > 0:
 		return "%s to the %s" % [Util.thousands(more), "finish" if last else "next station"]
