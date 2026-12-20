@@ -105,6 +105,7 @@ def main() -> int:
                          ["--", "--only", only] if only and mode == "fast" else [])
     if mode in ("full", "release"):
         ok &= godot_test("redraw budget", "res://tests/perf.tscn", r"^perf: PASS", 3000)
+        ok &= godot_test("ability boxes fit", "res://tests/ability_fit.tscn", r"^ability_fit: PASS", 3000)
     print("ALL PASSED" if ok else "SOMETHING FAILED")
     return 0 if ok else 1
 

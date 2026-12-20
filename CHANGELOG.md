@@ -2,6 +2,7 @@
 
 ## 2026-12-20
 
+- Fixed: some capstone ability boxes cut off their last line (Homestead's Love and Care, Metropolis's Rent, Space Station's button). Every box now grows to fit its text.
 - Draft & Craft: a new badge at The Observatory, Steady Hands: 1 more draw per challenge.
 - Draft & Craft: the elements you hold now score. Every 3 of one colour adds +1 multiplier to that colour's combo on your display (a colour with no combo there adds nothing). When the display is counted, those elements bounce on the element strip and show their +×. Spending elements (draws, cards, the capstone) lowers it.
 - Draft & Craft: no turn limit. A run ends only when you reach the finish. Quick Draft's finish is now 100,000 Quarks, with its stations spread further apart (about one every 2 challenges for a strong run).

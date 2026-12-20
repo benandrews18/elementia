@@ -75,14 +75,21 @@ static func box(cap: String, w: float) -> Control:
 	var all := Control.new()
 	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	all.set_meta("cmp", "ability:box")
-	var y := 0.0
 	for kind in KINDS:
 		var p := _box_one(cap, kind, w)
-		p.position.y = y
 		all.add_child(p)
-		y += p.size.y + GAP
-	all.size = Vector2(w, y - GAP)
+		p.resized.connect(_stack.bind(all, GAP))
+	_stack(all, GAP)
 	return all
+
+
+## The boxes one under the other (again when one grows to fit its text).
+static func _stack(all: Control, gap: float) -> void:
+	var y := 0.0
+	for p: Control in all.get_children():
+		p.position.y = y
+		y += p.size.y + gap
+	all.size = Vector2(all.size.x if all.size.x > 0 else all.get_child(0).size.x, y - gap)
 
 
 static func _box_one(cap: String, kind: String, w: float) -> Panel:
@@ -129,9 +136,11 @@ static func _box_one(cap: String, kind: String, w: float) -> Panel:
 	var th := tl.get_theme_font("font").get_multiline_string_size(ab[1], HORIZONTAL_ALIGNMENT_LEFT, tw, 14).y + (26.0 if more != "" else 0.0)
 	tl.size = Vector2(tw, th)
 	p.add_child(tl)
-	EffectText.of(tl, more)
+	var rt := EffectText.of(tl, more)
 	y += maxf(D, 22 + th)
 	p.size = Vector2(w, y + PAD)
+	rt.resized.connect(func():  # bold words and icons can wrap a line longer than measured (the user, 2026-12-20: it ran out of the box)
+		p.size.y = maxf(p.size.y, rt.position.y + rt.size.y + PAD))
 	return p
 
 
