@@ -61,7 +61,7 @@ func _try() -> Array:
 	var st := Mat.stage(_run)
 	for n in Hand._shuffled(_own):
 		var c: Dictionary = Catalog.mat_card(n)
-		if not cards.has(c) and Mat.fits(cards + [c], st) and (_most == INF or _score(cards + [c]) <= _most):
+		if not cards.has(c) and Mat.fits(cards + [c], st, {"caved": Mat.CAVE_IN} if _order.get("id") == "caveIn" else {}) and (_most == INF or _score(cards + [c]) <= _most):
 			cards.append(c)
 	if int(_run.draft.get("stop", 0)) == 0 and _most == INF:  # the board's first station: one tier 1 card short of full
 		var ones := cards.filter(func(c): return Mat.is_tier1(c))

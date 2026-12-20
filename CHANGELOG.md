@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Fixed: Cave-In's rocks didn't show on a small display, and the station's own display ignored Cave-In. Both now show and obey them.
+- Draft & Craft: the first station comes sooner (its stop at 1,000 Quarks, was 2,250 in Quick and 1,500 in the full game).
 - Draft & Craft Quick: the finish line is at 75,000 (was 100,000), the stations earlier to match.
 - Draft & Craft: starting with Metropolis, The City's opening pack holds a Building.
 - Draft & Craft: Metropolis's Rent pays every element on each building card (was 1), right after the display is counted, won or lost: the buildings pop and their elements fly to your element counters.

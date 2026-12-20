@@ -162,7 +162,7 @@ func _draw_mat() -> void:
 	var edge := CAP_EDGE if not (_cap_chips.is_empty() and (choosing or _edge_badges(choosing).is_empty()) and _edge_ability(choosing) == "") else 0.0  # a badge choice's: inside the page  # the capstones and badges ride the page's top edge
 	y += chips_h + 6 + edge
 	var L := Mat.layout(cards, _stage(), _mods())
-	var open: int = L.kinds.slice(0, L.cols).filter(func(k): return k != "locked").size()
+	var open: int = range(L.cols).filter(func(j): return L.kinds[j] != "locked" or L.rocks.has(j)).size()  # a Cave-In rock takes a column's room (the user, 2026-12-20: they were off the page)
 	var room := _page_room(open, choosing, y)
 	if _folded() and not choosing:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
@@ -1098,7 +1098,9 @@ func _mat_card(n: String, o: Dictionary, r: Rect2) -> void:
 
 ## What changes the mat's slots: the rule and badges are the player's, not a station's display's.
 func _mods() -> Dictionary:
-	return Mat.mods(Game.state) if rival.is_empty() else {}
+	if rival.is_empty():
+		return Mat.mods(Game.state)
+	return {"caved": Mat.CAVE_IN} if rival.get("order") is Dictionary and rival.order.get("id") == "caveIn" else {}  # a station faces its Cave-In too (the user, 2026-12-20)
 
 
 func _stage() -> int:
