@@ -252,6 +252,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | Station challenges | In the first half (to 12): a request that suits the station's own cards; from 13: the station's rule; the display gets the same request or rule | The user | |
 | Station rules | Ocean Flood (only ingredient combos count); Power Plant High Voltage (Reactive cards +5); Greenhouse Crop Rotation (no colour combos; +1 multiplier per colour); Deep Mine Cave-In (2 slots blocked); Forest Low Branches (tier 3 cards score half); Bakery Oven Timer (2 plays); City Keep Off the Grass (Organic and Reactive cards score half); Observatory Eclipse (tier 1 cards score 0) | Each station's cards dodge its own rule | |
 | Badges | All 49 (6 per station, 7 at The Observatory with Steady Hands: the user, 2026-12-20; the list below); held for the rest of the run | The user | |
+| A station lost to | 1 of its activities (2 elements) and it still buys cards; a miss elsewhere: nothing (the user, 2026-12-20) |
 | Tier IV pack | The highest-point tier 3 cards (many capstone special cards). Never before challenge 7; rare at 7-12; likely at 13-18; certain from 19 if not seen yet; once a run | The user | |
 | Galactic packs | Rare among the pack choices, free; they change the deck, after Balatro's Tarot cards; card removal is one of them | The user | |
 | Space Station | Mission Control: +1 multiplier for each tier 3 card on your mat, in every mode | The user disliked Orbit | |

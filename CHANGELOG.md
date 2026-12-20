@@ -2,6 +2,7 @@
 
 ## 2026-12-20
 
+- Draft & Craft: losing to a station still gives 1 of its activities (2 elements), and you can still sell it cards.
 - Draft & Craft: the opening packs sit at the foot of the screen, in thumb reach, with your deck above them.
 - Draft & Craft: an item pack shows the item's name on its band (was "Contains ...", which ran off it).
 - Fixed: Metropolis's extra slot (and Corner Lot's) showed off the edge of the display with no outline.

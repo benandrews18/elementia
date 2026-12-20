@@ -245,12 +245,19 @@ Are you sure?", _draft_lock_in.bind(true))
 		if final:
 			_end_run()
 			return
-		if tier == 0:  # a miss: no rewards, on to the board (the user, 2026-12-16)
+		if tier == 0:  # a miss: no rewards, on to the board (the user, 2026-12-16); a station's: 1 activity, then selling (2026-12-20)
 			if app.panel_node is DisplayMatScreen:
 				app.panel_node.rival = {}
-				app.panel_node._show_toast("No rewards this time")
 			Game.finish_draft_check()
-			_draft_next()
+			if DraftPay.gathering(s).is_empty():
+				if app.panel_node is DisplayMatScreen:
+					app.panel_node._show_toast("No rewards this time")
+				_draft_next()
+			else:
+				Game.ctx.gathering = true
+				if app.panel_node is DisplayMatScreen:
+					app.panel_node.playing = false
+				_gather([], _gathered, "", null, true)  # on the mat at the foot, as a beaten one's
 			return
 		var dlg := LockInReward.make()
 		var foe = DraftStations.rival(s, int(s.visits))
@@ -296,17 +303,20 @@ func _draft_gather(dlg: LockInReward) -> void:
 	var got: Array = Game.finish_draft_check()
 	if dlg.unknown:
 		got.append({"face": 1, "sym": "?"})
-	var then := func():
-		Game.ctx.erase("gathering")
-		if not DraftPay.gathering(Game.state).is_empty():  # some left untapped: offered again, never stuck
-			_catch_up()
-		elif Draft.phase(Game.state) in ["ready", "map"]:
-			_draft_next()
-		else:
-			Game.state_changed.emit()
-			var s := Game.state
-			create_tween().tween_callback(func(): if is_same(Game.state, s): _stations_ahead()).set_delay(1.0)  # the choices fly in first
-	_gather(got, then, "", dlg)
+	_gather(got, _gathered, "", dlg)
+
+
+## The gathering window closed: what's left of it, or on to the choices.
+func _gathered() -> void:
+	Game.ctx.erase("gathering")
+	if not DraftPay.gathering(Game.state).is_empty():  # some left untapped: offered again, never stuck
+		_catch_up()
+	elif Draft.phase(Game.state) in ["ready", "map"]:
+		_draft_next()
+	else:
+		Game.state_changed.emit()
+		var s := Game.state
+		create_tween().tween_callback(func(): if is_same(Game.state, s): _stations_ahead()).set_delay(1.0)  # the choices fly in first
 
 
 ## What the board pours in (DraftBoard.score): the run before and after `step`,

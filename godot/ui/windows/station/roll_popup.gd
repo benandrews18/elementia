@@ -98,7 +98,7 @@ func _ready() -> void:
 		pick.position = Vector2((bw - pick.size.x) / 2, top + (row_h - pick.size.y - SOON - 8) / 2)
 		$Box/Chips.add_child(pick)
 		var soon := _soon(bw, pick.position.y + pick.size.y + 8)
-		_title(heading if heading != "" else "Tap the Activities!" if each else "Choose an Activity!")
+		_title(heading if heading != "" else ("Tap the Activity!" if offer.size() == 1 else "Tap the Activities!") if each else "Choose an Activity!")
 		pick.picked.connect(func(st: String):
 			_title("Gathering")
 			soon.queue_free()
@@ -148,7 +148,7 @@ func _on_mat() -> void:
 	glow.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(glow)
 	move_child(glow, _box.get_index())
-	var t := Tok.label("Tap the Activities!" if each else "Choose an Activity!", 26, Tok.GLOW, 900)
+	var t := Tok.label(("Tap the Activity!" if offer.size() == 1 else "Tap the Activities!") if each else "Choose an Activity!", 26, Tok.GLOW, 900)
 	t.set_meta("cmp", "roll:title")
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)

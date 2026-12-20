@@ -272,6 +272,10 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.draft.unmapped = true
 		s.draft.tier = 0
 		s.draft.erase("gather")
+		if lost != null and n > 1:  # a station lost to: still 1 of its activities, and it still buys cards (the user, 2026-12-20)
+			var own: Array = DraftPay.action(s, lost.station)
+			s.draft.gather = {"n": dice(1, true) / 2, "opts": [lost.station], "acts": [Data.t("DRAFT_ACTIONS")[lost.station].find(own)]}
+			s.draft.buyer = lost.station
 		now_ready(s)
 		return []
 	var got := _badges_after(s)

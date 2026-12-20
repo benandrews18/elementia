@@ -886,6 +886,9 @@ func _ready() -> void:
 		DraftStations.offer_stations(r_ds)
 		return r_ds.draft.opts)
 	check(r_offers.all(func(o): return o.size() == 3), "draft: 3 stations offered")
+	var d_lost: Dictionary = ds.duplicate(true)
+	Draft.finish(d_lost, 0)
+	check(DraftPay.gathering(d_lost).opts == ["The Ocean"] and DraftPay.offer(d_lost).size() == 1 and int(DraftPay.gathering(d_lost).n) == 2 and d_lost.draft.buyer == "The Ocean" and Draft.phase(d_lost) == "sell", "draft: a station lost to: 1 of its activities, 2 elements, and it still buys cards")
 	var d_shown: Array = ds.draft.rival.cards
 	Draft.finish(ds, 4)
 	check(DraftPay.gathering(ds).opts == ["The Ocean"] and DraftPay.offer(ds).size() == 2 and DraftPay.gather(ds, "The Ocean", 1).size() == 2 and DraftPay.gather(ds, "The Ocean", 1).is_empty()

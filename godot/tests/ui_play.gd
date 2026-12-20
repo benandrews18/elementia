@@ -372,7 +372,7 @@ func _draft_sells(app: App) -> void:
 	s.draft.unmapped = true  # as after a station: the map comes after the sale
 	app._on_hub("home")
 	check(s.items.has(of[0]) and is_instance_valid(dm.draft._payout), "sell: the cards shrink away first, the Payout bounces")
-	await get_tree().create_timer(0.5).timeout
+	await _until(func(): return not s.items.has(of[0]))
 	check(not s.items.has(of[0]) and s.elements.values().reduce(func(a, b): return a + b, 0.0) == had + pays.values()[0], "sell: sold, its elements in")
 	app._on_hub("home")  # a second tap does nothing
 	check(await _until(func(): return _find_meta(app, "draft:board") != null) and Draft.phase(s) == "ready" and not DraftPath.unmapped(s), "sell: then the map")
@@ -749,10 +749,15 @@ func _draft(app: App) -> void:
 	for i in 30:  # the showdown first, its winner OK'd
 		if _find_meta(app, "showdown:ok") != null:
 			_find_meta(app, "showdown:ok").pressed.emit()
-		if await _until(func(): return _find_meta(app, "draft:board") != null or _find_meta(app, "showdown:ok") != null) and _find_meta(app, "draft:board") != null:
+		if await _until(func(): return app.get_children().any(func(c): return c is RollPopup) or _find_meta(app, "showdown:ok") != null) and app.get_children().any(func(c): return c is RollPopup):
 			break
-	check(_find_meta(app, "draft:board") != null and not Game.state.get("ended") and int(Game.state.draft.n) == 5 and DraftPay.gathering(Game.state).is_empty(),
-		"draft: a miss: no rewards, on to the board")
+	var lost_pop: Array = app.get_children().filter(func(c): return c is RollPopup)
+	check(lost_pop.size() == 1 and lost_pop[0].offer.size() == 1 and not Game.state.get("ended") and int(Game.state.draft.n) == 5, "draft: a station lost to: 1 of its activities (the user, 2026-12-20)")
+	if lost_pop.size() == 1:
+		_find_meta(lost_pop[0], "station:" + lost_pop[0].offer[0]).gui_input.emit(_release())
+		for tw in get_tree().get_processed_tweens():
+			tw.custom_step(0.5)
+	check(await _until(func(): return DraftPay.gathering(Game.state).is_empty() and Draft.phase(Game.state) in ["sell", "map"]), "draft: then it buys cards, as a beaten one")
 	for i in 4:
 		real[i] = keep[i]
 	for c in app.get_children().filter(func(c): return c is EndGame or c is DraftBoard):
