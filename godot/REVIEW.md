@@ -35,6 +35,71 @@ biggest), R11-R12, then the fix batch, then R13.
 
 (Each pass adds a dated section here.)
 
+### R1 The newcomer's map (2026-12-20)
+
+gp:scene-organization. Read cold: the repo root, `godot/`, the docs, the
+autoloads, `main.tscn` -> `App`, how parts reach each other.
+
+**Already good:** every script opens with a `##` line saying what it is;
+139 of 145 have a `class_name`; the rules (`core/`) never touch nodes or
+the UI; dev-only code is kept out of exports; `App` is a short, readable
+tree (17 nodes, the flows as named children); the editor's folders are
+coloured (EDITING.md).
+
+1. **No front door for a programmer.** CLAUDE.md is written for Claude,
+   PLAN.md is 946 lines of queue and log, EDITING.md is editor-only; the
+   one real map ("Architecture") sits at line 485 of PLAN.md.
+   *Recommend:* a one-page `godot/README.md`: open and run, `main.tscn` ->
+   `App`, the 5 autoloads (one line each), one tap's round trip
+   (screen -> `Game.craft()` -> `core/` rule -> save -> `state_changed` ->
+   redraw), the folder map, a glossary (Tok, Juice, Staged, Frame9, quark,
+   todo, mat, flow, piece vs component), how to run the checks. PLAN.md's
+   Architecture moves there (PLAN keeps a link). Cost S.
+2. **Two folders called `game/`.** The repo's `game/` is the frozen HTML
+   prototype; `godot/game/` holds the run and saves. With `print/` and
+   `archive/` beside them, a newcomer can't tell live from dead.
+   *Recommend:* move the frozen `game/` and `print/` into `archive/`
+   (CLAUDE.md already calls them history; check tools that point at them
+   first). Cost S.
+3. **Loose files at the root and in git status.** `images/` (reference art,
+   screenshots of other games, untracked), `quick_rules_part1/2.png`,
+   `effects_text.md` (a spec for the Godot game living outside `godot/`),
+   `BACKBURNER.md` (a second home for parked ideas, beside PLAN.md's
+   "Parked"), 3 untracked `.uid` files in `tests/` (Godot needs these).
+   *Recommend:* commit the 3 `.uid`; `images/` into `art_reference/` or
+   git-ignored; `effects_text.md` into MECHANICS.md or `godot/`; one place
+   for parked ideas (fold BACKBURNER.md into PLAN.md, or the other way:
+   your pick). Cost S.
+4. **`App.current` is reached from everywhere (275 uses).** Screens and
+   windows call `App.current.open_panel()`, `.pin()`, `.show_card()` ...
+   directly; `Game` has only 2 signals. It works, but a reader can't see
+   who drives what, and any screen can do anything. Godot's usual shape:
+   calls go down, signals go up, an autoload for the sideways ones.
+   *Recommend:* no rewrite now; R3 groups the 275 uses and proposes the few
+   that should become signals (or a small navigation autoload). Decide then.
+5. **Scripts reaching past their own node.** `mat_buttons.gd` finds 10
+   siblings by `$"../Body/..."`; `draft.gd` uses
+   `get_parent().get_parent()`; 51 `get_parent()` calls in all. Moving a
+   node in the editor (which you do) breaks these silently.
+   *Recommend:* in the fix batch, replace with unique names (`%Name`) or
+   exported node slots. Cost S-M.
+6. **Much UI is built in code, not in scenes.** ~220 controls made with
+   `.new()` against 88 scenes; 48 UI scripts have no scene (the flows are
+   fine that way). The end screen (18), Dev Panel (13), Showdown, Order
+   info, the to-do tray, Quick Rules build their look in code, so they
+   can't be seen or nudged in the editor. *Recommend:* R3 picks per window;
+   the player-facing big ones become scenes, small helpers stay code.
+7. **Dev tools in four places:** `godot/dev/`, `game/dev.gd`,
+   `windows/menu/dev_panel` and `dev_tools`. *Recommend:* leave them,
+   list them under "Dev" in the README. Cost none.
+8. **`tests/` mixes tests, simulations, mock screens and one-off tools**
+   (18 scripts: `icon_sheet`, `ghost_live`, `chal_one` ...). *Recommend:*
+   R4 sorts it (keep / move to `tools/` / delete).
+9. **`godot/build/` holds 898 MB of old screenshots** (ignored by git, so
+   disk only). *Recommend:* clear all but `android/` and the web build
+   when convenient. Cost none; your OK first (it deletes files).
+
+
 ---
 
 # Whole-game review (2026-11-27)
