@@ -365,8 +365,9 @@ R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R
 
 ## Ground rules
 
-- **Godot is the game.** `game/` (the HTML prototype), `print/` and
-  `archive/` are frozen history.
+- **Godot is the game.** `archive/` (with the HTML prototype in
+  `archive/html_game/` and the printed cards in `archive/print/`) is
+  frozen history.
 - **Content and tables stay in one place:** `data/game_data.json`. Tables
   built from them are computed (`Data.derive()`), never stored or copied
   into GDScript. A new item emoji: `python godot/tools/fetch_icons.py`.

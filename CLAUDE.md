@@ -8,10 +8,10 @@ portrait mode (design size 390x844; iPads get the same layout, scaled).
 setup facts, log) and update its log when done. `godot/EDITING.md` says how
 to change things in the Godot editor.
 
-Frozen history, never a reference to sync with: `game/` (the HTML
-prototype, replaced on the website by the Godot web build),
-`print/` (the printed cards; a future board game would be its own
-project) and `archive/`.
+Frozen history, never a reference to sync with: `archive/` (with
+`archive/html_game/`, the HTML prototype the Godot web build replaced,
+and `archive/print/`, the printed cards; a future board game would be
+its own project).
 
 ## The game modes
 

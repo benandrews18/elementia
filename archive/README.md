@@ -3,10 +3,12 @@
 Experiments and retired tooling, kept for reference. **Nothing here is
 maintained or kept in sync with the game.** Scripts may not run (paths and
 data sources have moved). Don't read these for current rules, recipes or
-points: the game (`game/js/data.js`, `game/js/model.js`) is the source.
+points: the Godot game (`godot/data/game_data.json`, `godot/core/`) is the source.
 
 | Folder | What it was | Status |
 |---|---|---|
+| `html_game/` | The HTML prototype (`game/` until 2026-12-20), replaced on the website by the Godot web build on 2026-11-21. | Frozen. |
+| `print/` | The printed cards (`print/` until 2026-12-20). | Frozen; a future board game would be its own project. |
 | `landscape/` | Landscape/browser edition (`elementia_landscape.html`, plan, mockups, `build_minigames.py`). Forked from portrait on 2026-09-18. | Paused. If resumed, start a fresh port from the current portrait `game/`, not from this file. |
 | `cardgame/` | Solo card-game prototype. | Experiment, not updated. |
 | `boardgame/` | Board-game prototype. | Experiment, not updated. |
