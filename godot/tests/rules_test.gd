@@ -370,8 +370,8 @@ func _ready() -> void:
 	DirAccess.remove_absolute(path + ".tmp")
 	# Save versions: an unversioned (older) save upgrades and loads without
 	# the stamp; the stamp never lands on the live run.
-	check(Progress.upgrade({"visits": 2, "saveVersion": 1}) == {"visits": 2}, "a versioned save loads without its stamp")
-	check(Progress.upgrade({"visits": 2}) == {"visits": 2}, "an unversioned save upgrades to the current version")
+	check(SaveUpgrade.upgrade({"visits": 2, "saveVersion": 1}) == {"visits": 2}, "a versioned save loads without its stamp")
+	check(SaveUpgrade.upgrade({"visits": 2}) == {"visits": 2}, "an unversioned save upgrades to the current version")
 
 	# Dev mode (dev.js): a jump marks the run; its clock, check round and
 	# challenge follow the turn; grants skip the cost; snapshots round-trip;
@@ -963,11 +963,11 @@ func _ready() -> void:
 	check(DraftPath.take_prize(dn).size() == DraftPay.gather_count(dn) and DraftPath.prize(dn).is_empty(), "nodes: gold already, elements instead")
 	var d_v4 := {"mode": "draft", "saveVersion": 4, "visits": Draft.round_of(4), "items": [], "elements": {"metal": 1.0}, "checkLog": [{"v": Draft.round_of(3), "q": 500.0}],
 		"draft": {"phase": "ready", "n": 4, "opts": [], "stop": 1, "leg": {"from": 0.0, "to": 1000.0}}}
-	d_v4 = Progress.upgrade(d_v4)
+	d_v4 = SaveUpgrade.upgrade(d_v4)
 	check(d_v4.draft.nodes.map(func(d): return d.has("got")).count(true) == 3 and d_v4.draft.nodes[2].get("got") and d_v4.elements == {"metal": 1.0}, "save: a run under way gets its nodes, the passed ones unpaid")
-	var d_v10 := Progress.upgrade({"mode": "draft", "saveVersion": 10, "visits": Draft.round_of(8), "demoStage": 1, "items": ["Water"], "elements": {}, "draft": {"phase": "ready", "n": 8, "opts": [],
+	var d_v10 := SaveUpgrade.upgrade({"mode": "draft", "saveVersion": 10, "visits": Draft.round_of(8), "demoStage": 1, "items": ["Water"], "elements": {}, "draft": {"phase": "ready", "n": 8, "opts": [],
 		"nodes": [{"k": "pack", "tier": 1}, {"k": "pack", "tier": 2}, {"k": "card"}], "prize": {"node": 0, "cards": ["Glass", "Wire"], "from": {}, "shine": {}}}})
-	var d_rules := Progress.upgrade({"mode": "draft", "saveVersion": 10, "visits": Draft.round_of(14), "demoStage": 2, "items": ["Water"], "elements": {}, "order": {"id": "ovenTimer", "p": "The Bakery", "round": Draft.round_of(14)},
+	var d_rules := SaveUpgrade.upgrade({"mode": "draft", "saveVersion": 10, "visits": Draft.round_of(14), "demoStage": 2, "items": ["Water"], "elements": {}, "order": {"id": "ovenTimer", "p": "The Bakery", "round": Draft.round_of(14)},
 		"draft": {"phase": "check", "n": 14, "opts": [], "rival": {"station": "The Bakery", "round": Draft.round_of(14), "cards": [], "score": 900.0, "order": {"id": "ovenTimer", "p": "The Bakery", "round": Draft.round_of(14)}}}})
 	check(DraftStations.rule(d_rules) == "dayOld" and d_rules.draft.rival.order.id == "dayOld" and d_rules.draft.rival.score == 900, "save: a station chosen keeps its score, with its new rule")
 	check(d_v10.draft.nodes == [{"k": "up"}, {"k": "card"}, {"k": "card"}] and d_v10.draft.prize.cards.size() == 2 and int(d_v10.matExpandSeen) == 1, "save: the board's packs are single finds, the open one kept, no late reveal")
@@ -982,51 +982,51 @@ func _ready() -> void:
 	var d_three := ["Wire", "Steel", "Brass"]
 	var d_v5 := {"mode": "draft", "saveVersion": 7, "visits": Draft.round_of(4), "items": [], "elements": {}, "draft": {"phase": "ready", "n": 4, "opts": [], "nodes": [],
 		"rival": {"station": "Deep Mine", "round": Draft.round_of(4), "cards": d_three, "score": 1.0, "order": null}}}
-	d_v5 = Progress.upgrade(d_v5)
+	d_v5 = SaveUpgrade.upgrade(d_v5)
 	check(d_v5.draft.rival.score == floorf(DraftStations.rival_score(d_v5, d_three.map(func(n): return Catalog.mat_card(n)), null).total) and d_v5.draft.rival.score > 1, "save: the station faced scores without tier 1 suits")
-	var d_stops := Progress.upgrade({"mode": "draft", "saveVersion": 7, "visits": Draft.round_of(4), "items": ["Water"], "elements": {}, "checkLog": [{"v": Draft.round_of(3), "q": 500.0}], "draft": {"phase": "stations", "n": 4, "opts": ["Deep Mine"], "nodes": [], "stop": 0, "tier": 4, "leg": {"from": 0.0, "to": 400.0}, "rivals": {"Deep Mine": {"cards": d_three, "score": 1.0, "order": null}}}})
+	var d_stops := SaveUpgrade.upgrade({"mode": "draft", "saveVersion": 7, "visits": Draft.round_of(4), "items": ["Water"], "elements": {}, "checkLog": [{"v": Draft.round_of(3), "q": 500.0}], "draft": {"phase": "stations", "n": 4, "opts": ["Deep Mine"], "nodes": [], "stop": 0, "tier": 4, "leg": {"from": 0.0, "to": 400.0}, "rivals": {"Deep Mine": {"cards": d_three, "score": 1.0, "order": null}}}})
 	check(Draft.phase(d_stops) == "pick" and d_stops.draft.opts.size() == DraftPacks.OFFER, "save: a run choosing its station gets its packs first")
 	d_stops.draft.phase = "map"
 	Draft.advance(d_stops)
 	check(Draft.phase(d_stops) == "stations", "save: then its station again")
 	# Saves of the first version (SAVE_VERSION 2): no shops.
 	var d_old := {"mode": "draft", "saveVersion": 1, "items": ["Water"], "draft": {"phase": "shop", "n": 4, "opts": [], "shop": {"station": "The Ocean", "cards": ["Coral Reef"]}}}
-	var d_up_old := Progress.upgrade(d_old.duplicate(true))
+	var d_up_old := SaveUpgrade.upgrade(d_old.duplicate(true))
 	check(d_up_old.draft.phase == "ready" and not d_up_old.draft.has("shop") and not d_up_old.draft.has("caps"), "save: a run in a shop goes on to the next challenge")
 	d_old.draft = {"phase": "ready", "n": 4, "opts": [], "caps": ["Robot"]}
-	check(Progress.upgrade(d_old.duplicate(true)).items == ["Water", "Robot"], "save: a capstone not built yet is owned")
+	check(SaveUpgrade.upgrade(d_old.duplicate(true)).items == ["Water", "Robot"], "save: a capstone not built yet is owned")
 	d_old.draft = {"phase": "cards", "n": 4, "opts": ["Egg"], "shop": {"station": "The Ocean"}}
-	check(Progress.upgrade(d_old.duplicate(true)).draft.phase == "ready", "save: a shop pack's card choice too")
+	check(SaveUpgrade.upgrade(d_old.duplicate(true)).draft.phase == "ready", "save: a shop pack's card choice too")
 	d_old.draft = {"phase": "start", "n": 1, "opts": Data.t("STATION_BY_NAME").keys(), "shop": {}}
-	var d_st_old := Progress.upgrade(d_old.duplicate(true))
+	var d_st_old := SaveUpgrade.upgrade(d_old.duplicate(true))
 	check(d_st_old.draft.phase == "start" and d_st_old.draft.opts.size() == 3 and d_st_old.draft.opts.all(func(n): return Data.t("CAPSTONES").has(n)), "save: choosing a station: capstones now")
 	d_old.draft = {"phase": "pick", "n": 5, "opts": [{"kind": "suit", "name": "earth"}], "shop": {}}
-	check(Progress.upgrade(d_old.duplicate(true)).draft.phase == "pick", "save: a pack choice stays")
+	check(SaveUpgrade.upgrade(d_old.duplicate(true)).draft.phase == "pick", "save: a pack choice stays")
 	# Saves from before the board (SAVE_VERSION 3): 12 challenges, every 3rd a station's.
 	var d_v2 := {"mode": "draft", "saveVersion": 2, "visits": Draft.round_of(6), "demoStage": 1, "items": ["Water"], "checkLog": [{"v": Draft.round_of(5), "q": 900.0}],
 		"order": {"id": "suitSet", "p": "metal", "round": Draft.round_of(6)},
 		"draft": {"phase": "check", "n": 6, "opts": [], "log": [], "rival": {"station": "The City", "score": 10, "cards": [], "order": null, "round": Draft.round_of(6)}}}
-	var d_v3 := Progress.upgrade(d_v2.duplicate(true))
+	var d_v3 := SaveUpgrade.upgrade(d_v2.duplicate(true))
 	check(d_v3.draft.n == 11 and d_v3.visits == Draft.round_of(11) and DraftStations.rival(d_v3, int(d_v3.visits)) != null and int(d_v3.order.round) == int(d_v3.visits)
 		and d_v3.draft.stop == 2 and d_v3.draft.leg.to > 900, "save: an older run goes on at the same point of the longer one, its station's challenge too")
 	var d_first := {"mode": "draft", "saveVersion": 2, "visits": Draft.round_of(1), "items": ["Water"], "elements": {}, "checkLog": [{"v": Draft.round_of(1), "q": 400.0}],
 		"draft": {"phase": "check", "n": 1, "opts": [], "log": []}}
-	d_first = Progress.upgrade(d_first)
+	d_first = SaveUpgrade.upgrade(d_first)
 	Draft.finish(d_first, 2)
 	check(d_first.draft.has("leg") and d_first.draft.leg.to > 400, "save: an older run in its first challenge still gets its next stop")
 	d_v2.draft.n = 13
 	d_v2.visits = Draft.round_of(13)
-	check(Draft.grand(Progress.upgrade(d_v2.duplicate(true))), "save: at the Grand Exhibition, still there")
+	check(Draft.grand(SaveUpgrade.upgrade(d_v2.duplicate(true))), "save: at the Grand Exhibition, still there")
 	var d_far := {"mode": "draft", "saveVersion": 9, "visits": Draft.round_of(20), "elements": {}, "checkLog": [{"v": Draft.round_of(19), "q": 900.0}],
 		"draft": {"phase": "ready", "n": 20, "stop": DraftPath.STATIONS - 1, "leg": {"from": 0.0, "to": 800.0}}}
-	check(Draft.grand(Progress.upgrade(d_far.duplicate(true))), "save: past the finish already: the Grand Exhibition")
+	check(Draft.grand(SaveUpgrade.upgrade(d_far.duplicate(true))), "save: past the finish already: the Grand Exhibition")
 	d_far.draft.leg.to = 1000.0
-	check(not Draft.grand(Progress.upgrade(d_far)), "save: not there yet: on to it")
+	check(not Draft.grand(SaveUpgrade.upgrade(d_far)), "save: not there yet: on to it")
 	# Saves from before suit elements (SAVE_VERSION 4): added up by suit; other modes' stay.
 	var d_els := {"mode": "draft", "saveVersion": 3, "elements": {"Fe": 2.0, "Cu": 1.0, "K": 1.0}, "draft": {"phase": "ready", "n": 3}}
-	check(Progress.upgrade(d_els.duplicate(true)).elements == {"metal": 3.0, "reactive": 1.0}, "save: a run's elements added up by suit")
+	check(SaveUpgrade.upgrade(d_els.duplicate(true)).elements == {"metal": 3.0, "reactive": 1.0}, "save: a run's elements added up by suit")
 	d_els.mode = "classic"
-	check(Progress.upgrade(d_els.duplicate(true)).elements == d_els.elements, "save: Classic's elements as they were")
+	check(SaveUpgrade.upgrade(d_els.duplicate(true)).elements == d_els.elements, "save: Classic's elements as they were")
 	ds.draft.merge({"n": Draft.LAST, "phase": "check", "stop": 6, "rival": {"station": "The City", "score": 10, "cards": [], "round": Draft.round_of(Draft.LAST)}}, true)
 	Game.state = ds
 	Draft.set_round(ds)
@@ -1046,7 +1046,7 @@ func _ready() -> void:
 	var d_suit: String = Catalog.mat_card(d_one).pips[0]
 	DraftPacks.after_cards(d_sell)
 	check(Draft.phase(d_sell) == "sell", "sell: the very last, after the card")
-	var d_v6 := Progress.upgrade({"mode": "draft", "saveVersion": 6, "visits": Draft.round_of(4), "items": ["Fruit Cake"], "elements": {},
+	var d_v6 := SaveUpgrade.upgrade({"mode": "draft", "saveVersion": 6, "visits": Draft.round_of(4), "items": ["Fruit Cake"], "elements": {},
 		"draft": {"phase": "badges", "n": 4, "opts": ["prize_crop"], "from": {"kind": "gift"}, "scout": true}})
 	check(Draft.phase(d_v6) == "ready" and d_v6.draft.opts.is_empty() and not d_v6.draft.has("scout"), "save: a capstone's one-time bonus still to take: on without it")
 	d_sell = JSON.parse_string(JSON.stringify(d_sell))

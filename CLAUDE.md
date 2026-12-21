@@ -49,8 +49,8 @@ finished; a brand new player gets Quick Rules, then Classic).
 - Item icons: a new emoji needs `python godot/tools/fetch_icons.py` (Noto
   images, pre-approved). Hand-made art: `godot/assets/icons/` + `icons.json`.
 - Rules are code in `godot/core/` and `godot/game/` (no nodes, no drawing).
-- A rule or data change must still load older saves (`Progress.upgrade()`,
-  `SAVE_VERSION`).
+- A rule or data change must still load older saves (`SaveUpgrade.upgrade()` in
+  `game/save_upgrade.gd`, `SaveUpgrade.VERSION`).
 - Player-facing changes: `CHANGELOG.md`. Lasting decisions: PLAN.md
   "Decisions" (dated). Draft & Craft design: MECHANICS.md.
 

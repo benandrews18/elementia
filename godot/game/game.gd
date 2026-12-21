@@ -128,7 +128,7 @@ func fresh_state() -> Dictionary:
 		"bestMatScore": 0,  # the best challenge score this run
 	}
 	# Set later (absent from older saves; read with get() or Util.get_or()):
-	#   saveVersion (Progress.upgrade()), dev (changed in the Dev Panel), hand (the challenge's hand:
+	#   saveVersion (SaveUpgrade.upgrade()), dev (changed in the Dev Panel), hand (the challenge's hand:
 	#   Hand), checkRound / lastCheck / lastCheckedMat (the challenge being played and the last
 	#   one), usedOrders (challenges drawn), order (the one in force), matPlays (cards played
 	#   this challenge), tripDice (bonus dice for this trip), capstone / capsOn (the run's

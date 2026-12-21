@@ -376,7 +376,7 @@ R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R
 - **Rules never touch the screen.** `core/` and `game/` have no nodes, no
   drawing, no timers. Screens call actions and redraw on `state_changed`.
 - **Saves:** a rule or data change must still load older saves
-  (`Progress.upgrade()`, `saveVersion`).
+  (`SaveUpgrade.upgrade()`, `saveVersion`).
 - **Performance:** `check.py full` runs the redraw budget (`tests/perf.gd`).
   Scenes are instanced through `Tok.make()` (a scene nobody holds is re-read
   from disk by every `load()`).
