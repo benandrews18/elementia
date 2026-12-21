@@ -245,9 +245,13 @@ Are you sure?", _draft_lock_in.bind(true))
 		var rent: Array = Game.draft_do(DraftCaps.rent)  # Metropolis: paid as soon as the display is counted (the user, 2026-12-20)
 		if not rent.is_empty() and app.panel_node is DisplayMatScreen:
 			await _rent_show(app.panel_node, rent)
+			if not is_same(Game.state, s):  # left to the title during the animation
+				return
 		var grown: Array = Game.draft_do(DraftCaps.grow)  # Homestead: every card +1, its points seen going up (the user, 2026-12-20)
 		if not grown.is_empty() and app.panel_node is DisplayMatScreen:
 			await _grow_show(app.panel_node, grown)
+			if not is_same(Game.state, s):
+				return
 		if final:
 			_end_run()
 			return
@@ -313,10 +317,13 @@ func _rent_show(mat: DisplayMatScreen, rent: Array) -> void:
 			tw.tween_property(ic, "global_position", to, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 			tw.tween_callback(func():
 				Sfx.play("plink", i)
-				MatCount.bounce(ring, 1.4)
+				if is_instance_valid(ring):
+					MatCount.bounce(ring, 1.4)
 				ic.queue_free())
 			i += 1
 		await get_tree().create_timer(0.2).timeout
+		if not is_instance_valid(mat):  # the mat closed mid-animation
+			return
 	await get_tree().create_timer(0.6).timeout
 
 

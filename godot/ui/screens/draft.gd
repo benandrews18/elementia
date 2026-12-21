@@ -14,6 +14,7 @@ const PAD := 14.0  # the tiles' gap to the screen's sides
 var stale := false  # a redraw skipped under an open panel (App._sync)
 var _deck := Control.new()  # the deck's list under the packs (the user, 2026-12-10)
 var _rows := {}  # its rows by name
+var _list: ScrollContainer  # the deck list that holds _rows
 var _arriving: Array = []  # a pack's cards on their way into the list: hidden there till they land
 var _swooped := false  # the packs came in once
 
@@ -176,6 +177,7 @@ func _packs() -> void:
 ## The deck as rows by points, lowest first, as on the mat's choices.
 func _deck_list(y: float, under := 0.0) -> void:
 	var scroll := ScrollContainer.new()
+	_list = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.position = Vector2(0, y)
 	scroll.size = Vector2(size.x, size.y - HubBar.H - 30 - y - under)
@@ -261,7 +263,7 @@ func reveal(got: Array, done: Callable) -> void:
 func _land(layer: Control, cards: Array, got: Array, done: Callable) -> void:
 	var first: Control = _rows.get(got[0])
 	if first and is_instance_valid(first):  # the latest list's (an old one may still wait to be freed)
-		(first.get_parent().get_parent() as ScrollContainer).ensure_control_visible(first)
+		_list.ensure_control_visible(first)
 	await get_tree().process_frame
 	var floor_y := global_position.y + size.y - HubBar.H  # a row further down the list: they land on the hub's top edge, never behind it (the user, 2026-12-14)
 	var t := 0.5 if Juice.on() else 0.0
