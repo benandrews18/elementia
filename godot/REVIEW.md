@@ -239,6 +239,64 @@ or by an "on done" callback (33).
     reference; the flows' `get_parent()` is fine (they are App's own child
     nodes, set in `app.tscn`). Cost S.
 
+### R4 Whole-repo audit (2026-12-20)
+
+Skills: pt:ponytail-audit, gp:godot-testing. Load assumed: one player, one
+device, saves on the phone or in the browser. Read: the save code, the
+flows' awaits, tests/ and tools/ layout, every asset against the code.
+
+*Good, keep:* saves write a temp file and then swap it in, with errors
+handled (`progress.gd` `_write`); `upgrade()` has 20 checks in rules_test;
+the flows re-check "is this still the same run" after every wait
+(`is_same(Game.state, s)`); the Ghost Race's own seeded randoms are on
+purpose (the same ghost replays the same); no TODOs, no stray prints, 10
+`shortcut:` notes that name their limit. **No test framework** (GUT /
+gdUnit4, weighed with gp:godot-testing): keep the game's own harness, since
+`check.py` already gives one command, one `ALL PASSED` and the rules lock.
+An addon would add files and change nothing for the player.
+
+23. **Draft lock-in doesn't re-check the run after its waits**
+    (`ui/flow/draft_flow.gd:244-252`, `_rent_show` 296-320). After the
+    Metropolis rent animation (about 1-2 s) it goes on to `Game.draft_do(grow)`
+    and `finish_draft_check()` with no "still the same run?" check, which every
+    other flow has. `_rent_show` also reads `mat._mat_nodes` after each 0.2 s
+    wait without checking the mat still exists. *Case:* the player leaves to
+    the title screen during the rent animation, so the next steps act on
+    whatever `Game.state` is then, or touch a freed mat (an error). *Recommend:*
+    `if not is_same(Game.state, s): return` after each `await` there, and
+    `is_instance_valid(mat)` in the loop. Cost S. (Not reproduced; a rare case.)
+24. **tests/ mixes four kinds of files** (R1 #8). *Gates* that `check.py`
+    runs: parity, rules_test, ui_play, perf, ability_fit (plus `goldens/`,
+    `fixtures/`). *Screenshot tools*: shot, shot_batch, shot_states,
+    text_floor, chal_one, challenge_mock, results_mock, icon_sheet. *Sims*:
+    sim, draft_sim, missions_sim, `sim_*.json`, `sim_guide/`. *By hand*:
+    ghost_live (needs the internet), restart_audit. *Recommend:* keep the
+    gates in `tests/`, move the rest to `tests/shots/`, `tests/sims/`,
+    `tests/manual/`; update the paths in `check.py`, `shot_diff.py`,
+    `tools/sim.py`, `missions.gd`'s and `tok.gd`'s comments, PLAN.md and
+    MECHANICS.md. File moves only. Cost S-M.
+25. **`rules_test.gd`'s `_ready()` is one 1150-line function** (lines
+    109-1257). A newcomer can't find "the market's tests". *Recommend:* cut it
+    into named parts by topic (craft, market, mat, orders, missions, draft,
+    saves...), as `_badge_tests` and `_race_tests` already are and as
+    `ui_play` does. The same checks, same count; the rules lock proves
+    nothing moved. Cost S.
+26. **19 unused files.** `assets/icons/suit_disc_*.png` (4) and
+    `tools/suit_discs.py`, which makes them: replaced by `icons/v2/suit_*`.
+    `assets/ui/st_*.webp` (8): the old station art, replaced by
+    `icons/v2/st_*`. `assets/ui/btn_minus`, `btn_plus`, `btn_sort`;
+    `assets/icons/u1f306.png`, `u1f9f5.png`, `icons/v2/card_goal.png`.
+    (Checked against full paths, file names and the code that builds names.
+    Sounds, `mouse/N` and the 10 spare Quick Rules poses are named in code or
+    data, or are art kept on purpose: not in the list.) *Recommend:* grep
+    once more, then delete. Cost S.
+27. **One-off art scripts sit among the everyday tools** in `tools/`:
+    action_icons, art_sheet, badge_icons, cosmic_icons, mouse_poses,
+    sheet_icons, star_tile, suit_discs (#26). *Recommend:* move them
+    to `tools/art/`, leaving `tools/` = check, web, phone, view, shot_diff,
+    fetch_icons, make_sounds, recolour, sim, run_code, add_ghost. The README lists both
+    (R1 #7). Cost S.
+
 ---
 
 # Whole-game review (2026-11-27)
