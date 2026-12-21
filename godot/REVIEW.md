@@ -406,6 +406,90 @@ godot-prompter godot-ui, responsive-ui.
     `shot_states.gd` still used `_chip_nodes`, renamed in A2. Now
     `chip_nodes`; no other old name is left (checked all 30 A2 renames).
 
+### R7 Text (2026-12-20)
+
+Every line a player can read, in one list (`ui/`, `game/`, `core/`, the
+scenes, `game_data.json`: about 1,300 strings with the labels), read for
+the reading level, one word per thing, length and typos. The rule used
+below: **Quick Rules' word wins**, since that is where a player learns it.
+The Guided Tutorial's lines were read but left alone (out of the menus),
+and so were the Dev Panel's.
+
+44. **One thing, several names.** The words to keep, and where the others
+    are:
+
+    | Keep | Change | Where |
+    |---|---|---|
+    | turn | round, visit | `clock_info.tscn` ("Round 7 / 24", "starts a round", "every 3 rounds"), the shutter's "ROUND %d / %d", trophies "Reach visit 30/36", Settings' reset ("inventory and visits"). Draft & Craft's "Challenge n" and a ghost's "ROUNDS" stay: a different count |
+    | challenge | check, board check | Pass' "Finish this check now?", the reward's "until the next board check", "No discards left this check.", "final check" (order window, trophies), 4 trophies, Tutorial Messages' "Display Mat board checks", Challenge Test's "Pick a check" |
+    | suit | color, colour | Rainbow and Crop Rotation (`CHALLENGE_TEXT`, `STATION_RULES`), Fruit Cake, Prism, Meteorite, Layers; `fx_badge.gd`'s "element icons" |
+    | parts | components | the card window, the capstone pick, the pin tip, Inventory's search, Food Chain, the map's "Components for ... are here!" (Quick Rules' one "components" line too). "Ingredients" stays only in Combos' page and Fruit Cake, where it is about cooking, else parts |
+    | Quarks | Quark Score, Quark Points | the challenges tip (How to Play's goes with 34) |
+    | Items | Item Reference | the book's title and the To-Do List's empty line (its button says Items) |
+    | craft | complete a capstone project | the capstone pick (see 46) |
+
+    *Do it.*
+
+45. **A challenge has two names.** The shutter announces "Request: All 4
+    Suits (×1.5)"; the window that opens right after is titled "Rainbow"
+    (`order_info.gd`: `TITLES` for the shutter, `CHALLENGE_TEXT` for the
+    window). *The shutter says the window's name and line, "Rainbow: Play
+    cards of all 4 suits."; `TITLES` and `title_of` go.*
+
+46. **Intro sentences the UI rules no longer allow.** "Completing Capstone
+    Projects will guide your journey through Elementia!" (capstone pick),
+    "Pick what you'd like to convert into." and "Elements with 3 or more
+    can be converted." (element picker), Collections' two-line empty text,
+    History's hidden Intro (never shown), "Spend an Unknown Element to take
+    any card from your deck into your hand." (card pick). *Remove the
+    capstone, picker and History ones; "None yet" + the "?" for
+    Collections (with 35); "Take any card: 1 ?" (its image) for the pick.
+    "Choose a Capstone Project" becomes "Choose a Capstone".*
+
+47. **A restriction sounds like it always costs.** The challenges tip says
+    "Restrictions: ×0.75", and so does the shutter; the order window says it
+    right: "Broken: −25% Quarks". *The tip and the shutter say "Broken:
+    −25%" too.*
+
+48. **"Breakpoint" and other hard words.** Not taught in Quick Rules, and
+    not a kid's word: "below the first breakpoint", "Reach a challenge's
+    top breakpoint to earn one", Top Shelf's "at a board check (its "?")".
+    *"Not enough for the first prize", "Reach a challenge's top prize to
+    earn one."* Also "Generate Quarks from your display" -> "Make Quarks";
+    "Can't reach the ghost service. Check the internet and try again." ->
+    "No internet? Try again."; "No turn-by-turn detail recorded for this
+    run." -> "No turns saved for this run."
+
+49. **Card-set names mix two kinds of word.** Triplet, Quadruplet,
+    Quintuplet, then Hextuple, Septuple, Octuple, Nonuple, Decuple
+    (`mat_hand.gd:11`). *Triple, Quadruple, Quintuple, then as now
+    (Hextuple stays: the usual word starts with "sex").*
+
+50. **Marks and spelling.** "x2 / x3 / x4 points" on 6 badges, "×2"
+    everywhere else; "--" as a dash in 4 lines (Collections, Saved Layouts,
+    the capstone banner, the mat's "Make room first"); "..." and "…" mixed;
+    "Tier I" (order title, Draft) beside "Tier 1"; "Woah!" -> "Whoa!";
+    "Increase a card's score by +10 points." -> "A card gains +10 points.";
+    toasts with and without a full stop ("No room on the mat" beside "Your
+    hand is full."). *One sweep: ×, a full stop or two short sentences for "--",
+    "...", "Tier 1", a stop on every full sentence.*
+
+51. **Sentences longer than the phone wants.** Quick Rules' capstone card
+    (5 lines, two of them saying "biggest" things) -> "These are the
+    Capstones {🏆}, the biggest items in the game! They need parts from
+    almost every station, and give HUGE bonuses."; the Fruit Cake button
+    ("Ones not in your deck are for this challenge only." -> "New ones last
+    this challenge."); the reset windows (Settings, Dev Tools). "Pinned
+    Items - Tap an item to track it!" -> "Tap to track". *Do it.*
+
+52. **A title that wraps to a second line:** "Display Mat Challenges"
+    (the challenges tip). *"Challenges".*
+
+Checked and fine: item, element, station, badge, mission and trophy names
+have no typos; every button is 1 or 2 words except the choices that need
+more; the "×2" on a trophy tile and the "—" in a history row are fine as
+they are (a count, and "none").
+
 ---
 
 # Whole-game review (2026-11-27)
