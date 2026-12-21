@@ -106,9 +106,36 @@ func _sounds() -> void:
 			check(Sfx._stream(f) != null, "sounds: %s's file %s" % [n, f])
 
 
+# Handed from one part to the next (the parts run in _ready's order):
+var keep_state: Dictionary  # the Classic run, kept while the other modes play (_mode_tests)
+var ds: Dictionary  # the Draft & Craft run (_draft_tests on)
+var big: Array  # the tier 2-3 cards, and a capstone (_hand_tests)
+var capst: String
+
+
 func _ready() -> void:
 	Progress.autosave = false
 	_sounds()
+	_basics()
+	_mat_tests()
+	_run_tests()
+	_craft_and_pins()
+	_saves_and_dev()
+	_hand_tests()
+	_mode_tests()
+	_draft_tests()
+	_draft_save_tests()
+	_selling_tests()
+	_classic_mat_tests()
+	_safe_area()
+	_race_tests()
+	_badge_tests()
+	print("rules_test: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+## Util, converting, "?", suit costs, the Market's rows, a challenge reroll.
+func _basics() -> void:
 	# Util
 	check(Util.js_round(2.5) == 3 and Util.js_round(-2.5) == -2, "js_round halves up like Math.round")
 	check(Util.stable_sort([[1, "a"], [0, "b"], [1, "c"]], func(x, y): return x[0] - y[0]).map(func(x): return x[1]) == ["b", "a", "c"], "stable_sort keeps ties in order")
@@ -167,8 +194,11 @@ func _ready() -> void:
 	check(Game.reroll_order() and Orders.key(s.order) != "drought:organic" and s.emptyElements == 0 and s.usedOrders.size() == 2, "reroll swaps the challenge for a ?")
 	check(not Game.reroll_order(), "no reroll without a ?")
 
+
+## The mat: placing, a full mat, capstone room.
+func _mat_tests() -> void:
 	# Mat: placing, full mat, capstone room, Last
-	s = fresh()
+	var s := fresh()
 	s.visits = 19  # fully grown
 	var t2: Array = Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION").map(func(c): return c.name).slice(0, 9)
 	var cap: String = Data.t("CAPSTONES")[0]
@@ -194,10 +224,13 @@ func _ready() -> void:
 	s.erase("capsOn")
 	check(Game.toggle_mat_card(t2[0]) == "" and Game.toggle_mat_card(t2[1]) == "", "cards come off")
 
+
+## A run: starting, trophies, History, the last turn, overtime.
+func _run_tests() -> void:
 	# Starting a run
 	var capstone: String = Data.t("CAPSTONES")[2]
 	Game.start_run(capstone)
-	s = Game.state
+	var s: Dictionary = Game.state
 	var home: String = Data.t("CORE_ITEM_STATION")[capstone]
 	var gift := Catalog.sorted_dice(Catalog.station(home))
 	check(int(s.visits) == 1 and Game.ctx.current == home, "run starts at the capstone's station")
@@ -258,8 +291,11 @@ func _ready() -> void:
 	Game.go_map()
 	check(s.ended and s.reachedHardLimit, "visit 40: the run ends")
 
+
+## Crafting, Collections, layouts, the To-Do hint, pins and tracking.
+func _craft_and_pins() -> void:
 	# craft() asks for suit-cost picks; craft_raw() is only the replayed rule
-	s = fresh()
+	var s := fresh()
 	var costly := ""
 	for n in Data.t("ITEM_SUIT_COST_TABLE"):
 		if Catalog.entry(n) != null and not Data.t("ITEM_SUIT_COST_TABLE")[n].is_empty():
@@ -344,6 +380,9 @@ func _ready() -> void:
 	Game.track(leaf)
 	check(Game.craft(leaf) and Game.ctx.tracked == null, "crafting the tracked item (%s) stops tracking it" % leaf)
 
+
+## Saving and loading, save versions, Developer mode.
+func _saves_and_dev() -> void:
 	# A save made mid-visit resumes at that station (Godot only); leaving
 	# for the map forgets it.
 	fresh()
@@ -376,7 +415,7 @@ func _ready() -> void:
 	# Dev mode (dev.js): a jump marks the run; its clock, check round and
 	# challenge follow the turn; grants skip the cost; snapshots round-trip;
 	# a dev run's History entry goes to its own list.
-	s = fresh()
+	var s := fresh()
 	Dev.grant([""])
 	Dev.grant_tree("")
 	Dev.remove("Robot")
@@ -423,15 +462,18 @@ func _ready() -> void:
 	check(Game.lock_in_ends_run(), "dev: the options only work with Developer mode on")
 	Progress.prefs = prefs_was
 
+
+## Playing cards at a Classic challenge (core/hand.gd).
+func _hand_tests() -> void:
 	# Card playing at checks (core/hand.gd)
 	var by_tier := {}
 	for n in Data.t("CORE_ITEM_NAMES"):
 		var mc = Catalog.mat_card(n)
 		if mc != null and not ["Metropolis", "Maglev Train"].has(n):  # those two reshape the mat
 			by_tier[mc.tier] = by_tier.get(mc.tier, []) + [n]
-	var big: Array = by_tier.keys().filter(func(t): return t != "MATERIAL" and t != "CAPSTONE").reduce(func(a, t): return a + by_tier[t], [])
-	var capst: String = by_tier.CAPSTONE[0]
-	s = fresh()
+	big = by_tier.keys().filter(func(t): return t != "MATERIAL" and t != "CAPSTONE").reduce(func(a, t): return a + by_tier[t], [])
+	capst = by_tier.CAPSTONE[0]
+	var s := fresh()
 	s.visits = 2  # stage 0: three open slots
 	s.items = big.slice(0, 12) + ["H"]
 	s.mat = big.slice(0, 2)
@@ -514,8 +556,12 @@ func _ready() -> void:
 	s.mat = []
 	s.matPlays = []
 	# Cruise Ship's Grand Voyage (the user, 2026-11-26): +1 multiplier per capstone crafted this run.
+
+
+## Hard Mode, Zen and Missions.
+func _mode_tests() -> void:
 	# Hard Mode (the user, 2026-11-28): an item breaks on its 3rd use as a part.
-	var keep_state := Game.state
+	keep_state = Game.state
 	Game.state = Game.fresh_state()
 	Game.state.mode = "hard"
 	Game.state.items = ["Water", "Tree"]
@@ -579,8 +625,12 @@ func _ready() -> void:
 		"zen: only end-game cards seen in Classic")
 	Progress.prefs = keep_prefs
 	Progress.history = keep_past
+
+
+## Draft & Craft: a run, buying, "?", activating, the station rules, the board's rewards.
+func _draft_tests() -> void:
 	Game.start_draft()
-	var ds := Game.state
+	ds = Game.state
 	check(Draft.phase(ds) == "start" and ds.draft.opts.size() == 3 and ds.draft.opts.all(func(n): return Data.t("CAPSTONES").has(n)) and DraftPacks.open_start_pack(ds).is_empty(),
 		"draft: 1 of 3 capstones first")
 	for st in Data.t("STATION_BY_NAME"):
@@ -989,6 +1039,10 @@ func _ready() -> void:
 	d_stops.draft.phase = "map"
 	Draft.advance(d_stops)
 	check(Draft.phase(d_stops) == "stations", "save: then its station again")
+
+
+## Older saves of Draft & Craft load (SaveUpgrade); then the run's last challenge.
+func _draft_save_tests() -> void:
 	# Saves of the first version (SAVE_VERSION 2): no shops.
 	var d_old := {"mode": "draft", "saveVersion": 1, "items": ["Water"], "draft": {"phase": "shop", "n": 4, "opts": [], "shop": {"station": "The Ocean", "cards": ["Coral Reef"]}}}
 	var d_up_old := SaveUpgrade.upgrade(d_old.duplicate(true))
@@ -1037,6 +1091,10 @@ func _ready() -> void:
 	DraftPay.sell(ds, [])
 	Draft.advance(ds)
 	check(Draft.phase(ds) == "ready", "draft: then on")
+
+
+## Draft & Craft: selling cards to a beaten station.
+func _selling_tests() -> void:
 	# Selling to a beaten station (MECHANICS.md "F4", step 4).
 	var d_sell := {"mode": "draft", "visits": Draft.round_of(4), "elements": {}, "items": ["Robot", "Water", "Sand", "Wire", "Steel", "Glass", "Clay", "Brass"],
 		"ups": {"Water": 1}, "cardBonus": {"Water": 2, "Sand": 2}, "draft": {"phase": "cards", "n": 4, "opts": [], "stop": 1, "leg": {"from": 0.0, "to": 1000.0}, "buyer": "The Ocean"}}
@@ -1106,6 +1164,10 @@ func _ready() -> void:
 	ds.draft.merge({"n": 40, "phase": "check"}, true)
 	Draft.finish(ds, 3)
 	check(not ds.ended, "draft: no turn cap: only the finish ends a run (the user, 2026-12-20)")
+
+
+## Back to the Classic run: Grand Voyage, reading a card, draws, capstones, challenges, the Market.
+func _classic_mat_tests() -> void:
 	var keep_hist := Progress.history
 	Progress.history = [{"mode": "hard", "checks": [{"final": true}]}, {"checks": [{"v": 3}]}]
 	var no := Progress.finished_classic()
@@ -1113,6 +1175,7 @@ func _ready() -> void:
 	check(not no and Progress.finished_classic(), "the modes unlock after a normal game played to its final check")
 	Progress.history = keep_hist
 	Game.state = keep_state
+	var s: Dictionary = Game.state  # the Classic run the hand tests played
 	Game.ctx.erase("broken")
 	var gv := Game.fresh_state()
 	gv.visits = 20
@@ -1152,7 +1215,7 @@ func _ready() -> void:
 	check(Hand.suit_cards(mhd, Data.t("SUIT_CORE_ELEMENTS").metal[0], mcs) == ["Egg"] and Hand.suit_cards(mhd, Data.t("SUIT_CORE_ELEMENTS").metal[0]).is_empty(), "card: a gained icon draws it")
 
 	# Draws paid from stock.
-	hd = {"deck": big.slice(4, 12), "hand": [], "discards": [], "fresh": [], "tosses": 1}
+	var hd: Dictionary = {"deck": big.slice(4, 12), "hand": [], "discards": [], "fresh": [], "tosses": 1}
 	var twant: String = hd.deck[3]
 	var tsuit: String = Catalog.mat_card(twant).pips[0]
 	var tsym: String = Data.t("SUIT_CORE_ELEMENTS")[tsuit][0]
@@ -1243,15 +1306,14 @@ func _ready() -> void:
 	var gb: float = Mat.score(Mat.on_mat(s), s, {}).total
 	check(Hand.gain(s, {}, [big[0]], gb) == Hand.gain(s, {}, [big[0]]), "hand: a preview with the mat's score passed in gives the same change")
 
+
+## The safe area (main.gd).
+func _safe_area() -> void:
 	# The safe area (main.gd): a 1080x2400 phone drawn at 390 design pixels
 	# wide, a 96px notch strip and a 48px gesture bar -> the app moves in.
 	var ins: Vector2 = load("res://main.gd").safe_insets(Rect2i(0, 96, 1080, 2400 - 96 - 48), Vector2i.ZERO, Vector2i(1080, 2400), Vector2(390, 866.7))
 	check(ins.distance_to(Vector2(96, 48) * 866.7 / 2400) < 0.01, "safe area insets: %s" % ins)
 	check(load("res://main.gd").safe_insets(Rect2i(0, 0, 390, 844), Vector2i.ZERO, Vector2i(390, 844), Vector2(390, 844)) == Vector2.ZERO, "a desktop window: no inset")
-	_race_tests()
-	_badge_tests()
-	print("rules_test: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
-	get_tree().quit(0 if fails == 0 else 1)
 
 ## Draft & Craft's score badges (core/badges.gd): each alone, on a mat it
 ## suits, scores more than no badge.
