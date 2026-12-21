@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21
+
+- Draft & Craft: your opening packs always hold one whole collection, whichever station you start at (like the Bakery's Micro Sugars).
+- Race a Ghost: losing to the ghost at a station no longer gives its badge and cards.
+
 ## 2026-12-20
 
 - Draft & Craft is one mode now: 6 stations and a finish flag at 50,000 Quarks (about 12-20 turns). The full-length game and Quick are gone; a game you left goes on, on the new board.

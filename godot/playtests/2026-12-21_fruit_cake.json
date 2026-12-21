@@ -1,0 +1,1238 @@
+[
+ {
+  "bingoCard": null,
+  "bingoLinesCompleted": [],
+  "capstones": [
+   "Fruit Cake"
+  ],
+  "checks": [
+   {
+    "m": [
+     "Chocolate",
+     "Egg",
+     "Furnace",
+     "Yeast"
+    ],
+    "q": 336,
+    "v": 303
+   },
+   {
+    "m": [
+     "Chocolate",
+     "DNA",
+     "Sugar",
+     "Water",
+     "Yeast"
+    ],
+    "q": 869,
+    "v": 306
+   },
+   {
+    "m": [
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Sugar",
+     "Yeast"
+    ],
+    "q": 1989,
+    "v": 309
+   },
+   {
+    "m": [
+     "Apple",
+     "Chocolate",
+     "DNA",
+     "Sugar",
+     "Water",
+     "Yeast"
+    ],
+    "q": 2688,
+    "v": 312
+   },
+   {
+    "m": [
+     "Apple",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Water",
+     "Yeast"
+    ],
+    "q": 948,
+    "v": 315
+   },
+   {
+    "m": [
+     "Apple",
+     "Chocolate",
+     "DNA",
+     "Egg",
+     "Furnace",
+     "Sugar",
+     "Water",
+     "Yeast"
+    ],
+    "q": 3525,
+    "v": 318
+   },
+   {
+    "m": [
+     "Apple",
+     "Banana",
+     "Chocolate",
+     "DNA",
+     "Egg",
+     "Furnace",
+     "Steel",
+     "Sugar",
+     "Water",
+     "Yeast"
+    ],
+    "q": 6400,
+    "v": 321
+   },
+   {
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Sugar",
+     "Yeast"
+    ],
+    "q": 6688,
+    "v": 324
+   },
+   {
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Biofuel",
+     "Chocolate",
+     "DNA",
+     "Egg",
+     "Furnace",
+     "Water",
+     "Yeast"
+    ],
+    "q": 7656,
+    "v": 327
+   },
+   {
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Brass",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Sugar",
+     "Volcano",
+     "Water",
+     "Yeast"
+    ],
+    "q": 8569,
+    "v": 330
+   },
+   {
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Chocolate",
+     "Farm",
+     "Furnace",
+     "Sugar",
+     "Volcano",
+     "Water",
+     "Yeast"
+    ],
+    "q": 10088,
+    "v": 333
+   },
+   {
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Orca",
+     "Volcano",
+     "Water",
+     "Yeast"
+    ],
+    "q": 6975,
+    "v": 336
+   },
+   {
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Orca",
+     "Sugar",
+     "Volcano",
+     "Yeast"
+    ],
+    "q": 11502,
+    "v": 339
+   }
+  ],
+  "date": "2026-12-21T07:10:20Z",
+  "deck": [
+   "Fruit Cake",
+   "Sugar",
+   "DNA",
+   "Yeast",
+   "Water",
+   "Furnace",
+   "Chocolate",
+   "Apple",
+   "Banana",
+   "Banana Bread",
+   "Volcano",
+   "Orca",
+   "Plastic"
+  ],
+  "draft": [
+   {
+    "got": "Fruit Cake",
+    "k": "capstone",
+    "n": 1,
+    "of": [
+     "Coral Reef",
+     "Metropolis",
+     "Fruit Cake"
+    ]
+   },
+   {
+    "got": "The Bakery",
+    "k": "gather",
+    "n": 1,
+    "of": [
+     "The Bakery"
+    ],
+    "pay": "organic,reactive,earth,metal"
+   },
+   {
+    "elements": {
+     "earth": 1,
+     "metal": 1,
+     "organic": 1,
+     "reactive": 1
+    },
+    "goal": 41,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Chocolate",
+     "Egg",
+     "Furnace",
+     "Yeast"
+    ],
+    "n": 1,
+    "q": 336,
+    "t": 4,
+    "ups": {}
+   },
+   {
+    "got": "The Bakery",
+    "k": "gather",
+    "n": 2,
+    "of": [
+     "The Bakery"
+    ],
+    "pay": "organic,organic"
+   },
+   {
+    "got": "The Bakery",
+    "k": "gather",
+    "n": 2,
+    "of": [
+     "The Bakery"
+    ],
+    "pay": "organic,reactive"
+   },
+   {
+    "got": "sugar_rush",
+    "k": "badge",
+    "n": 2,
+    "of": [
+     "layers",
+     "fresh_oven",
+     "sugar_rush"
+    ]
+   },
+   {
+    "got": "Chocolate",
+    "k": "card",
+    "lv": 1,
+    "n": 2,
+    "of": [
+     "Chocolate",
+     "Water",
+     "Furnace"
+    ]
+   },
+   {
+    "got": "Light Bulb,Rubber,Bone",
+    "k": "sell",
+    "n": 2,
+    "pay": "reactive"
+   },
+   {
+    "at": 0,
+    "got": "Rubber",
+    "k": "node",
+    "n": 2,
+    "of": [
+     "Rubber"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 1,
+     "metal": 1,
+     "organic": 3,
+     "reactive": 1
+    },
+    "goal": null,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Chocolate",
+     "DNA",
+     "Sugar",
+     "Water",
+     "Yeast"
+    ],
+    "n": 2,
+    "q": 869,
+    "t": 4,
+    "ups": {
+     "Chocolate": 1
+    }
+   },
+   {
+    "got": "Greenhouse",
+    "k": "gather",
+    "n": 3,
+    "of": [
+     "The City",
+     "Greenhouse",
+     "Deep Mine"
+    ],
+    "pay": "earth,reactive,earth"
+   },
+   {
+    "got": "Greenhouse",
+    "k": "pack",
+    "n": 3,
+    "of": [
+     "organic",
+     "Greenhouse"
+    ]
+   },
+   {
+    "got": "Apple",
+    "k": "card",
+    "lv": 1,
+    "n": 3,
+    "of": [
+     "Apple",
+     "Natural Gas",
+     "Fertilizer"
+    ]
+   },
+   {
+    "at": 1,
+    "got": "2 metal",
+    "k": "node",
+    "n": 3
+   },
+   {
+    "got": "Greenhouse",
+    "k": "station",
+    "n": 3,
+    "of": [
+     "Greenhouse 144",
+     "The City 162",
+     "Deep Mine 216"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 3,
+     "metal": 3,
+     "organic": 2,
+     "reactive": 2
+    },
+    "goal": 144,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Sugar",
+     "Yeast"
+    ],
+    "n": 3,
+    "q": 1989,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1
+    }
+   },
+   {
+    "got": "Greenhouse",
+    "k": "gather",
+    "n": 4,
+    "of": [
+     "Greenhouse"
+    ],
+    "pay": "reactive,organic"
+   },
+   {
+    "got": "Greenhouse",
+    "k": "gather",
+    "n": 4,
+    "of": [
+     "Greenhouse"
+    ],
+    "pay": "reactive,earth"
+   },
+   {
+    "got": "sprout",
+    "k": "badge",
+    "n": 4,
+    "of": [
+     "cross_pollination",
+     "sprout",
+     "green_thumb"
+    ]
+   },
+   {
+    "got": "DNA",
+    "k": "card",
+    "lv": 1,
+    "n": 4,
+    "of": [
+     "Natural Gas",
+     "Sugar",
+     "DNA"
+    ]
+   },
+   {
+    "got": "Rubber,Clock",
+    "k": "sell",
+    "n": 4,
+    "pay": "reactive"
+   },
+   {
+    "at": 3,
+    "got": "2 organic",
+    "k": "node",
+    "n": 4
+   },
+   {
+    "at": 2,
+    "got": "Wire",
+    "k": "node",
+    "n": 4,
+    "of": [
+     "Wire"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 3,
+     "metal": 3,
+     "organic": 4,
+     "reactive": 5
+    },
+    "goal": null,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Chocolate",
+     "DNA",
+     "Sugar",
+     "Water",
+     "Yeast"
+    ],
+    "n": 4,
+    "q": 2688,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   },
+   {
+    "got": "Old Growth Forest",
+    "k": "gather",
+    "n": 5,
+    "of": [
+     "Deep Mine",
+     "The Observatory",
+     "Old Growth Forest"
+    ],
+    "pay": "earth,organic,earth"
+   },
+   {
+    "got": "Galactic Pack",
+    "k": "pack",
+    "n": 5,
+    "of": [
+     "Galactic Pack",
+     "Greenhouse"
+    ]
+   },
+   {
+    "got": "space_dock",
+    "k": "galactic",
+    "n": 5,
+    "of": [
+     "big_bang",
+     "space_dock",
+     "asteroid_mine"
+    ]
+   },
+   {
+    "got": "Greenhouse",
+    "k": "station",
+    "n": 5,
+    "of": [
+     "Greenhouse 336",
+     "Old Growth Forest 342",
+     "Deep Mine 396"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 5,
+     "metal": 3,
+     "organic": 5,
+     "reactive": 5
+    },
+    "goal": 336,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Water",
+     "Yeast"
+    ],
+    "n": 5,
+    "q": 948,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   },
+   {
+    "got": "Greenhouse",
+    "k": "gather",
+    "n": 6,
+    "of": [
+     "Greenhouse"
+    ],
+    "pay": "reactive,earth"
+   },
+   {
+    "got": "Greenhouse",
+    "k": "gather",
+    "n": 6,
+    "of": [
+     "Greenhouse"
+    ],
+    "pay": "earth,earth"
+   },
+   {
+    "got": "cross_pollination",
+    "k": "badge",
+    "n": 6,
+    "of": [
+     "seed_tray",
+     "prize_crop",
+     "cross_pollination"
+    ]
+   },
+   {
+    "got": "",
+    "k": "skip",
+    "n": 6,
+    "of": [
+     "Grain",
+     "Chicken",
+     "Bicycle"
+    ]
+   },
+   {
+    "got": "Wire,Sand",
+    "k": "sell",
+    "n": 6,
+    "pay": ""
+   },
+   {
+    "at": 4,
+    "got": "2 organic",
+    "k": "node",
+    "n": 6
+   },
+   {
+    "at": 5,
+    "got": "1 ?",
+    "k": "node",
+    "n": 6
+   },
+   {
+    "got": "The Ocean",
+    "k": "station",
+    "n": 6,
+    "of": [
+     "The City 368",
+     "The Observatory 419",
+     "The Ocean 419"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 8,
+     "metal": 3,
+     "organic": 6,
+     "reactive": 5
+    },
+    "goal": 419,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Chocolate",
+     "DNA",
+     "Egg",
+     "Furnace",
+     "Sugar",
+     "Water",
+     "Yeast"
+    ],
+    "n": 6,
+    "q": 3525,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   },
+   {
+    "got": "The Ocean",
+    "k": "gather",
+    "n": 7,
+    "of": [
+     "The Ocean"
+    ],
+    "pay": "organic,organic"
+   },
+   {
+    "got": "The Ocean",
+    "k": "gather",
+    "n": 7,
+    "of": [
+     "The Ocean"
+    ],
+    "pay": "earth,organic"
+   },
+   {
+    "got": "small_school",
+    "k": "badge",
+    "n": 7,
+    "of": [
+     "low_tide",
+     "small_school",
+     "message_bottle"
+    ]
+   },
+   {
+    "got": "Banana",
+    "k": "card",
+    "n": 7,
+    "of": [
+     "Cloud",
+     "Banana",
+     "Lighthouse"
+    ]
+   },
+   {
+    "at": 7,
+    "got": "1 ?",
+    "k": "node",
+    "n": 7
+   },
+   {
+    "at": 6,
+    "got": "Steel",
+    "k": "node",
+    "n": 7,
+    "of": [
+     "Steel"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 9,
+     "metal": 3,
+     "organic": 6,
+     "reactive": 5
+    },
+    "goal": null,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Banana",
+     "Chocolate",
+     "DNA",
+     "Egg",
+     "Furnace",
+     "Steel",
+     "Sugar",
+     "Water",
+     "Yeast"
+    ],
+    "n": 7,
+    "q": 6400,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   },
+   {
+    "got": "Old Growth Forest",
+    "k": "gather",
+    "n": 8,
+    "of": [
+     "Deep Mine",
+     "The City",
+     "Old Growth Forest"
+    ],
+    "pay": "organic,earth,earth"
+   },
+   {
+    "got": "Tier IV",
+    "k": "pack",
+    "n": 8,
+    "of": [
+     "Galactic Pack",
+     "Tier IV"
+    ]
+   },
+   {
+    "got": "Banana Bread",
+    "k": "card",
+    "n": 8,
+    "of": [
+     "Solar System",
+     "Banana Bread",
+     "Helicopter"
+    ]
+   },
+   {
+    "got": "The Power Plant",
+    "k": "station",
+    "n": 8,
+    "of": [
+     "The Ocean 1237",
+     "The Observatory 1248",
+     "The Power Plant 1254"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 11,
+     "metal": 3,
+     "organic": 6,
+     "reactive": 4
+    },
+    "goal": 1254,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Sugar",
+     "Yeast"
+    ],
+    "n": 8,
+    "q": 6688,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   },
+   {
+    "got": "The Power Plant",
+    "k": "gather",
+    "n": 9,
+    "of": [
+     "The Power Plant"
+    ],
+    "pay": "reactive,metal"
+   },
+   {
+    "got": "The Power Plant",
+    "k": "gather",
+    "n": 9,
+    "of": [
+     "The Power Plant"
+    ],
+    "pay": "reactive,reactive"
+   },
+   {
+    "got": "power_surge",
+    "k": "badge",
+    "n": 9,
+    "of": [
+     "spare_battery",
+     "booster",
+     "power_surge"
+    ]
+   },
+   {
+    "got": "Biofuel",
+    "k": "card",
+    "n": 9,
+    "of": [
+     "Fiberglass",
+     "Biofuel",
+     "Turbine Blade"
+    ]
+   },
+   {
+    "got": "Steel",
+    "k": "sell",
+    "n": 9,
+    "pay": ""
+   },
+   {
+    "at": 8,
+    "got": "3 metal",
+    "k": "node",
+    "n": 9
+   },
+   {
+    "at": 9,
+    "got": "Brass",
+    "k": "node",
+    "n": 9,
+    "of": [
+     "Brass"
+    ]
+   },
+   {
+    "got": "Deep Mine",
+    "k": "station",
+    "n": 9,
+    "of": [
+     "The Ocean 1395",
+     "The City 1408",
+     "Deep Mine 1440"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 11,
+     "metal": 6,
+     "organic": 5,
+     "reactive": 6
+    },
+    "goal": 1440,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Biofuel",
+     "Chocolate",
+     "DNA",
+     "Egg",
+     "Furnace",
+     "Water",
+     "Yeast"
+    ],
+    "n": 9,
+    "q": 7656,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   },
+   {
+    "got": "Deep Mine",
+    "k": "gather",
+    "n": 10,
+    "of": [
+     "Deep Mine"
+    ],
+    "pay": "earth,organic"
+   },
+   {
+    "got": "Deep Mine",
+    "k": "gather",
+    "n": 10,
+    "of": [
+     "Deep Mine"
+    ],
+    "pay": "metal,metal"
+   },
+   {
+    "got": "dig_deeper",
+    "k": "badge",
+    "n": 10,
+    "of": [
+     "dig_deeper",
+     "under_pressure",
+     "rough_diamond"
+    ],
+    "out": "small_school"
+   },
+   {
+    "got": "Volcano",
+    "k": "card",
+    "n": 10,
+    "of": [
+     "Diamond",
+     "Volcano",
+     "Furnace"
+    ]
+   },
+   {
+    "got": "Biofuel,Egg",
+    "k": "sell",
+    "n": 10,
+    "pay": "organic,organic"
+   },
+   {
+    "at": 10,
+    "got": "3 metal",
+    "k": "node",
+    "n": 10
+   },
+   {
+    "elements": {
+     "earth": 12,
+     "metal": 11,
+     "organic": 6,
+     "reactive": 4
+    },
+    "goal": null,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Brass",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Sugar",
+     "Volcano",
+     "Water",
+     "Yeast"
+    ],
+    "n": 10,
+    "q": 8569,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   },
+   {
+    "got": "Greenhouse",
+    "k": "gather",
+    "n": 11,
+    "of": [
+     "The Ocean",
+     "Greenhouse",
+     "Deep Mine"
+    ],
+    "pay": "earth,reactive,earth"
+   },
+   {
+    "got": "Galactic Pack",
+    "k": "pack",
+    "n": 11,
+    "of": [
+     "Galactic Pack",
+     "organic"
+    ]
+   },
+   {
+    "got": "venus",
+    "k": "galactic",
+    "n": 11,
+    "of": [
+     "venus",
+     "gravity",
+     "asteroid_mine"
+    ]
+   },
+   {
+    "got": "Chocolate",
+    "k": "venus",
+    "n": 11
+   },
+   {
+    "got": "Volcano",
+    "k": "venus",
+    "n": 11
+   },
+   {
+    "got": "Banana Bread",
+    "k": "venus",
+    "n": 11
+   },
+   {
+    "at": 11,
+    "got": "Farm",
+    "k": "node",
+    "n": 11,
+    "of": [
+     "Farm"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 14,
+     "metal": 11,
+     "organic": 6,
+     "reactive": 5
+    },
+    "goal": null,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Chocolate",
+     "Farm",
+     "Furnace",
+     "Sugar",
+     "Volcano",
+     "Water",
+     "Yeast"
+    ],
+    "n": 11,
+    "q": 10088,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   },
+   {
+    "got": "Greenhouse",
+    "k": "gather",
+    "n": 12,
+    "of": [
+     "Old Growth Forest",
+     "Greenhouse",
+     "The City"
+    ],
+    "pay": "earth,earth,reactive"
+   },
+   {
+    "got": "organic",
+    "k": "pack",
+    "n": 12,
+    "of": [
+     "organic",
+     "metal"
+    ]
+   },
+   {
+    "got": "Orca",
+    "k": "card",
+    "n": 12,
+    "of": [
+     "Rainbow",
+     "Orca",
+     "Fertilizer"
+    ]
+   },
+   {
+    "got": "The City",
+    "k": "station",
+    "n": 12,
+    "of": [
+     "Deep Mine 2639",
+     "The Bakery 2641",
+     "The City 2704"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 16,
+     "metal": 11,
+     "organic": 4,
+     "reactive": 6
+    },
+    "goal": 2704,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Orca",
+     "Volcano",
+     "Water",
+     "Yeast"
+    ],
+    "n": 12,
+    "q": 6975,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   },
+   {
+    "got": "The City",
+    "k": "gather",
+    "n": 13,
+    "of": [
+     "The City"
+    ],
+    "pay": "earth,metal"
+   },
+   {
+    "got": "The City",
+    "k": "gather",
+    "n": 13,
+    "of": [
+     "The City"
+    ],
+    "pay": "earth,reactive"
+   },
+   {
+    "got": "high_rise",
+    "k": "badge",
+    "n": 13,
+    "of": [
+     "savings_bank",
+     "building_permit",
+     "high_rise"
+    ],
+    "out": "dig_deeper"
+   },
+   {
+    "got": "",
+    "k": "skip",
+    "n": 13,
+    "of": [
+     "Building",
+     "Library",
+     "Book"
+    ]
+   },
+   {
+    "got": "Farm,Brass",
+    "k": "sell",
+    "n": 13,
+    "pay": "earth"
+   },
+   {
+    "at": 12,
+    "got": "3 organic",
+    "k": "node",
+    "n": 13
+   },
+   {
+    "at": 13,
+    "got": "Plastic",
+    "k": "node",
+    "n": 13,
+    "of": [
+     "Plastic"
+    ]
+   },
+   {
+    "elements": {
+     "earth": 19,
+     "metal": 10,
+     "organic": 7,
+     "reactive": 7
+    },
+    "goal": null,
+    "got": "",
+    "k": "check",
+    "m": [
+     "Apple",
+     "Banana",
+     "Banana Bread",
+     "Chocolate",
+     "DNA",
+     "Furnace",
+     "Orca",
+     "Sugar",
+     "Volcano",
+     "Yeast"
+    ],
+    "n": 13,
+    "q": 11502,
+    "t": 4,
+    "ups": {
+     "Apple": 1,
+     "Chocolate": 1,
+     "DNA": 1
+    }
+   }
+  ],
+  "itemScore": 161,
+  "mode": "draft",
+  "score": 11502,
+  "seed": 453717919,
+  "visitLog": [],
+  "visits": 13
+ }
+]

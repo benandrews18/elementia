@@ -13,13 +13,16 @@ const ITEM_MOST := 12  # points: the most an item pack's tier 2 cards have (ever
 
 ## The deck's first START packs, each with its cards: tier I, of two of the
 ## station's colours, the station itself and a tier 1 item found there that
-## other cards need (that pack holds the item and cards made with it).
+## other cards need (that pack holds the item and cards made with it). Among
+## them always one whole collection of the station's (DRAFT_START_SETS; the user, 2026-12-21).
 static func start_packs(s: Dictionary, station: String) -> Array:
 	var kinds: Array = Data.t("DRAFT_PACK_SUITS")[station].map(func(su): return {"kind": "suit", "name": su})
 	kinds.append({"kind": "station", "name": station})
 	var common := pool(s, ["MATERIAL"], station).filter(func(n): return pack_pool(s, {"kind": "item", "name": n}, 1).size() >= PACK)
 	if not common.is_empty():
 		kinds.append({"kind": "item", "name": Rng.pick(common)})
+	var of: String = Rng.pick(Data.t("DRAFT_START_SETS")[station])
+	var whole: Array = Mat.collections().filter(func(c): return c.id == of)[0].items
 	var out := []
 	var own: Array = s.items
 	s.items = own.duplicate()
@@ -35,7 +38,12 @@ static func start_packs(s: Dictionary, station: String) -> Array:
 		if given != "" and not s.items.has(given):  # The City's: a Building for Metropolis' Rent from the start (the user, 2026-12-20)
 			p.cards = [given]
 		s.items.append_array(p.cards)
-		var more := draw_cards(s, p, 1, PACK - p.cards.size(), false)
+		var fits := pack_pool(s, p, 1)
+		for n in whole:
+			if p.cards.size() < PACK and fits.has(n) and not s.items.has(n):
+				p.cards.append(n)
+				s.items.append(n)
+		var more: Array = draw_cards(s, p, 1, PACK - p.cards.size(), false) if p.cards.size() < PACK else []
 		s.items.append_array(more)  # the second has none of the first's
 		p.cards.append_array(more)
 		out.append(p)

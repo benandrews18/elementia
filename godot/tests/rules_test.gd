@@ -631,6 +631,12 @@ func _draft_tests() -> void:
 			var sp := DraftPacks.start_packs(ds, st)
 			if sp.size() != DraftPacks.START or sp.any(func(p): return p.cards.size() != 3 or p.cards.any(func(n): return not DraftPacks.shows(n, p)) or p.kind == "item" and not p.cards.has(p.name)):
 				check(false, "draft: %s's starting packs: %s" % [st, sp])
+			var dealt := []
+			for p in sp:
+				dealt.append_array(p.cards)
+			var sets: Array = Mat.collections().filter(func(c): return Data.t("DRAFT_START_SETS")[st].has(c.id))
+			if sets.size() != 2 or not sets.any(func(c): return c.items.all(func(n): return dealt.has(n))):
+				check(false, "draft: %s's starting packs hold one of its collections: %s" % [st, dealt])
 	check(DraftPacks.start_packs(ds, "The City").any(func(p): return p.kind == "station" and p.cards.has("Building")), "draft: The City's starting pack holds a Building (the user, 2026-12-20)")
 	ds.draft.opts = ["Coral Reef", "Robot", "Homestead"]
 	check(not Draft.begin(ds, "Fruit Cake") and Draft.begin(ds, "Coral Reef") and ds.items == ["Coral Reef"]
@@ -1809,7 +1815,7 @@ func _race_tests() -> void:
 	var g: Dictionary = GhostCodes.clean(JSON.parse_string(JSON.stringify(Progress.history[0].ghost)))
 	check(Progress.all_ghosts().has(Progress.history[0].ghost) and g.stations == [1] and g.rounds.size() == 2 and g.seed == int(s.draft.seed) and g.cap == "Coral Reef", "ghost: in History and the ghosts to race; the same once sent and fetched")
 	Progress.history.pop_front()
-	# Racing it: the same challenges, its displays, its stations given win or lose.
+	# Racing it: the same challenges, its displays, a station lost to it gives no more than a lost one.
 	Game.start_draft(g)
 	var r := Game.state
 	r.draft.opts = ["Robot"]
@@ -1824,7 +1830,7 @@ func _race_tests() -> void:
 	g.rounds[0].q = 1e9
 	r.draft.rival.score = 1e9
 	Game.finish_draft_check()
-	check(Draft.phase(r) in ["badges", "cards"] and int(r.draft.n) == 2, "race: a station lost to the ghost still gives its badge and cards")
+	check(not Draft.phase(r) in ["badges", "cards"] and int(r.draft.n) == 2, "race: a station lost to the ghost gives no badge or cards (the user, 2026-12-21)")
 	r.draft.merge({"phase": "ready", "opts": []}, true)
 	r.draft.erase("unmapped")
 	Game.start_draft_check()

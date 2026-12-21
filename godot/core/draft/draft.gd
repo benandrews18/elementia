@@ -241,8 +241,7 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		end_run(s)
 		return []
 	var foe = DraftStations.rival(s, round_of(n))
-	var raced: bool = foe != null and DraftRace.on(s)  # its station gives its badge and card win or lose (the user, 2026-12-18)
-	if tier == 0 and not raced:  # no challenge ends the run: no rewards at all, a station's stop passed all the same (the user, 2026-12-16)
+	if tier == 0:  # no challenge ends the run: no rewards at all, a station's stop passed all the same (the user, 2026-12-16)
 		if foe != null and n > 1:
 			s.draft.stop = int(s.draft.get("stop", 0)) + 1
 		s.draft.n = n + 1
@@ -257,11 +256,11 @@ static func finish(s: Dictionary, tier: int) -> Array:
 			s.draft.buyer = foe.station
 		now_ready(s)
 		return []
-	var got := _badges_after(s) if tier > 0 else []
+	var got := _badges_after(s)
 	s.draft.gather = {"n": dice(tier), "opts": pick_some(Data.t("STATION_BY_NAME").keys(), 3)}
 	if foe != null:  # both its activities, each tapped in turn (the user, 2026-12-16)
 		var acts := range(Data.t("DRAFT_ACTIONS")[foe.station].size())
-		s.draft.gather = {"n": dice(tier, true) / acts.size(), "opts": [foe.station], "acts": acts} if tier > 0 else _one_activity(s, foe.station)
+		s.draft.gather = {"n": dice(tier, true) / acts.size(), "opts": [foe.station], "acts": acts}
 	if foe != null and n > 1:  # the opening one is the board's start
 		s.draft.stop = int(s.draft.get("stop", 0)) + 1
 	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04), then it buys cards

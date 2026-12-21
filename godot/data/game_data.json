@@ -2267,6 +2267,16 @@
   [2500, 5000, 9000]
  ],
  "DRAFT_STOPS": [1000, 3500, 6000, 12000, 22000, 35000, 50000],
+ "DRAFT_START_SETS": {
+  "The Ocean": ["sandcastle", "fruits"],
+  "Old Growth Forest": ["water-cycle", "fruits"],
+  "Greenhouse": ["primordial-soup", "fruits"],
+  "The Bakery": ["primordial-soup", "pottery-class"],
+  "Deep Mine": ["foundry-basics", "road-trip"],
+  "The City": ["alloys", "foundry-basics"],
+  "The Power Plant": ["closed-circuit", "bedtime"],
+  "The Observatory": ["lab-bench", "bedtime"]
+ },
  "DRAFT_START_CARDS": {"The City": "Building"},
  "DRAFT_RARE": {"Cruise Ship": 0.35},
  "DRAFT_GROW_AT": [1, 2, 3],

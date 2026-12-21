@@ -493,6 +493,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-21 (the user): a station lost to a ghost gives no badge or cards. Every station's opening packs hold one whole collection (`DRAFT_START_SETS`); new collections only as a last resort.
 - 2026-12-20 (the user): one Draft & Craft mode, no full or Quick. Station 0, stations 1-6, a finish flag at 50,000. A challenge every turn; one shared challenge a stop, 1 of 3 stations to face it at. Any finished run can be shared as a ghost; a race shows the ghost's board every turn, on the same challenges. Old ghosts were dropped.
 - 2026-12-20: **Runs are shared by a 6-letter code** (the user), as ghosts are: History's share button sends the run to the ghost service (`POST /run`, `GET /run/CODE`), `tools/run_code.py CODE` reads it.
 - 2026-12-20: **Ecosystem's passive** (the user): +1 multiplier for each tier 1 card in the discard pile (was Forest cards discarded).
@@ -733,6 +734,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 
 ## Log
 
+- 2026-12-21: the Fruit Cake run P27SW8 read (`playtests/2026-12-21_fruit_cake.json`): 13 turns, stations beaten 2.6 to 14 times over, 43 elements unspent at the end. Opening collections and the ghost rule changed (MECHANICS.md F14).
 - 2026-12-20: "N" built: `core/draft/draft_challenges.gd` (every challenge from the seed and the place), `DraftRace` rewritten as the solo run facing a ghost (`s.draft.rounds` in every run, `can_keep`, `round_at`), `Draft.quick/clock/kind` and the per-station challenges gone, save version 14, ghosts' format 2 (`v`), a finished run's ghost kept in its History entry. Tests: `_challenge_tests`, `_race_tests`, ui_play's `_draft_race`. Not played on a phone.
 - 2026-12-20: Step 0a.A: results twice (close_panel cleared endShown at the run's end: closed before the count; play test catches it), solo "You Win!", desktop web Share copies, the gather at the foot (`gathering` laid out like a choice; RollPopup uses the page's landing y, header only), `_page_moved` redraw. Not tested on the phone or website by hand.
 
