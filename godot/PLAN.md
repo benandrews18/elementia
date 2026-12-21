@@ -19,7 +19,7 @@ One step at a time, in this order unless the user says otherwise. Finished
 steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
 trimmed", 2026-12-14).
 
-R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R13, findings only, then one fix batch). R1, R2 done 2026-12-20 (15 findings, awaiting answers). Next: R3.
+R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R13, findings only, then one fix batch). R1-R3 done 2026-12-20 (22 findings, awaiting answers). Next: R4.
 0a. **The 2026-12-20 batch** (the user; rules in MECHANICS.md's table: "Run and board", "Elements held", "Draw and discard", "Capstone button"). One step at a time:
    A. Quick fixes: (1) web Share on a desktop copies the code (the Windows "Share 1 item" window came up: `RunCode.share` uses `navigator.share` only on touch screens); (2) a Solo run's end says "You Win!", not "Game Over"; (3) the results screen opens twice at the end (reproduce first); (4) badge choice: Pass on the display mat's top right corner, "Choose a Badge!" just above the mat (both now over "Your Badges"); (5) after a station, its 2 activities shown low, the display down, like the other choices (it's up only in a challenge and when selling); (6) Prized Crop's button: pick a card in the hand or on the mat.
    **A done 2026-12-20** (6) dropped: Prize Crop already offers hand and mat cards (the user: fine as it is). (4) not reproduced: a redraw now follows the page if it moved under its title and Pass.

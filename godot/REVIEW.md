@@ -149,6 +149,82 @@ rules-lock recordings, and `Rng.leftover`, by tests).
     `_draft_vN` steps to `game/save_upgrade.gd` (a plain move): "how old
     saves load" gets its own file. Cost S.
 
+### R3 Scene and UI structure (2026-12-20)
+
+Skills: godot-code-review, scene-organization, godot-ui, component-system.
+`ui/` is 25,000 lines: 145 scripts, 88 scenes.
+
+Good already: every scene is made through `Tok.make()` (74 uses; nothing
+else instances scenes). Windows open the same way everywhere
+(`X.make()`, `X.show_on(app)`, `X.open()`). Screens redraw on one signal
+(`Game.state_changed`, 13 listeners), a clean observer. Parchment ink comes
+from theme variations (`ParchText`, `ParchNote`, ...). Widgets tell their
+owner by signal (20 signals, e.g. `map_node.tapped`, `parch_dialog.pressed`)
+or by an "on done" callback (33).
+
+16. **The Display Mat is one screen in 7 files that use each other's
+    private parts.** `mat_choice`, `mat_hand`, `mat_count`, `mat_inventory`,
+    `mat_buttons` and `mat_chips` sit under the screen and call
+    `mat._hand_view`, `mat._body`, `mat._scroll` ... 201 times. In GDScript
+    a leading `_` means "only this file uses it", so a newcomer is misled.
+    `mat_buttons` also finds 10 nodes by `$"../Body/..."` (R1 #5).
+    *Recommend:* drop the `_` from the ~15 shared names, use `%Name`
+    (unique names) for mat_buttons' nodes, and put a map at the top of
+    `display_mat.gd`: which part owns what. No split into sub-scenes
+    with signals: they are one screen, and the wiring would cost more
+    than it saves. Cost S-M.
+17. **`App.current` (145 uses in 40 files) is the one door to the app,**
+    used for: opening things (`show_card`, `open_panel`, `close_panel`,
+    `open_convert`, `show_tip`, ~45), the hub (`hub`, `sync_hub`, 24),
+    the flows (`draft_flow`, `craft_flow`, ..., 21), layout
+    (`size`, `local_rect`, `add_child`, ~15) and Professor Mouse (7). That
+    is a service locator; fine for a one-screen app. The problem is the
+    private reaches: `card_pop` reads `App.current._screen`; the flows set
+    `app._opening`, `app._screen`, `app._squares_card` and call
+    `app._dev_shown()`; `quick_rules_acts` calls `app._sync_floats()`.
+    *Recommend:* keep `App.current`; make those few members public (or a
+    small method each) and say in the README "screens ask App for
+    windows; flows are App's helpers". Rejected: an event-bus autoload for
+    all 145 uses (big churn, no gain for the player or a reader). Cost S.
+18. **Code-built windows (R1 #6).** No scene at all: `showdown` (445 lines,
+    17 nodes made in code), `galactic_reveal` (733), `card_prize`,
+    `shutter`, `mat_expand`, `ref_tree`, `station_pick`, `ability`. A
+    scene that is mostly code: `end_game` (9 nodes in the scene, 21 in
+    code), `dev_panel`, `roll_popup`, `todo_tray`. *Recommend:* a rule for
+    the README, "fixed parts in the scene, repeated rows and animations in
+    code", and move only `end_game`, `showdown` and `card_prize` to scenes
+    (fixed layouts you may want to adjust in the editor). Leave the rest:
+    they are lists, trees or animations. Cost M (each needs its screens
+    checked).
+19. **Layout is hand-placed, not containers.** 515 `position = Vector2(...)`
+    and 436 theme overrides in code (174 of them panel styles). The
+    screens came from the HTML game's absolute layout. Godot's usual way is
+    containers plus the theme. *Recommend:* don't rewrite working screens
+    (every phone layout would need checking again); new and redone screens
+    use containers, and the most repeated panel styles become theme
+    variations when touched. Cost: none now.
+20. **No clear line between `components/` and `pieces/`.** Both hold small
+    widgets used on several screens. `components/` also holds non-UI helpers
+    (`staged.gd`: work spread over frames; `editor_sample.gd`);
+    `pieces/` holds the window frame (`parchment_window`) while its script
+    friend `parch_dialog.gd` sits in `windows/shared/`. `ui/theme/styles/`
+    is an empty folder. *Recommend:* one rule, written in the README:
+    `components/` = whole widgets with their own logic (item card, shop row,
+    hub, Quark Meter, hand), `pieces/` = small building blocks (buttons,
+    rows, chips, frames). Move `staged.gd` to `ui/theme/` beside `tok.gd`,
+    `parch_dialog` beside `parchment_window`, and delete the empty folder.
+    File moves only. Cost S.
+21. **The biggest UI files have no section headers:** `display_mat` 1189,
+    `mat_choice` 948, `app` 917, `station` 901, `quick_rules` 761,
+    `galactic_reveal` 733, `card_pop` 667. *Recommend:* section headers
+    plus a 3-5 line map at the top of each, as `draft.gd` has. No splits:
+    each is one screen read top to bottom, and splitting would make #16's
+    problem in more places. Cost S.
+22. **Two parent-chain lookups** (R1 #5): `draft.gd:264`
+    `get_parent().get_parent() as ScrollContainer`, and the flows'
+    `get_parent()` for `app`. *Recommend:* fix the first with a stored
+    reference; the flows' `get_parent()` is fine (they are App's own child
+    nodes, set in `app.tscn`). Cost S.
 
 ---
 
