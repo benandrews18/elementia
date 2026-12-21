@@ -105,7 +105,7 @@ func _station_display() -> void:
 			app.panel_node._redraw()
 			app.check_flow._deal_hand()
 			app.sync_hub()
-	OrderInfo.open(app).tree_exiting.connect(deal, CONNECT_DEFERRED)  # always first after the doors, then to its icon (the user, 2026-12-17)
+	OrderInfo.open(app).tree_exiting.connect(deal, CONNECT_DEFERRED | CONNECT_ONE_SHOT)  # always first after the doors, then to its icon (the user, 2026-12-17)
 	app.sync_hub()
 
 
@@ -222,7 +222,7 @@ func draft_pack(i := 0) -> void:
 func draft_got(name: String, flies := true) -> void:
 	Juice.buzz()
 	if Data.t("ITEM_TIER").get(name) == "CAPSTONE":
-		app.craft_flow._celebrate(name).tree_exited.connect(_draft_next, CONNECT_DEFERRED)  # its card put away first
+		app.craft_flow._celebrate(name).tree_exited.connect(_draft_next, CONNECT_DEFERRED | CONNECT_ONE_SHOT)  # its card put away first
 		return
 	if flies:
 		app.craft_flow._craft_peek(name)

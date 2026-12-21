@@ -175,9 +175,7 @@ func arrive() -> void:
 			continue
 		var tag := str(c.get_meta("cmp", ""))
 		if tag.begins_with("st:slot:") and Game.feeds_tracked(tag.substr(8)):  # a 🔍: pops on last
-			c.pivot_offset = c.size / 2
-			c.scale = Vector2.ZERO
-			c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.3).set_delay(ARRIVE_MARKS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			Juice.pop(c, ARRIVE_MARKS)
 		else:
 			_arrive_slide(c, Vector2(size.x * 0.6, 0), 0.1 + (c.position.y - top) * 0.0005 + c.position.x * 0.0002)
 

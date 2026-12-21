@@ -259,7 +259,7 @@ func _slide_page(page: Control, y: float) -> void:
 	if was < 0 or absf(was - y) < 30 or not Juice.on():
 		return
 	page.position.y = was
-	Juice._tween(page).tween_property(page, "position:y", y, SLIDE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	Juice._tween(page, "position:y").tween_property(page, "position:y", y, SLIDE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_slid_at = Time.get_ticks_msec()
 
 const SLIDE := 0.3

@@ -37,7 +37,6 @@ var fanfare := false  # its sound: the fanfare (a station beaten), else a chime
 
 
 func _ready() -> void:
-	Sfx.play("fanfare" if fanfare else "chime")
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	$Dim.gui_input.connect(func(ev): if Tap.tap(ev): _done())
 	$Window/Nice.visible = false  # the round one on the bottom edge in its place (the user, 2026-12-10)
@@ -95,6 +94,8 @@ Bronze %s, Silver %s, Gold %s" % [q, Util.thousands(int(m[0])), Util.thousands(i
 			_layout())
 		$Window/Unknown.add_child(sq)
 	_layout()
+	var won := success != "" or medal > 0 or unknown or (medal < 0 and dice > 0)
+	Juice.window_in($Window, $Dim, "fanfare" if fanfare else "chime" if won else "pop_in")
 
 
 

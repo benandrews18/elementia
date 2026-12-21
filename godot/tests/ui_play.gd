@@ -2378,6 +2378,23 @@ func _settings(app: App) -> void:
 	check(gr.get_node("Window").offset_transform_scale == Vector2.ONE and gr.get_node("Window").modulate.a == 1.0, "Low motion: a window opens without popping")
 	gr.close()
 	Progress.prefs.lowMotion = false
+	# A tap hurries a show, and only while it runs (Hurry); a press doesn't stop a fade halfway (Juice._tween).
+	var speed := Engine.time_scale
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	var hurry := Hurry.on(app)
+	hurry._input(press)
+	hurry._input(press)
+	check(is_equal_approx(Engine.time_scale, speed * Hurry.FAST), "a tap hurries a show, once")
+	hurry.free()
+	check(is_equal_approx(Engine.time_scale, speed), "the show over: normal speed")
+	var fading := Control.new()
+	app.add_child(fading)
+	Juice.pop_in(fading)
+	Juice.cfg._spring(fading, 0.9, 0.01, Tween.TRANS_SINE)
+	check(await _until(func(): return fading.modulate.a > 0.99), "pressed as it fades in: the fade goes on")
+	fading.free()
 	await get_tree().process_frame
 	check(top.call(GameRules).is_empty(), "Save closes Game Rules")
 	app.open_settings("rules")

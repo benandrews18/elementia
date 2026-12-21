@@ -73,8 +73,7 @@ func _ready() -> void:
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.2)
 	for i in _things.size():  # one after another
 		var c: Control = _things[i]
-		c.scale = Vector2.ZERO
-		c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.4).set_delay(0.15 + i * 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Juice.pop(c, 0.15 + i * 0.12)
 
 
 func _build() -> void:

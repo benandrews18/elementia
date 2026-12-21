@@ -48,6 +48,7 @@ func _ready() -> void:
 	nice.set_meta("cmp", "row:nice")
 	nice.position = Vector2((w - RoundButton.D) / 2, h - RoundButton.D / 2 - 10)
 	nice.pressed.connect(func():
-		queue_free()
+		Juice.window_out(self, $Window)
 		on_done.call())
 	win.add_child(nice)
+	Juice.window_in(win, $Dim, "chime")

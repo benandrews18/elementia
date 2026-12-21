@@ -23,10 +23,10 @@
  "total": {"files": ["total"], "db": -4, "pitch": 0.0, "cooldown": 0.2},
  "chime": {"files": ["chime"], "db": -4, "pitch": 0.0, "cooldown": 0.3},
  "fanfare": {"files": ["fanfare"], "db": -2, "pitch": 0.0, "cooldown": 1.0},
- "hub_market": {"files": ["hub_market1", "hub_market2"], "db": -9, "pitch": 0.03, "cooldown": 0.05},
+ "hub_market": {"files": ["hub_market1", "hub_market2"], "db": -16, "pitch": 0.03, "cooldown": 0.05},
  "hub_bag": {"files": ["hub_bag1", "hub_bag2"], "db": -11, "pitch": 0.04, "cooldown": 0.05},
  "hub_list": {"files": ["hub_list1", "hub_list2"], "db": -11, "pitch": 0.04, "cooldown": 0.05},
- "hub_book": {"files": ["hub_book1", "hub_book2"], "db": -9, "pitch": 0.03, "cooldown": 0.05},
+ "hub_book": {"files": ["hub_book1", "hub_book2"], "db": -15, "pitch": 0.03, "cooldown": 0.05},
  "hub_map": {"files": ["hub_map1", "hub_map2"], "db": -11, "pitch": 0.04, "cooldown": 0.05},
  "hub_draw": {"files": ["hub_draw1", "hub_draw2"], "db": -11, "pitch": 0.04, "cooldown": 0.05}
 }

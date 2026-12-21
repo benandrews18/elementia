@@ -19,6 +19,7 @@ const PART_W := 0.28  # Big Bang's parts, up to 3 a row
 var id := ""
 var _card: ItemCard
 var _end_ok := false
+var _hurry: Hurry  # a tap before the end runs it fast
 
 
 # ---- opening, and effects with no card
@@ -38,6 +39,7 @@ static func open(on: Control, effect: String, name: String) -> GalacticReveal:
 	r._card.position = (r.size - r._card.size) / 2 - Vector2(0, 40)
 	r.add_child(r._card)
 	on.add_child(r)
+	r._hurry = Hurry.on(r)
 	return r
 
 
@@ -55,6 +57,7 @@ static func open_free(on: Control, effect: String) -> GalacticReveal:
 	r.add_child(bg)
 	r._was = {"badges": Badges.held(Game.state).duplicate(), "elements": Game.state.elements.duplicate(), "ups": Util.get_or(Game.state, "ups", {}).duplicate()}
 	on.add_child(r)
+	r._hurry = Hurry.on(r)
 	return r
 
 
@@ -107,6 +110,7 @@ func play_free() -> void:
 		_span = Vector2(_card.position.y, _card.position.y + _card.size.y)
 	_title(heading)
 	_end_ok = true
+	_hurry.queue_free()
 	_hint()
 	await done
 	if not flying.is_empty():
@@ -127,9 +131,7 @@ func _title(text: String) -> void:
 	t.position.y = maxf(10, _span.x - 56)
 	t.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(t)
-	t.pivot_offset = t.size / 2
-	t.scale = Vector2.ONE * 0.6
-	t.create_tween().tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Juice.pop(t, 0.0, 0.6)
 
 
 func _hint() -> void:
@@ -258,11 +260,9 @@ func _collapse() -> void:
 	var held: Array = _was.badges
 	var px := size.x * 0.18
 	var hole := Tok.icon(Data.t("GALACTIC_BY_ID")["collapse"].emoji, size.x * 0.3)
-	hole.pivot_offset = hole.size / 2
 	hole.position = _centre() - hole.size / 2
-	hole.scale = Vector2.ONE * 0.3
 	add_child(hole)
-	hole.create_tween().tween_property(hole, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Juice.pop(hole, 0.0, 0.3)
 	var bs := []
 	_span = Vector2(_centre().y - size.x * 0.34 - px / 2, _centre().y + size.x * 0.34 + px / 2)
 	for i in held.size():
@@ -583,8 +583,7 @@ func _stamp() -> void:
 		fb.position = (now.size - fb.size) / 2 - Vector2(0, now.size.y * 0.08)
 		fb.z_index = 1
 		now.add_child(fb)
-		fb.scale = Vector2.ONE * 1.5
-		fb.create_tween().tween_property(fb, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Juice.pop(fb, 0.0, 1.5)
 	var ring := Panel.new()
 	ring.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, 999, 4, Tok.GOLD))
 	ring.size = Vector2.ONE * now.size.x * 0.3
@@ -716,14 +715,13 @@ func _burst(c: Control) -> void:
 
 
 func _pop(c: Control) -> void:
-	c.scale = Vector2.ONE * 0.6
-	var t := c.create_tween()
-	t.tween_property(c, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Juice.pop(c, 0.0, 0.6)
 	Sfx.play("chime")
 
 
 func _finish() -> void:
 	_end_ok = true
+	_hurry.queue_free()
 	var hint := Tok.label("Tap to continue", 20, Color.WHITE, 700)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.size = Vector2(size.x, 30)

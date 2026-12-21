@@ -60,6 +60,7 @@ func _ready() -> void:
 	var w := minf(420, size.x - 20)
 	inner = w - 2 * 26
 	var won: Array = Progress.award_trophies()
+	Sfx.play("fanfare" if _completing or not won.is_empty() else "pop_in")
 	var body: VBoxContainer = $Window/Scroll/Body
 	body.custom_minimum_size.x = inner
 	var m := Missions.of(s)

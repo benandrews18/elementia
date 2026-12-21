@@ -61,7 +61,7 @@ func _away() -> void:
 	var m = App.current.panel_node if App.current else null
 	var chip: Control = m.chip_nodes.get("order") if _ask.is_empty() and m is DisplayMatScreen else null
 	if not Juice.on() or not is_instance_valid(chip) or not chip.is_visible_in_tree():
-		queue_free()
+		Juice.window_out(self, $Window)
 		return
 	set_meta("away", true)
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -105,6 +105,7 @@ func _ready() -> void:
 	sw.pressed.connect(func(): if _can_swap and Game.reroll_order(): _build())
 	$Window.add_child(sw)
 	_build()
+	Juice.window_in($Window, $Dim)
 
 
 const SWAP_D := 58.0

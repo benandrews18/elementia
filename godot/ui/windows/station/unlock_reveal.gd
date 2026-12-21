@@ -1,11 +1,11 @@
 ## "New Items Unlocked!": after a
 ## capstone's card closes, the items it opened up pop onto a dark screen in
 ## full colour, one after another, under the title and "<capstone> opened up
-## N new items". A tap after 2s (Nice fades in then) closes it.
+## N new items". A tap after LOCK (Nice fades in then) closes it.
 class_name UnlockReveal
 extends Control
 
-const LOCK := 2.0
+const LOCK := 0.5  # no accidental tap past it
 var _ready_at := 0
 
 
@@ -61,12 +61,9 @@ func _build(cap: String, names: Array, heading := "") -> void:
 		var card := ItemCard.make(names[i])
 		card.size = Vector2(cw, ch)
 		card.position = Vector2(x0 + (i % cols) * (cw + gap), top + row * (ch + gap))
-		card.pivot_offset = card.size / 2
-		card.scale = Vector2.ZERO
 		card.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(card)
-		card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_delay(0.3 + i * 0.14) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Juice.pop(card, 0.3 + i * 0.14)
 	var nice := RoundButton.make("Nice", Color("#1f7a45"), RoundButton.D)  # as the reward windows' (the user, 2026-12-19; was "Tap to continue")
 	nice.set_meta("cmp", "unlock:nice")
 	nice.position = Vector2((size.x - RoundButton.D) / 2, top + grid_h + 24)

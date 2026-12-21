@@ -335,10 +335,13 @@ func _tumble(slots: Array, bw: float, top: float, frame_gap: float, from := Vect
 		tw.tween_interval(PAUSE)
 		tw.tween_property(die, "modulate:a", 0.0, 0.18)
 		tw.parallel().tween_property(_chips[i].get_meta("face"), "modulate:a", 1.0, 0.18)
+	var hurry := Hurry.on(self)  # a tap (on Gather, or anywhere) lands them
 	var last := (_chips.size() - 1) * STAGGER + TUMBLE + PAUSE + 0.3
 	var show := create_tween()
 	show.tween_interval(last)
-	show.tween_callback(func(): _rolled = true)
+	show.tween_callback(func():
+		_rolled = true
+		hurry.queue_free())
 
 
 ## The starting station's pill over the dice. Returns the room it takes past the title's.

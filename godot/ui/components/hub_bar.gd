@@ -123,14 +123,12 @@ func spotlight(id: String, on: bool) -> void:
 
 ## A quick bounce as something lands in a button.
 func punch(id: String) -> void:
+	if Juice.calm():
+		return
 	var b := button(id)
 	b.pivot_offset = b.size / 2
-	var old = b.get_meta("punch") if b.has_meta("punch") else null  # get_meta(k, null) errors when k is missing
-	if old is Tween and old.is_valid():  # several landing close together: start the bounce again
-		old.kill()
-		b.scale = Vector2.ONE
-	var tw := b.create_tween()
-	b.set_meta("punch", tw)
+	var tw := Juice._tween(b, "scale")  # several landing close together: the bounce again
+	b.scale = Vector2.ONE
 	tw.tween_property(b, "scale", Vector2(1.32, 1.32), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(b, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
 

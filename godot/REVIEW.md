@@ -501,7 +501,7 @@ Already good, leave: `dip()` on full-screen changes (taps go through),
 trays sliding in from their own side, arriving at a station, the press
 squish, no endless loops, waits that re-check the run and the node.
 
-53. **Some windows pop in, others are a hard cut.** `ParchDialog` windows
+53. (Done 2026-12-20) **Some windows pop in, others are a hard cut.** `ParchDialog` windows
     grow in and shrink out; these appear and vanish at once: `card_pop`
     (the item card, the one opened most), `confirm`, `mode_pick`,
     `element_card`, `element_picker`, `suit_spend`, `market_craft`,
@@ -511,13 +511,13 @@ squish, no endless loops, waits that re-check the run and the node.
     `tree_exiting` (it fires twice there: `row_reward`, `order_info`,
     `card_pop` after a capstone, so those stay a plain close or move to a
     `closed` signal).
-54. **Trays slide in but are cut away** (`app.gd` `close_panel`). Fix: a
+54. (Done 2026-12-20) **Trays slide in but are cut away** (`app.gd` `close_panel`). Fix: a
     `Juice.slide_out`, the same way back, taps passing through.
-55. **Two ways to change screen.** `fade_through_black` (after a Lock In's
+55. (Done 2026-12-20) **Two ways to change screen.** `fade_through_black` (after a Lock In's
     reward, `check_flow.gd:123`; after the capstone pick,
     `capstone_choice.gd:259`) takes 1.04 s and blocks taps; everything else
     dips in 0.3 s and blocks nothing. Fix: use `dip()`, delete the other.
-56. **Long shows no tap can hurry.** Fix: a tap runs the rest fast
+56. (Done 2026-12-20) **Long shows no tap can hurry.** Fix: a tap runs the rest fast
     (skips to the end state, nothing lost):
     - the Lock-In count, 0.22 s a beat, so 20 beats are about 5 s
       (`mat_count.gd`), and the showdown's;
@@ -526,28 +526,30 @@ squish, no endless loops, waits that re-check the run and the node.
     - the dice, about 1.6 s for six (`roll_popup.gd`): a tap on Gather
       before they land does nothing now; it should land them;
     - the galactic reveals (`galactic_reveal.gd`).
-57. **"Tap to continue" locked for 2 s** in `mat_expand.gd` (after up to
+57. (Done 2026-12-20) **"Tap to continue" locked for 2 s** in `mat_expand.gd` (after up to
     1.6 s of growing) and `unlock_reveal.gd`. Fix: 0.5 s, enough to stop
     an accidental tap. Also `check_flow.gd` `_check_intro` waits
     `HOLD + CLOSE` though the shutter is gone 0.38 s sooner: dead time.
-58. **Low motion misses the biggest motion.** Its switch stops the taps'
+58. (Done 2026-12-20) **Low motion misses the biggest motion.** Its switch stops the taps'
     springs, but the confetti, the shutter's doors, the craft card's
     flight, `MatCount.bounce`, `HubBar.punch` and `Juice.fly_to` still
     play. Fix: confetti off, the shutter fades, bounces off (one check in
     each helper); short flights stay, they show where a thing went. The
     switch's line: "Less movement on screen".
-59. **A new motion can freeze the old one halfway.** `Juice._tween` keeps
+59. (Done 2026-12-20) **A new motion can freeze the old one halfway.** `Juice._tween` keeps
     one tween per node, whatever it moves. A card pressed while it bounces
     stops at its bounced size (`scale` against `offset_transform_scale`),
     and a row pressed in its first 0.12 s stays half faded. Fix: keep one
     per node and property, so only a real clash stops the old one.
     `HubBar.punch`'s own copy of that code then goes.
-60. **The same pop, written many times.** "Grow from small with an
+60. (Done 2026-12-20) **The same pop, written many times.** "Grow from small with an
     overshoot" is about 15 hand-made tweens with times from 0.22 to 0.5 s.
     Fix: one `Juice.pop(node, delay)` with its time in `juice.tscn`; also
     the "flies into the Inventory" move, which `capstone_choice`,
     `convert_tray`, `unknown_pick` and `craft_flow` each write themselves
     next to `Juice.fly_to`. Only where the look stays the same.
+    (The flights were left: each moves in its own way, and one path would change
+    their look.)
 61. **`dip()` copies the screen back from the graphics chip**
     (`get_image()`), a possible hitch on a phone. Measure in R12 before
     changing anything.
@@ -577,20 +579,20 @@ black dot is the user's own drawing.
 64. **Done 2026-12-20** (same sheet: trophy, book, history, flask, sound; the gamepad and rarer ones stay Noto). **The menus' icons too:** trophy, open book, clock, flask, speaker,
     gamepad and so on are Noto beside the painted buttons. Less seen than
     63, so after it. Prompts below.
-65. **Two hub buttons are too loud.** Market and Items come out about 6 dB
+65. (Done 2026-12-20) **Two hub buttons are too loud.** Market and Items come out about 6 dB
     over the bag, list and map (-14.5 and -16 against -22 to -24), louder
     than a capstone's fanfare (-16.5). Fix: Market -9 -> -16, Items
     -9 -> -15 in `data/sounds.json`.
-66. **Big moments with no sound:** the challenge's curtain, the mat
+66. (Done 2026-12-20) **Big moments with no sound:** the challenge's curtain, the mat
     growing (`mat_expand`), a Market row complete (`row_reward`), the end
     screen, a map station appearing. Fix with sounds there already:
     `travel` as the doors shut, `chime` for the mat and the row, `fanfare`
     for a finished run or a trophy, `pop_in` for the station. The
     windows of finding 53 get `pop_in` / `pop_out` as they get their motion.
-67. **A miss sounds like a win.** The reward window chimes the same for
+67. (Done 2026-12-20) **A miss sounds like a win.** The reward window chimes the same for
     "No bonus dice this time" and "No medal this time". Fix: `pop_in`
     there, `chime` only when something was won.
-68. **Files nothing uses, still in the download** (`all_resources`):
+68. (Done 2026-12-20) **Files nothing uses, still in the download** (`all_resources`):
     `map_tablet.webp`, `ui/cards_deck.png`, `v2/card_draw.png`,
     `v2/card_collections.png`, the 4 in `assets/suits/` (copies of
     `icons/suit_*`), the 4 emoji `icons.json` replaces that no other code
@@ -689,6 +691,14 @@ would prevent mistakes in work still ahead goes into CLAUDE.md at once.
   gets a play-test section, and each section runs alone.
 - **Run independent test parts at the same time,** each with its own
   `APPDATA`; the `tutorial` section and `perf` alone (their timing slips).
+- **Motion goes through `Juice`:** a window opens with `Juice.window_in` and
+  closes with `window_out` (sound and all), a tray `slide_in` / `slide_out`, a
+  thing growing on `Juice.pop`, a full-screen change `app.dip()`. What is
+  leaving fires `tree_exited` twice: connect with `CONNECT_ONE_SHOT` (53-55, 60).
+- **A show over about a second takes `Hurry.on(show)`** so a tap speeds it up,
+  and big motion checks `Juice.calm()` (56, 58).
+- **A finding of a check may be older than the change:** run the same check on
+  the last commit (a git worktree) before chasing it.
 - **A comment says why, in the present;** no history, no mention of the old
   HTML game (10, 13).
 - **One word per thing, and Quick Rules' word wins** (44): turn, challenge,

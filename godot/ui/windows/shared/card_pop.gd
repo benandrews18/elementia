@@ -82,7 +82,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	Game.state_changed.connect(_put_bench)
 	for n in [$Dim, $Card, $Close]:
-		n.gui_input.connect(func(ev): if Tap.tap(ev): queue_free())
+		n.gui_input.connect(func(ev): if Tap.tap(ev): _close())
 	$Actions/Pin.gui_input.connect(func(ev): if Tap.tap(ev):
 		App.pin(entry.name)
 		_show_pin())
@@ -93,6 +93,7 @@ func _ready() -> void:
 		var y := a.size.y / 2
 		a.draw_line(Vector2(4, y), Vector2(a.size.x - 2, y), Tok.INK, 3.5, true)
 		a.draw_polyline(PackedVector2Array([Vector2(12, y - 8), Vector2(4, y), Vector2(12, y + 8)]), Tok.INK, 3.5, true))
+	Juice.window_in($Card, $Dim)
 
 
 
@@ -149,10 +150,8 @@ func show_celebration(n: int, of: int) -> void:
 	sub.position = Vector2(6, 36)
 	sub.size = Vector2(b.size.x - 12, 20)
 	b.add_child(sub)
-	b.pivot_offset = b.size / 2
-	b.scale = Vector2(0.7, 0.7)
 	add_child(b)
-	b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Juice.pop(b, 0.0, 0.7)
 
 
 const LAND_HOLD := 1.3  # the look at it
@@ -201,9 +200,7 @@ func land_on(to: Control) -> void:
 		fly.chain().tween_callback(func():
 			var at: Control = ref.get_ref()
 			if at:  # it lands with a bounce
-				at.pivot_offset = at.size / 2
-				at.scale = Vector2.ONE * 1.5
-				at.create_tween().tween_property(at, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				Juice.pop(at, 0.0, 1.5)
 			queue_free())
 	shield.gui_input.connect(func(ev): if Tap.tap(ev): go.call())
 	if Juice.on():
@@ -498,7 +495,7 @@ func _hub_over(over: bool) -> void:
 
 
 func _close(_id := "") -> void:
-	queue_free()
+	Juice.window_out(self, $Card)
 
 
 func _exit_tree() -> void:

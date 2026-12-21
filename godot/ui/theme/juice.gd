@@ -8,9 +8,10 @@
 ## "button", or has its own gui_input handler (a tap), and isn't a big area
 ## (the map, a backdrop, the mat's play layer); meta "no_press" opts one
 ## out. Motion uses Godot 4.7's offset transform where it can: drawn only,
-## so layouts and tap areas never move. Each node has one Juice tween at a
-## time (_tween: a new motion stops the old one). Low motion (Game Rules)
-## turns all of it off; Vibration turns off the buzz.
+## so layouts and tap areas never move. One tween per node and property
+## (_tween: a new motion stops only the one it clashes with). Low motion
+## (Game Rules) turns it off, but for the short flights that show where a
+## thing went; Vibration turns off the buzz.
 class_name Juice
 extends Node
 
@@ -33,6 +34,10 @@ extends Node
 @export var tray_rise := 40.0  # px it rises into place
 @export var tray_time := 0.22
 @export var tray_fade := 0.14
+@export var tray_out := 0.16  # gone the way it came
+
+@export_group("Pops")
+@export var grow_time := 0.35  # a thing growing on from small, a little past its size
 
 @export_group("Card play")
 @export var fly_time := 0.3  # hand to slot
@@ -121,15 +126,45 @@ static func buzz(big := false) -> void:
 		Input.vibrate_handheld(cfg.buzz_big_ms if big else cfg.buzz_ms, cfg.buzz_strength)
 
 
-## A fresh tween for node n's motion, the one before it stopped (two tweens
-## on one property fight: a window closed mid-pop, a card pressed mid-settle).
-static func _tween(n: Node) -> Tween:
-	var old = n.get_meta("juice_tw") if n.has_meta("juice_tw") else null  # get_meta(k, null) errors when k is missing
+## A fresh tween for one property of n ("position:y"), the one before it on
+## that property stopped (two would fight: a window closed mid-pop, a card
+## pressed mid-settle); its other motions go on.
+static func _tween(n: Node, prop: String) -> Tween:
+	var key := "tw_" + prop.replace(":", "_")
+	var old = n.get_meta(key) if n.has_meta(key) else null  # get_meta(k, null) errors when k is missing
 	if old is Tween and old.is_valid():
 		old.kill()
 	var tw := n.create_tween()
-	n.set_meta("juice_tw", tw)
+	n.set_meta(key, tw)
 	return tw
+
+
+## c grows on from `from` of its size, a little past it and back, `delay` s from now.
+static func pop(c: Control, delay := 0.0, from := 0.0) -> Tween:
+	c.pivot_offset = c.size / 2
+	c.scale = Vector2.ONE * from
+	var tw := _tween(c, "scale")
+	tw.tween_property(c, "scale", Vector2.ONE, cfg.grow_time if is_instance_valid(cfg) else 0.0).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return tw
+
+
+## A window opening, with its sound ("" if it plays its own); close it with window_out.
+static func window_in(win: Control, dim: Control = null, sound := "pop_in") -> void:
+	if sound != "":
+		Sfx.play(sound)
+	pop_in(win, dim)
+
+
+## A window d closing, its box `win` shrinking away.
+static func window_out(d: Control, win: Control) -> void:
+	if d.is_queued_for_deletion() or _leaving(d):
+		return
+	Sfx.play("pop_out")
+	leave(d, win)
+
+
+static func _leaving(d: Control) -> bool:
+	return d.get_parent() != null and d.get_parent().has_meta("leaving")
 
 
 ## A window (or a toast) coming on: its backdrop fades in, it grows from
@@ -140,12 +175,11 @@ static func pop_in(win: Control, dim: Control = null) -> void:
 	win.offset_transform_enabled = true
 	win.offset_transform_scale = Vector2.ONE * cfg.pop_from
 	win.modulate.a = 0.0
-	var tw := _tween(win).set_parallel(true)
-	tw.tween_property(win, "offset_transform_scale", Vector2.ONE, cfg.pop_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(win, "modulate:a", 1.0, cfg.pop_fade)
+	_tween(win, "offset_transform_scale").tween_property(win, "offset_transform_scale", Vector2.ONE, cfg.pop_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween(win, "modulate:a").tween_property(win, "modulate:a", 1.0, cfg.pop_fade)
 	if dim != null:
 		dim.modulate.a = 0.0
-		tw.tween_property(dim, "modulate:a", 1.0, cfg.dim_fade)
+		_tween(dim, "modulate:a").tween_property(dim, "modulate:a", 1.0, cfg.dim_fade)
 
 
 ## A tray coming on: it rises the last few pixels into place and fades in.
@@ -155,32 +189,61 @@ static func slide_in(c: Control, from := Vector2.ZERO) -> void:
 	c.offset_transform_enabled = true
 	c.offset_transform_position = from if from != Vector2.ZERO else Vector2(0, cfg.tray_rise)  # from: its own side (the user, 2026-11-23)
 	c.modulate.a = 0.0
-	var tw := _tween(c).set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(c, "offset_transform_position", Vector2.ZERO, cfg.tray_time)
-	tw.tween_property(c, "modulate:a", 1.0, cfg.tray_fade)
+	_tween(c, "offset_transform_position").tween_property(c, "offset_transform_position", Vector2.ZERO, cfg.tray_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween(c, "modulate:a").tween_property(c, "modulate:a", 1.0, cfg.tray_fade).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-## A window going: moved at once into a holder of its own (so nothing
-## counts it as open and taps pass through), then shrunk, faded and freed.
-## The move takes it out of the tree and back in: listen to a window's
-## `closed`, never its tree_exited (that fires twice).
+## A tray going, back the way slide_in brought it (`to`: its side); taps go through.
+static func slide_out(c: Control, to := Vector2.ZERO) -> void:
+	var holder := _hold(c)
+	if holder == null:
+		return
+	c.offset_transform_enabled = true
+	_tween(c, "offset_transform_position").tween_property(c, "offset_transform_position", to if to != Vector2.ZERO else Vector2(0, cfg.tray_rise), cfg.tray_out).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_tween(c, "modulate:a").tween_property(c, "modulate:a", 0.0, cfg.tray_out).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_free_after(holder, cfg.tray_out)
+
+
+## A window going: into a holder (_hold), then shrunk, faded and freed.
 static func leave(d: Control, win: Control) -> void:
+	var holder := _hold(d)
+	if holder == null:
+		return
+	win.offset_transform_enabled = true
+	_tween(win, "offset_transform_scale").tween_property(win, "offset_transform_scale", Vector2.ONE * cfg.close_to, cfg.close_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_tween(d, "modulate:a").tween_property(d, "modulate:a", 0.0, cfg.close_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_free_after(holder, cfg.close_time)
+
+
+## What's on its way out, moved at once into a holder in its place: nothing
+## counts it as open, taps pass through, the game's changes no longer redraw
+## it. Null: no motion, it's freed already (or leaving).
+## The move takes it out of the tree and back in, so its tree_exited fires
+## twice: listen with CONNECT_ONE_SHOT, or to a ParchDialog's `closed`.
+static func _hold(d: Control) -> Control:
 	var p := d.get_parent()
+	if p != null and _leaving(d):
+		return null
 	if not on() or p == null:
 		d.queue_free()
-		return
+		return null
+	for con in Game.state_changed.get_connections():
+		if con.callable.get_object() == d:
+			Game.state_changed.disconnect(con.callable)
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.set_meta("leaving", true)
+	var at := d.get_index()
 	p.add_child(holder)
+	p.move_child(holder, at)
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	d.reparent(holder)
 	_ignore_mouse(d)
-	win.offset_transform_enabled = true
-	var tw := _tween(win).set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(win, "offset_transform_scale", Vector2.ONE * cfg.close_to, cfg.close_time)
-	tw.tween_property(d, "modulate:a", 0.0, cfg.close_time)
-	holder.get_tree().create_timer(cfg.close_time + 0.02).timeout.connect(holder.queue_free)  # not on the tween: it stops if the window is freed under it
+	return holder
+
+
+static func _free_after(holder: Control, time: float) -> void:
+	holder.get_tree().create_timer(time + 0.02).timeout.connect(holder.queue_free)  # not on the tween: it stops if what's in it is freed first
 
 
 ## A played card's flight: `card` (a copy, not yet in the tree) goes over
@@ -200,7 +263,7 @@ static func fly(card: Control, from: Rect2, to: Control) -> void:
 	card.set_meta("flying", true)
 	app.add_child(card)
 	to.modulate.a = 0.0  # the card in its slot shows when the flight lands
-	var tw := _tween(card).set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(card, "position", dest.position, cfg.fly_time)
 	tw.tween_property(card, "scale", Vector2.ONE, cfg.fly_time)
 	var to_ref: WeakRef = weakref(to)  # a redraw mid-flight frees `to`: a captured freed node errors when the lambda runs
@@ -211,7 +274,7 @@ static func fly(card: Control, from: Rect2, to: Control) -> void:
 			slot.modulate.a = 1.0
 			slot.offset_transform_enabled = true
 			slot.offset_transform_scale = Vector2.ONE * cfg.settle_from
-			_tween(slot).tween_property(slot, "offset_transform_scale", Vector2.ONE, cfg.settle_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+			_tween(slot, "offset_transform_scale").tween_property(slot, "offset_transform_scale", Vector2.ONE, cfg.settle_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 
 
 ## A replaced card (a copy, not yet in the tree) drops away from `at`
@@ -228,7 +291,7 @@ static func drop(card: Control, at: Rect2) -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.set_meta("flying", true)
 	app.add_child(card)
-	var tw := _tween(card).set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_property(card, "position:y", at.position.y + cfg.drop_distance, cfg.drop_time)
 	tw.tween_property(card, "rotation", cfg.drop_turn, cfg.drop_time)
 	tw.tween_property(card, "modulate:a", 0.0, cfg.drop_time)
@@ -249,7 +312,7 @@ static func toss(card: Control, at: Rect2, turn := 0.0, k := 0) -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.set_meta("flying", true)
 	app.add_child(card)
-	var tw := _tween(card).set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_property(card, "position", Vector2(-at.size.x * 1.6, at.position.y - cfg.toss_lift), cfg.toss_time).set_delay(k * cfg.toss_stagger)
 	tw.tween_property(card, "rotation", turn + cfg.toss_turn, cfg.toss_time).set_delay(k * cfg.toss_stagger)
 	tw.chain().tween_callback(card.queue_free)
@@ -557,4 +620,4 @@ func _release() -> void:
 
 func _spring(c: Control, to: float, time: float, trans: Tween.TransitionType) -> void:
 	c.offset_transform_enabled = true
-	_tween(c).set_trans(trans).set_ease(Tween.EASE_OUT).tween_property(c, "offset_transform_scale", Vector2(to, to), time)
+	_tween(c, "offset_transform_scale").set_trans(trans).set_ease(Tween.EASE_OUT).tween_property(c, "offset_transform_scale", Vector2(to, to), time)

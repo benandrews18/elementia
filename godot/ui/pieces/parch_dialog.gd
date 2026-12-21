@@ -41,7 +41,6 @@ static func open(on: Control, scene: String, vals := {}) -> ParchDialog:
 
 
 func _ready() -> void:
-	Sfx.play("pop_in")
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	if has_node("Dim"):
 		$Dim.gui_input.connect(func(ev): if Tap.tap(ev) and dim_closes: close())
@@ -51,7 +50,7 @@ func _ready() -> void:
 	$Window/Content.sort_children.connect(_place_banner, CONNECT_DEFERRED)
 	resized.connect(_layout)
 	_layout()
-	Juice.pop_in($Window, get_node_or_null("Dim"))
+	Juice.window_in($Window, get_node_or_null("Dim"))
 
 
 ## Hooks every button-like node by its name (see the class comment).
@@ -105,9 +104,8 @@ static func emojify(text: String, px: int) -> String:
 ## Closes it: shrinks and fades out (Juice.leave: already out of the
 ## tree's way, so the window under it takes taps at once).
 func close() -> void:
-	Sfx.play("pop_out")
 	closed.emit()
-	Juice.leave(self, $Window)
+	Juice.window_out(self, $Window)
 
 
 ## The window: full width (at most max_width), the content under the title,

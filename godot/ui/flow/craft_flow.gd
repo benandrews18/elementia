@@ -84,7 +84,7 @@ func _celebrate(name: String) -> CardPop:
 	p.show_celebration(caps.filter(func(n): return Catalog.owns(Game.state, n)).size(), caps.size())
 	Sfx.play("fanfare")
 	_confetti()
-	p.tree_exited.connect(func(): if is_inside_tree(): _unlock_reveal(name))
+	p.tree_exited.connect(func(): if is_inside_tree(): _unlock_reveal(name), CONNECT_ONE_SHOT)
 	return p
 
 
@@ -107,6 +107,8 @@ func _unlock_reveal(cap: String) -> void:
 
 ## 70 bits of coloured paper falling and spinning.
 func _confetti() -> void:
+	if Juice.calm():
+		return
 	var colors := ["#2e9e5b", "#d9432b", "#b7791f", "#3b7fc4", "#a16a34", "#e2b25a"]
 	for i in 70:
 		var p := Panel.new()

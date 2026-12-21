@@ -103,7 +103,7 @@ def icons_sheet():
     st = DATA["DATA"]["stations"]
     row("STATIONS (where an item is made: badges along a card's bottom)", [(icon(s["emoji"]), s["name"].replace("The ", "")) for s in st], size=110)
     card_ui = [(Image.open(ROOT / "assets/ui/cards_scatter.png").convert("RGBA"), "Discard"), (icon("🎯"), "Goal"),
-               (icon("🏁"), "Pass"), (Image.open(ROOT / "assets/ui/cards_deck.png").convert("RGBA"), "Deck"),
+               (icon("🏁"), "Pass"), (Image.open(ROOT / "assets/icons/v2/card_deck.png").convert("RGBA"), "Deck"),
                (Image.open(ROOT / "assets/ui/card.png").convert("RGBA"), "Draw"), (Image.open(ROOT / "assets/ui/card_hand.png").convert("RGBA"), "Hand")]
     row("CARD GAME (the Display Mat challenge's buttons)", card_ui, dark=True)
     # A points badge and an Unknown Element, drawn as the game draws them.

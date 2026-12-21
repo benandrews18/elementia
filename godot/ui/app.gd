@@ -295,10 +295,10 @@ func window_open() -> bool:
 
 
 ## A passing effect over the screen (confetti, a craft's flying cards and
-## sparks, a played card's flight), not a window: nothing waits for it
+## sparks, a played card's flight, a window on its way out), not a window: nothing waits for it
 ## (the user, 2026-11-28: the unlocks waited out the capstone's confetti).
 static func _is_fx(c: Node) -> bool:
-	return c.has_meta("fx") or c.has_meta("craft_fx") or c.has_meta("flying")
+	return c.has_meta("fx") or c.has_meta("craft_fx") or c.has_meta("flying") or c.has_meta("leaving")
 
 
 # ---- opening screens and windows
@@ -483,8 +483,13 @@ func open_panel(name: String) -> void:
 			_items = panel_node
 		move_child(panel_node, floats.get_index())  # under the 🔍 button and the hub
 		if name in ["convert", "market", "todo", "pins"]:  # the trays slide in from their own sides (the user, 2026-11-23)
-			Juice.slide_in(panel_node, {"todo": Vector2(-size.x * 0.6, 0), "market": Vector2(0, -size.y * 0.4)}.get(name, Vector2.ZERO))
+			Juice.slide_in(panel_node, _tray_side(name))
 	sync()
+
+
+## Where a tray comes from and goes back to (none: just below its place).
+func _tray_side(name: String) -> Vector2:
+	return {"todo": Vector2(-size.x * 0.6, 0), "market": Vector2(0, -size.y * 0.4)}.get(name, Vector2.ZERO)
 
 
 ## While a challenge is played, whatever closes is back on its hand, never the
@@ -498,7 +503,10 @@ func close_panel(back := true) -> void:
 	if is_instance_valid(_items) and panel_node == _items:
 		_items.hide()
 	elif is_instance_valid(panel_node):
-		panel_node.queue_free()
+		if panel == "drawer":
+			panel_node.queue_free()
+		else:
+			Juice.slide_out(panel_node, _tray_side(panel))
 	panel_node = null
 	panel = ""
 	if is_instance_valid(_under):
@@ -898,21 +906,6 @@ const DIP_OUT := 0.12
 const DIP_IN := 0.18
 var _dip_frame := -1
 
-
-## Black over everything (.5s), midpoint() under it,
-## then back.
-func fade_through_black(midpoint: Callable) -> void:
-	var c := ColorRect.new()
-	c.color = Color.BLACK
-	c.modulate.a = 0
-	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(c)
-	var tw := c.create_tween()
-	tw.tween_property(c, "modulate:a", 1.0, 0.5)
-	tw.tween_callback(func(): midpoint.call(); move_child(c, -1))
-	tw.tween_interval(0.04)
-	tw.tween_property(c, "modulate:a", 0.0, 0.5)
-	tw.tween_callback(c.queue_free)
 
 
 # ---- the hub's buttons

@@ -62,7 +62,7 @@ mouse_filter = 2
 [node name="LowMotion" parent="Window/Content" instance=ExtResource("r5")]
 layout_mode = 2
 text = "Low motion"
-sub = "No bounces or springs when you tap"
+sub = "Less movement on screen"
 emoji = "🐌"
 button_text = "Open"
 is_switch = true

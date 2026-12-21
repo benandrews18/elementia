@@ -26,7 +26,7 @@ static func open(on: Control, s: String) -> ElementCard:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for n in [$Dim, $Card]:
-		n.gui_input.connect(func(ev): if Tap.tap(ev): queue_free())
+		n.gui_input.connect(func(ev): if Tap.tap(ev): Juice.window_out(self, $Card))
 	var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
 	var color := Color(Data.t("ELEMENT_COLOR").get(sym, "#8a94a6"))
 	var card: Panel = $Card
@@ -68,3 +68,4 @@ func _ready() -> void:
 	pill.size.x = pw
 	pill.position.x = (card.size.x - pw) / 2
 	card.position = Vector2((size.x - card.size.x) / 2, maxf(20, (size.y - HubBar.H - card.size.y) / 2))
+	Juice.window_in(card, $Dim)

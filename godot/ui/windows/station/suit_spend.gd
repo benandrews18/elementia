@@ -72,12 +72,13 @@ func _ready() -> void:
 		_balloon.draw_colored_polygon(PackedVector2Array([Vector2(_tail_x - tail, ty), Vector2(_tail_x, ty + (tail if _above else -tail)), Vector2(_tail_x + tail, ty)]), col)
 		_balloon.draw_style_box(bubble, Rect2(Vector2.ZERO, _balloon.size)))
 	_build()
+	Juice.window_in(_balloon)
 
 
 ## A tap outside closes it; on another suit of the strip, that one's opens at
 ## once (the user, 2026-12-13).
 func _outside(at: Vector2) -> void:
-	queue_free()
+	Juice.window_out(self, _balloon)
 	if not _strip:
 		return
 	for c: Control in get_tree().get_nodes_in_group("suit_strip"):

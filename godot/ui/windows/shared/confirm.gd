@@ -36,7 +36,7 @@ static func ask(on: Control, msg: String, yes: Callable, opts := {}) -> ConfirmD
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	$Dim.gui_input.connect(func(ev): if Tap.tap(ev): queue_free())
+	$Dim.gui_input.connect(func(ev): if Tap.tap(ev): Juice.window_out(self, $Window))
 	var win: ParchmentWindow = $Window
 	if title != "":
 		win.title = title
@@ -84,10 +84,10 @@ func _ready() -> void:
 		var l: Label = b if b is Label else b.get_node("Text")
 		b.custom_minimum_size = Vector2(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x + 44, 46)
 	$Window/Content/Buttons/Yes.gui_input.connect(func(ev): if Tap.tap(ev):
-		queue_free()
+		Juice.window_out(self, $Window)
 		on_yes.call())
 	$Window/Content/Buttons/Cancel.gui_input.connect(func(ev): if Tap.tap(ev):
-		queue_free()
+		Juice.window_out(self, $Window)
 		if on_no.is_valid():
 			on_no.call())
 	# The content's height from its parts (a wrapping label reports a huge minimum).
@@ -96,6 +96,7 @@ func _ready() -> void:
 	var h := content.position.y + content_h + bottom_pad
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, maxf(20, (size.y - HubBar.H - h) / 2))
+	Juice.window_in(win, $Dim)
 
 
 ## The tick box and its words; the whole row toggles it.

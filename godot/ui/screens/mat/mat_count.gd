@@ -141,6 +141,7 @@ func play_lock_in(on_done: Callable) -> void:
 			await _rival_in()
 		if not is_instance_valid(mat):
 			return
+	var hurry: Hurry = null if showdown else Hurry.on(self)  # the showdown has its own, over both counts
 	qm.show_score(0, tiers)
 	var pts := 0.0
 	var mult := 1.0
@@ -207,6 +208,8 @@ func play_lock_in(on_done: Callable) -> void:
 	for col in sc.cols if mat.rival.is_empty() else []:
 		if not Util.get_or(Progress.prefs, "everUnlockedMatCollections", []).has(col.id):
 			Progress.discover_collection(col.id)
+	if hurry != null:
+		hurry.queue_free()
 	on_done.call()
 
 
@@ -299,10 +302,10 @@ static func _add_points(beats: Array, b: Dictionary) -> void:
 ## snaps to 1.3x in 70 ms, then springs back past 1 and settles (elastic).
 ## A new punch on the same node replaces the one running.
 static func bounce(c, k := 1.3) -> void:
-	if not is_instance_valid(c):
+	if not is_instance_valid(c) or Juice.calm():
 		return
 	c.pivot_offset = c.size / 2
-	var tw: Tween = Juice._tween(c)
+	var tw: Tween = Juice._tween(c, "scale")
 	tw.tween_property(c, "scale", Vector2(k, k), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(c, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 

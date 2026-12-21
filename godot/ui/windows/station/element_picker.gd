@@ -24,9 +24,9 @@ static func make() -> ElementPicker:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	$Dim.gui_input.connect(func(ev): if Tap.tap(ev): queue_free())
+	$Dim.gui_input.connect(func(ev): if Tap.tap(ev): Juice.window_out(self, $Window))
 	Tok.grow_hit($Window/Close, 12)
-	$Window/Close.gui_input.connect(func(ev): if Tap.tap(ev): queue_free())
+	$Window/Close.gui_input.connect(func(ev): if Tap.tap(ev): Juice.window_out(self, $Window))
 	var is_from := side == "from"
 	if not is_from:
 		$Window/Kicker.text = to_kicker
@@ -53,7 +53,8 @@ func _ready() -> void:
 		b.position = Vector2((i % 4) * (cell + gap.x), (i / 4) * (cell + 22 + gap.y))
 		if ok:
 			b.gui_input.connect(func(ev): if Tap.tap(ev):
-				queue_free()
+				Juice.window_out(self, $Window)
 				on_pick.call(sym))
 		grid.add_child(b)
 	$Window/None.visible = syms.is_empty()
+	Juice.window_in(win, $Dim)

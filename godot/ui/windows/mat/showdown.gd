@@ -9,6 +9,7 @@ class_name Showdown
 extends Control
 
 signal finished(won: bool)
+var _hurry: Hurry  # a tap runs the counts fast
 signal tick  # both counts' beats, together
 
 const SCENE := "res://ui/windows/mat/showdown.tscn"
@@ -283,6 +284,7 @@ func _score_row(w: float) -> void:
 ## Both counted at once, beat for beat (the user, 2026-12-17); the station's sounds wait while the player's play.
 func _count() -> void:
 	_rival.count.quiet_until = MatCount.all_beats(Game.state, Game.ctx).size()  # its sounds once the player's beats are done
+	_hurry = Hurry.on(self)
 	var t := Timer.new()
 	t.wait_time = 0.22
 	t.timeout.connect(tick.emit)
@@ -298,6 +300,7 @@ func _end(i: int) -> void:
 	_done[i] = true
 	if _done.has(false):
 		return
+	_hurry.queue_free()
 	for c in [_rival.count, _mat.count]:
 		c.clock = null
 	var mine: float = Game.mat_score().total

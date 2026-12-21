@@ -100,6 +100,7 @@ func _reveal(fresh: Array) -> void:
 				_grow[st] = v
 				$Area/Paths.queue_redraw(), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_callback(func():
+			Sfx.play("pop_in")
 			_pending.erase(st)
 			_grow.erase(st)
 			$Area/Paths.queue_redraw())

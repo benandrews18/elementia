@@ -24,14 +24,15 @@ static func open(on: Control, name: String) -> MarketCraft:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	$Dim.gui_input.connect(func(ev): if Tap.tap(ev): queue_free())
+	$Dim.gui_input.connect(func(ev): if Tap.tap(ev): Juice.window_out(self, $Bench))
 	Game.state_changed.connect(_redraw)
 	_redraw()
+	Juice.window_in($Bench, $Dim)
 
 
 func _redraw() -> void:
 	if Catalog.owns(Game.state, item):
-		queue_free()
+		Juice.window_out(self, $Bench)
 		return
 	if is_instance_valid(_row):
 		_row.queue_free()

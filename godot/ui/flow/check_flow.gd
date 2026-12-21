@@ -99,8 +99,7 @@ func _empty_next(first := false) -> void:
 	hand_lock_in()
 
 
-## Lock In: the count, the Bonus Dice window, then a fade
-## through black to the station. A mat that misses the breakpoint on a turn
+## Lock In: the count, the Bonus Dice window, then the station. A mat that misses the breakpoint on a turn
 ## that can end the run asks first, and ends it.
 func _lock_in() -> void:
 	if Game.lock_in_ends_run():
@@ -120,9 +119,9 @@ Are you sure?", func():
 		dlg.tiers = tiers
 		dlg.sc = Game.mat_score()
 		dlg.size = app.size
-		dlg.on_done = func(): app.fade_through_black(func():
+		dlg.on_done = func():
 			app.close_panel(false)
-			Game.confirm_lock_in())
+			Game.confirm_lock_in()
 		app.add_child(dlg))
 
 
@@ -138,8 +137,9 @@ func _check_intro(then := _challenge) -> void:
 	if grows:
 		mat.show_stage(Mat.stage(Game.state) - 1)  # under the shutter: the mat as it was
 	var s := Game.state
-	await get_tree().create_timer(Shutter.HOLD + Shutter.CLOSE, false).timeout  # once the shutter has parted
-	if not is_same(Game.state, s):  # the run was left meanwhile
+	while is_inside_tree() and app.get_children().any(func(c): return c is Shutter and not c.is_queued_for_deletion()):  # once the doors have parted
+		await get_tree().process_frame
+	if not is_inside_tree() or not is_same(Game.state, s):  # the run was left meanwhile
 		return
 	var mx := MatExpand.new()
 	if grows and is_instance_valid(mat):
@@ -159,9 +159,9 @@ func _challenge() -> void:
 	if not s.get("sawOrderTip") and not Progress.tip_hidden("orderTip") and not app.tutorial.running():
 		s.sawOrderTip = true
 		Progress.save_all()
-		MatRules.order_tip(app).closed.connect(func(): OrderInfo.open(app).tree_exiting.connect(_deal_hand))
+		MatRules.order_tip(app).closed.connect(func(): OrderInfo.open(app).tree_exiting.connect(_deal_hand, CONNECT_ONE_SHOT))
 		return
-	OrderInfo.open(app).tree_exiting.connect(_deal_hand)
+	OrderInfo.open(app).tree_exiting.connect(_deal_hand, CONNECT_ONE_SHOT)
 
 
 ## The held hand flies in (the challenge window closed, or there was none).

@@ -1,13 +1,14 @@
 ## "Display Mat Expansion!": on a
 ## growth turn's check, once per growth, the screen goes dark around the
 ## mat's new slots (a gold-ringed hole), the title under them. Taps count
-## after 2s ("Tap to continue" fades in then); on_done runs on the tap.
+## after LOCK ("Tap to continue" fades in then); on_done runs on the tap.
 ## With pages set (DisplayMatScreen.grow()'s before and after), the hole
 ## first rings the whole mat and follows it as it grows, then closes in on
 ## the new slots.
 class_name MatExpand
 extends Control
 
+const LOCK := 0.5  # no accidental tap past it
 const GROW := 0.9  # DisplayMatScreen.grow()'s time
 var hole: Rect2:
 	set(v):
@@ -76,14 +77,15 @@ func _ready() -> void:
 	tap.modulate.a = 0
 	add_child(tap)
 	t.scale = Vector2(0.82, 0.82)
+	Sfx.play("chime")
 	t.modulate.a = 0.0 if lead > 0 else 1.0
 	tw.tween_property(t, "modulate:a", 1.0, 0.15)
 	tw.parallel().tween_property(t, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(tap, "modulate:a", 1.0, 0.3).set_delay(2.0 - 0.45)
+	tw.tween_property(tap, "modulate:a", 1.0, 0.3)
 
 
 func _gui_input(ev: InputEvent) -> void:
-	if Tap.tap(ev) and Time.get_ticks_msec() - _ready_at >= 2000 / Engine.time_scale:
+	if Tap.tap(ev) and Time.get_ticks_msec() - _ready_at >= LOCK * 1000 / Engine.time_scale:
 		queue_free()
 		on_done.call()
 

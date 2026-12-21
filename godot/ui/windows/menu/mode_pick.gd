@@ -47,6 +47,7 @@ func _ready() -> void:
 	var h: float = $Window/Content.position.y + $Window/Content.size.y + 52
 	win.size = Vector2(w, h)
 	win.position = Vector2((size.x - w) / 2, maxf(20, (size.y - h) / 2))
+	Juice.window_in(win)
 
 
 func _card(m: Array, cw: float) -> Control:

@@ -42,8 +42,9 @@ func _ready() -> void:
 	$Window/Hide.gui_input.connect(func(ev): if Tap.tap(ev):
 		Progress.hide_tip("pinTip")
 		_done())
+	Juice.window_in(win, $Dim)
 
 
 func _done() -> void:
-	queue_free()
+	Juice.window_out(self, $Window)
 	on_done.call()

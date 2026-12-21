@@ -7,6 +7,11 @@
 - Continue goes straight back to a Classic challenge you left (it showed the map).
 - Closing "Choose a Mode" keeps your run. It ends only when you start a new one.
 - The Combo Lab, opened from the title screen, goes back to the title screen.
+- Tap to hurry: a tap speeds up the Lock In count, the challenge doors, the dice and the galactic effects. Nothing is skipped.
+- Every window and tray now moves in and out smoothly (many just appeared or vanished). Going back to the station after a challenge is about a second quicker.
+- "Tap to continue" and Nice work after half a second (was 2 seconds).
+- Low motion also calms the challenge doors, the bounces and the confetti.
+- New sounds for the challenge doors, a bigger display, a finished Market row, new map stations and the end of a run. The Market and Items buttons are quieter, and winning nothing no longer chimes.
 - One word for each thing everywhere: turn, challenge, suit, parts, Quarks. Shorter lines and fewer intro sentences.
 - A challenge has one name: the closing doors now say the same as its window ("Rainbow: Play cards of all 4 suits.").
 - How to Play is always Quick Rules now; the old dark slides before a game are gone.

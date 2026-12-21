@@ -2,7 +2,7 @@
 ## panels slide in from the top and bottom, meet at the middle along gold
 ## edges with "Turn N / 24", the title and the challenge line, then part.
 ## at_closed runs while the screen is covered (open the mat there). Blocks
-## taps while it plays.
+## taps while it plays; once shut, a tap hurries it (Hurry).
 class_name Shutter
 extends Control
 
@@ -38,6 +38,20 @@ func _ready() -> void:
 	label.modulate.a = 0
 	label.pivot_offset = label.size / 2
 	label.scale = Vector2(0.8, 0.8)
+	Sfx.play("travel")
+	if Juice.calm():  # Low motion: the doors fade on and off, shut
+		top.position.y = 0
+		bot.position.y = size.y - h
+		label.modulate.a = 1
+		label.scale = Vector2.ONE
+		modulate.a = 0
+		var fade := create_tween()
+		fade.tween_property(self, "modulate:a", 1.0, 0.25)
+		fade.tween_callback(_closed)
+		fade.tween_interval(HOLD)
+		fade.tween_property(self, "modulate:a", 0.0, 0.25)
+		fade.tween_callback(queue_free)
+		return
 	var tw := create_tween()
 	tw.tween_property(top, "position:y", 0.0, CLOSE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_property(bot, "position:y", size.y - h, CLOSE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -53,6 +67,7 @@ func _ready() -> void:
 
 func _closed() -> void:
 	at_closed.call()
+	Hurry.on(self)  # read: a tap parts the doors sooner
 	get_parent().move_child(self, -1)  # stay over what at_closed opened
 
 

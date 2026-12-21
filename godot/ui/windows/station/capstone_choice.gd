@@ -42,6 +42,7 @@ func _ready() -> void:
 	$Confirm/Start.set_meta("cmp", "cap:start")
 	$Confirm/Start.gui_input.connect(func(ev): if Tap.tap(ev): _start(_shown_name, _card))
 	_choice()
+	Juice.window_in($Choice, $Dim)
 
 
 
@@ -50,6 +51,7 @@ func _swap(box: Control) -> void:
 	for w in [$Choice, $Confirm]:
 		w.visible = w == box
 	box.position = Vector2((size.x - box.size.x) / 2, maxf(20, (size.y - HubBar.H - box.size.y) / 2))
+	Juice.pop_in(box)
 
 
 ## The grid of capstones.
@@ -220,7 +222,7 @@ func _components(box: Control, e: Dictionary, y: float, w: float, tree_from := -
 
 
 ## The station's element chips fly into the
-## Inventory button (80ms apart), then a fade into the station, run begun.
+## Inventory button (80ms apart), then the map, run begun.
 func _start(name: String, card: Control) -> void:
 	if _busy:
 		return
@@ -249,14 +251,13 @@ func _start(name: String, card: Control) -> void:
 		get_tree().create_timer(i * 0.08 + 0.56 * 0.72, false).timeout.connect(app.hub.punch.bind("inv"))
 	await get_tree().create_timer((chips.size() - 1) * 0.08 + 0.56 + 0.15, false).timeout
 	app.hub.spotlight("inv", false)
-	var m := mode  # a local: this window is freed before the fade's midpoint
-	var go := func(): app.fade_through_black(func():
-		Game.start_run(name, m)
-		Game.start_on_map()  # the To-Do List shows the new quest; Start waits for a goal (the user, 2026-11-26)
-		TodoTray.expanded = {}
-		TodoTray.detail = name
-		app.open_panel("todo"))
+	var m := mode  # a local: this window goes first
 	if not Progress.is_pinned(name):
 		Progress.toggle_pin(name)
 	queue_free()  # the pinning tip is the To-Do's 💡 hint now (Hints)
-	go.call()
+	app.dip()
+	Game.start_run(name, m)
+	Game.start_on_map()  # the To-Do List shows the new quest; Start waits for a goal (the user, 2026-11-26)
+	TodoTray.expanded = {}
+	TodoTray.detail = name
+	app.open_panel("todo")
