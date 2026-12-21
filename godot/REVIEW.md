@@ -297,6 +297,53 @@ An addon would add files and change nothing for the player.
     fetch_icons, make_sounds, recolour, sim, run_code, add_ghost. The README lists both
     (R1 #7). Cost S.
 
+### R5 Data and rules vs the docs (2026-12-20)
+
+Skill: pt:ponytail-review. Read: every key of `game_data.json` against
+the code, Draft & Craft's tables against MECHANICS.md F10-F13, the
+capstone texts against `draft_caps.gd`, player text with a number in it.
+
+*Good, keep:* every table is read by code (the "unread" ones are looked
+up by key); F13's stops, grow points and Quick targets match the data;
+the capstone texts match their code but one (#32); numbers shown to the
+player come from the tables but one (#31).
+
+28. **The docs say things are unbuilt that are built.** PLAN.md's intro
+    says "F to F9; F10 is next"; MECHANICS.md's F10, F11 and F12 headers
+    say "not built" though their steps are marked built; F12 still
+    assumes a 200-400 letter code and a QR (replaced by 6-letter codes);
+    the file's title is "New mechanics: ideas (draft, 2026-11-27)", while
+    it is Draft & Craft's spec. *Recommend:* fix those headers and the
+    title now (batch A); a short "Draft & Craft as it is now" page is R13's.
+    Cost S.
+29. **Grand Exhibition leftovers, kept only for older saves.**
+    `Draft.grand()`, `s.draft.grand` (set by `_draft_v10`), `DRAFT_TIERS`'
+    24th row and `Orders.medals()`' Draft branch only matter to a save
+    made before 2026-12-19. Taking them out needs a save upgrade that
+    ends such a run, for nothing a player sees. *Recommend:* keep the
+    code; rewrite its comments to say "older saves only" (with #13's
+    sweep: `draft.gd` lines 19, 26, 84, 100). `GRAND_MEDALS` stays (the
+    Classic trophies read it). Cost S.
+30. **The version in Settings is a month old.** Settings shows
+    "Elementia v2026.11.26b" (`DATA.version`), never changed since; a
+    tester can't tell which build they have. `DATA.take` (3) is a copy
+    of `TAKE` that nothing reads. *Recommend:* `web.py` writes the
+    release date into `DATA.version` on each publish (one line); delete
+    `DATA.take`. Cost S.
+31. **Numbers written into text or code instead of read from the
+    tables.** The First Run trophy says "reach turn 24" (the table:
+    `RUN_COMPLETE_VISIT`); Quick Draft's target factor `QUICK_TARGETS`
+    (0.6, "assumed, revisit after the first short runs") sits in
+    `draft.gd`, where a balance pass won't look. *Recommend:* read the
+    trophy's number from the table; move `QUICK_TARGETS` into
+    `game_data.json` beside `DRAFT_QUICK_STOPS`. Same values, no game
+    change. Cost S.
+32. **Coral Reef's text and its rule differ slightly.** The text says
+    "+1 multiplier for each card containing Water"; the code counts only
+    cards made directly with Water (`Mat.direct_items`), so a card with
+    Water deeper in its recipe doesn't count. *Recommend:* change the
+    text to "each card made with Water" (the rule stays). Cost S.
+
 ---
 
 # Whole-game review (2026-11-27)
