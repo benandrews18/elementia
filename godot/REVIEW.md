@@ -551,6 +551,72 @@ squish, no endless loops, waits that re-check the run and the node.
     (`get_image()`), a possible hitch on a phone. Measure in R12 before
     changing anything.
 
+### R9 Images and sound (2026-12-20)
+
+All 390 images measured and seen on contact sheets; every sound's loudness
+measured (loudest 50 ms, with its `db`) and every `Sfx.play` listed. Not
+listened to: the by-ear pass is the user's (PLAN queue 2). Already good,
+leave: one icon per thing, mipmaps on all, badges, challenge medallions,
+the painted action icons, the limiter and the sound pool; the "?" square's
+black dot is the user's own drawing.
+
+62. **Item pictures are blurry on the full card.** 85 of the 110 items use
+    128 px Noto images, but the item card draws them 100-150 wide, about
+    280-415 real pixels on a phone, next to sharp 320 px pictures (log
+    cabin, furnace). Fix: `fetch_icons.py` takes Noto's 512 px set for the
+    items (pre-approved source), saved at 384 px; the interface's small
+    ones stay at 128. The galactic reveals draw some emoji that large too.
+    The web download grows by about 1-2 MB: weigh it in R12, and shrink
+    `life` (900 px) and `ecosystem` (633 px) to 384 in the same go.
+63. **The hub's middle button is in another art style.** Its neighbours
+    (bag, stall, clipboard, book) are painted with bold outlines; it shows
+    flat Noto emoji: cart, boot, lock, flag, world map, arrow
+    (`hub_bar.gd:37`). Map can use the painted `ui:map` today. The others
+    need art: prompts below. Until then the Noto ones stay.
+64. **The menus' icons too:** trophy, open book, clock, flask, speaker,
+    gamepad and so on are Noto beside the painted buttons. Less seen than
+    63, so after it. Prompts below.
+65. **Two hub buttons are too loud.** Market and Items come out about 6 dB
+    over the bag, list and map (-14.5 and -16 against -22 to -24), louder
+    than a capstone's fanfare (-16.5). Fix: Market -9 -> -16, Items
+    -9 -> -15 in `data/sounds.json`.
+66. **Big moments with no sound:** the challenge's curtain, the mat
+    growing (`mat_expand`), a Market row complete (`row_reward`), the end
+    screen, a map station appearing. Fix with sounds there already:
+    `travel` as the doors shut, `chime` for the mat and the row, `fanfare`
+    for a finished run or a trophy, `pop_in` for the station. The
+    windows of finding 53 get `pop_in` / `pop_out` as they get their motion.
+67. **A miss sounds like a win.** The reward window chimes the same for
+    "No bonus dice this time" and "No medal this time". Fix: `pop_in`
+    there, `chime` only when something was won.
+68. **Files nothing uses, still in the download** (`all_resources`):
+    `map_tablet.webp`, `ui/cards_deck.png`, `v2/card_draw.png`,
+    `v2/card_collections.png`, the 4 in `assets/suits/` (copies of
+    `icons/suit_*`), the 4 emoji `icons.json` replaces that no other code
+    loads by path, 5 emoji no code names, and about 10 mouse poses. Each is
+    checked by name before it goes; the mouse poses are kept in
+    `archive/`, they are hand-made.
+
+**Prompts for 63 and 64** (one image each; paste the style, then a line):
+
+> Mobile game icon, hand-painted cartoon style with a thick dark brown
+> outline, warm saturated colours, soft shading and one highlight at the
+> upper left, like a cosy fantasy inventory icon. One object, centred,
+> filling 85% of a square 1024x1024 image, transparent background, no
+> text, no letters, no frame, no shadow on the ground.
+
+- Shop / Start: a wooden shopping cart with a few glowing potion bottles.
+- Travel: a brown leather hiking boot stepping forward, red laces.
+- Lock In: a closed golden padlock with a small star on it.
+- End: a black and white checkered flag on a wooden pole (or reuse
+  `v2/card_pass.png`, which is that flag already).
+- Close: a thick wooden arrow pointing left.
+- Trophies: a golden trophy cup with two handles and a star.
+- Collections: an open book with a gold star on its page.
+- History: a round brass clock with an arrow curling around it.
+- Combo Lab: a glass flask of bubbling teal liquid.
+- Sound: a small golden horn with two sound waves.
+
 # Whole-game review (2026-11-27)
 
 godot-prompter (code review, optimization, scene organization, audio-system)
