@@ -25,3 +25,7 @@ game/tools/sim/out/
 
 # Dev notes from the F1 dev chat (debug runs only)
 .devnotes/
+
+# The user's reference art and screenshots (kept locally, not tracked)
+images/
+quick_rules_part*.png

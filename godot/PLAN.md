@@ -10,7 +10,7 @@ port lives in git (this file before commit "PLAN.md trimmed", 2026-11-27).
 The game is complete and playable: Classic, Hard, Zen, Missions and Draft &
 Craft, published to the user's Android phone and the website after every
 batch. Draft & Craft is what's being worked on; its design and every step
-built are in `MECHANICS.md` ("F" to "F9"; "F10" is next). Reviews: `REVIEW.md` (2026-11-27)
+built are in `MECHANICS.md` ("F" to "F13", all built). Reviews: `REVIEW.md` (2026-11-27)
 and the log (2026-12-14).
 
 ## Work queue
@@ -69,7 +69,7 @@ R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R
 1c. **Challenge flow, showdown, no game over, fixed map** (MECHANICS.md "F11", talked through 2026-12-16).
    Step 3 (activities on the mat) and step 2's no game over built 2026-12-16. Showdown (step 4) built 2026-12-17. Next: the turn clock (the fixed map waits for
    the stops' numbers, shown to the user first). Waits for: the user's images (step 1), the user's old games (station gaps).
-1b. **Effects batch** (the user, 2026-12-16; spec: `../effects_text.md`, the user's texts). Waits for the
+1b. **Effects batch** (the user, 2026-12-16; spec: `effects_text.md`, the user's texts). Waits for the
    answers to the open questions in the chat of 2026-12-16 (Big Bang, Collapse/Carbon Copy, Echo vs Crystal,
    planet names, Deep Roots, "display" vs "mat", new badges' stations).
    Answered (the user, 2026-12-16), go given: Prize Crop badge -> Blue Ribbon; planets -> Metalize,
@@ -162,7 +162,7 @@ R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R
    not playing a hand (gathering, buying cards, packs, badges), a compact heading like Classic's station
    banner: the station's icon big at the top left, its name, a row of the element (suit) icons its pool
    gives. To talk through first (where it sits, what it replaces), then build.
-1d. **Later, parked** (the user, 2026-12-16; not built yet):
+1d. **Later, parked** (the user, 2026-12-16; not built yet): (the HTML game's older ideas: `archive/BACKBURNER.md`)
    a. Gathered elements fly into the element counter strip, not the hub's Inventory button.
    b. Draft & Craft: while choosing a card or badge that costs elements, the strip's element icons
       grow, so it's clear (mostly on a phone, where the strip is small) that they're being spent.
