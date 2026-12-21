@@ -567,9 +567,9 @@ func _draft(app: App) -> void:
 			var sd: Control = _find_meta(app, "showdown")
 			check(sd != null and app.get_children().filter(func(c): return c is Showdown).size() == 1, "draft 1: the showdown")
 			for i in 30:  # it takes a few seconds; then the winner's OK
-				if _find_meta(app, "showdown:ok") != null:
-					_find_meta(app, "showdown:ok").pressed.emit()
-				if await _until(func(): return not is_instance_valid(sd) or _find_meta(app, "showdown:ok") != null) and not is_instance_valid(sd):
+				if _showdown_ok(app) != null:
+					_showdown_ok(app).pressed.emit()
+				if await _until(func(): return not is_instance_valid(sd) or _showdown_ok(app) != null) and not is_instance_valid(sd):
 					break
 			check(not is_instance_valid(sd) and app.panel_node.page.get_parent() == app.panel_node.body and app.panel_node._qm.get_parent() == app.panel_node.body, "draft 1: counted, the player's mat put back")
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
@@ -747,9 +747,9 @@ func _draft(app: App) -> void:
 	Game.state.draft.rival.score = 1000000.0
 	app.draft_flow._draft_lock_in(true)
 	for i in 30:  # the showdown first, its winner OK'd
-		if _find_meta(app, "showdown:ok") != null:
-			_find_meta(app, "showdown:ok").pressed.emit()
-		if await _until(func(): return app.get_children().any(func(c): return c is RollPopup) or _find_meta(app, "showdown:ok") != null) and app.get_children().any(func(c): return c is RollPopup):
+		if _showdown_ok(app) != null:
+			_showdown_ok(app).pressed.emit()
+		if await _until(func(): return app.get_children().any(func(c): return c is RollPopup) or _showdown_ok(app) != null) and app.get_children().any(func(c): return c is RollPopup):
 			break
 	var lost_pop: Array = app.get_children().filter(func(c): return c is RollPopup)
 	check(lost_pop.size() == 1 and lost_pop[0].offer.size() == 1 and not Game.state.get("ended") and int(Game.state.draft.n) == 5, "draft: a station lost to: 1 of its activities (the user, 2026-12-20)")
@@ -2604,6 +2604,12 @@ func _mat_look(dm: DisplayMatScreen) -> Array:
 
 
 ## The first node under n tagged with meta "cmp" == tag (or null).
+## The showdown's OK once the winner shows (it waits hidden in the scene till then).
+func _showdown_ok(app: Node) -> Control:
+	var ok := _find_meta(app, "showdown:ok")
+	return ok if ok and ok.is_visible_in_tree() else null
+
+
 func _find_meta(n: Node, tag: String) -> Control:
 	if n.has_meta("cmp") and n.get_meta("cmp") == tag and not n.is_queued_for_deletion():
 		return n
