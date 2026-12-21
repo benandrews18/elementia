@@ -100,6 +100,56 @@ coloured (EDITING.md).
    when convenient. Cost none; your OK first (it deletes files).
 
 
+### R2 Rules code (2026-12-20)
+
+gp:godot-code-review. `core/` (19 files), `core/draft/` (9), `game/` (6):
+6,015 lines.
+
+**Already good:** every function has typed inputs and a return type (476
+of 476); the rules are plain functions on data (325 of 335 static), so
+they test without screens; randomness only through `Rng`; the save
+upgrades are a clear chain (`Progress.upgrade()`, v2 to v13) under the
+rules lock; `draft.gd` opens with a real map of Draft & Craft's files and
+phases. Almost no dead code (only `set_bingo_center`, called by the
+rules-lock recordings, and `Rng.leftover`, by tests).
+
+10. **The comments speak of the HTML game.** About 100 comments (53 in the
+    rules, 50 in the UI) explain code by JS files and functions
+    (`travel.js`, `freshState()`, "the HTML's selectedJobItem") a newcomer
+    can't see and CLAUDE.md calls frozen. `game.gd` still says its state
+    keeps "the same JSON shape ... so the same save loads in both".
+    *Recommend:* say what the code does now; keep the one fact that still
+    matters (the rules lock calls actions by their old camelCase names) in
+    one place, `tests/parity.gd`. Cost M (wording only, no rule changes).
+11. **The run's state is a loose Dictionary.** 46 keys, camelCase from the
+    HTML save, read by raw strings ~180 times (136 rules, 41 UI); a typo
+    reads `null` with no error. Some names are history: `bingo*` is the
+    Display Mat, `lockIn` the challenge. *Options:* (a) a typed class for
+    the state: big, touches every save and the rules lock; (b) one
+    commented list in `fresh_state()` of every key and what it means
+    (Draft & Craft's part is already listed in `draft.gd`).
+    *Recommend (b).* Renaming keys: no (every save would need upgrading).
+12. **Tuning numbers in two places.** Tables live in `game_data.json`; 42
+    single numbers are constants at the top of rule files (cards a pack,
+    packs offered, badge +5, rare-card odds ...), each with its reason and
+    date. *Recommend:* keep them where they are and say so in the README
+    ("single numbers: the top of the rule's file; tables: game_data.json").
+    Moving them churns the rules lock for nothing.
+13. **Comments that no longer match.** `draft.gd`'s map still describes the
+    Grand Exhibition (gone 2026-12-19), its `grand` flag and `LAST`'s
+    "medals" row. A month of changes likely left more. *Recommend:* a
+    comment sweep of `core/draft/` beside R5's rules-vs-docs check. Cost S.
+14. **`game.gd` (863 lines) holds every mode's actions,** with sections
+    named after JS files ("crafting (crafting.js)", "player actions that
+    only exist in the HTML game's buttons"). *Recommend:* rename the
+    sections by what they hold; no split (Draft & Craft already lives in
+    `core/draft/`, the rest reads top to bottom). Cost S.
+15. **`progress.gd` (542 lines) mixes settings, trophies, history, saving
+    and 12 save upgrades.** *Recommend:* move `upgrade()` and its
+    `_draft_vN` steps to `game/save_upgrade.gd` (a plain move): "how old
+    saves load" gets its own file. Cost S.
+
+
 ---
 
 # Whole-game review (2026-11-27)
