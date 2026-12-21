@@ -34,12 +34,12 @@ static func of(c: Dictionary, station: String) -> bool:
 	return c.stations.has(station)
 
 
-## Coral Reef: +1 a card made with Water. Ecosystem: +1 a Forest card discarded this challenge.
+## Coral Reef: +1 a card made with Water. Ecosystem: +1 a tier 1 card in the discard pile (the user, 2026-12-20; was a Forest card discarded).
 ## Robot's button pressed: +1 a silver card, +2 a gold one (played after too).
 static func mult(s: Dictionary, cards: Array) -> int:
 	match cap(s):
 		"Coral Reef": return cards.filter(func(c): return Mat.direct_items(c).has("Water")).size()
-		"Ecosystem": return tossed_forest(s)
+		"Ecosystem": return pile_tier1(s)
 		"Space Station": return cards.filter(func(c): return c.pips.has("metal")).size()  # Magnetic: +1 a Metal card (the user, 2026-12-20)
 		"Robot":
 			if Mat.caps_on(s).has("Robot"):
@@ -47,9 +47,9 @@ static func mult(s: Dictionary, cards: Array) -> int:
 	return 0
 
 
-static func tossed_forest(s: Dictionary) -> int:
+static func pile_tier1(s: Dictionary) -> int:
 	var h = s.get("hand")
-	return (h.get("tossed", []) as Array).filter(func(n): return Catalog.mat_card(n) != null and of(Catalog.mat_card(n), "Old Growth Forest")).size() if h is Dictionary else 0
+	return (h.get("discards", []) as Array).filter(func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))).size() if h is Dictionary else 0
 
 
 ## Maglev Train: tier 1 cards +2 each.

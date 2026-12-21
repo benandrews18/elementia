@@ -1,8 +1,8 @@
 ## History (the Classic window's History row): this
 ## device's finished runs, newest first, one HistEntry each (a tap opens its
 ## turn-by-turn log), scrolling past half the screen's height; ⧉ Share
-## sends them all as a short code (RunCode; a run's own ⧉ just that run):
-## the phone's share menu on the web, else the clipboard. The title
+## uploads them all for a 6-letter code (GhostCode.share_runs; a run's own ⧉
+## just that run). The title
 ## banner sits at the left, Export at the right. The layout
 ## is ui/windows/menu/history_window.tscn. In Developer mode, Runs / Dev runs tabs
 ## (runs changed with the Dev Panel are kept apart).
@@ -103,9 +103,7 @@ func _build() -> void:
 				_open[at] = true
 			_build())
 		var run: Dictionary = runs[i]
-		e.copied.connect(func(_json):
-			if RunCode.share(RunCode.encode([run])):
-				e.show_copied())
+		e.copied.connect(func(): GhostCode.share_runs(App.current, [run]))
 		rows.add_child(e)
 
 
@@ -134,7 +132,7 @@ func _ghost_row(g: Dictionary) -> HistEntry:
 		"capstones": [g.cap] if Data.t("ITEM_TIER").has(str(g.get("cap", ""))) else []}, false)
 	e.set_meta("cmp", "ghost:" + str(g.get("nick", "")))
 	e.toggled.connect(_ask_race.bind(g))
-	e.copied.connect(func(_j): GhostCode.share(App.current, g))  # its ⧉: the code to send
+	e.copied.connect(func(): GhostCode.share(App.current, g))  # its ⧉: the code to send
 	e.get_node("Body/Line/Copy").visible = not g.get("builtin", false)  # the game's own: everyone has it
 	return e
 
@@ -147,14 +145,10 @@ func _runs() -> Array:
 	return Progress.ghosts + GhostCodes.built_in() if _ghosts else Progress.dev_history if _dev() else Progress.history
 
 
-## ⧉ Share: every run as one code, then "Copied!" for a moment if it went
-## to the clipboard.
+## ⧉ Share: every run under one code.
 func _export() -> void:
-	if not RunCode.share(RunCode.encode(_runs())):
-		return
-	var l: Label = $Window/Export/Row/Text
-	l.text = "Copied!"
-	l.create_tween().tween_callback(func(): l.text = "Share").set_delay(1.8)  # dies with the label
+	if not _runs().is_empty():
+		GhostCode.share_runs(App.current, _runs())
 
 
 func _layout() -> void:

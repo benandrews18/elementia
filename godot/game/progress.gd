@@ -266,6 +266,13 @@ func save_ghosts() -> void:
 		_write(GHOSTS_PATH, ghosts)
 
 
+## Both history lists written (a run just got its share code).
+func save_history() -> void:
+	if autosave:
+		_write(HISTORY_PATH, history)
+		_write(DEV_HISTORY_PATH, dev_history)
+
+
 ## A ghost fetched by its code (GhostCodes.download), on top; the same code again replaces it.
 func add_ghost(g: Dictionary) -> void:
 	ghosts = ghosts.filter(func(x): return x.get("code") != g.code)
@@ -303,6 +310,7 @@ func record_history() -> void:
 	if Draft.on(Game.state):  # its choices and the deck at the end, for a shared run code
 		list[0].draft = Util.get_or(Game.state.draft, "log", []).duplicate(true)
 		list[0].deck = Game.state.items.duplicate()
+		list[0].quick = Draft.quick(Game.state)
 	if dev:
 		list[0].dev = true
 	list.resize(mini(list.size(), int(Data.t("HISTORY_MAX"))))

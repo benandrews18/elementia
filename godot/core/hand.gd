@@ -128,7 +128,7 @@ static func _toss(h: Dictionary, names: Array, s: Dictionary) -> void:
 		else:
 			h.discards.append(n)
 	h.thrown = int(h.get("thrown", 0)) + names.size()  # Treasure Chest counts every card discarded
-	h.tossed = h.get("tossed", []) + names  # Message in a Bottle and Ecosystem look at them
+	h.tossed = h.get("tossed", []) + names  # Message in a Bottle looks at them
 
 
 ## Discards a challenge: Draft & Craft 1, +1 for each Low Tide (the user, 2026-12-20; was 3, +2).

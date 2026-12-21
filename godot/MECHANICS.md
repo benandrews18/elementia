@@ -551,7 +551,7 @@ times, always from challenge 13. A pack's tier came from the score, so a good sc
 | Station rules | From the middle stage on (was challenge 13) | **proposed** |
 | Choosing a station | A tap opens a second window with the station's challenge: Back to the 3, or Go | The user, 2026-12-14 |
 | New rules | Day-Old, Eclipse (the color one) and Short Circuit, in place of those stations' old rules | The user, 2026-12-14 |
-| Mat expansion | Classic's reveal, the first time the bigger mat shows. Grows after the board's stations 1, 3 and 5; Quick: 1, 2 and 4 (the user, 2026-12-20; `DRAFT_GROW_AT`, `DRAFT_QUICK_GROW_AT`) | The user |
+| Mat expansion | Classic's reveal, the first time the bigger mat shows. Grows after the board's stations 1, 2 and 4; Quick: 1, 2 and 3 (the user, 2026-12-20: the full 8 slots gave a big power spike, so a station earlier; was 1, 3, 5 and 1, 2, 4; `DRAFT_GROW_AT`, `DRAFT_QUICK_GROW_AT`) | The user |
 | Breakpoints | Unchanged until it's been played: slower decks lower the scores | **proposed** |
 
 | Station | Rule now | New rule |
@@ -687,7 +687,7 @@ Draft & Craft only. Until a step is built, the older rows above (F2 on) say what
 | Robot | Power Plant cards join your deck silver. | This challenge, each silver card on your mat: +1 multiplier, each gold one +2. |
 | Homestead, "Love and Care" | Every card on your display gains +1 for good, right after the count (the user, 2026-12-20; was Greenhouse cards only). | One card on your mat gains +5 for good. |
 | Maglev Train | Tier 1 cards stack 3 to a slot and score +2 each (as today). | Draw 3 tier 1 cards from your deck. |
-| Ecosystem | Each Forest card you discard: +1 multiplier, this challenge. | Take back up to 3 discarded cards. |
+| Ecosystem | Each tier 1 card in your discard pile: +1 multiplier (the user, 2026-12-20; was each Forest card discarded). | Take back up to 3 discarded cards. |
 | Fruit Cake | [Water], [Sugar] and [Furnace] are always included in recipes (all recipes; the icons in the text). | Pick a card in your hand, then 2 of its ingredients into your hand: the deck's own from the deck (or discards), any other only for this challenge, like Space Station's (the user, 2026-12-18; was all its ingredients from the deck). |
 | Metropolis, "Rent" | Each building on your mat pays every element on its card, right after the count, won or lost (the user, 2026-12-20; was 1). | 1 extra slot this challenge. |
 | Space Station, "Magnetic" | After your first hand, Metal cards are drawn first; +1 multiplier for each Metal card displayed (the user, 2026-12-20: it scored far too little). | Choose 1 of 3 Tier III cards to play this challenge, never kept (was any card). |
@@ -738,7 +738,7 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
      `DRAFT_SIGNATURES`' capstones; `CardPop` shows both. `DRAFT_BUILDINGS`: the 7 names.
    - In a Draft & Craft run `Mat.score` and `Mat.layout` leave out Classic's capstone effects and ask `DraftCaps`. A station's display is scored
      on a bare state, so it keeps Classic's and its goals don't move.
-   - Where each one goes: Coral Reef, Ecosystem (`h.tossed`) in the multiplier; Maglev Train through `Mat.mods()`; Fruit Cake in `Mat.is_complete`;
+   - Where each one goes: Coral Reef, Ecosystem (`h.discards`) in the multiplier; Maglev Train through `Mat.mods()`; Fruit Cake in `Mat.is_complete`;
      Robot in `Draft.next_level` and the opening packs; Homestead and Rent after a challenge passed (beside Ore Cart, so the elements show in the same
      throw; each of a random icon of its building); Space Station: `h.magnet`, set once the first hand is dealt, read by `Hand.draw`.
    - Homestead's growth: `s.grow` {card: points}, added last in `Mat.card()`; `drop_card` clears it.

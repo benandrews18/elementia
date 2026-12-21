@@ -1,5 +1,6 @@
-## Ghost Race's small window (MECHANICS.md "F12"), in one of three uses:
+## The small window for 6-letter codes (Ghost Race, MECHANICS.md "F12"; History's runs), in one of four uses:
 ##   share(g): the ghost's 6-letter code (sent to the ghost service the first time), and Share
+##   share_runs(runs): the same for runs from History
 ##   enter(done): a code typed on the game's own keypad (the code's letters only), the ghost fetched
 ##   pick_name(done): 3 nicknames from the list to pick from, and others (Create a Ghost)
 ## The layout is ui/windows/menu/ghost_code.tscn; its content is built here.
@@ -11,6 +12,7 @@ const KEYS := 8  # a row of the keypad
 
 var mode := ""
 var ghost := {}
+var runs := []
 var on_done: Callable
 var _typed := ""
 var _code: Label
@@ -20,6 +22,10 @@ var _busy := false
 
 static func share(on: Control, g: Dictionary) -> GhostCode:
 	return _open(on, "share", g)
+
+
+static func share_runs(on: Control, list: Array) -> GhostCode:
+	return _open(on, "runs", {}, Callable(), list)
 
 
 ## done(ghost): it's fetched and kept (Progress.add_ghost).
@@ -32,10 +38,11 @@ static func pick_name(on: Control, done: Callable) -> GhostCode:
 	return _open(on, "name", {}, done)
 
 
-static func _open(on: Control, m: String, g := {}, done := Callable()) -> GhostCode:
+static func _open(on: Control, m: String, g := {}, done := Callable(), list := []) -> GhostCode:
 	var d: GhostCode = Tok.make(SCENE)
 	d.mode = m
 	d.ghost = g
+	d.runs = list
 	d.on_done = done
 	d.size = on.size
 	on.add_child(d)
@@ -43,10 +50,11 @@ static func _open(on: Control, m: String, g := {}, done := Callable()) -> GhostC
 
 
 func _ready() -> void:
-	$Window.title = {"share": "Share Your Ghost", "enter": "Enter a Code", "name": "Your Ghost's Name"}[mode]
-	$Window.icon = Data.icon("👻")
+	$Window.title = {"share": "Share Your Ghost", "runs": "Share Your Run" if runs.size() == 1 else "Share Your Runs", "enter": "Enter a Code", "name": "Your Ghost's Name"}[mode]
+	$Window.icon = Data.icon("ui:history" if mode == "runs" else "👻")
 	match mode:
-		"share": _share()
+		"share": _share(ghost, ghost.get("nick", ""), "Your friend types this code in Ghost Race.", "Race my ghost in Elementia! Ghost code: ")
+		"runs": _share(runs[0] if runs.size() == 1 else {}, "", "Send this code to share it.", "My Elementia run code: ")
 		"enter": _enter()
 		"name": _names()
 	super()
@@ -77,26 +85,44 @@ func _pill(t: String, tap: Callable, w := 0.0) -> Control:
 
 # ---- share
 
-func _share() -> void:
-	_text(ghost.get("nick", ""), 16, Tok.PARCH_TEXT, 900)
+## of: what keeps its code once made (the ghost, or the one run: sent once; all runs: made each time).
+func _share(of: Dictionary, name_text: String, hint: String, message: String) -> void:
+	if name_text != "":
+		_text(name_text, 16, Tok.PARCH_TEXT, 900)
 	_code = _text("······", 40, Color("#3a6fc4"), 900)
-	_line = _text("Your friend types this code in Ghost Race.", 13, Tok.PARCH_TEXT, 600)
-	var go := _pill("Share", func():
-		if _code.text.length() == GhostCodes.LENGTH and RunCode.share("Race my ghost in Elementia! Ghost code: " + _code.text):
-			_line.text = "Copied!", 140)
-	_content().add_child(go)
-	if ghost.has("code"):
-		_code.text = ghost.code
-		return
+	_line = _text(hint, 13, Tok.PARCH_TEXT, 600)
+	_content().add_child(_pill("Share", func():
+		if _busy:
+			return
+		if _code.text.begins_with("·"):  # it failed: again
+			_send(of, hint)
+		elif RunCode.share(message + _code.text):
+			_line.text = "Copied!", 140))
+	if of.has("code"):
+		_code.text = of.code
+	else:
+		_send(of, hint)
+
+
+func _send(of: Dictionary, hint: String) -> void:
+	_busy = true
 	_line.text = "Making its code..."
-	GhostCodes.upload(self, ghost, func(code: String):
+	var got := func(code: String):
+		_busy = false
 		if code == "":
 			_line.text = "No internet? Try again."
 			return
-		ghost.code = code  # the list's own entry: sent once
-		Progress.save_ghosts()
+		of.code = code
+		if mode == "share":
+			Progress.save_ghosts()
+		else:
+			Progress.save_history()
 		_code.text = code
-		_line.text = "Your friend types this code in Ghost Race.")
+		_line.text = hint
+	if mode == "share":
+		GhostCodes.upload(self, ghost, got)
+	else:
+		GhostCodes.upload_run(self, RunCode.encode(runs), got)
 
 
 # ---- enter

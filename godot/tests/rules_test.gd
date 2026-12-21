@@ -1026,7 +1026,7 @@ func _draft_tests() -> void:
 			var gs := {"mode": "draft", "draft": {"n": 5, "stop": k, "quick": quick}}
 			Draft.set_round(gs)
 			return gs.demoStage)
-	check(grows.call(true) == [0, 1, 2, 2, 3, 3, 3] and grows.call(false) == [0, 1, 1, 2, 2, 3, 3], "draft: the mat grows after stations 1, 2, 4 in Quick (the user, 2026-12-20), 1, 3, 5 in the full game")
+	check(grows.call(true) == [0, 1, 2, 3, 3, 3, 3] and grows.call(false) == [0, 1, 2, 2, 3, 3, 3], "draft: the mat grows after stations 1, 2, 3 in Quick, 1, 2, 4 in the full game (the user, 2026-12-20)")
 	var d_grown := {"mode": "draft", "visits": Draft.round_of(7), "demoStage": 1, "draft": {"phase": "check"}}
 	check(MatExpand.due(d_grown) and not MatExpand.due(d_grown.merged({"matExpandSeen": 1})) and not MatExpand.due({"visits": 7}) and MatExpand.due({"visits": 6, "checkRound": 6}), "expansion: once, in Draft & Craft too; Classic's on its turns")
 	var d_three := ["Wire", "Steel", "Brass"]
@@ -1654,9 +1654,14 @@ func _badge_tests() -> void:
 	home.ups = {gh: 1}
 	check(Mat.card(home, gh).points == row.call(gh).points * 2 + 1 and gh_pts == row.call(gh).points, "capstone: Homestead, +1 for good after a challenge, never doubled by silver")
 	var eco: Dictionary = cp.call("Ecosystem")
-	var forest: Array = plain_cards.filter(func(n): return row.call(n).stations.has("Old Growth Forest"))
-	eco.hand = {"tossed": forest.slice(0, 2)}
-	check(DraftCaps.mult(eco, []) == mini(2, forest.size()), "capstone: Ecosystem, +1 a Forest card discarded")
+	var eco_t1: Array = plain_cards.filter(func(n): return Mat.is_tier1(row.call(n))).slice(0, 3)
+	var eco_hi: String = plain_cards.filter(func(n): return not Mat.is_tier1(row.call(n)))[0]
+	eco.hand = {"hand": eco_t1 + [eco_hi], "deck": [], "discards": [], "fresh": [], "tosses": 1}
+	var eco_was: float = Mat.score([row.call(eco_hi)], eco, {}).mult
+	Hand.discard(eco.hand, eco_t1 + [eco_hi], eco)
+	check(Mat.score([row.call(eco_hi)], eco, {}).mult == eco_was + 3 and DraftCaps.sig(eco, [], []).label == "+3", "capstone: Ecosystem, +1 multiplier a tier 1 card in the discard pile")
+	eco.hand.discards.erase(eco_t1[0])
+	check(DraftCaps.mult(eco, []) == 2, "capstone: Ecosystem, a card taken back no longer counts")
 	var cake: Dictionary = cp.call("Fruit Cake")
 	var needs_pantry: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and Mat.direct_items(Catalog.mat_card(n)).size() >= 2 and Mat.direct_items(Catalog.mat_card(n)).all(func(i): return DraftCaps.PANTRY.has(i)))
 	if not needs_pantry.is_empty():

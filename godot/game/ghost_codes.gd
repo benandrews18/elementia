@@ -4,6 +4,7 @@
 class_name GhostCodes
 
 const URL := "https://elementia-ghosts.ben-andrews-18.workers.dev/ghost"
+const RUN_URL := "https://elementia-ghosts.ben-andrews-18.workers.dev/run"  # History's runs (tools/run_code.py CODE reads one)
 const ALPHABET := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # the service's own: no I, L, O, 0, 1
 const LENGTH := 6
 const MAX_ROUNDS := 200
@@ -23,6 +24,12 @@ static func built_in() -> Array:
 ## Sends g; done(code) with "" if it failed. The request lives on `owner`.
 static func upload(owner: Node, g: Dictionary, done: Callable) -> void:
 	_call(owner, URL, HTTPClient.METHOD_POST, JSON.stringify(g), func(ok: bool, body: Variant):
+		done.call(str(body.get("code", "")) if ok and body is Dictionary else ""))
+
+
+## Sends History's runs (RunCode) for a 6-letter code; done(code) with "" if it failed.
+static func upload_run(owner: Node, run: String, done: Callable) -> void:
+	_call(owner, RUN_URL, HTTPClient.METHOD_POST, JSON.stringify({"run": run}), func(ok: bool, body: Variant):
 		done.call(str(body.get("code", "")) if ok and body is Dictionary else ""))
 
 

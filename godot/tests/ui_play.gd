@@ -2159,6 +2159,11 @@ func _welcome(app: App) -> void:
 	await get_tree().process_frame
 	var first: HistEntry = hw.get_node("Window/Content/Scroll/Rows").get_children().filter(func(c): return not c.is_queued_for_deletion())[0]
 	check(first.get_node("Body/Detail").visible and first.get_node("Body/Detail/Pad/Turns").get_child_count() == fx.history[0].visitLog.size(), "a tap opens its turn-by-turn log")
+	fx.history[0].code = "K7QM2P"  # sent before: no internet needed
+	first.get_node("Body/Line/Copy").gui_input.emit(_release())
+	var shared: Array = top.call(GhostCode)
+	check(shared.size() == 1 and shared[0]._code.text == "K7QM2P" and shared[0].get_node("Window").title == "Share Your Run", "a run's share button shows its 6-letter code")
+	shared[0].close()
 	hw.close()
 	Progress.trophies = kept[0]
 	Progress.history = kept[1]

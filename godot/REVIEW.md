@@ -697,6 +697,8 @@ would prevent mistakes in work still ahead goes into CLAUDE.md at once.
   leaving fires `tree_exited` twice: connect with `CONNECT_ONE_SHOT` (53-55, 60).
 - **A show over about a second takes `Hurry.on(show)`** so a tap speeds it up,
   and big motion checks `Juice.calm()` (56, 58).
+- **Before deleting an asset, look for names built in code** (`"map_%s.webp"`),
+  not just its own name, and run the checks: they fail on a missing file (68).
 - **A finding of a check may be older than the change:** run the same check on
   the last commit (a git worktree) before chasing it.
 - **A comment says why, in the present;** no history, no mention of the old

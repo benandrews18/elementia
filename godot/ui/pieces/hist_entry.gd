@@ -11,7 +11,7 @@ const TURN := "res://ui/pieces/hist_turn.tscn"
 const MUTE := Color("#8a6a48")  # the parchment's --mute
 
 signal toggled
-signal copied(json: String)
+signal copied  # its ⧉: share it
 
 
 static func make() -> HistEntry:
@@ -54,7 +54,7 @@ func fill(h: Dictionary, open: bool) -> void:
 	$Body/Line/Copy/Glyph.add_child(Tok.copy_glyph(MUTE, 14))
 	row.get_node("Arrow").visible = not ghost
 	$Body/Line/Row.gui_input.connect(func(ev): if Tap.tap(ev): toggled.emit())
-	$Body/Line/Copy.gui_input.connect(func(ev): if Tap.tap(ev): copied.emit(JSON.stringify(h, "  ")))
+	$Body/Line/Copy.gui_input.connect(func(ev): if Tap.tap(ev): copied.emit())
 	$Body/Detail.visible = open
 	if open:
 		_turns(h)
@@ -85,14 +85,3 @@ static func _line(line: Control, text: String) -> void:
 	line.get_node("Text").text = text if text != "" else "—"
 	if text == "":
 		line.get_node("Text").add_theme_color_override("font_color", line.get_node("Label").get_theme_color("font_color"))
-
-
-## The ⧉ shows ✓ for a moment after copying.
-func show_copied() -> void:
-	var g: Control = $Body/Line/Copy/Glyph
-	g.get_child(0).visible = false
-	var t := Tok.tick(Tok.OK, 15)
-	g.add_child(t)
-	t.create_tween().tween_callback(func():  # dies with the tick
-		t.queue_free()
-		g.get_child(0).visible = true).set_delay(1.8)

@@ -2,7 +2,8 @@
 
   python godot/tools/run_code.py CODE_OR_FILE [-o out.json]
 
-CODE_OR_FILE: the code itself, or a text file holding one or more codes
+CODE_OR_FILE: the 6-letter code from History's Share (fetched from the
+code service), the long code itself, or a text file holding one or more codes
 (each on its own line, or pasted anywhere in the text). Plain History JSON
 (the old export) is read as it is. Every run found goes into one list,
 printed or written to -o. Elements come back as {"C": 1, ...}
@@ -13,8 +14,10 @@ import gzip
 import json
 import re
 import sys
+import urllib.request
 from pathlib import Path
 
+URL = "https://elementia-ghosts.ben-andrews-18.workers.dev/run/"
 CODE = re.compile(r"ELM1:([A-Za-z0-9+/=]+)")
 
 
@@ -53,7 +56,11 @@ def main():
         del args[i:i + 2]
     src = args[0]
     p = Path(src)
-    text = p.read_text(encoding="utf-8-sig") if len(src) < 260 and p.is_file() else src
+    if re.fullmatch(r"[A-Za-z0-9]{6}", src) and not p.exists():
+        req = urllib.request.Request(URL + src.upper(), headers={"User-Agent": "elementia-tools"})
+        text = json.loads(urllib.request.urlopen(req, timeout=15).read())["run"]
+    else:
+        text = p.read_text(encoding="utf-8-sig") if len(src) < 260 and p.is_file() else src
     runs = runs_in(text)
     js = json.dumps(runs, indent=1, ensure_ascii=False)
     if out:

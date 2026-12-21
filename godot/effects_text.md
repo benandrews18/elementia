@@ -109,7 +109,7 @@ New badges (the user, 2026-12-16): Ice Cream (+6 multiplier, 1 less after each c
 - Robot | Assembly Line: <icon>Power Plant cards join your deck already silver-plated. | Overdrive: +1 multiplier for each silver-plated card displayed. +2 multiplier for each gold-plated card displayed.
 - Homestead | Love and Care: <icon>Greenhouse cards played gain +1 point permanently. | Prize Crop: Choose 1 card on your display to gain +5 points permanently.
 - Maglev Train | Freight: Tier 1 cards can stack 3 to a slot, and score +2 each. | Express: Draw 3 tier 1 cards from your deck.
-- Ecosystem | Old Growth: +1 multiplier for each <icon>Forest card you discard. | Regrowth: Take back up to 3 cards from your discard pile.
+- Ecosystem | Old Growth: +1 multiplier for each Tier 1 card in your discard pile. | Regrowth: Take back up to 3 cards from your discard pile.
 - Fruit Cake | Fully Stocked: <icon>Water, <icon>Sugar, and <icon>Furnace are always included in recipes. | Shopping List: Choose a card from your hand, and draw all of its ingredients from your deck.
 - Metropolis | Rent: Each building on your mat pays 1 element after the challenge. <all building icons on a new line below> | Expansion: +1 extra display slot this challenge.
 - Space Station | Magnetic: Metal cards are always drawn first, after your first hand. | Supply Drop: Choose 1 of 3 random cards to play immediately.

@@ -2093,7 +2093,7 @@
    "button": "Express: Draw 3 Tier 1 cards from your deck."
   },
   "Ecosystem": {
-   "always": "Old Growth: +1 multiplier for each Forest card in your discard pile.",
+   "always": "Old Growth: +1 multiplier for each Tier 1 card in your discard pile.",
    "button": "Regrowth: Take back up to 3 cards from your discard pile."
   },
   "Fruit Cake": {
@@ -2282,8 +2282,8 @@
  "DRAFT_QUICK_TARGETS": 0.6,
  "DRAFT_START_CARDS": {"The City": "Building"},
  "DRAFT_RARE": {"Cruise Ship": 0.35},
- "DRAFT_GROW_AT": [1, 3, 5],
- "DRAFT_QUICK_GROW_AT": [1, 2, 4],
+ "DRAFT_GROW_AT": [1, 2, 4],
+ "DRAFT_QUICK_GROW_AT": [1, 2, 3],
  "DRAFT_PACK_SUITS": {
   "The Ocean": ["organic", "earth"],
   "Old Growth Forest": ["organic", "earth"],
