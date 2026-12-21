@@ -617,6 +617,53 @@ black dot is the user's own drawing.
 - Combo Lab: a glass flask of bubbling teal liquid.
 - Sound: a small golden horn with two sound waves.
 
+### R10 Game flow, mode by mode (2026-12-20)
+
+Read: the app, every flow, the title, the mode pick, missions, Settings and
+the end screen. Driven by script, not by hand: `tests/manual/flow_audit.tscn`
+(new: quit and come back at a step, leave at an awkward moment, the Combo
+Lab's exits) and `restart_audit.tscn`, in Classic, Hard, Zen, Draft & Craft
+and Missions, at sampled steps early in a run. Quitting lost no items or turns, and no old
+window followed the player into a new game. Not driven: Ghost Race, the end
+of a full run, Quick Rules and the hints (their play tests pass), and the
+phone (not connected).
+
+69. **The game goes on behind the title and Settings.** Leaving in the
+    second after a count or a card, the next thing opens on top of the title
+    or Settings: seen with the reward window, the board and the prize cards.
+    A Draft & Craft run closed on a finished hand also starts its count over
+    the title at the next launch. Fix once for all: the run is paused while
+    the title or Settings is up (timers too: `create_timer` runs through a
+    pause unless told not to), and a loaded run picks up when the title
+    closes, not at launch.
+70. **Quitting during Draft & Craft's opening gift** and tapping Continue
+    starts the first challenge with the gathering window still up. Cause:
+    `WelcomeScreen._continue()` calls `_draft_home()` in phase "ready" while
+    `_draft_resume()` is already giving the gift. Fix: one way back in
+    (`_draft_resume`), used by both.
+71. **The Combo Lab's exit leaves the title for the map.** With no run, that
+    is an empty game: no capstone, all 8 stations open, and the middle button
+    does nothing. Fix: opened from the title, it goes back to the title.
+72. **Closing the mode pick loses the run.** New Game ends the run before a
+    mode is chosen, so the X there comes back to a title that says Play. Fix:
+    the run ends when a mode is picked; the X changes nothing.
+73. **Continue in a Classic challenge shows the map.** The cards and mat are
+    kept, but nothing says a challenge is waiting: the player must pick a
+    station and Travel again. Draft & Craft goes straight back to its hand.
+    Fix: Classic too (keep `travelPromptFor` in the save; old saves without it
+    as now).
+74. **Two warnings for one thing.** New Game says "Your current save will be
+    erased", Reset "Your inventory and visits will be cleared"; the run in
+    fact goes to History. Fix: both "Start a new run? This one goes to
+    History." (A mission isn't kept there: "Leave this mission?")
+75. **`_draft_next()` stops waiting after 20 seconds**, so a window being read
+    that long can get the next one on top (read in the code, not seen). Fix
+    with 69: no limit while a window is really open.
+76. **The other modes stay hidden until a whole Classic game (24 turns) is
+    finished.** Until then New Game never mentions Missions, Zen or Draft &
+    Craft. The user's question: open them after the first 2 challenges (turn
+    6)? Built only on a yes.
+
 # Whole-game review (2026-11-27)
 
 godot-prompter (code review, optimization, scene organization, audio-system)
