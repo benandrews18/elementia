@@ -3,9 +3,12 @@
 ## are at the start, their elements or "?" in a little window under them. All
 ## the nodes passed at once in one window (the user, 2026-12-17). A gift:
 ## nothing to choose, Nice and it all flies into the Inventory.
+## The scene holds the fixed parts (the dim, the window, Nice); the cards and
+## elements are made here and the window sized to them.
 class_name CardPrize
 extends Control
 
+const SCENE := "res://ui/windows/mat/card_prize.tscn"
 const DISC := 62.0  # an element in the window
 
 var cards: Array = []
@@ -20,7 +23,7 @@ var _taken := false
 ## Every node's cards waiting, and `suits` (elements or "?", paid already):
 ## taken now, shown in one window; then `then`.
 static func run(app: App, then := Callable(), suits := []) -> void:
-	var w := CardPrize.new()
+	var w: CardPrize = Tok.make(SCENE)
 	w.suits = suits.duplicate()
 	while not DraftPath.prize(Game.state).is_empty():
 		var p := DraftPath.prize(Game.state)
@@ -56,6 +59,11 @@ func _open(app: App) -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	%Close.set_meta("cmp", "prize:nice")
+	%Close.pressed.connect(_take)
+	%Window.set_meta("cmp", "prize:found")
+	if not suits.is_empty():
+		%Dim.color.a = 0.55
 	Sfx.play("chime")
 	resized.connect(_build)
 	_build()
@@ -72,22 +80,12 @@ func _ready() -> void:
 func _build() -> void:
 	if _taken:
 		return
-	for c in get_children():
-		remove_child(c)
+	for c in %Things.get_children():
+		%Things.remove_child(c)
 		c.queue_free()
 	_things.clear()
-	var dim := ColorRect.new()
-	dim.color = Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.8 if suits.is_empty() else 0.55)
-	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	dim.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(dim)
-	var nice := RoundButton.make("Nice")
-	nice.name = "Close"  # Android's Back presses it
-	nice.set_meta("cmp", "prize:nice")
-	nice.pressed.connect(_take)
 	var y := _window()
-	nice.position = Vector2((size.x - nice.size.x) / 2, y)
-	add_child(nice)
+	%Close.position = Vector2((size.x - %Close.size.x) / 2, y)  # named Close: Android's Back presses it
 	for c: Control in _things:
 		c.pivot_offset = c.size / 2
 
@@ -129,20 +127,17 @@ func _window() -> float:
 	var cards_h := crows * ch + maxf(0, crows - 1) * gap + (16.0 if crows > 0 else 0.0)  # room for the up tags
 	var elems_h := rows * px + maxf(0, rows - 1) * gap
 	var both := gap if crows > 0 and rows > 0 else 0.0
-	var win: ParchmentWindow = Tok.make("res://ui/pieces/parchment_window.tscn")
-	win.title = "You Found:"
+	var win: ParchmentWindow = %Window
 	win.size = Vector2(w, 72 + cards_h + both + elems_h + 22 + RoundButton.D / 2 + 22)
 	win.position = ((size - Vector2(0, HubBar.H) - win.size) / 2).round()
 	win.position.y = maxf(10, win.position.y)
-	win.set_meta("cmp", "prize:found")
-	add_child(win)
 	var y := win.position.y + 72 + (16.0 if crows > 0 else 0.0)
 	for i in holds.size():
 		var row := i / per_c
 		var in_row := mini(per_c, cards.size() - row * per_c)
 		var hold: Control = holds[i]
 		hold.position = Vector2((size.x - in_row * cw - (in_row - 1) * gap) / 2 + (i % per_c) * (cw + gap), y + row * (ch + gap))
-		add_child(hold)
+		%Things.add_child(hold)
 		_things.append(hold)
 	y += cards_h - (16.0 if crows > 0 else 0.0) + both
 	for i in suits.size():
@@ -152,7 +147,7 @@ func _window() -> float:
 		var c: Control = LockInReward.unknown_square(px) if su == "?" else Tok.icon("suitdisc:" + su, px)
 		c.position = Vector2((size.x - in_row * px - (in_row - 1) * gap) / 2 + (i % per) * (px + gap), y + row * (px + gap))
 		c.size = Vector2(px, px)
-		add_child(c)
+		%Things.add_child(c)
 		_things.append(c)
 	return win.position.y + win.size.y - RoundButton.D / 2 - 10  # the frame draws 10px inside its box
 
@@ -164,8 +159,7 @@ func _take() -> void:
 	Game.ctx.erase("prize")
 	Juice.buzz()
 	Sfx.play("coin")
-	for c in get_children():
-		if not c in _things:
+	for c in [%Dim, %Window, %Close]:
 			c.create_tween().tween_property(c, "modulate:a", 0.0, 0.22)
 	Juice.to_inventory(_things, func():
 		queue_free()

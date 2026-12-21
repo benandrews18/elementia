@@ -46,6 +46,10 @@ func _init() -> void:
 	_paint()
 
 
+func _ready() -> void:
+	_fit()  # placed in a scene, its size came before resized was connected
+
+
 func _fit() -> void:
 	$Ball.size = size
 	$Rim.position = Vector2(-5, -5) * size.x / 96
