@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Settings shows the date of the build you're playing (was stuck at 2026.11.26b).
+- Draft & Craft: Coral Reef's text says "each card made with Water", which is what it always counted.
 - Draft & Craft Quick: the stations use the full game's first 7 stops (1,000 to a 60,000 finish), each gap a little bigger than the last.
 - Draft & Craft Quick: the display grows after the 1st, 2nd and 4th stations (was the 1st, 3rd and 5th).
 - Draft & Craft: Lucky Star lets you choose which card becomes Gold-Plated (was a random card).
