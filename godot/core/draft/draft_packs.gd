@@ -165,9 +165,9 @@ static func choice_size(s: Dictionary) -> int:
 	return PACK + (1 if Badges.has(s, "seed_tray") else 0)
 
 
-## Silver and gold cards in packs (the user, 2026-12-04; gold rare): from 8%
-## silver and 1% gold at the first challenge to 20% and 5% at the last.
-const SILVER := [0.03, 0.10]  # 8% to 20% until the user, 2026-12-10: new cards more often
+## Silver and gold cards in packs (the user, 2026-12-04; gold rare): from 3%
+## silver and 0.5% gold at the first challenge to 10% and 2% at the last.
+const SILVER := [0.03, 0.10]  # was 8% to 20% (the user, 2026-12-10: new cards more often)
 const GOLDEN := [0.005, 0.02]
 const OWNED_ODDS := 0.35  # a card the deck has stays in a pack's pool this often (the user, 2026-12-10)
 
