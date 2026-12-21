@@ -1,6 +1,6 @@
 ## A Draft & Craft badge (MECHANICS.md "F2"): its station's hexagon frame
 ## with the badge's own picture in the middle, under its border (Rim) (assets/badges, cut by
-## tools/badge_icons.py). The frame and the picture's place are
+## tools/art/badge_icons.py). The frame and the picture's place are
 ## ui/components/badge_view.tscn; any size, square.
 class_name BadgeView
 extends Control

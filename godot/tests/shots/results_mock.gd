@@ -1,5 +1,5 @@
 ## Results screen mock-ups (not the game's: sample data). Shot with
-##   shot.tscn -- --screen res://tests/results_mock.gd --mock A:classic --out x.png
+##   shot.tscn -- --screen res://tests/shots/results_mock.gd --mock A:classic --out x.png
 ## Layout A (the best display is the hero; the user picked it, 2026-12-19).
 ## Modes: classic, draft, race, mission.
 extends Control

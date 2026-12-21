@@ -1,17 +1,17 @@
-"""The breakpoint tuner: plays simulated runs (tests/sim.tscn, the game's own
+"""The breakpoint tuner: plays simulated runs (tests/sims/sim.tscn, the game's own
 rules), then shows each board check's scores next to the breakpoints and
-your runs (tests/sim_guide/runs_*.json from 2026-11-26 on: the hand checks).
+your runs (tests/sims/sim_guide/runs_*.json from 2026-11-26 on: the hand checks).
 
   python godot/tools/sim.py [--runs 200] [--seed 1] [--clear 95,60,30,10] [--clear-at 18=95,70,30,10] [--write] [--rounds 2]
   python godot/tools/sim.py --expert [--runs 200]      # the expert player's scores
-  python godot/tools/sim.py --search 30 [--runs 40]   # tune the expert (tests/sim_expert.json)
+  python godot/tools/sim.py --search 30 [--runs 40]   # tune the expert (tests/sims/sim_expert.json)
   python godot/tools/sim.py --planner [--runs 200]     # the planner: the expert working on 3 capstones at once
-  python godot/tools/sim.py --search 30 --planner      # tune the planner (tests/sim_planner.json)
+  python godot/tools/sim.py --search 30 --planner      # tune the planner (tests/sims/sim_planner.json)
   python godot/tools/sim.py --replay FILE              # a tester's runs (a shared code or JSON) walked again:
                                                        # their route and crafts, the bot playing the checks
 
-Two players: the regular one (tests/sim.gd's defaults; the breakpoints are
-tuned on it) and the expert (tests/sim_expert.json: whole plays, capstones
+Two players: the regular one (tests/sims/sim.gd's defaults; the breakpoints are
+tuned on it) and the expert (tests/sims/sim_expert.json: whole plays, capstones
 picked for the score, sets built into the deck), whose settings --search
 hill-climbs on the median final score.
 
@@ -33,15 +33,15 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/game_data.json"
 import os
 OUT = ROOT / f"build/sim_runs_{os.getpid()}.json"  # one per tuner: two can run at once
-EXPERT = ROOT / "tests/sim_expert.json"
-PLANNER = ROOT / "tests/sim_planner.json"
+EXPERT = ROOT / "tests/sims/sim_expert.json"
+PLANNER = ROOT / "tests/sims/sim_planner.json"
 TRY = ROOT / f"build/sim_try_{os.getpid()}.json"
 GODOT = r"C:/Users/benan/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 
 
 def play(runs, seed, params=None, replay=None):
     extra = (["--params", str(params)] if params else []) + (["--replay", str(replay)] if replay else [])
-    r = subprocess.run([GODOT, "--headless", "--path", str(ROOT), "res://tests/sim.tscn", "--",
+    r = subprocess.run([GODOT, "--headless", "--path", str(ROOT), "res://tests/sims/sim.tscn", "--",
                         "--runs", str(runs), "--seed", str(seed), "--out", str(OUT)] + extra,
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600)
     if r.returncode != 0 or "SCRIPT ERROR" in r.stdout + r.stderr or not OUT.exists():
@@ -78,7 +78,7 @@ def by_round(sims):
 
 def your_runs():
     runs = []
-    for f in sorted((ROOT / "tests/sim_guide").glob("runs_2*.json")):
+    for f in sorted((ROOT / "tests/sims/sim_guide").glob("runs_2*.json")):
         runs += json.loads(f.read_text(encoding="utf-8"))
     return runs
 

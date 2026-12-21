@@ -1,12 +1,12 @@
 """The user's sheet of gathering actions (art_reference/action_sheet.png, 2026-12-13,
 4x4, transparent; MECHANICS.md "F8") cut into assets/icons/actions/<name>.png.
 
-  python godot/tools/action_icons.py
+  python godot/tools/art/action_icons.py
 """
 from pathlib import Path
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SHEET = ROOT.parent / "art_reference/action_sheet.png"
 OUT = ROOT / "assets/icons/actions"
 PX = 256

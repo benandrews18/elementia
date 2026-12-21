@@ -1,6 +1,6 @@
 ## Screenshot runner (PLAN.md, "Screen comparison"). Opens one screen,
 ## optionally with a save loaded, saves a PNG of it and quits:
-##   Godot_console.exe --path godot res://tests/shot.tscn -- --screen res://tests/icon_sheet.gd --out C:/x/shot.png [--save step.json] [--scale 2] [--call m:arg,m2] [--wait 1.5] [--size 768x1024]
+##   Godot_console.exe --path godot res://tests/shots/shot.tscn -- --screen res://tests/shots/icon_sheet.gd --out C:/x/shot.png [--save step.json] [--scale 2] [--call m:arg,m2] [--wait 1.5] [--size 768x1024]
 ## --screen: a .tscn, or a .gd script extending Control.
 ## --save: a JSON file holding {state, ctx} (a golden step's "before") or a
 ## bare HTML-game save. Needs a normal run (not --headless): headless

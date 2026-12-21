@@ -96,7 +96,7 @@ R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R
    f. **New badges:** Ice Cream (+6 multiplier, 1 less each challenge), Synthesis (Organic counts as
       Earth), Fusion (Reactive counts as Metal), Carbon Copy (a copy of a badge you hold).
    **Built 2026-12-16: a, b, c, d;** Galactic Packs offer 3 (the user, 2026-12-16); the art cut
-   (`tools/cosmic_icons.py`: `badge:<id>`, `galactic:<id>` in icons.json). **e built 2026-12-16** (Collapse's pick: phase "badges" with s.draft.twin, `DraftStations._twin`; Carbon Copy hooks in
+   (`tools/art/cosmic_icons.py`: `badge:<id>`, `galactic:<id>` in icons.json). **e built 2026-12-16** (Collapse's pick: phase "badges" with s.draft.twin, `DraftStations._twin`; Carbon Copy hooks in
    there with s.draft.carbon and s.draft.then = "display"). **f built 2026-12-16** (Ice Cream: s.draft.melt; Synthesis/Fusion in `Badges.groups`, combos only). Reviewed and released to the website 2026-12-16 (phone not connected). Known: perf "drawer closes" ~28 ms of 25 (as before the batch); the history_dev screen fails only after dev_snaps in the batch. Notes for e/f:
    a card's state is keyed by its name and the deck never holds a name twice, so Mirror can't add a real
    copy. Decided (the user, 2026-12-16): Mirror adds a run-only card, shown as "Mirror" with the 🪞 Noto
@@ -122,7 +122,7 @@ R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R
    Not taken (the user, 2026-12-16): the other brainstorm ideas (Snowball, Open Sky, Echo Chamber, ...).
    Later thought: the Power Plant badges feel boring.
 1c. **Leaving a run, the iPad** (the user, 2026-12-16): audit of menus/tutorials staying over a new
-   game when leaving mid-run (`tests/restart_audit.gd`: every mode x 10 depths x Reset / Home-New
+   game when leaving mid-run (`tests/manual/restart_audit.gd`: every mode x 10 depths x Reset / Home-New
    Game / Continue / Back), and an iPad review (`shot_diff.py shoot build/ipad --size=820x1180`).
    Found (2026-12-16); **a-e built and released 2026-12-16** (the user: go, all). The audit re-run: no
    old windows, no wrong mode; Back on a window with no ✕ opens Settings. Left as is: a Draft pack's
@@ -197,7 +197,7 @@ R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R
       Draft & Craft's Solo / Ghost Race as two buttons on its card (not a second window).
    f. Collections' window matches the others (parchment, not navy inside parchment).
 3c. **Whole-game UI review** (the user asked for a plan, 2026-12-18; go given; **step 0 done 2026-12-18**: the rules are
-   in CLAUDE.md "UI rules", the scan is `tests/text_floor.gd` lint via `shot_diff.py shoot`). First scan: text ✕ instead of
+   in CLAUDE.md "UI rules", the scan is `tests/shots/text_floor.gd` lint via `shot_diff.py shoot`). First scan: text ✕ instead of
    the X image (LabBar, How to Play's Hide, Mat Rules, Pin Tip, Order Tip); ∞ ⌫ − as text (Draft start, capstone, Enter
    a Code, dev); info windows with no X (Tutorial Messages, Trophy detail, Clock info, Mat Rules, the tutorial intros);
    34 texts under 11px (combo chips full, capstones tab, showdowns). **Quick fixes done 2026-12-18:** text ✕ dropped, ⌫ -> ⬅️ picture, X on Trophy detail and Clock info; ∞ and − are in Nunito (the scan now asks the font). Left as they are: tutorial tips and steps (Ok/Next), Tutorial Messages (its X is named Back). Next: area 1. The 3b loop, one
@@ -341,8 +341,8 @@ R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R
 6. Fixed motions to AnimationPlayer, a loading screen, a colour-blind check
    of the suit colours, profiling on the phone.
 7. Release (M9): store builds, app identity.
-8. **One results screen for every mode** (the user, 2026-12-19; layout A agreed, mock-up: `tests/results_mock.gd`,
-   shot with `tests/shot.tscn -- --screen res://tests/results_mock.gd --mock A:draft` (classic, draft, race, mission)).
+8. **One results screen for every mode** (the user, 2026-12-19; layout A agreed, mock-up: `tests/shots/results_mock.gd`,
+   shot with `tests/shots/shot.tscn -- --screen res://tests/shots/results_mock.gd --mock A:draft` (classic, draft, race, mission)).
    Replaces `EndGame`'s body and the missions' star dialog; done in its own session, clear of Draft & Craft's work.
    Top to bottom on one parchment window (no scroll, a margin kept): the title on the banner; races: a VS line (each side's capstone in a
    round gold rim, the name, the score: "[icon] You 1,500 VS. [icon] Sunny Koala 1,320"); Draft & Craft/races: the capstone's
@@ -454,7 +454,7 @@ R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R
     release` (full and every screen).
   - an intended visual change: look at `build/after/diff_<state>.png`, then
     `check.py accept` (takes only the states the last run shot). The screen
-    states are `tests/shot_states.gd`.
+    states are `tests/shots/shot_states.gd`.
 - Tests run as scenes (`res://tests/x.tscn`), not `-s` scripts, so the
   autoloads (Data, Rng, Game) are there.
 - After adding a new `class_name` script, run the import once
@@ -478,8 +478,8 @@ G = `C:/Users/benan/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_
 | The play test (or one section) | `G --headless --path godot --quit-after 20000 res://tests/ui_play.tscn [-- --only market]` |
 | Phone build (+ install) | `python godot/tools/phone.py [build]` |
 | Web build (+ publish: ask first) | `python godot/tools/web.py build \| "What changed"` |
-| Screenshot | `G --path godot --quit-after 300 res://tests/shot.tscn -- --screen <res path> --out <png> [--save <json>] [--scale 2]` |
-| Icon sheet | `--screen res://tests/icon_sheet.gd` |
+| Screenshot | `G --path godot --quit-after 300 res://tests/shots/shot.tscn -- --screen <res path> --out <png> [--save <json>] [--scale 2]` |
+| Icon sheet | `--screen res://tests/shots/icon_sheet.gd` |
 | Before/after screens | `python godot/tools/shot_diff.py shoot godot/build/after [state ...]` (one Godot run) then `... diff godot/build/before godot/build/after` |
 
 
@@ -832,7 +832,7 @@ One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-
 - 2026-12-16 (2): leaving a run (1c a-e): `App.clear_windows()` in `end_run` (windows' exit hooks cut first), flows'
   timers check `is_same(Game.state, s)`, `Shutter` waits behind the title screen, the top gear over windows with no
   Close (`App._gear_covered`), Back opens Settings there; ParchDialog's banner placed after layout; CardPick as tall
-  as its cards; no empty viewer box. `tests/restart_audit.tscn` (not in check.py: ~15 min) re-runs the audit.
+  as its cards; no empty viewer box. `tests/manual/restart_audit.tscn` (not in check.py: ~15 min) re-runs the audit.
 
 - 2026-12-15 (2): the user: a challenge's Draw opens a tray like Convert's (`ConvertTray.mat` set: `toggle_draw`, `_draw_grid`), the
   elements and "?" a tap away over the hub; a tap that draws closes it. The mat's Elements page is view-only now; Draft's suit pill opens the tray in a hand.
@@ -866,7 +866,7 @@ One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-
 - 2026-12-13: Draft & Craft's packs before the map (F7): s.draft.unmapped after every challenge, not only a station's (Draft.stop_unmapped() tells them apart), nodes and stations in Draft.advance(). Saves v9. MatChoice._jump: from the right, a redraw goes on mid-flight (meta "slot": where a card lands). StationPick emits `picked` on its burst and frees itself; RollPopup throws the dice out of burst_at.
 - 2026-12-13 (2): hub buttons' own sounds (HubBar.SOUNDS by cmp, the button "quiet" to Juice; make_sounds.py hub_*), every sound's treble cut at 2600 Hz (TOP): low and oaky is the rule for all sounds (the user); the hand's return one soft brush ("hand"); board nodes plain circles paid at once; only the paths from here on the map; the strip's balloons switch in one tap; a card's ⭐ inert (Collections' focus gone).
 - 2026-12-13 (3): Settings in the top right corner everywhere, Draft & Craft's Map at the bottom left any time (item O).
-- 2026-12-13 (4): Draft & Craft's gathering actions (item P): DRAFT_ACTIONS, Draft.action(), StationPick.tile(), tools/action_icons.py.
+- 2026-12-13 (4): Draft & Craft's gathering actions (item P): DRAFT_ACTIONS, Draft.action(), StationPick.tile(), tools/art/action_icons.py.
 - 2026-12-13 (5): StationPick's suits 25% smaller, on the border (SUIT, ARC), for stations and gathering alike. The first of a play-through batch: more notes coming.
 - 2026-12-13 (6): stations aim at the 2nd breakpoint: Draft.MOST 0.3 -> 1.0, OPENING 30 -> 120, NEAR (boards tried till 75% of it); at the 2nd breakpoint itself early on, 220-480. Not simulated: to judge by play (the user wants data on it). Station window without its meter (OrderInfo._goal gone). Turn banner centred: labels are measured in the tree. Shot state draft_turn. ui_play's "nothing starts under it" failed once in 3 runs: random, watch it.
 - 2026-12-13 (7): Draft & Craft's cards are bought at the choice again (the user): Draft.price()/can_buy(), choose_card spends; Hand no longer knows about costs. Board node cards stay free, packs too. Pass is the hub's middle button with nothing picked, in every mode (HubBar faces pass / pass_lit, MatHand.can_pass(), PASS_AFTER guards a double tap on Play; it still asks while a card fits); Body/Pass gone. "?" gone from every challenge and all of Draft & Craft; Classic keeps it between challenges (the only way to the Inventory's tour). Draft & Craft: MatButtons.show_suits() is the counter under the mat, in the atom button's stead; Gather left of Take; the hand sits on the hub, between the corner buttons (HandView.front_clear: its cards about a fifth smaller on a phone). CardPop faded every suit in this mode (Game.suit_held counts Classic's elements): fixed. Shot state draft_short. Not simulated: how tight buying is, to judge by play. ui_play's random "nothing starts under it" was the test's: the last run's curtain opened the mat anew; it waits for it now.
@@ -917,7 +917,7 @@ One line per batch, newest first (details: CHANGELOG.md and git; before 2026-12-
   Proposed to the user, not started: Items and Inventory built over several frames.
 - 2026-12-11 (6): Draft & Craft by Quarks: 24 challenges, 8 stations (the opening
   one and 7 stops), met when the run's total reaches the next stop (MECHANICS.md
-  "F2", `Draft._next_leg` / `station_due`; tuned with `tests/draft_sim.gd`,
+  "F2", `Draft._next_leg` / `station_due`; tuned with `tests/sims/draft_sim.gd`,
   `DRAFT_TIERS` 24 rows). The opening: `Draft.welcome`'s 6 elements, then that
   station. `DraftBoard` (`ui/screens/draft_board`): the track round the map, each
   score poured in; the hub's Market is its Map. Saves: SAVE_VERSION 3 moves older

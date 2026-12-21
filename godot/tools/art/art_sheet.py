@@ -3,13 +3,13 @@ art_reference/items.png (every item, by tier, with its name) and
 art_reference/icons.png (the icons the cards and the card game use).
 Built from the game's own images, so they match what's in the game.
 
-  python godot/tools/art_sheet.py
+  python godot/tools/art/art_sheet.py
 """
 import json
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT.parent / "art_reference"
 DATA = json.loads((ROOT / "data/game_data.json").read_text(encoding="utf-8"))
 ICONS = json.loads((ROOT / "assets/icons/icons.json").read_text(encoding="utf-8"))

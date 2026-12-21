@@ -1,11 +1,11 @@
 ## The simulator (PLAN.md step 16 part 2): whole runs played headless with
 ## the game's own rules by a player who knows the game, for the breakpoint
 ## tuner (tools/sim.py reads what this writes).
-##   Godot_console.exe --headless --path godot res://tests/sim.tscn -- --runs 200 --seed 1 --out <file.json>
+##   Godot_console.exe --headless --path godot res://tests/sims/sim.tscn -- --runs 200 --seed 1 --out <file.json>
 ## Ported from the HTML game's simulator (game/tools/sim/sim_agent.js):
 ## capstone first (the start station's, then the one whose tree it owns
 ## most of), route planning a few moves ahead, an opening book and craft
-## habits from the user's runs (tests/sim_guide/*.json, History exports).
+## habits from the user's runs (tests/sims/sim_guide/*.json, History exports).
 ## New here: it plays the check's hand (Hand: plays, discards, draws).
 ## --replay <file> (a shared run code or History JSON): each 24-turn run in
 ## it walked again, its route and crafts as the player made them (missing
@@ -83,9 +83,9 @@ func _arg(args: PackedStringArray, k: String, d: String) -> String:
 
 func _learn() -> void:
 	var runs := []
-	for f in DirAccess.get_files_at("res://tests/sim_guide"):
+	for f in DirAccess.get_files_at("res://tests/sims/sim_guide"):
 		if f.ends_with(".json"):
-			var r = JSON.parse_string(FileAccess.get_file_as_string("res://tests/sim_guide/" + f))
+			var r = JSON.parse_string(FileAccess.get_file_as_string("res://tests/sims/sim_guide/" + f))
 			runs += r if r is Array else [r]
 	for r in runs:
 		var log: Array = r.visitLog

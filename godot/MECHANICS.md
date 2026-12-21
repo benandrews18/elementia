@@ -91,7 +91,7 @@ title screen and in History.
 | End-game cards | A mission shows only once its cards were seen in Classic (the capstone that unlocks them made in Classic or Hard); Zen Mode leaves unseen ones out too | The user | "seen" should mean more, e.g. stations visited |
 | How many | 8, in `MISSIONS` (game_data.json) | | |
 
-- 3 stars: about one turn over the fewest `tests/missions_sim.tscn` finds.
+- 3 stars: about one turn over the fewest `tests/sims/missions_sim.tscn` finds.
 - Later, perhaps: a weekly one from a date seed.
 
 ## Station events
@@ -524,7 +524,7 @@ each action is its station's, with the same 3 suits as odds.
 > light; a clay pot of soil with a trowel and a few seeds; a bunch of pink and purple tulips tied with a ribbon.
 
 **How.** `DRAFT_ACTIONS` in `game_data.json`: each station's [name, icon key], `DraftPay.action()` the one to show;
-`StationPick.tile()` draws them for `RollPopup` only, `DraftBoard` keeps the stations. `tools/action_icons.py` cuts
+`StationPick.tile()` draws them for `RollPopup` only, `DraftBoard` keeps the stations. `tools/art/action_icons.py` cuts
 `art_reference/action_sheet.png` into `assets/icons/actions/`. `DraftPay.gather()` and the saves didn't change.
 
 **Check:** a test that every station has 2 actions with art and that they take turns; `ui_play --only draft`,
@@ -842,7 +842,7 @@ Race another player's recorded run, offline: their mats come from a code, compar
 #### Steps (proposed order)
 1. Create a ghost: the race's shared descriptions, recording each round (mat, score, badges) and the final deck; nickname. **Built 2026-12-18** (`DraftRace`, core/draft/draft_race.gd; Draft & Craft asks Solo or Ghost Race (`ModePick.DRAFT_MODES`); a station node's round marked in `race.stations`, then `phase` "stations" on the mat; the finish ends it (`DraftRace.finish`); the ghost kept in `Progress.ghosts`, user://ghosts.json). Ghost Race starts Create directly till step 2 adds the list.
 2. A race against a recorded ghost on this device: the second bar, a showdown every round, red/blue station nodes, the finish screen and deck review. **Built 2026-12-18**: Ghost Race opens the Ghosts list (`HistoryWindow.show_ghosts`: History's rows, Create a Ghost on top, a tap asks to race); `DraftRace.foe` (the ghost's round as the showdown's rival: its nickname, capstone and badges in the header, its card levels; only real card names), `ghost_score` (the beats rebuilt with its badges, the total its own); `DraftRace.advance` (first to the finish, the same round more Quarks, a tie; the ghost done first: lost); a round's `w` and `a` (board place) kept; the board's blue bar beside the gold one, (red/blue station rings removed 2026-12-18; two separate tracks); the end: the result, both totals, the ghost's deck, Rematch.
-3. The code: Share (a 6-letter code), Load (typed in). **Service live 2026-12-18**: `ghost_server/` (a Cloudflare Worker + KV, the user's account): POST /ghost -> {code}, GET /ghost/CODE. It keeps only a ghost's fields and "Word Word" nicknames; the game must still drop unknown card names on load. **Game side built 2026-12-18**: `GhostCodes` (upload, download, `clean()`: only listed nicknames, real capstones, cards and badges, levels 0-2, marks dropped); `GhostCode` window: Create a Ghost picks a name first (3 from the list, Other names), a ghost row's ⧉ shows its code (sent once, kept as `code`) with Share, Enter a Code (the game's own letter keypad, the code's 31 letters) fetches it into the Ghosts list and asks to race. Android export has the internet permission. `tests/ghost_live.tscn`: a by-hand round trip with the live service.
+3. The code: Share (a 6-letter code), Load (typed in). **Service live 2026-12-18**: `ghost_server/` (a Cloudflare Worker + KV, the user's account): POST /ghost -> {code}, GET /ghost/CODE. It keeps only a ghost's fields and "Word Word" nicknames; the game must still drop unknown card names on load. **Game side built 2026-12-18**: `GhostCodes` (upload, download, `clean()`: only listed nicknames, real capstones, cards and badges, levels 0-2, marks dropped); `GhostCode` window: Create a Ghost picks a name first (3 from the list, Other names), a ghost row's ⧉ shows its code (sent once, kept as `code`) with Share, Enter a Code (the game's own letter keypad, the code's 31 letters) fetches it into the Ghosts list and asks to race. Android export has the internet permission. `tests/manual/ghost_live.tscn`: a by-hand round trip with the live service.
 4. Built-in ghosts (the user plays them). **Built 2026-12-18**: `data/ghosts.json` (`GhostCodes.built_in()`, each through `clean()`), listed under the player's own, no ⧉; added by code with `python godot/tools/add_ghost.py CODE`.
 
 ### F13. Quick Draft: a half-length run (godot-grill with the user, 2026-12-20; built the same day)

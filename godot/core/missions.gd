@@ -2,7 +2,7 @@
 ## through a run, reach the goal within its turns. The missions are MISSIONS
 ## in game_data.json: {id, name, start (station), items, elements, craft
 ## (the items to make) or score (on a mat of size `mat`), turns: the most for
-## 3 stars, for 2, and the limit}. tests/missions_sim.gd finds their fewest turns.
+## 3 stars, for 2, and the limit}. tests/sims/missions_sim.gd finds their fewest turns.
 class_name Missions
 
 

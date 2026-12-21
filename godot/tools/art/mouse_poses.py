@@ -3,14 +3,14 @@ user's 32 crops) -> assets/mouse_qr/<name>.webp, cleaned for the game:
 stray bits of the neighbouring poses (small pieces touching the crop's edge)
 removed, trimmed to the mouse, 360 px tall.
 
-  python godot/tools/mouse_poses.py
+  python godot/tools/art/mouse_poses.py
 """
 from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT.parent / "art_reference/mouse_poses"
 OUT = ROOT / "assets/mouse_qr"
 H = 360

@@ -1,7 +1,7 @@
 """Before/after check for M5.5: every screen and window must look the same
 after it's converted to a scene.
 
-  python godot/tools/shot_diff.py shoot godot/build/before   # every state (tests/shot_states.gd)
+  python godot/tools/shot_diff.py shoot godot/build/before   # every state (tests/shots/shot_states.gd)
   python godot/tools/shot_diff.py shoot godot/build/after [state ...]
   python godot/tools/shot_diff.py diff godot/build/before godot/build/after
 
@@ -31,13 +31,13 @@ THRESHOLD = 8
 
 
 def states():
-    src = (ROOT / "tests/shot_states.gd").read_text(encoding="utf-8")
+    src = (ROOT / "tests/shots/shot_states.gd").read_text(encoding="utf-8")
     block = re.search(r"const STATES := \[(.*?)\]", src, re.S).group(1)
     return re.findall(r'"([a-z_0-9]+)"', block)
 
 
 def shoot(out: Path, only=(), size="390x844"):
-    """Every state (or just `only`) in one Godot run (tests/shot_batch.gd)."""
+    """Every state (or just `only`) in one Godot run (tests/shots/shot_batch.gd)."""
     out = out.resolve()  # Godot runs in godot/: a relative path would land there
     out.mkdir(parents=True, exist_ok=True)
     plan = []
@@ -48,7 +48,7 @@ def shoot(out: Path, only=(), size="390x844"):
     plan_file.write_text(json.dumps(plan), encoding="utf-8")
     cmd = [GODOT, "--path", str(ROOT), "--position", "-20000,-20000",  # drawn off-screen, out of the way
            "--fixed-fps", "60", "--disable-vsync", "--quit-after", str(400 * len(plan) + 600 + 3000 * sum(s.startswith("quick_") for s in (only or states()))),  # Quick Rules plays its steps there
-           "res://tests/shot_batch.tscn", "--", "--plan", str(plan_file), "--size", size]
+           "res://tests/shots/shot_batch.tscn", "--", "--plan", str(plan_file), "--size", size]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     lines = r.stdout.splitlines() + r.stderr.splitlines()
     state, bad = "", {}
@@ -61,11 +61,11 @@ def shoot(out: Path, only=(), size="390x844"):
         s = job["state"]
         ok = Path(job["out"]).exists() and s not in bad
         print(f"{s:18} {'ok' if ok else 'FAILED'} {bad.get(s, '')}")
-    small = [l[len("small_text "):] for l in lines if l.startswith("small_text ")]  # under the minimum text size (tests/text_floor.gd)
+    small = [l[len("small_text "):] for l in lines if l.startswith("small_text ")]  # under the minimum text size (tests/shots/text_floor.gd)
     (out / "small_text.txt").write_text(chr(10).join(small), encoding="utf-8")
     for l in small:
         print("text under 11px: " + l)
-    lint = [l[len("ui_lint "):] for l in lines if l.startswith("ui_lint ")]  # the UI rules a script sees (tests/text_floor.gd lint): a report, never a failure
+    lint = [l[len("ui_lint "):] for l in lines if l.startswith("ui_lint ")]  # the UI rules a script sees (tests/shots/text_floor.gd lint): a report, never a failure
     (out / "ui_lint.txt").write_text(chr(10).join(lint), encoding="utf-8")
     if lint:
         print(f"{len(lint)} UI rule notes (list: {out / 'ui_lint.txt'})")

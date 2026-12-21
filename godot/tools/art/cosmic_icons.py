@@ -4,7 +4,7 @@ background) cut like sheet_icons.py: the 4 new badges' pictures
 (assets/icons/galactic/<id>.png, 160 px), with their keys in icons.json
 ("badge:<id>", "galactic:<id>").
 
-  python godot/tools/cosmic_icons.py
+  python godot/tools/art/cosmic_icons.py
 """
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ from PIL import Image
 from scipy import ndimage
 from sheet_icons import cut
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SHEET = ROOT.parent / "art_reference/cosmic_sheet.png"
 ICONS = ROOT / "assets/icons/icons.json"
 

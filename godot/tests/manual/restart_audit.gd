@@ -4,7 +4,7 @@
 ## Home > Play > Continue. After it, lists what the old run left on screen
 ## (windows, the tutorial, Professor Mouse), whether Settings could be
 ## reached at all, and whether the next mode starts cleanly.
-##   G --headless --path godot --quit-after 400000 res://tests/restart_audit.tscn [-- --size 820x1180]
+##   G --headless --path godot --quit-after 400000 res://tests/manual/restart_audit.tscn [-- --size 820x1180]
 extends Node
 
 const MODES := ["classic", "hard", "zen", "draft", "mission"]
@@ -19,7 +19,7 @@ func _ready() -> void:
 	Progress.prefs.tutorialSeen = true
 	Progress.history.append({"mode": "classic", "checks": [{"final": true}]})  # the mode pick shows, as for a returning player
 	Engine.time_scale = 8.0
-	var args: Dictionary = load("res://tests/shot.gd")._args()
+	var args: Dictionary = load("res://tests/shots/shot.gd")._args()
 	var sz: String = args.get("size", "390x844")
 	get_window().size = Vector2i(int(sz.split("x")[0]), int(sz.split("x")[1]))
 	seed(3)

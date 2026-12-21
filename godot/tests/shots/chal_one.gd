@@ -1,5 +1,5 @@
 ## One challenge's window over a dark screen, for its picture (the challenge windows' review, 2026-12-19):
-##   shot.tscn -- --save <a mat save> --screen res://tests/chal_one.gd --chal drought --out x.png
+##   shot.tscn -- --save <a mat save> --screen res://tests/shots/chal_one.gd --chal drought --out x.png
 extends Control
 
 

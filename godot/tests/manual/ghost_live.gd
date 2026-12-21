@@ -1,5 +1,5 @@
 ## By hand only (needs the internet; not in check.py): a ghost sent to the ghost service and
-## fetched back by its code.  G --headless --path godot --quit-after 3000 res://tests/ghost_live.tscn
+## fetched back by its code.  G --headless --path godot --quit-after 3000 res://tests/manual/ghost_live.tscn
 ## The ghost it leaves: delete with `npx wrangler kv key delete --binding GHOSTS --remote CODE` in ghost_server/.
 extends Node
 

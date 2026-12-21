@@ -152,7 +152,7 @@ static func box(bg: Color, radius: float, border := 0.0, border_color := Color.B
 
 
 ## The smallest text anywhere (step 20d, the user 2026-11-26: 11 px on the
-## phone; tests/text_floor.gd checks every screen).
+## phone; tests/shots/text_floor.gd checks every screen).
 const MIN_TEXT := 11
 
 

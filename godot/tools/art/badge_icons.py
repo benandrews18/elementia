@@ -5,7 +5,7 @@ BADGES' order (game_data.json). Writes assets/badges/frame_<suit>.png and
 <id>.png (256 px, square, transparent) and their keys in icons.json
 ("badge:<id>", "badge_frame:<suit>").
 
-  python godot/tools/badge_icons.py
+  python godot/tools/art/badge_icons.py
 """
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DIR = ROOT / "assets/badges"
 SHEET = ROOT.parent / "art_reference/badge_sheet.png"
 ICONS = ROOT / "assets/icons/icons.json"

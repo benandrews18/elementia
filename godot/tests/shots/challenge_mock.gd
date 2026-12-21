@@ -1,5 +1,5 @@
 ## Challenge window mock-ups (not the game's yet: the user's generated picture, 2026-12-19, rebuilt).
-##   shot.tscn -- --screen res://tests/challenge_mock.gd --mock 0 --out x.png   (0, 1, 2: two windows each)
+##   shot.tscn -- --screen res://tests/shots/challenge_mock.gd --mock 0 --out x.png   (0, 1, 2: two windows each)
 ## One layout for every challenge: its own badge top left over the banner (its name), the X top right,
 ## one short line, an example on the mat's tan felt (real cards; a tag on a card the rule touches, a tick or
 ## a cross for the whole), the effect's pill (request green, restriction orange, rule purple), OK and Reroll.

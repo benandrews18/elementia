@@ -1,7 +1,7 @@
 ## Every screen and window in a fixed state, by name, for the before/after
 ## check of M5.5 (tools/shot_diff.py shoots the whole list in one Godot run,
-## tests/shot_batch.gd). One state alone:
-##   G --path godot res://tests/shot.tscn -- --screen res://tests/shot_states.gd --state market --save tests/fixtures/station_visit7.json --out x.png --wait 0.8
+## tests/shots/shot_batch.gd). One state alone:
+##   G --path godot res://tests/shots/shot.tscn -- --screen res://tests/shots/shot_states.gd --state market --save tests/fixtures/station_visit7.json --out x.png --wait 0.8
 ## Animations are left to settle (--wait); nothing random is shown.
 extends Control
 
@@ -19,13 +19,13 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"dev_tools", "dev_jump", "dev_inv", "dev_snaps", "history_dev"]
 
 
-var state := ""  # set by tests/shot_batch.gd; else from --state
-var busy := false  # still getting there: tests/shot_batch.gd waits
+var state := ""  # set by tests/shots/shot_batch.gd; else from --state
+var busy := false  # still getting there: tests/shots/shot_batch.gd waits
 
 
 func _ready() -> void:
 	if state == "":
-		state = load("res://tests/shot.gd")._args().get("state", "map")
+		state = load("res://tests/shots/shot.gd")._args().get("state", "map")
 	Progress.prefs.pinnedItems = ["Metropolis", "Plastic"]
 	Progress.prefs.hiddenTips = []
 	Progress.prefs.hints = false  # no 💡 hints (the hint_* states show one)

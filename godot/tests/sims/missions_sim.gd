@@ -1,6 +1,6 @@
 ## The fewest turns each mission takes (its 3-star number), by searching every
 ## route with sensible crafting: a person may beat it, rarely.
-##   Godot_console.exe --headless --path godot res://tests/missions_sim.tscn [-- --only id]
+##   Godot_console.exe --headless --path godot res://tests/sims/missions_sim.tscn [-- --only id]
 ## For a score mission: the best mat after each turn too.
 extends Node
 

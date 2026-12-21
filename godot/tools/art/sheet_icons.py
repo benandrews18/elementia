@@ -4,14 +4,14 @@ Each icon has a dark outline: everything outside it (the sheet's dark
 background and its glow) is cleared by filling in from the crop's edges
 through anything that isn't outline.
 
-  python godot/tools/sheet_icons.py
+  python godot/tools/art/sheet_icons.py
 """
 from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SHEET = ROOT.parent / "art_reference/icon_sheet_v2.png"
 OUT = ROOT / "assets/icons/v2"
 PX = 160

@@ -3,14 +3,14 @@
 navy, and a gold star in the icon sheet's style (dark outline, one
 highlight) -> assets/icons/v2/card_collections.png.
 
-  python godot/tools/star_tile.py
+  python godot/tools/art/star_tile.py
 """
 import math
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 V2 = ROOT / "assets/icons/v2"
 
 

@@ -35,7 +35,7 @@ func _ready() -> void:
 	var app := App.make()
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var only: String = load("res://tests/shot.gd")._args().get("only", "")
+	var only: String = load("res://tests/shots/shot.gd")._args().get("only", "")
 	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "missions", "dev"] if only == "" else Array(only.split(","))
 	for part in parts:
 		await call("_" + part, app)

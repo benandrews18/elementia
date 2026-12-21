@@ -1,10 +1,10 @@
 ## Draft & Craft's breakpoints (DRAFT_TIERS): whole runs played by the
 ## simulator's card player, its elements kept for the shops.
-##   Godot_console.exe --headless --path godot res://tests/draft_sim.tscn -- --runs 100
+##   Godot_console.exe --headless --path godot res://tests/sims/draft_sim.tscn -- --runs 100
 ## Prints, per challenge, the scores every run would reach (no run ends:
 ## 10th, 20th, 50th, 75th and 92nd percentile: the breakpoints to copy), then
 ## how many runs the breakpoints in the data now would let through.
-extends "res://tests/sim.gd"
+extends "res://tests/sims/sim.gd"
 
 
 ## --skill weak, mid (default) or good: how it picks cards and packs. --free: the
