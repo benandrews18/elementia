@@ -145,11 +145,11 @@ static func toggle_draw(m: DisplayMatScreen) -> void:
 		t.mat = m
 		m.draw_tray = t
 		app.add_child(t)
-		app.move_child(t, app._floats.get_index())  # under the hub: Draw closes it again
+		app.move_child(t, app.floats.get_index())  # under the hub: Draw closes it again
 		m.tree_exiting.connect(t.queue_free)
 		Juice.slide_in(t)
 	if app:
-		app._sync()
+		app.sync()
 
 
 ## Draw's tray: the elements held, then the Unknown Elements; Convert in the corner.
@@ -212,8 +212,8 @@ func _draw_tap(hand: Dictionary, sym: String) -> void:
 	elif Hand.suit_card(hand, sym, Game.state) == "" or hand.hand.size() >= Hand.most():
 		why = Hand.suit_draw(hand, Game.state, sym)  # spends nothing
 	if why != "":
-		mat._show_toast(why)
-		mat._toast.position.y = $Tray.global_position.y - mat.global_position.y - mat._toast.size.y - 6  # above the tray
+		mat.show_toast(why)
+		mat.toast.position.y = $Tray.global_position.y - mat.global_position.y - mat.toast.size.y - 6  # above the tray
 		return
 	var app := App.current
 	toggle_draw(mat)
@@ -246,7 +246,7 @@ func _big_box(sym: String, sz: float) -> Control:
 	b.mouse_filter = MOUSE_FILTER_STOP
 	if sym == "":
 		b.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.04), 14))
-		b.add_child(DisplayMatScreen._dashed(Rect2(Vector2.ZERO, b.size), 14))
+		b.add_child(DisplayMatScreen.dashed(Rect2(Vector2.ZERO, b.size), 14))
 		var l := Tok.label("Pick\nelement", 15, Color(1, 1, 1, 0.45), 800)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

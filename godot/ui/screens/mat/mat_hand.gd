@@ -21,7 +21,7 @@ const SET_NAMES := {3: "Triplet", 4: "Quadruplet", 5: "Quintuplet", 6: "Hextuple
 func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat.picks = mat.picks.filter(func(n): return h.hand.has(n))
 	mat.selected = ""
-	var bottom := mat.size.y - mat._hub_h - 18  # clear of the hub's raised buttons
+	var bottom := mat.size.y - mat.hub_h - 18  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + 6  # right under the page
 	var wide := Tok.wide()
 	var block := wide and not Draft.on(Game.state)  # Draft & Craft's buttons are placed as on a phone (the user, 2026-12-11)
@@ -36,25 +36,25 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 		_ending = true
 		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.check_flow.auto_lock_in())  # no node captured: a freed one errors
 	var top_y := row_y + DisplayMatScreen.PICKS
-	if not mat.keep(mat._hand_view):
-		mat._hand_view = HandView.new()
-		mat._hand_view.lift.connect(_lift)
-		mat._body.add_child(mat._hand_view)
-	mat._hand_view.one_row = wide
-	mat._hand_view.arc = 0.9 if wide else 1.5
-	mat._hand_view.tilt_deg = 1.8 if wide else 3.0
-	mat._hand_view.foot_side = 12.0 if block else DisplayMatScreen.CORNER + (12.0 if wide else 0.0)  # the front row between the corner buttons
-	mat._hand_view.front_spread = not wide and not block  # a phone: spread as wide as the back row
-	mat._hand_view.front_clear = Draft.on(Game.state)
-	mat._hand_view.position = Vector2(0, top_y)
-	mat._hand_view.size = Vector2(mat.size.x, bottom - top_y)
+	if not mat.keep(mat.hand_view):
+		mat.hand_view = HandView.new()
+		mat.hand_view.lift.connect(_lift)
+		mat.body.add_child(mat.hand_view)
+	mat.hand_view.one_row = wide
+	mat.hand_view.arc = 0.9 if wide else 1.5
+	mat.hand_view.tilt_deg = 1.8 if wide else 3.0
+	mat.hand_view.foot_side = 12.0 if block else DisplayMatScreen.CORNER + (12.0 if wide else 0.0)  # the front row between the corner buttons
+	mat.hand_view.front_spread = not wide and not block  # a phone: spread as wide as the back row
+	mat.hand_view.front_clear = Draft.on(Game.state)
+	mat.hand_view.position = Vector2(0, top_y)
+	mat.hand_view.size = Vector2(mat.size.x, bottom - top_y)
 	if block:
 		mat.buttons._show_collections(block_y - 4)
 		mat.buttons._show_deck(h.deck.size(), block_y + DisplayMatScreen.ROW + 2)
 	else:
 		mat.buttons._show_collections()
 		mat.buttons._show_deck(h.deck.size())
-	mat._hand_view.show_hand(h.hand, mat.picks, {}, mat.last_tap)  # no stars in the hand: the Collections button's "!" says it (the user, 2026-12-17)
+	mat.hand_view.show_hand(h.hand, mat.picks, {}, mat.last_tap)  # no stars in the hand: the Collections button's "!" says it (the user, 2026-12-17)
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
@@ -70,22 +70,22 @@ func block_h() -> float:
 ## The last card tapped, its compact row, at y; empty, the same room (the
 ## user, 2026-11-29: no jumping). Returns its bottom.
 func _add_viewer(y: float, inset := 0.0) -> float:
-	mat._viewer = Control.new()
-	mat._viewer.position = Vector2(mat.side + inset, y)
-	mat._viewer.size = Vector2(mat.size.x - 2 * (mat.side + inset), StationScreen.WIDE_ROW_H)
-	mat._viewer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mat._viewer.set_meta("cmp", "hand:viewer")
-	mat._body.add_child(mat._viewer)
+	mat.viewer = Control.new()
+	mat.viewer.position = Vector2(mat.side + inset, y)
+	mat.viewer.size = Vector2(mat.size.x - 2 * (mat.side + inset), StationScreen.WIDE_ROW_H)
+	mat.viewer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mat.viewer.set_meta("cmp", "hand:viewer")
+	mat.body.add_child(mat.viewer)
 	_show_viewer()
-	return y + mat._viewer.size.y
+	return y + mat.viewer.size.y
 
 
 ## The viewer's row: the hand card picked last; in the deck (and Capstones)
 ## the last card tapped; between checks the one selected. Or nothing. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
 func _show_viewer() -> void:
-	if not is_instance_valid(mat._viewer):
+	if not is_instance_valid(mat.viewer):
 		return
-	for c in mat._viewer.get_children():
+	for c in mat.viewer.get_children():
 		c.queue_free()
 	var n: String = mat.picks.back() if not mat.picks.is_empty() else ""
 	if Game.check_hand() == null:
@@ -94,7 +94,7 @@ func _show_viewer() -> void:
 		n = mat.last_tap
 	if n == "" or Catalog.entry(n) == null:
 		return  # nothing yet: no empty box (the user, 2026-12-16: it looked like a stray bar)
-	var row := StationScreen.wide_row(n, mat._viewer.size.x, false, true)
+	var row := StationScreen.wide_row(n, mat.viewer.size.x, false, true)
 	row.set_meta("cmp", "hand:viewer:" + n)
 	Juice._ignore_mouse(row)
 	row.get_child(0).mouse_filter = Control.MOUSE_FILTER_PASS  # its picture opens the full card (wide_row)
@@ -103,7 +103,7 @@ func _show_viewer() -> void:
 			part.mouse_filter = Control.MOUSE_FILTER_PASS
 	for b in row.get_children().filter(func(c): return c is FxBadge):
 		b.mouse_filter = Control.MOUSE_FILTER_STOP  # its effect, told
-	mat._viewer.add_child(row)
+	mat.viewer.add_child(row)
 
 
 ## The hub's middle button passes: nothing picked, the player's own turn.
@@ -166,7 +166,7 @@ func _lift(n: String) -> void:
 		mat.view = "mat"
 		mat._redraw()
 		return
-	mat._hand_view.show_hand(Game.state.hand.hand, mat.picks, {}, mat.last_tap)
+	mat.hand_view.show_hand(Game.state.hand.hand, mat.picks, {}, mat.last_tap)
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
@@ -183,7 +183,7 @@ func _show_preview() -> void:
 	_fits = after != null
 	if is_instance_valid(mat._qm) and Game.check_hand() != null:
 		mat._qm.show_potential(after.total if after != null else 0.0)
-	if mat.picks.is_empty() or not is_instance_valid(mat._page) or mat.view != "mat":
+	if mat.picks.is_empty() or not is_instance_valid(mat.page) or mat.view != "mat":
 		return
 	var before: Dictionary = mat._sc  # the mat's score as drawn (picks don't change it)
 	var g = after.total - before.total if after != null else null
@@ -196,7 +196,7 @@ func _show_preview() -> void:
 	sb.content_margin_right = 9
 	pill.add_theme_stylebox_override("normal", sb)
 	pill.size = pill.get_minimum_size()
-	pill.position = Vector2((mat._page.size.x - pill.size.x) / 2, 6)
+	pill.position = Vector2((mat.page.size.x - pill.size.x) / 2, 6)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.set_meta("cmp", "hand:gain")
 	# Before Play: the combos the picks would make or grow (the user, 2026-11-24:
@@ -220,14 +220,14 @@ func _show_preview() -> void:
 				x += c.size.x + 2
 				ch = maxf(ch, c.size.y)
 			box.size = Vector2(x + 6, maxf(ch + 6, 32))
-			box.position = Vector2((mat._page.size.x - box.size.x) / 2, 10 - box.size.y)
+			box.position = Vector2((mat.page.size.x - box.size.x) / 2, 10 - box.size.y)
 			box.set_meta("cmp", "hand:preview")
 			shown = box
 		pill.free()
 	var layer := Control.new()  # the lit slots, then the pill over them: one queue_free clears it all
-	layer.size = mat._page.size
+	layer.size = mat.page.size
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mat._page.add_child(layer)
+	mat.page.add_child(layer)
 	_preview = layer
 	if g != null:
 		for r in _landings(mat.picks):  # where each picked card would go, lit (the user, 2026-11-23)
@@ -246,37 +246,37 @@ func _show_preview() -> void:
 ## glow: the combo's icon over the mat, and the same icon on the picked cards
 ## and in the row above the hand.
 func _show_glow() -> void:
-	for g in mat._glows:
+	for g in mat.glows:
 		if is_instance_valid(g):
 			g.queue_free()
-	mat._glows.clear()
-	if mat.picks.is_empty() or not is_instance_valid(mat._hand_view):
+	mat.glows.clear()
+	if mat.picks.is_empty() or not is_instance_valid(mat.hand_view):
 		return
 	var live := {}
 	for kind in ["station", "suit", "component"]:
 		for g in mat._sc.combos[kind]:
 			live[kind + ":" + g.name] = true
-	for card in mat._hand_view.get_children():
+	for card in mat.hand_view.get_children():
 		if not mat.picks.has(card.get_meta("hand")) or not card is ItemCard:
 			continue
 		var c: Dictionary = Mat.card(Game.state, card.item)  # gained icons glow too
 		for key in ["component:" + c.name] + Mat.direct_items(c).map(func(n): return "component:" + n) + c.stations.map(func(n): return "station:" + n) + c.pips.map(func(n): return "suit:" + n):
 			if live.has(key):
-				_glow(mat._chip_nodes.get(key))
+				_glow(mat.chip_nodes.get(key))
 		for i in c.pips.size():
 			if live.has("suit:" + c.pips[i]):
 				_glow(card._pips[i])
 		for i in c.stations.size():
 			if live.has("station:" + c.stations[i]):
 				_glow(card._stations.get_child(i))
-	if is_instance_valid(mat._viewer):
-		for n in mat._viewer.find_children("*", "Control", true, false):
+	if is_instance_valid(mat.viewer):
+		for n in mat.viewer.find_children("*", "Control", true, false):
 			if live.has(n.get_meta("glow", "")):
 				_glow(n)
 
 
 func _glow(on: Control) -> void:
-	if on == null or mat._glows.any(func(g): return is_instance_valid(g) and g.get_parent() == on):
+	if on == null or mat.glows.any(func(g): return is_instance_valid(g) and g.get_parent() == on):
 		return
 	var g := Panel.new()
 	g.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD_BRIGHT, 30, 0, Color.BLACK, 7, 0, Color("#ffc21a", 0.9)))
@@ -285,7 +285,7 @@ func _glow(on: Control) -> void:
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.set_meta("cmp", "glow")
 	on.add_child(g)
-	mat._glows.append(g)
+	mat.glows.append(g)
 
 
 ## Where the picked cards would sit, at face value (the user, 2026-11-28):
@@ -295,7 +295,7 @@ func _glow(on: Control) -> void:
 ## on the mat moves in the preview (the play itself packs the mat for the
 ## clearest look); a card with no place at face value isn't lit.
 func _landings(names: Array) -> Array:
-	var pack := Mat.pack(Mat.on_mat(Game.state), mat._stage(), Mat.mods(Game.state))  # the mat as drawn
+	var pack := Mat.pack(Mat.on_mat(Game.state), mat.stage(), Mat.mods(Game.state))  # the mat as drawn
 	var per: int = pack.L.perSlot
 	var free_full := []  # empty full-size slots
 	var stacks := []  # [slot, cards in it, its room] with room left
@@ -342,7 +342,7 @@ func _landings(names: Array) -> Array:
 func _place(i: int, k: int, room: int) -> Rect2:
 	var r: Rect2 = mat.slot_rects[i]
 	var mh := (r.size.y - (room - 1) * 2) / room
-	return Rect2(r.position - mat._page.position + Vector2(0, k * (mh + 2)), Vector2(r.size.x, mh))
+	return Rect2(r.position - mat.page.position + Vector2(0, k * (mh + 2)), Vector2(r.size.x, mh))
 
 
 ## Can the picked cards be played (the hub's Play in full colour)?
@@ -357,13 +357,13 @@ func hand_discard() -> void:
 	if h == null or mat.playing:
 		return
 	if mat.picks.is_empty():
-		mat._show_toast("Select the cards to discard from your hand first.")
+		mat.show_toast("Select the cards to discard from your hand first.")
 		return
 	var tossed := mat.picks.duplicate()
 	var from := _hand_rects(tossed)
 	var msg := Hand.discard(h, mat.picks, Game.state)
 	if msg != "":
-		mat._show_toast(msg)
+		mat.show_toast(msg)
 		return
 	mat.picks = []
 	Game._changed()
@@ -376,8 +376,8 @@ func hand_discard() -> void:
 ## The fan cards of these hand cards: name -> [global rect, rotation].
 func _hand_rects(names: Array) -> Dictionary:
 	var out := {}
-	if is_instance_valid(mat._hand_view):
-		for c in mat._hand_view.get_children():
+	if is_instance_valid(mat.hand_view):
+		for c in mat.hand_view.get_children():
 			if c is ItemCard and c.has_meta("hand") and names.has(c.get_meta("hand")):
 				out[c.get_meta("hand")] = [Rect2(c.global_position, c.size * c.get_global_transform().get_scale()), c.rotation]
 	return out
@@ -396,7 +396,7 @@ func hand_play() -> void:
 	var played := mat.picks.duplicate()
 	var gain = Hand.gain(Game.state, Game.ctx, played)
 	if gain == null:
-		mat._show_toast(Hand.play(h, Game.state, played))  # why not (changes nothing)
+		mat.show_toast(Hand.play(h, Game.state, played))  # why not (changes nothing)
 		return
 	var found: Array = Util.get_or(Progress.prefs, "everUnlockedMatCollections", [])
 	var fresh: Array = Hand.score_after(Game.state, Game.ctx, played).cols.filter(func(c): return not found.has(c.id))
@@ -416,8 +416,8 @@ func hand_play() -> void:
 	if not (tg.combos.is_empty() and tg.complete.is_empty() and tg.cols.is_empty()):
 		mat.playing = true  # the reveal: no redraws, no second Play
 		var banner := _together_banner(tg)
-		if is_instance_valid(mat._hand_view):
-			for c in mat._hand_view.get_children():
+		if is_instance_valid(mat.hand_view):
+			for c in mat.hand_view.get_children():
 				if c.has_meta("hand") and played.has(c.get_meta("hand")):
 					MatCount.bounce(c)
 		await get_tree().create_timer(0.9 if Juice.calm() else 1.5).timeout
@@ -428,15 +428,15 @@ func hand_play() -> void:
 		if not is_same(Game.check_hand(), h):
 			return
 	var from := {}
-	if is_instance_valid(mat._hand_view):
-		for c in mat._hand_view.get_children():
+	if is_instance_valid(mat.hand_view):
+		for c in mat.hand_view.get_children():
 			if c.has_meta("hand") and played.has(c.get_meta("hand")) and not c.is_queued_for_deletion():
 				from[c.get_meta("hand")] = c.get_global_rect()
 	var held: Array = h.hand.filter(func(n): return not played.has(n))
 	var at := _hand_rects(held)
 	var msg := Hand.play(h, Game.state, played)
 	if msg != "":
-		mat._show_toast(msg)
+		mat.show_toast(msg)
 		return
 	_played_at = Time.get_ticks_msec()
 	mat.view = "mat"
@@ -445,12 +445,12 @@ func hand_play() -> void:
 	Juice.buzz()
 	Sfx.play("play")
 	for n in played:
-		var to := mat._mat_nodes.get(n) as ItemCard
+		var to := mat.mat_nodes.get(n) as ItemCard
 		if to and from.has(n):  # its look there: a small card stays small
 			Juice.fly(ItemCard.make(n, to.opts.duplicate()), from[n], to)
 	var lost: Array = held.filter(func(n): return not h.hand.has(n))  # Short Circuit's
 	if not lost.is_empty():
-		mat._show_toast("Short Circuit!")
+		mat.show_toast("Short Circuit!")
 	for i in lost.size():
 		if at.has(lost[i]):
 			Juice.toss(ItemCard.make(lost[i], {"size": true}), at[lost[i]][0], at[lost[i]][1], i)
@@ -506,6 +506,6 @@ func _together_banner(tg: Dictionary) -> Control:
 			row.create_tween().tween_property(row, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.1 + r * minf(0.12, 0.5 / lines.size()))
 	box.size = Vector2(widest + 2 * PAD, 20 + lines.size() * ROW_H)
 	box.position = (mat.size - box.size) / 2
-	mat._body.add_child(box)
+	mat.body.add_child(box)
 	Juice.pop_in(box)
 	return box

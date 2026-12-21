@@ -55,7 +55,7 @@ func _advance() -> void:
 ## Draft & Craft's Home, on its own screen.
 func _draft_home() -> void:
 	match Draft.phase(Game.state):
-		"start": (app._screen as DraftScreen).begin()
+		"start": (app.screen as DraftScreen).begin()
 		"packs": draft_pack()
 		"ready":
 			if not DraftPath.prize(Game.state).is_empty() or app.get_children().any(func(c): return c is CardPrize and not c.is_queued_for_deletion()):  # one thing at a time
@@ -192,9 +192,9 @@ func draft_pack(i := 0) -> void:
 	var got: Array = Game.draft_do(DraftPacks.open_start_pack, [i])
 	if not got.is_empty():
 		Juice.buzz()
-		if app._screen is DraftScreen:  # fanned out, then into the deck's list (the user, 2026-12-10)
+		if app.screen is DraftScreen:  # fanned out, then into the deck's list (the user, 2026-12-10)
 			var s := Game.state
-			app._screen.reveal(got, func(): if is_same(Game.state, s): _draft_next.call_deferred())
+			app.screen.reveal(got, func(): if is_same(Game.state, s): _draft_next.call_deferred())
 		else:
 			UnlockReveal.show_on(app, "", got, "Card Pack!").tree_exited.connect(func(): _draft_next.call_deferred())
 
@@ -261,7 +261,7 @@ Are you sure?", _draft_lock_in.bind(true))
 			Game.finish_draft_check()
 			if DraftPay.gathering(s).is_empty():
 				if app.panel_node is DisplayMatScreen:
-					app.panel_node._show_toast("No rewards this time")
+					app.panel_node.show_toast("No rewards this time")
 				_draft_next()
 			else:
 				Game.ctx.gathering = true
@@ -300,7 +300,7 @@ func _rent_show(mat: DisplayMatScreen, rent: Array) -> void:
 	const PX := 30.0
 	var i := 0
 	for r in rent:
-		var card: Control = mat._mat_nodes.get(r[0])
+		var card: Control = mat.mat_nodes.get(r[0])
 		if not is_instance_valid(card):
 			continue
 		MatCount.bounce(card, 1.2)
@@ -333,7 +333,7 @@ func _grow_show(mat: DisplayMatScreen, grown: Array) -> void:
 		return
 	Sfx.play("plink")
 	for n in grown:
-		var card = mat._mat_nodes.get(n)
+		var card = mat.mat_nodes.get(n)
 		if not (card is ItemCard and is_instance_valid(card)):
 			continue
 		var num: Label = card.get_node_or_null("Badge/Num")
@@ -423,10 +423,10 @@ func _gather(roll: Array, then: Callable, station := "", reward: LockInReward = 
 			pop.heading = "Tap to Gather Elements!"
 		pop.more = int(g.n) * (offer.size() if pop.each else 1)
 		pop.on_pick = func(st: String, i: int) -> Array: return Game.draft_do(DraftPay.gather, [st, offer[i][2]])
-		if (reward != null or on_mat) and app.panel_node is DisplayMatScreen and is_instance_valid(app.panel_node._page):
+		if (reward != null or on_mat) and app.panel_node is DisplayMatScreen and is_instance_valid(app.panel_node.page):
 			app.panel_node.playing = false
 			app.panel_node._redraw()  # its page full size first (_page_room)
-			pop.page = app.panel_node._page  # on the mat, no window (the user, 2026-12-16)
+			pop.page = app.panel_node.page  # on the mat, no window (the user, 2026-12-16)
 			pop.reward = null
 	pop.fly_to = app.hub.button_center("inv")
 	pop.size = app.size

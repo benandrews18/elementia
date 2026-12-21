@@ -19,8 +19,8 @@ func _market_check() -> void:
 	var card: Array = s.bingoCard
 	var owned := range(card.size()).filter(func(i): return Catalog.owns(s, card[i]))
 	var lines: Array = Util.get_or(s, "pendingBingoClears", []).duplicate()  # a load can bring some
-	if str(card) != app._squares_card:  # a new run or a loaded one: what's owned is the starting point
-		app._squares_card = str(card)
+	if str(card) != app.squares_card:  # a new run or a loaded one: what's owned is the starting point
+		app.squares_card = str(card)
 		_squares = owned
 	var fresh := owned.filter(func(i): return not _squares.has(i))
 	_squares = owned

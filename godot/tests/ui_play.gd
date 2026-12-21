@@ -60,25 +60,25 @@ func _run(app: App) -> void:
 			h._next()  # Next, Next, Let's play
 	check(await _until(func(): return app.get_children().any(func(c): return c is CapstoneChoice)), "Let's play: the capstone choice")
 	var pick: CapstoneChoice = app.get_children().filter(func(c): return c is CapstoneChoice)[0]
-	check(Game.state.visits == 0 and app._screen is MapScreen, "the opening waits on the bare map")
+	check(Game.state.visits == 0 and app.screen is MapScreen, "the opening waits on the bare map")
 	pick._confirm("Coral Reef")
 	pick._start("Coral Reef", pick._card)
 	# The opening (step 22b): the To-Do List over the bare map, one station
 	# (where you start) with YOU ARE HERE; Start locked until something's tracked.
 	check(await _until(func(): return app.panel == "todo" and app.home_face() == "start"), "the opening shows the To-Do List; Home reads Start")
-	check(app._screen is MapScreen and app._screen._nodes().filter(func(n): return n.visible).size() == 1 and Game.ctx.tracked == null, "the map shows only the starting station; nothing tracked")
+	check(app.screen is MapScreen and app.screen._nodes().filter(func(n): return n.visible).size() == 1 and Game.ctx.tracked == null, "the map shows only the starting station; nothing tracked")
 	check(app.hub.muted and app.get_node_or_null("StartLock") != null, "Start is locked, a line above it says why")
 	check(_find_meta(app.panel_node, "todo:trackglow") != null, "the parts' Track buttons glow while nothing is tracked")
 	TodoTray.detail = ""
 	app.panel_node._redraw()
-	app._on_hub("home")
-	check(app.home_face() == "start" and app._screen is MapScreen, "a locked Start does nothing")
+	app.on_hub("home")
+	check(app.home_face() == "start" and app.screen is MapScreen, "a locked Start does nothing")
 	check(TodoTray.detail == "Coral Reef" and _find_meta(app.panel_node, "todo:details") != null, "a locked Start opens the capstone's details again")
 	var part: String = Catalog.needs_of(Catalog.entry("Coral Reef").reqs).items[0].name
 	_find_meta(app.panel_node, "todo:track:" + part).gui_input.emit(_release())
 	check(Game.ctx.tracked == part and not app.hub.muted, "tracking a part unlocks Start")
-	app._on_hub("home")
-	check(await _until(func(): return app._screen is StationScreen), "Start: the opening lands at a station")
+	app.on_hub("home")
+	check(await _until(func(): return app.screen is StationScreen), "Start: the opening lands at a station")
 	check(Game.ctx.current == Data.t("CORE_ITEM_STATION")["Coral Reef"] and Progress.is_pinned("Coral Reef"), "at Coral Reef's station, Coral Reef pinned")
 	var ring := _find_meta(app, "suits:ring:organic")
 	check(ring != null, "the suit counter shows its rings")
@@ -109,15 +109,15 @@ func _run(app: App) -> void:
 	var tip_seen := false
 	while not Game.state.get("ended") and not Game.state.get("runComplete") and turns < 60:
 		turns += 1
-		check(app._screen is StationScreen, "turn %d: at a station" % turns)
+		check(app.screen is StationScreen, "turn %d: at a station" % turns)
 		check(app.home_face() == "roll", "turn %d: Home says Roll" % turns)
-		app._on_hub("home")  # roll
+		app.on_hub("home")  # roll
 		var pop: Array = app.get_children().filter(func(c): return c is RollPopup)
 		check(pop.size() == 1 and app.home_face() == "gather" and pop[0].has_node("Gather"), "turn %d: the roll's window up, Home says Gather in its spotlight" % turns)
 		if not pop.is_empty():
 			for t in get_tree().get_processed_tweens():  # the reveal, done: Collect shows
 				t.custom_step(10)
-			app._on_hub("home")  # tap twice to gather
+			app.on_hub("home")  # tap twice to gather
 			check(pop[0].collecting and app.home_face() == "map", "turn %d: Gather collects, Home back to its own face" % turns)
 		if not balloon_done:
 			balloon_done = _craft_through_balloon(app)
@@ -126,27 +126,27 @@ func _run(app: App) -> void:
 		for e in StationScreen.shop_entries(Game.ctx.current):
 			if not Catalog.owns(Game.state, e.name) and Catalog.can_craft(Game.state, e) and Game.suit_cost_payable(e.name):
 				Game.craft(e.name, Game.suggest_suit_picks(e.name))
-		app._on_hub("home")  # map
+		app.on_hub("home")  # map
 		await get_tree().process_frame
-		check(app._screen is MapScreen, "turn %d: on the map" % turns)
+		check(app.screen is MapScreen, "turn %d: on the map" % turns)
 		if turns == 1:
-			check(app._screen._fresh.size() > 0, "the first trip to the map grows its neighbours (the opening didn't mark them seen)")
-			await _until(func(): return not app._screen.is_processing())
+			check(app.screen._fresh.size() > 0, "the first trip to the map grows its neighbours (the opening didn't mark them seen)")
+			await _until(func(): return not app.screen.is_processing())
 			# Covered (a panel over the map), the reveal waits and nothing is seen yet.
 			var here: String = Game.state.lastStation
 			Game.state.mapSeen = Catalog.found_stations(Game.state, []).keys()
 			app.open_panel("todo")
 			app._screen_name = ""
-			app._sync()
+			app.sync()
 			for k in 5:
 				await get_tree().process_frame
-			check(not Game.state.mapSeen.has(Data.t("MAP_ADJ")[here][0]) and app._screen._pending.size() > 0, "a map under the To-Do List keeps its reveal for later")
+			check(not Game.state.mapSeen.has(Data.t("MAP_ADJ")[here][0]) and app.screen._pending.size() > 0, "a map under the To-Do List keeps its reveal for later")
 			app.close_panel()
-			check(await _until(func(): return not app._screen.is_processing()) and Game.state.mapSeen.has(Data.t("MAP_ADJ")[here][0]), "the reveal plays once the map is in view")
+			check(await _until(func(): return not app.screen.is_processing()) and Game.state.mapSeen.has(Data.t("MAP_ADJ")[here][0]), "the reveal plays once the map is in view")
 			await get_tree().create_timer(2.0).timeout
 			var found := Catalog.found_stations(Game.state)
-			var shown: Array = app._screen._nodes().filter(func(n): return n.visible).map(func(n): return n.station)
-			check(shown.size() == found.size() and shown.size() > 1 and shown.size() < app._screen._nodes().size() and MapScreen.fresh_stations().is_empty() and Game.state.mapSeen.size() == found.size(),
+			var shown: Array = app.screen._nodes().filter(func(n): return n.visible).map(func(n): return n.station)
+			check(shown.size() == found.size() and shown.size() > 1 and shown.size() < app.screen._nodes().size() and MapScreen.fresh_stations().is_empty() and Game.state.mapSeen.size() == found.size(),
 				"leaving the first station: its neighbours found (paths grow, they bounce in, once), the rest still hidden")
 		await _settle_market(app)  # a crafted Market square: its sequence and its "?" (Nice)
 		if app.panel == "market":
@@ -163,16 +163,16 @@ func _run(app: App) -> void:
 		Game.ctx.selectedMapStation = options[randi() % options.size()]
 		Game.state_changed.emit()
 		if turns == 1:  # a tap on the map (not a station) puts the card away
-			app._screen.gui_input.emit(_press(Vector2(5, 300)))
-			app._screen.gui_input.emit(_release(Vector2(5, 300)))
+			app.screen.gui_input.emit(_press(Vector2(5, 300)))
+			app.screen.gui_input.emit(_release(Vector2(5, 300)))
 			check(Game.ctx.selectedMapStation == null, "a tap on the map hides the station card")
-			check(app._screen.get_children().any(func(c): return c.has_meta("dust")), "a tap on the map puffs dust")
+			check(app.screen.get_children().any(func(c): return c.has_meta("dust")), "a tap on the map puffs dust")
 			Tap._down = null  # the press is remembered: later test taps land elsewhere
 			Game.ctx.selectedMapStation = options[0]
 			Game.state_changed.emit()
 		check(app.home_face() == "travel", "turn %d: Home says Travel" % turns)
 		var check_turn := Catalog.is_mat_check_visit(Game.state)
-		app._on_hub("home")  # travel
+		app.on_hub("home")  # travel
 		if check_turn:
 			check(await _until(func(): return app.panel == "drawer" and not _busy(app)), "turn %d: the shutter opens the mat" % turns)
 			var rules: Array = app.get_children().filter(func(c): return c is MatRules)
@@ -232,7 +232,7 @@ func _run(app: App) -> void:
 				check(qm != null and qm._passed == reward, "turn %d: the reward's quark meter shows the breakpoints passed" % turns)
 				check(not app.hub.greyed, "turn %d: Lock In back to colour after the count" % turns)
 				dlg._done()
-				check(await _until(func(): return app._screen is StationScreen and app.panel == ""), "turn %d: the fade lands at the station" % turns)
+				check(await _until(func(): return app.screen is StationScreen and app.panel == ""), "turn %d: the fade lands at the station" % turns)
 				check(Game.state.get("hand") == null, "turn %d: the hand is gone after the check" % turns)
 		await get_tree().process_frame
 	print("ui_play: %d turns, visits %d, %s, %d items, best mat %d" % [turns, Game.state.visits,
@@ -323,7 +323,7 @@ func _draft_takes(app: App) -> void:
 		app.open_panel("drawer")
 		await get_tree().process_frame
 		app.panel_node.choice = s.draft.opts[0]
-		app._on_hub("home")
+		app.on_hub("home")
 		if Data.t("CAPSTONES").has(t[1]):
 			check(Game.state.items.has(t[1]) and app.get_children().any(func(c): return c is CardPop), "draft: %s taken, its card shows" % t[1])
 			await get_tree().create_timer(2.0).timeout
@@ -363,18 +363,18 @@ func _draft_sells(app: App) -> void:
 	check(dm.draft.sale == [of[0]] and pays == {"any": 1} and _find_meta(dm, "inv:" + of[0]).has_node("Lit") and _find_meta(dm, "sell:" + pays.keys()[0]) != null and _find_meta(dm, "sell:card:" + of[0]) != null, "sell: a row tapped is picked, its icon and what it pays on the mat")
 	check(app.hub.face == "sell", "sell: then Sell")
 	tap.call(of[1])
-	check(dm.draft.sale == [of[0]] and is_instance_valid(dm._toast), "sell: 6 cards stay")
+	check(dm.draft.sale == [of[0]] and is_instance_valid(dm.toast), "sell: 6 cards stay")
 	tap.call(of[0])
 	check(dm.draft.sale.is_empty(), "sell: tapped again, not picked")
 	tap.call(of[0])
 	await get_tree().process_frame
 	var had: float = s.elements.values().reduce(func(a, b): return a + b, 0.0)
 	s.draft.unmapped = true  # as after a station: the map comes after the sale
-	app._on_hub("home")
+	app.on_hub("home")
 	check(s.items.has(of[0]) and is_instance_valid(dm.draft._payout), "sell: the cards shrink away first, the Payout bounces")
 	await _until(func(): return not s.items.has(of[0]))
 	check(not s.items.has(of[0]) and s.elements.values().reduce(func(a, b): return a + b, 0.0) == had + pays.values()[0], "sell: sold, its elements in")
-	app._on_hub("home")  # a second tap does nothing
+	app.on_hub("home")  # a second tap does nothing
 	check(await _until(func(): return _find_meta(app, "draft:board") != null) and Draft.phase(s) == "ready" and not DraftPath.unmapped(s), "sell: then the map")
 	_find_meta(app, "draft:board")._tap()
 	check(await _until(func(): return Draft.phase(s) == "check"), "sell: then the next challenge")
@@ -391,34 +391,34 @@ func _draft(app: App) -> void:
 	app.close_panel()
 	Game.start_draft()
 	await get_tree().process_frame
-	check(app._screen is DraftScreen and app.home_face() == "visit" and app.hub.muted and Game.state.draft.opts.size() == 3, "draft: its own screen, 3 capstones to choose from")
+	check(app.screen is DraftScreen and app.home_face() == "visit" and app.hub.muted and Game.state.draft.opts.size() == 3, "draft: its own screen, 3 capstones to choose from")
 	Game.state.draft.opts[0] = "Homestead"
 	Game.state.draft.opts[1] = "Robot" if Game.state.draft.opts[2] != "Robot" else "Maglev Train"
-	app._screen._redraw()
+	app.screen._redraw()
 	var cap: String = Game.state.draft.opts[0]
-	_find_meta(app._screen, "start:" + cap).gui_input.emit(_release())
+	_find_meta(app.screen, "start:" + cap).gui_input.emit(_release())
 	await get_tree().process_frame
 	check(not app.hub.muted, "draft: one picked")
 	_map_looked_at(app, "choosing a capstone")
-	app._on_hub("home")
+	app.on_hub("home")
 	await get_tree().process_frame
 	check(app.home_face() == "open", "draft: its packs to open")
-	check(app._screen.find_children("*", "", true, false).filter(func(c): return c.has_meta("cmp") and c.get_meta("cmp") == "draft:pack").all(func(c): return (c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).end.x <= app.size.x), "draft: the 4 packs fit across")
+	check(app.screen.find_children("*", "", true, false).filter(func(c): return c.has_meta("cmp") and c.get_meta("cmp") == "draft:pack").all(func(c): return (c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).end.x <= app.size.x), "draft: the 4 packs fit across")
 	for k in DraftPacks.START:
-		app._on_hub("home")
-		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") != null), "draft: a pack fans out its cards")
+		app.on_hub("home")
+		check(await _until(func(): return _find_meta(app.screen, "draft:reveal") != null), "draft: a pack fans out its cards")
 		for f in 4:  # its cards are built one a frame
 			await get_tree().process_frame
-		_find_meta(app._screen, "draft:reveal").gui_input.emit(_release())
+		_find_meta(app.screen, "draft:reveal").gui_input.emit(_release())
 		for f in 2:  # they set off
 			await get_tree().process_frame
 		var low := 0.0  # the furthest down a card's bottom edge gets
 		for f in 60:
 			for t in get_tree().get_processed_tweens():
 				t.custom_step(0.02)
-			for c in app._screen.find_children("*", "CardPop", true, false):
+			for c in app.screen.find_children("*", "CardPop", true, false):
 				low = maxf(low, (c.get_global_transform() * Rect2(Vector2.ZERO, c.size)).end.y)
-		check(await _until(func(): return _find_meta(app._screen, "draft:reveal") == null), "draft: tapped, they fly into the deck's list")
+		check(await _until(func(): return _find_meta(app.screen, "draft:reveal") == null), "draft: tapped, they fly into the deck's list")
 		check(low > 0 and low <= app.size.y - HubBar.H + 1, "draft: they never go below the hub's top (%d of %d)" % [low, app.size.y - HubBar.H])
 	check(Game.state.items.size() == 1 + 3 * DraftPacks.START and Mat.caps_owned(Game.state) == [cap], "draft: 12 cards and the capstone owned")
 	check(await _until(func(): return app.home_face() == "gather"), "draft: first the opening's elements")
@@ -436,17 +436,17 @@ func _draft(app: App) -> void:
 			t.custom_step(0.5)
 		await get_tree().process_frame
 	check(app.home_face() == "gather", "draft: Gather on the middle button")
-	app._on_hub("home")  # Gather collects them
+	app.on_hub("home")  # Gather collects them
 	for f in 10:
 		for t in get_tree().get_processed_tweens():
 			t.custom_step(0.5)
 		await get_tree().process_frame
 	var _ok_begin: bool = await _until(func(): return app.home_face() == "begin")
 	check(_ok_begin, "draft: then the deck, Start on the middle button")
-	check(app._screen is DraftScreen and app._screen._rows.size() == 3 * DraftPacks.START, "draft: the whole deck listed")
+	check(app.screen is DraftScreen and app.screen._rows.size() == 3 * DraftPacks.START, "draft: the whole deck listed")
 	for t in get_tree().get_processed_tweens():
 		t.custom_step(10)
-	app._on_hub("home")
+	app.on_hub("home")
 	var their_turn := func():  # its window, its turn's banner, its count, swept away
 		for c in app.get_children().filter(func(c): return c is OrderInfo):
 			c.queue_free()
@@ -509,13 +509,13 @@ func _draft(app: App) -> void:
 				c.free()
 			check(app.get_children().any(func(c): return c is CardPop), "draft: its card shows")
 			app.panel_node._redraw()
-			check(app.panel_node._chip_nodes["cap:" + cap].modulate.a == 0.0, "draft: its icon on the mat waits for it")
+			check(app.panel_node.chip_nodes["cap:" + cap].modulate.a == 0.0, "draft: its icon on the mat waits for it")
 			check(await _until(func(): return not app.get_children().any(func(c): return c is CardPop)), "draft: the card flies off")
-			check(app.panel_node._chip_nodes["cap:" + cap].modulate.a == 1.0, "draft: onto its icon on the mat")
+			check(app.panel_node.chip_nodes["cap:" + cap].modulate.a == 1.0, "draft: onto its icon on the mat")
 			await get_tree().process_frame
 			check(_find_meta(app.panel_node, "mat:capstone:glow") != null and _find_meta(app.panel_node, "mat:capstone:suitglow0") != null and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a == 1.0, "draft: active, it and its suits glow")
 			var ab := _find_meta(app.panel_node, "mat:ability:button")
-			check(ab != null and app.panel_node._chip_nodes["cap:" + cap] == ab, "draft: active, its station's icon on the mat's edge")
+			check(ab != null and app.panel_node.chip_nodes["cap:" + cap] == ab, "draft: active, its station's icon on the mat's edge")
 			if ab:
 				ab.gui_input.emit(_release())
 				var pops := app.get_children().filter(func(c): return _find_meta(c, "ability:pop") != null)
@@ -538,7 +538,7 @@ func _draft(app: App) -> void:
 			Game.state.lastCheckedMat = [first]
 			Game.state.order = {"id": "dayOld", "p": "The Bakery", "round": int(Game.state.visits)}
 			app.panel_node._redraw()
-			var of := func(): return app.panel_node._hand_view.get_children().filter(func(c): return c.get_meta("hand", "") == first and not c.is_queued_for_deletion())[0]
+			var of := func(): return app.panel_node.hand_view.get_children().filter(func(c): return c.get_meta("hand", "") == first and not c.is_queued_for_deletion())[0]
 			check(of.call().get_node("Badge/Num").text == "0", "draft 2: Day-Old, a card from the last challenge shows 0")
 			Game.state.order.id = "shortCircuit"
 			app.panel_node._redraw()
@@ -571,7 +571,7 @@ func _draft(app: App) -> void:
 					_find_meta(app, "showdown:ok").pressed.emit()
 				if await _until(func(): return not is_instance_valid(sd) or _find_meta(app, "showdown:ok") != null) and not is_instance_valid(sd):
 					break
-			check(not is_instance_valid(sd) and app.panel_node._page.get_parent() == app.panel_node._body and app.panel_node._qm.get_parent() == app.panel_node._body, "draft 1: counted, the player's mat put back")
+			check(not is_instance_valid(sd) and app.panel_node.page.get_parent() == app.panel_node.body and app.panel_node._qm.get_parent() == app.panel_node.body, "draft 1: counted, the player's mat put back")
 		check(await _until(func(): return app.get_children().any(func(c): return c is LockInReward)), "draft %d: the reward" % (n + 1))
 		for c in app.get_children().filter(func(c): return c is LockInReward):
 			var dice: int = c.dice
@@ -622,12 +622,12 @@ func _draft(app: App) -> void:
 			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
 			await get_tree().process_frame
 			check(Draft.phase(Game.state) == "badges" and app.panel_node.choice == badge, "draft 1: tapped again, still only picked")
-			app._on_hub("home")
+			app.on_hub("home")
 			await get_tree().process_frame
 			check(not Badges.has(Game.state, badge) and Draft.phase(Game.state) == "badges", "draft 1: the badge can't be paid")
 			Game.state.elements = DraftPay.price([badge]).merged({"metal": 4.0}, true)
 			app.panel_node._redraw()
-			app._on_hub("home")
+			app.on_hub("home")
 			check(await _until(func(): return Badges.has(Game.state, badge)), "draft 1: the badge bought (once it lands in the corner)")
 			check(await _until(func(): return Draft.phase(Game.state) == "cards" and _find_meta(app.panel_node, "choice:reroll") != null), "draft 1: the station's cards to choose from")
 			var played: Array = Game.state.draft.rival.cards
@@ -645,16 +645,16 @@ func _draft(app: App) -> void:
 			_find_meta(app.panel_node, "choice:pass").pressed.emit()
 			check(Draft.phase(Game.state) != "cards" and Game.state.draft.log.any(func(e): return e.k == "skip"), "draft 1: Pass, on")
 			check(await _until(func(): return Draft.phase(Game.state) == "sell" and app.home_face() == "done"), "draft 1: 12 cards: some to sell, Done with none picked")
-			app._on_hub("home")
+			app.on_hub("home")
 		if n > 0:
 			check(await _until(func(): return app.panel_node.draft._draft_cards()) and _find_meta(app, "draft:board") == null and DraftPath.unmapped(Game.state), "draft %d: gathered, then the choices, no map yet" % (n + 1))
 			await get_tree().process_frame
 			var pack: String = Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name
 			check(app.panel == "drawer" and _find_meta(app.panel_node, "choice:" + pack) != null, "draft %d: 3 packs on the mat" % (n + 1))
 			_find_meta(app.panel_node, "choice:" + pack).gui_input.emit(_release())
-			app._on_hub("codex")
-			app._on_hub("codex")
-			app._on_hub("inv")
+			app.on_hub("codex")
+			app.on_hub("codex")
+			app.on_hub("inv")
 			check(app.panel == "drawer", "draft %d: closing a panel is back on the mat" % (n + 1))
 			app.close_panel(false)
 			if n == 1:  # closed with a node's card waiting: it comes first
@@ -668,7 +668,7 @@ func _draft(app: App) -> void:
 				for t in get_tree().get_processed_tweens():
 					t.custom_step(10)
 				kept -= Game.state.items.size()  # taken as it opens
-				app._on_hub("home")
+				app.on_hub("home")
 				check(await _until(func(): return _find_meta(app, "draft:prize") != null), "draft 2: then the node's card")
 				check(not app.panel_node.draft._draft_cards(), "draft 2: no choice before the node's card")
 				_find_meta(app, "prize:nice").pressed.emit()
@@ -679,7 +679,7 @@ func _draft(app: App) -> void:
 			app.sync_hub()
 			check(app.home_face() == "open" and not app.hub.muted, "draft %d: the hub's middle button opens the pack" % (n + 1))
 			_map_looked_at(app, "draft %d's packs" % (n + 1))
-			app._on_hub("home")
+			app.on_hub("home")
 			await get_tree().process_frame
 			check(app.home_face() == "add" and app.hub.muted, "draft %d: then Add, muted with no card picked" % (n + 1))
 			check(_find_meta(app.panel_node, "choice:" + str(Game.state.draft.opts[0])) != null, "draft %d: its 3 cards on the mat" % (n + 1))
@@ -691,16 +691,16 @@ func _draft(app: App) -> void:
 			var cost := DraftPay.price([buy])
 			if not cost.is_empty():
 				var was: int = Game.state.items.size()
-				app._on_hub("home")
+				app.on_hub("home")
 				await get_tree().process_frame
 				check(Game.state.items.size() == was, "draft %d: not enough elements, not taken" % (n + 1))
 			Game.state.elements = {"metal": 4.0, "organic": 4.0, "reactive": 4.0, "earth": 4.0}
 			app.panel_node._redraw()
 			check(["metal", "organic", "reactive", "earth"].filter(func(x): return _find_meta(app.panel_node, "suits:ring:" + x).has_node("Lit")).size() == cost.size(), "draft %d: the counter lights what it costs" % (n + 1))
-			app._on_hub("home")
+			app.on_hub("home")
 			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == 16.0 - cost.values().reduce(func(a, b): return a + b, 0), "draft %d: paid" % (n + 1))
 			check(Game.state.items.size() == 1 + 3 * DraftPacks.START + n + kept, "draft %d: one taken" % (n + 1))
-			var rows: Array = app.panel_node._inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)
+			var rows: Array = app.panel_node.inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)
 			var sorted := rows.duplicate()
 			sorted.sort()
 			check(rows.size() == 3 * DraftPacks.START + n + kept and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
@@ -764,7 +764,7 @@ func _draft(app: App) -> void:
 		c.free()
 	app.end_run()
 	await get_tree().process_frame
-	check(app._screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 4, "draft: in History; the map again after it")
+	check(app.screen is MapScreen and Progress.history[0].mode == "draft" and int(Progress.history[0].visits) == 4, "draft: in History; the map again after it")
 	Game.start_draft()  # the count that fills the board ends the run: no rewards, the board fills, the results over it (the user, 2026-12-19)
 	Draft.begin(Game.state, Game.state.draft.opts[0])
 	while Draft.phase(Game.state) == "packs":
@@ -777,11 +777,11 @@ func _draft(app: App) -> void:
 	Game.state.draft.erase("rival")
 	Draft.set_round(Game.state)
 	app.open_panel("drawer")
-	check(app.panel_node._stage() == 0 and Mat.stage(Game.state) == 3, "finale: the mat drawn as last seen till it's shown growing")
+	check(app.panel_node.stage() == 0 and Mat.stage(Game.state) == 3, "finale: the mat drawn as last seen till it's shown growing")
 	app.draft_flow._draft_next()
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and app.hand_mat() != null and not _busy(app)) and not Draft.grand(Game.state), "finale: short of the finish, a challenge as any")
 	var grew := func(): return app.get_children().filter(func(c): return c is MatExpand and not c.is_queued_for_deletion())
-	check(await _until(func(): return not grew.call().is_empty()) and not app.has_node("OrderInfo") and app.panel_node._stage() == 3, "finale: the bigger mat's reveal first")
+	check(await _until(func(): return not grew.call().is_empty()) and not app.has_node("OrderInfo") and app.panel_node.stage() == 3, "finale: the bigger mat's reveal first")
 	for c in grew.call():
 		c.queue_free()
 		c.on_done.call()
@@ -856,10 +856,10 @@ func _missions(app: App) -> void:
 	check(await _until(func(): return not app.get_children().any(func(c): return c is Shutter)), "missions: its curtain parts")
 	var ask := func(): return app.get_children().filter(func(c): return c is ConfirmDialog and not c.is_queued_for_deletion())
 	Game.do_roll()
-	app._on_hub("market")
+	app.on_hub("market")
 	check(app.panel == "" and app.home_face() == "map", "missions: no Market")
 	Game.state.visits = 9
-	app._on_hub("home")
+	app.on_hub("home")
 	check(ask.call().size() == 1 and not Game.state.ended, "missions: leaving on the last turn asks first")
 	ask.call()[0].queue_free()
 	await get_tree().process_frame
@@ -893,7 +893,7 @@ func _final_score(app: App) -> void:
 	Game.state.rolledHere = true
 	Game.state_changed.emit()
 	check(app.home_face() == "map", "turn 24: Home says Map")
-	app._on_hub("home")
+	app.on_hub("home")
 	check(Game.state.get("finalCheckPending") == true, "turn 24: the final check is pending")
 	check(await _until(func(): return app.panel == "drawer" and not _busy(app)), "turn 24: the shutter opens the mat")
 	for k in 2:  # a fresh run's first check and challenge: the rules, then the challenges tip
@@ -991,7 +991,7 @@ func _market(app: App) -> void:
 	own.call(row[1])
 	check(await _nice(app) and app.panel == "" and Game.state.get("marketUnseen") == true, "a later square: its ? window without the tray, and the Market button marked")
 	check(await _until(func(): return Util.get_or(Game.state, "emptyElements", 0) == q + 2 and Game.state.pendingBingoClears.is_empty()), "Nice pays the square's ?")
-	app._on_hub("market")
+	app.on_hub("market")
 	check(app.panel == "market" and not Game.state.marketUnseen and app.home_face() == "map", "the Market button opens the tray (Home reads Map) and clears its mark")
 	await get_tree().process_frame
 	_vtap(_find_meta(app.panel_node, "market:unknown").get_global_rect().get_center())
@@ -1000,7 +1000,7 @@ func _market(app: App) -> void:
 		c.queue_free()
 	Tap._down = null  # the later sections send bare releases
 	await get_tree().process_frame
-	app._on_hub("home")
+	app.on_hub("home")
 	check(app.panel == "", "Home closes the tray")
 	own.call(row[2])
 	await _nice(app)
@@ -1027,7 +1027,7 @@ func _market(app: App) -> void:
 		Game.state.elements[el] = Catalog.count(Game.state, el) + cost[su]
 	_squares_reset(app)
 	if app.panel != "market":  # the row's own tray may still be open (the button would close it)
-		app._on_hub("market")
+		app.on_hub("market")
 	var bench := MarketCraft.open(app, name)
 	var shop_row: ShopRow = bench.get_node("Bench").get_children().filter(func(c): return c is ShopRow)[0]
 	var plays := app.market_plays
@@ -1059,7 +1059,7 @@ func _todo(app: App) -> void:
 	Progress.prefs.pinnedItems = ["Metropolis"]
 	TodoTray.expanded.clear()
 	TodoTray.hint_open = false
-	app._on_hub("jobs")
+	app.on_hub("jobs")
 	check(app.panel == "todo" and app.home_face() == "close", "the To-Do List opens (Home reads Close)")
 	var tray: TodoTray = app.panel_node
 	tray.hint_open = true
@@ -1111,7 +1111,7 @@ func _todo(app: App) -> void:
 	await get_tree().process_frame
 	find_track.call().gui_input.emit(_release())
 	check(Game.ctx.tracked == null, "a second tap stops tracking it")
-	app._on_hub("jobs")
+	app.on_hub("jobs")
 	check(app.panel == "", "the To-Do List button closes it again")
 	# Pinning never tracks by itself: the first pin asks.
 	Progress.prefs.pinAsked = false
@@ -1179,7 +1179,7 @@ func _cards(app: App) -> void:
 		app.open_panel(p)
 		if p != "drawer" and p != "convert":
 			check(app.home_face() in ["close", "map"], "a challenge: the hub's middle button closes %s" % p)
-		app._on_hub("home") if p != "drawer" else app.close_panel()
+		app.on_hub("home") if p != "drawer" else app.close_panel()
 		check(app.panel == "drawer" and app.hand_mat() != null, "a challenge: Back from %s is the challenge, never the map" % p)
 	var next_turn := Orders.check_round(Game.state) + int(Data.t("MAT_CHECK_EVERY"))
 	app.check_flow.auto_lock_in()
@@ -1198,7 +1198,7 @@ func _cards(app: App) -> void:
 	app.close_panel()
 	await get_tree().process_frame
 	var open := func(cls): return app.get_children().filter(func(c): return is_instance_of(c, cls) and not c.is_queued_for_deletion())
-	var chip: Control = app._screen.get_node("Scroll/Page/Chips").get_child(0)
+	var chip: Control = app.screen.get_node("Scroll/Page/Chips").get_child(0)
 	var press := _release()
 	press.pressed = true
 	chip.gui_input.emit(press)
@@ -1209,15 +1209,15 @@ func _cards(app: App) -> void:
 	# The list view (the user, 2026-11-26): rows across the screen, a tap puts
 	# the item on the Crafting Bench; the next arrival is back in the card view.
 	StationScreen.list_mode = true
-	app._screen._redraw()
+	app.screen._redraw()
 	await get_tree().process_frame
 	var first: String = StationScreen.shop_entries(Game.ctx.current)[0].name
-	var lrow := _find_meta(app._screen, "st:" + first)
+	var lrow := _find_meta(app.screen, "st:" + first)
 	check(lrow != null and lrow.size.x > app.size.x * 0.9, "the list view's rows stretch across the screen")
 	if lrow:
 		lrow.gui_input.emit(_release())
 		await get_tree().process_frame
-		check(app._screen.open_card == first and _find_meta(app._screen, "bench") != null, "a list row's tap: the item on the Crafting Bench")
+		check(app.screen.open_card == first and _find_meta(app.screen, "bench") != null, "a list row's tap: the item on the Crafting Bench")
 	Game.ctx.screen = "map"
 	Game.state_changed.emit()
 	Game.ctx.screen = "station"
@@ -1233,7 +1233,7 @@ func _cards(app: App) -> void:
 		app.open_card(want[0].name)
 		await get_tree().process_frame
 		var missing: String = want[0].reqs.filter(func(r): return r.kind == "element" and Catalog.count(Game.state, r.name) == 0)[0].name
-		var need := _find_meta(app._screen, "need:" + missing)
+		var need := _find_meta(app.screen, "need:" + missing)
 		check(need != null, "the bench's recipe marks %s as missing" % missing)
 		if need:
 			need.gui_input.emit(_press(Vector2.ZERO))
@@ -1248,7 +1248,7 @@ func _cards(app: App) -> void:
 	if not with_part.is_empty():
 		app.open_card(with_part[0].name)
 		await get_tree().process_frame
-		var row := _find_meta(app._screen, "row:" + with_part[0].name)
+		var row := _find_meta(app.screen, "row:" + with_part[0].name)
 		var opens: Array = row.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("opens")) if row else []
 		for o in opens:
 			o.gui_input.emit(_press(Vector2.ZERO))
@@ -1273,7 +1273,7 @@ func _cards(app: App) -> void:
 	Game.state.mat = three.duplicate()
 	app.open_panel("drawer")
 	await get_tree().process_frame
-	var chipn: Control = app.panel_node._chip_nodes.get("station:" + Game.ctx.current)
+	var chipn: Control = app.panel_node.chip_nodes.get("station:" + Game.ctx.current)
 	check(chipn != null, "three cards from this station: its combo chip")
 	if chipn:
 		Tap._down = null
@@ -1299,9 +1299,9 @@ func _cards(app: App) -> void:
 	check(_find_meta(dmi, "tab:Elements").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "hand:lab").position.y == _find_meta(dmi, "btn:rules").position.y and trophy.position.x < 20 and trophy.position.y > dmi._scroll.position.y and _find_meta(dmi, "inv:filter").position.y == _find_meta(dmi, "inv:listview").position.y,
 		"as at a challenge: the views, the Combo Lab and ? in a row under the mat, Collections and the filter in the corners")
 	dmi.inventory.flush()
-	var shown_n: int = dmi._inv_cards.size()
+	var shown_n: int = dmi.inv_cards.size()
 	_find_meta(dmi, "inv:filter").gui_input.emit(_release())
-	var names0: Array = dmi._inv_cards.keys()
+	var names0: Array = dmi.inv_cards.keys()
 	var st0: String = ""
 	for st in Data.t("STATION_TRACKER_ORDER"):  # a station some cards have and some don't
 		var k := names0.filter(func(n): return Catalog.mat_card(n).stations.has(st)).size()
@@ -1311,12 +1311,12 @@ func _cards(app: App) -> void:
 	print("filter test: %s of %d cards" % [st0, names0.size()])
 	_find_meta(dmi, "filter:" + st0).gui_input.emit(_release())
 	dmi.inventory.flush()
-	var kept: Array = dmi._inv_cards.keys()
+	var kept: Array = dmi.inv_cards.keys()
 	check(DisplayMatScreen.filt_st.has(st0) and kept.size() < shown_n and kept.all(func(n): return Catalog.mat_card(n).stations.has(st0)),
 		"the filter: a station tapped shows only its cards")
 	_find_meta(dmi, "inv:filterclear").gui_input.emit(_release())
 	dmi.inventory.flush()
-	check(DisplayMatScreen.filt_st.is_empty() and dmi._inv_cards.size() == shown_n, "Clear shows everything again")
+	check(DisplayMatScreen.filt_st.is_empty() and dmi.inv_cards.size() == shown_n, "Clear shows everything again")
 	DisplayMatScreen.filter_open = false
 	Game.state.mat = []
 	app.close_panel()
@@ -1346,7 +1346,7 @@ func _cards(app: App) -> void:
 		app.panel = ""
 		full.show_item(craftable[0].name)
 		Game.craft(craftable[0].name, Game.suggest_suit_picks(craftable[0].name))
-		check(app._screen.open_card == "", "a crafted card leaves the Crafting Bench")
+		check(app.screen.open_card == "", "a crafted card leaves the Crafting Bench")
 		check(full.is_queued_for_deletion(), "and its full card closes")
 		await get_tree().process_frame
 		check(app.hub.z_index == 0, "the hub back in its place")
@@ -1357,10 +1357,10 @@ func _cards(app: App) -> void:
 		Game.ctx.tracked = top_item[0].name
 		Game._changed()
 		await get_tree().process_frame
-		var comp = Catalog.still_needed(Game.state, top_item[0].name).filter(func(n): return _find_meta(app._screen, "st:slot:" + n) != null)
-		check(_find_meta(app._screen, "st:slot:" + top_item[0].name) != null, "the tracked item's own card has the pin circle")
+		var comp = Catalog.still_needed(Game.state, top_item[0].name).filter(func(n): return _find_meta(app.screen, "st:slot:" + n) != null)
+		check(_find_meta(app.screen, "st:slot:" + top_item[0].name) != null, "the tracked item's own card has the pin circle")
 		if not comp.is_empty():
-			var slot := _find_meta(app._screen, "st:slot:" + comp[0])
+			var slot := _find_meta(app.screen, "st:slot:" + comp[0])
 			slot.gui_input.emit(_press(Vector2.ZERO))
 			slot.gui_input.emit(_release())
 			check(app.panel == "todo" and TodoTray.focus == comp[0] and TodoTray.expanded.has("refroot/" + top_item[0].name), "a component's tracked-item circle opens the To-Do List, its breakdown open to it")
@@ -1455,13 +1455,13 @@ func _items(app: App) -> void:
 	Game.start_run("Coral Reef")
 	app.close_panel()
 	await get_tree().process_frame
-	app._on_hub("codex")
+	app.on_hub("codex")
 	check(app.panel == "codex" and app.home_face() == "close", "the hub's Items opens the Items screen (Home reads Close)")
 	var scr: ItemsScreen = app.panel_node
 	scr.flush()
-	app._on_hub("codex")
+	app.on_hub("codex")
 	check(app.panel == "" and is_instance_valid(scr) and not scr.visible, "closed, it's hidden")
-	app._on_hub("codex")
+	app.on_hub("codex")
 	check(app.panel_node == scr and scr.visible and scr._scroll.scroll_vertical == 0, "opened again: the same one, its rows kept")
 	var rows := func(): return scr._rows.filter(func(r): return is_instance_valid(r) and not r.is_queued_for_deletion())
 	var open_items: Array = Data.t("ENTRIES").map(func(e): return e.name).filter(func(n): return Catalog.item_open(Game.state, n))
@@ -1529,7 +1529,7 @@ func _items(app: App) -> void:
 	check(rows.call().has(apple) and (not is_instance_valid(banana) or not rows.call().has(banana)), "pinning makes only that row again")
 	if Progress.is_pinned("Banana") != was:
 		Progress.toggle_pin("Banana")
-	app._on_hub("codex")
+	app.on_hub("codex")
 	check(app.panel == "", "Items again closes it")
 	finished.items = true
 
@@ -1583,12 +1583,12 @@ func _collections(app: App) -> void:
 	check(Game.ctx.get("comboLab") == true and Game.state != real and Game.state.items.size() > real.items.size() and not app.hub.visible, "Combo Lab: a sandbox run, every item, no hub")
 	var ldm := app.panel_node as DisplayMatScreen
 	var it: String = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))[0]
-	ldm._on_card_input(_release(), it)
+	ldm.on_card_input(_release(), it)
 	await get_tree().process_frame
 	check(Game.state.mat.has(it) and _find_meta(ldm, "hand:viewer:" + it) != null and _find_meta(ldm, "mat:add") == null, "the lab: a tap puts a card on the mat and in its compact row (no Add / Remove)")
-	ldm._on_card_input(_release(), it)
+	ldm.on_card_input(_release(), it)
 	check(not Game.state.mat.has(it) and ldm.selected == it, "a second tap takes it off; it stays on the bench")
-	ldm._on_card_input(_release(), it)
+	ldm.on_card_input(_release(), it)
 	app.lab_flow.close_combo_lab()
 	check(Game.state == real and app.hub.visible and not Game.ctx.get("comboLab", false), "Exit puts the real run back")
 	# The Challenge Test (card playing, tried in the lab): a copy of the run at
@@ -1620,20 +1620,20 @@ func _collections(app: App) -> void:
 	check(app.hub.face == "hand" and not app.hub.muted, "the hub's middle button: Back to Hand")
 	app.hub.pressed.emit("home")
 	check(not dm.browsing and not dm._scroll.visible and _find_meta(dm, "hand:deck") != null, "Back to your hand")
-	var page_was: Panel = dm._page
+	var page_was: Panel = dm.page
 	var first: String = hd.hand[0]
 	dm.hand._lift(first)
-	check(dm._page == page_was and dm.picks == [first], "picking a card doesn't rebuild the mat")
+	check(dm.page == page_was and dm.picks == [first], "picking a card doesn't rebuild the mat")
 	check(dm._qm._gain.visible and not app.hub.muted, "picked: what it adds shows under the score; Play in full colour")
-	check(_find_meta(dm._page, "hand:landing") != null, "picked: the slot it would take lights up")
+	check(_find_meta(dm.page, "hand:landing") != null, "picked: the slot it would take lights up")
 	var deck_n: int = hd.deck.size()
-	app._on_hub("home")
+	app.on_hub("home")
 	check(Game.state.mat == [first] and hd.hand.size() == 7 and hd.deck.size() == deck_n - 1 and Game.state.matPlays == [[first]], "Play: the card on the mat, the hand refilled 1 for 1")
 	var flying := func(): return app.get_children().filter(func(c): return c.has_meta("flying") and not c.is_queued_for_deletion()).size()
 	dm = app.panel_node as DisplayMatScreen
-	check(flying.call() == 1 and dm._mat_nodes[first].modulate.a == 0.0, "the played card flies to its slot (hidden there until it lands)")
+	check(flying.call() == 1 and dm.mat_nodes[first].modulate.a == 0.0, "the played card flies to its slot (hidden there until it lands)")
 	check(HandView._arrive.has(hd.hand[-1]), "the refill rises from below")
-	check(await _until(func(): return flying.call() == 0 and dm._mat_nodes[first].modulate.a == 1.0), "the flight ends: its copy freed, the card shows in its slot")
+	check(await _until(func(): return flying.call() == 0 and dm.mat_nodes[first].modulate.a == 1.0), "the flight ends: its copy freed, the card shows in its slot")
 	dm._redraw()
 	var afresh := DisplayMatScreen.make()
 	app.add_child(afresh)
@@ -1642,9 +1642,9 @@ func _collections(app: App) -> void:
 	check(_mat_look(dm) == _mat_look(afresh), "the mat kept from one redraw to the next looks like a new one")
 	afresh.free()
 	dm.hand._lift(hd.hand[0])
-	var on_mat: Array = dm._mat_nodes.values().map(func(c): return Rect2(c.position, c.size).grow(-2))
+	var on_mat: Array = dm.mat_nodes.values().map(func(c): return Rect2(c.position, c.size).grow(-2))
 	var lit: Array = []
-	for n in dm._page.get_children():
+	for n in dm.page.get_children():
 		for l in n.get_children():
 			if l.get_meta("cmp", "") == "hand:landing":
 				lit.append(Rect2(l.position, l.size))
@@ -1652,7 +1652,7 @@ func _collections(app: App) -> void:
 	dm.hand._lift("")
 	# Face value (the user, 2026-11-28): every bigger card in the hand lights a whole slot, never half of one.
 	var bigs: Array = hd.hand.filter(func(n): return not Mat.is_tier1(Catalog.mat_card(n)))
-	var full_h: float = dm._mat_nodes[first].size.y if not Mat.is_tier1(Catalog.mat_card(first)) else -1.0
+	var full_h: float = dm.mat_nodes[first].size.y if not Mat.is_tier1(Catalog.mat_card(first)) else -1.0
 	if not bigs.is_empty() and full_h > 0:
 		var r: Array = dm.hand._landings([bigs[0]])
 		check(r.size() == 1 and absf(r[0].size.y - full_h) < 1.0, "a bigger card's landing is a whole slot (%s)" % [r])
@@ -1745,13 +1745,13 @@ func _collections(app: App) -> void:
 			break
 	# Several picked: Discard throws them all out, for one discard.
 	var two: Array = hd.hand.slice(0, 2)
-	var order_was: Array = dm._hand_view.get_children().map(func(c): return c.get_meta("hand", ""))
+	var order_was: Array = dm.hand_view.get_children().map(func(c): return c.get_meta("hand", ""))
 	dm.hand._lift(two[0])
 	dm.hand._lift(two[1])
 	check(dm.picks == two and _find_meta(dm, "hand:viewer:" + two[1]) != null, "two hand cards picked: both raised, the last tapped in the row above")
-	check(dm._hand_view.get_children().map(func(c): return c.get_meta("hand", "")) == order_was, "and in its own place in the fan, not over the others")
+	check(dm.hand_view.get_children().map(func(c): return c.get_meta("hand", "")) == order_was, "and in its own place in the fan, not over the others")
 	dm.hand._lift(two[1])
-	check(dm.picks == [two[0]] and dm._hand_view.top == "", "a picked card tapped again goes back; the other stays picked")
+	check(dm.picks == [two[0]] and dm.hand_view.top == "", "a picked card tapped again goes back; the other stays picked")
 	dm.hand._lift(two[1])
 	var tosses: int = hd.tosses
 	var held: Array = hd.hand.duplicate()
@@ -1770,18 +1770,18 @@ func _collections(app: App) -> void:
 	app.hub.pressed.emit("home")
 	dm = app.panel_node as DisplayMatScreen
 	dm.hand._lift(hd.hand[0])
-	dm._blank_tap(_release())
+	dm.blank_tap(_release())
 	check(dm.picks.is_empty(), "a tap on a blank space lets go of the picks")
 	var sc_was: Dictionary = dm._sc
 	dm._sc = sc_was.duplicate(true)
 	dm._sc.combos.station = [{"name": Catalog.mat_card(hd.hand[0]).stations[0], "k": 3, "bonus": 1.0}]
 	dm.hand._lift(hd.hand[0])
-	var glowing := dm._glows.size()
+	var glowing := dm.glows.size()
 	dm.hand._lift(hd.hand[0])
 	dm._sc = sc_was
-	check(glowing > 0 and dm._glows.is_empty() and dm._viewer.get_children().all(func(c): return c.is_queued_for_deletion()), "a live combo's icon glows on the picked card; put back, no glow and nothing in the row")
-	dm._on_card_input(_press(Vector2.ZERO), first)
-	dm._on_card_input(_release(), first)
+	check(glowing > 0 and dm.glows.is_empty() and dm.viewer.get_children().all(func(c): return c.is_queued_for_deletion()), "a live combo's icon glows on the picked card; put back, no glow and nothing in the row")
+	dm.on_card_input(_press(Vector2.ZERO), first)
+	dm.on_card_input(_release(), first)
 	var big := _find_meta(app, "mat:big")
 	check(Game.state.mat.has(first) and dm.selected == "" and big != null and big.get_meta("card") == first, "a mat card tapped: shown big over its place; nothing comes off the mat")
 	check(_find_meta(dm, "convert") == null, "no Convert in the check's corner (it's on the Elements page)")
@@ -1797,8 +1797,8 @@ func _collections(app: App) -> void:
 	var cap: String = Data.t("CAPSTONES").filter(func(c): return not Catalog.owns(Game.state, c))[0]
 	Game.state.items.append(cap)
 	dm._redraw()
-	var cap_chip = dm._chip_nodes.get("cap:" + cap)
-	check(cap_chip != null and not dm._mat_nodes.has(cap), "an owned capstone: a chip beside the mat, no slot")
+	var cap_chip = dm.chip_nodes.get("cap:" + cap)
+	check(cap_chip != null and not dm.mat_nodes.has(cap), "an owned capstone: a chip beside the mat, no slot")
 	if cap_chip != null:
 		Tap._down = null
 		cap_chip.get_child(0).gui_input.emit(_release())
@@ -1826,7 +1826,7 @@ func _collections(app: App) -> void:
 	Game.state.items.erase(cap)
 	dm._redraw()
 	dm = app.panel_node as DisplayMatScreen
-	app._on_hub("inv")
+	app.on_hub("inv")
 	check(app.panel == "drawer", "Discard (the Inventory's place) can't close the Inventory during a challenge")
 	var coll := _find_meta(dm, "hand:collections")
 	check(coll != null and coll.position.x < 20 and coll.position.y == _find_meta(dm, "hand:deck").position.y and coll.position.y > _find_meta(dm, "tab:Display Mat").position.y, "Collections and the deck in the bottom corners")
@@ -1848,14 +1848,14 @@ func _collections(app: App) -> void:
 	app.open_panel("convert")
 	check(app.panel_node is ConvertTray and (app.panel_node as ConvertTray).to == "" and app.hub.face == "close", "its tray is the usual one")
 	check(is_instance_valid(dm) and not dm.is_queued_for_deletion() and dm.visible, "Convert opens over the mat (the mat stays open under it)")
-	var over := _find_meta(app._floats, "convert")
+	var over := _find_meta(app.floats, "convert")
 	check(over != null, "the Convert button shows over its tray")
 	if over:
 		Tap._down = null
 		over.gui_input.emit(_release())
 		check(app.panel == "drawer" and app.panel_node == dm, "a tap on it closes the tray, back to the same mat")
 		app.open_panel("convert")
-	app._on_hub("home")
+	app.on_hub("home")
 	check(app.panel == "drawer" and Game.state.get("hand") == hd, "closing it goes back to the hand")
 	dm = app.panel_node as DisplayMatScreen
 	Tap._down = null
@@ -1906,7 +1906,7 @@ func _collections(app: App) -> void:
 	dm.hand._lift("")
 	dm.hand._played_at = -MatHand.PASS_AFTER
 	check(app.hub.face.begins_with("pass"), "put back, the hub says Pass")
-	app._on_hub("home")
+	app.on_hub("home")
 	var done_ask: Array = top.call(ConfirmDialog)
 	check(done_ask.size() == 1 and Game.check_hand() != null, "Done with a card that still fits: asks first")
 	if done_ask.size() == 1:
@@ -1978,7 +1978,7 @@ func _layouts(app: App) -> void:
 	await get_tree().process_frame
 	check(not Game.ctx.get("comboLab") and app.panel == "drawer" and (app.panel_node as DisplayMatScreen).locked(), "Exit: back to the run's Inventory")
 	var inv_mat := app.panel_node as DisplayMatScreen
-	inv_mat._on_card_input(_release(), run_items[0])
+	inv_mat.on_card_input(_release(), run_items[0])
 	await get_tree().process_frame
 	check(_find_meta(app.panel_node, "hand:viewer:" + run_items[0]) != null, "the Inventory: a tapped card shows its compact row")
 	finished.layouts = true
@@ -2033,11 +2033,11 @@ func _tips(app: App) -> void:
 	# The map's tracked-item badges say what they mean when tapped.
 	Game.ctx.tracked = "Coral Reef"
 	app.go_map()
-	check(await _until(func(): return app._screen is MapScreen and app._screen.get_node("Area/Badges").get_child_count() > 0), "the map shows the tracked item's badges")
-	for b: Control in app._screen.get_node("Area/Badges").get_children():
+	check(await _until(func(): return app.screen is MapScreen and app.screen.get_node("Area/Badges").get_child_count() > 0), "the map shows the tracked item's badges")
+	for b: Control in app.screen.get_node("Area/Badges").get_children():
 		Tap._down = null
 		b.gui_input.emit(_release())
-		var bub = app._screen._bubble
+		var bub = app.screen._bubble
 		var txt: String = bub.get_child(0).get_parsed_text() if is_instance_valid(bub) else ""
 		check(txt.contains("tracking") or txt.contains("are here"), "a tapped badge says what it means ('%s')" % txt)
 	app.show_elements()
@@ -2063,7 +2063,7 @@ func _pins(app: App) -> void:
 	check(Game.ctx.tracked == null, "a new run tracks nothing (the player picks before Start)")
 	Game.track("Coral Reef")
 	await get_tree().process_frame
-	var floats := func(): return app._floats.get_children().filter(func(c): return not c.is_queued_for_deletion())
+	var floats := func(): return app.floats.get_children().filter(func(c): return not c.is_queued_for_deletion())
 	var btn = func(): return floats.call().filter(func(c): return c.get_meta("cmp", "") == "pins").front()
 	check(floats.call().size() == 2, "the 🔍 button and the tracked pill")
 	app.open_items()
@@ -2096,7 +2096,7 @@ func _pins(app: App) -> void:
 	btn.call().gui_input.emit(_release())
 	check(app.panel == "pins", "the pins tray on the map")
 	Tap._down = null
-	app._screen._on_map_tap(_release(Vector2(5, 300)))
+	app.screen._on_map_tap(_release(Vector2(5, 300)))
 	check(app.panel == "", "a tap on the map puts the pins tray away")
 	app.open_panel("drawer")
 	await get_tree().process_frame
@@ -2235,7 +2235,7 @@ func _quick(app: App) -> void:
 		if not (q._mouse.visible and q._mouse.texture != null):
 			no_mouse.append(q.i)
 		if q.steps[q.i].act.has("visit:Old Growth Forest"):
-			check(app._screen is StationScreen and Game.state.items.is_empty() and Progress.prefs.pinnedItems.is_empty(), "part 3: at the Old Growth Forest, nothing crafted or pinned yet")
+			check(app.screen is StationScreen and Game.state.items.is_empty() and Progress.prefs.pinnedItems.is_empty(), "part 3: at the Old Growth Forest, nothing crafted or pinned yet")
 		if q.steps[q.i].act.has("track:Tree"):
 			check(Game.ctx.get("tracked") == "Tree" and not Tutorial.find_all("tracked").is_empty() and not Tutorial.find_all("map:find:").is_empty(), "the Tree tracked: the pill, and 🔍 marks on the map")
 		if q.i == q.steps.size() - 1:
@@ -2294,7 +2294,7 @@ func _settings(app: App) -> void:
 	app.close_panel()
 	await get_tree().process_frame
 	var top := func(cls): return app.get_children().filter(func(c): return is_instance_of(c, cls) and not c.is_queued_for_deletion())
-	var gear: Control = app._screen.get_node("Top").get_children().filter(func(c): return c.get_meta("cmp", "") == "settings")[0]
+	var gear: Control = app.screen.get_node("Top").get_children().filter(func(c): return c.get_meta("cmp", "") == "settings")[0]
 	gear.gui_input.emit(_release())
 	check(top.call(SettingsWindow).size() == 1, "the gear opens Settings")
 	var sw: SettingsWindow = top.call(SettingsWindow)[0]
@@ -2511,7 +2511,7 @@ func _tutorial(app: App) -> void:
 				for e in StationScreen.shop_entries(Game.ctx.current):
 					if not Catalog.owns(Game.state, e.name) and Catalog.can_craft(Game.state, e) and Game.suit_cost_payable(e.name):
 						Game.craft(e.name, Game.suggest_suit_picks(e.name))
-				app._on_hub("home")
+				app.on_hub("home")
 			elif st.done_if == "settled":
 				await _until(func(): return app.get_children().any(func(c): return c is OrderInfo or c is MatExpand) or Tutorial.met("settled"))
 				_dismiss(app)
@@ -2600,7 +2600,7 @@ func _vtap(at: Vector2) -> void:
 
 ## All a Display Mat shows but the hand: what, where, its text and shade.
 func _mat_look(dm: DisplayMatScreen) -> Array:
-	return dm._body.find_children("*", "Control", true, false).filter(func(c): return not dm._hand_view.is_ancestor_of(c)) 		.map(func(c): return [c.get_class(), c.get_meta("cmp", ""), c.get_global_rect(), c.modulate, c.get("text"), c.is_visible_in_tree()])
+	return dm.body.find_children("*", "Control", true, false).filter(func(c): return not dm.hand_view.is_ancestor_of(c)) 		.map(func(c): return [c.get_class(), c.get_meta("cmp", ""), c.get_global_rect(), c.modulate, c.get("text"), c.is_visible_in_tree()])
 
 
 ## The first node under n tagged with meta "cmp" == tag (or null).
@@ -2670,7 +2670,7 @@ func _settle_market(app: App) -> bool:
 
 
 func _squares_reset(app: App) -> void:
-	app._squares_card = ""
+	app.squares_card = ""
 	app.market_flow._market_check()
 
 

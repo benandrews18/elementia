@@ -36,25 +36,25 @@ func _rival_head() -> void:
 	var t: Label = _rival_top.get_node("Title")
 	t.position = Vector2(52, 0)
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	mat._tally = QuarkMeter.new()
-	mat._tally.bare = true
-	mat._tally.position = mat._qm.position
-	mat._tally.size = mat._qm.size
-	_rival_top.add_child(mat._tally)
-	mat._tally.show_score(mat.rival.score, Orders.tiers(Orders.check_round(Game.state)))  # as wide as its points get
-	var room := mat._tally.position.x + mat._tally.total_label().position.x - 8 - t.position.x
-	mat._tally.show_score(0, Orders.tiers(Orders.check_round(Game.state)))
+	mat.tally = QuarkMeter.new()
+	mat.tally.bare = true
+	mat.tally.position = mat._qm.position
+	mat.tally.size = mat._qm.size
+	_rival_top.add_child(mat.tally)
+	mat.tally.show_score(mat.rival.score, Orders.tiers(Orders.check_round(Game.state)))  # as wide as its points get
+	var room := mat.tally.position.x + mat.tally.total_label().position.x - 8 - t.position.x
+	mat.tally.show_score(0, Orders.tiers(Orders.check_round(Game.state)))
 	StationScreen.title(t, st.name, t.position.x + room + StationScreen.GEAR_ROOM + 6)
 	t.set_deferred("size", Vector2(room, foot - 3))
-	mat._body.add_child(_rival_top)
-	for c in mat._mat_nodes.values() + mat._chip_nodes.values():
+	mat.body.add_child(_rival_top)
+	for c in mat.mat_nodes.values() + mat.chip_nodes.values():
 		c.modulate.a = 0.0
 
 
 ## Its cards fly in from the right, one after another, into their slots.
 func _rival_in() -> void:
 	var i := 0
-	for c: Control in mat._mat_nodes.values():
+	for c: Control in mat.mat_nodes.values():
 		c.modulate.a = 1.0
 		if Juice.on():
 			var to := c.position.x
@@ -64,7 +64,7 @@ func _rival_in() -> void:
 	await get_tree().create_timer(0.5 + i * 0.09 if Juice.on() else 0.0).timeout
 	if not is_instance_valid(mat):
 		return
-	for c: Control in mat._chip_nodes.values():
+	for c: Control in mat.chip_nodes.values():
 		c.modulate.a = 1.0
 		bounce(c)
 
@@ -76,7 +76,7 @@ func _loud(i: int) -> bool:
 ## The station's count done: its combo icons give way to "Score to Beat: X",
 ## held a moment so the player sees what the count was for (the user, 2026-12-16).
 func _to_beat(total: float) -> void:
-	var row: Array = mat._chip_row.filter(func(c): return is_instance_valid(c))
+	var row: Array = mat.chip_row.filter(func(c): return is_instance_valid(c))
 	if row.is_empty():
 		return
 	var y: float = row.map(func(c): return c.position.y).min()
@@ -87,7 +87,7 @@ func _to_beat(total: float) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.pivot_offset = l.size / 2
-	mat._body.add_child(l)
+	mat.body.add_child(l)
 	for c: Control in row:
 		c.modulate.a = 0.0
 	bounce(l, 1.25)
@@ -110,10 +110,10 @@ func rival_out(done: Callable) -> void:
 		return
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	var i := 0
-	for c: Control in mat._mat_nodes.values():
+	for c: Control in mat.mat_nodes.values():
 		tw.tween_property(c, "position:x", c.position.x - mat.size.x * 1.2, 0.4).set_delay(i * 0.04)
 		i += 1
-	for c: Control in mat._chip_nodes.values():
+	for c: Control in mat.chip_nodes.values():
 		tw.tween_property(c, "modulate:a", 0.0, 0.3)
 	if is_instance_valid(_beat):
 		tw.tween_property(_beat, "modulate:a", 0.0, 0.3)
@@ -130,13 +130,13 @@ func rival_out(done: Callable) -> void:
 ## revealing its own chip, fine until the collections row gets its reveal.
 func play_lock_in(on_done: Callable) -> void:
 	mat.playing = true
-	var cards := mat._shown()
-	var sc := mat._score(cards)
+	var cards := mat.shown()
+	var sc := mat.score(cards)
 	var beats := all_beats(Game.state, Game.ctx) if mat.rival.is_empty() else score_beats(cards, sc)
 	var tiers := Orders.tiers(Orders.check_round(Game.state))
 	var qm := mat._qm
 	if not mat.rival.is_empty():
-		qm = mat._tally
+		qm = mat.tally
 		if not showdown:  # the showdown's display came in whole
 			await _rival_in()
 		if not is_instance_valid(mat):
@@ -158,7 +158,7 @@ func play_lock_in(on_done: Callable) -> void:
 		var what: String = String(b.get("chip", "")).get_slice(":", 1)
 		for k in b.cards.size():
 			var n: String = b.cards[k]
-			var node = mat._mat_nodes.get(n, mat._chip_nodes.get("cap:" + n))
+			var node = mat.mat_nodes.get(n, mat.chip_nodes.get("cap:" + n))
 			# The card a beat is for: a full bounce. One there for a combo or
 			# a recipe: a smaller one, its matching icon bouncing big (the user, 2026-12-10).
 			var itself: bool = n == what if kind == "component" else kind == "collection" or (kind == "" and k == 0)
@@ -171,16 +171,16 @@ func play_lock_in(on_done: Callable) -> void:
 			bounce(ring, 1.6)
 			_beat_pop(ring, b)
 		elif b.has("badge"):
-			var badge = mat._badge_chips.get(b.badge)
+			var badge = mat.badge_chips.get(b.badge)
 			bounce(badge)
 			if b.points + b.mult > 0:
 				_beat_pop(badge, b)
 			for c in b.chips:
-				bounce(mat._chip_nodes.get(c))
+				bounce(mat.chip_nodes.get(c))
 		elif not b.cards.is_empty():
-			_beat_pop(mat._mat_nodes.get(b.cards[0], mat._chip_nodes.get("cap:" + b.cards[0])), b)
+			_beat_pop(mat.mat_nodes.get(b.cards[0], mat.chip_nodes.get("cap:" + b.cards[0])), b)
 		if b.has("chip"):
-			bounce(mat._chip_nodes.get(b.chip, mat._chip_nodes.get("new") if b.chip == "collection" else null))
+			bounce(mat.chip_nodes.get(b.chip, mat.chip_nodes.get("new") if b.chip == "collection" else null))
 		if b.points != 0:
 			if _loud(i):
 				Sfx.play("note", n_pts)
@@ -198,7 +198,7 @@ func play_lock_in(on_done: Callable) -> void:
 	if _loud(beats.size()):
 		Sfx.play("total")
 	bounce(qm.total_label())
-	bounce(mat._chip_nodes.get("order"))
+	bounce(mat.chip_nodes.get("order"))
 	await get_tree().create_timer(0.38 + 0.3).timeout
 	if not mat.rival.is_empty() and not showdown:
 		await _to_beat(sc.total)

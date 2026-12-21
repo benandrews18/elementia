@@ -267,8 +267,8 @@ func do_reveal(_arg: String, _two: String) -> void:
 ## The 🔍 tracker button slides in from the left.
 func do_floats(_arg: String, _two: String) -> void:
 	Game.ctx.qr.floats = true
-	rules._app._sync_floats()
-	rules._slide_in(rules._app._floats.get_children(), Vector2(-120, 0))
+	rules._app.sync_floats()
+	rules._slide_in(rules._app.floats.get_children(), Vector2(-120, 0))
 
 
 ## The tracker's tray.

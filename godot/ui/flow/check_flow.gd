@@ -22,7 +22,7 @@ func _hand_tap(mat: DisplayMatScreen, id: String) -> bool:
 	match id:
 		"home":
 			if mat.browsing:
-				mat._browse(false)
+				mat.browse(false)
 			else:
 				mat.hand.hand_play()  # a coroutine: never inside a ternary (Godot stops it there)
 		"market": ConvertTray.toggle_draw(mat)  # Draw: its tray of elements (the user, 2026-12-15)

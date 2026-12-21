@@ -487,7 +487,7 @@ static func _card_items(card: Control, name: String, w: float, y: float, job: Di
 ## A tap on c opens an item's card (or an element's).
 ## The tracked item's gold pill (28px: its icon, its name at one size, cut
 ## short past max_w), tucked under a 🔍 circle on its left. Also the map's
-## bottom-left pill (App._floats).
+## bottom-left pill (App.floats).
 static func tracked_pill(e: Dictionary, max_w: float) -> Panel:
 	var k := Tok.up(2.0)
 	var name_l := Tok.label(e.name, 12.5 * k, Tok.INK, 800)

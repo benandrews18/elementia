@@ -116,11 +116,11 @@ var list_end := 0.0  # their foot: the title over the choices
 func take_choice() -> void:
 	if not chosen():
 		if _short() and not mat.playing:
-			mat._show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": mat.choice}).name)
+			mat.show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": mat.choice}).name)
 		elif _no_twin(mat.choice) and not mat.playing:
-			mat._show_toast("That badge can't count twice.")
+			mat.show_toast("That badge can't count twice.")
 		elif swapping() and mat.choice != "" and not mat.playing:
-			mat._show_toast("Tap a badge below to replace.")
+			mat.show_toast("Tap a badge below to replace.")
 		return
 	if selling():
 		_sell()
@@ -182,7 +182,7 @@ func _choice(page: Control) -> void:
 		page.add_child(card)
 		_jump(card, i)
 	if phase == "cards" and opts.has(mat.choice):  # the picked card big, its components shown (the user, 2026-12-10)
-		var at := DisplayMatScreen._find_cmp(page, "choice:" + mat.choice)
+		var at := DisplayMatScreen.find_cmp(page, "choice:" + mat.choice)
 		var cap := _places(mat.choice) == 2
 		var w := maxf(320, at.size.x * 1.1) if cap else minf(page.size.x * 0.5, 200.0)
 		var slot: Vector2 = at.get_meta("slot")  # it may still be flying in
@@ -448,7 +448,7 @@ func _chosen() -> void:
 ## The badge taken flies into Your Badges: the first empty place, or onto the one it replaces,
 ## knocking it out (the user, 2026-12-18), before the screen moves on. Returns it, landed (the caller frees it).
 func _badge_flies(id: String, out: String) -> Control:
-	var tile := DisplayMatScreen._find_cmp(mat._page, "choice:" + id) if is_instance_valid(mat._page) else null
+	var tile := DisplayMatScreen.find_cmp(mat.page, "choice:" + id) if is_instance_valid(mat.page) else null
 	if tile == null or not App.current or not Juice.on():
 		return null
 	var b: Control = tile.get_child(0)
@@ -457,8 +457,8 @@ func _badge_flies(id: String, out: String) -> Control:
 	fly.global_position = b.global_position
 	fly.pivot_offset = Vector2.ZERO
 	Juice._ignore_mouse(fly)
-	var gone := DisplayMatScreen._find_cmp(mat._body, "swap:" + out) if out != "" else null
-	var spot := gone if gone else DisplayMatScreen._find_cmp(mat._body, "swap:empty")
+	var gone := DisplayMatScreen.find_cmp(mat.body, "swap:" + out) if out != "" else null
+	var spot := gone if gone else DisplayMatScreen.find_cmp(mat.body, "swap:empty")
 	if spot == null:
 		fly.queue_free()
 		return null
@@ -530,7 +530,7 @@ func _pays(of: Dictionary) -> void:
 	var col := minf(h * 0.72, (w - GAP) * 0.3)  # a card's width; a column is a card's height
 	var cols := 2
 	for c in cols:
-		_tally.add_child(DisplayMatScreen._dashed(Rect2(GAP + c * (col + 6), top, col, h), 10))
+		_tally.add_child(DisplayMatScreen.dashed(Rect2(GAP + c * (col + 6), top, col, h), 10))
 	var half := (h - 6) / 2
 	var used := [0, 0]  # each column's squares
 	for n in sale:
@@ -585,10 +585,10 @@ func pick_sale(n: String) -> void:
 		sale.erase(n)
 		Sfx.play("unpick")
 	elif sale.size() >= DraftPay.most_sold(Game.state):
-		mat._show_toast("Your deck keeps at least %d cards." % DraftPay.LEAST)
+		mat.show_toast("Your deck keeps at least %d cards." % DraftPay.LEAST)
 		return
 	elif not DraftPay.sale_fits(sale + [n]):
-		mat._show_toast("The display holds %d squares." % DraftPay.SELL_ROOM)
+		mat.show_toast("The display holds %d squares." % DraftPay.SELL_ROOM)
 		return
 	else:
 		sale.append(n)
@@ -607,7 +607,7 @@ func _sell() -> void:
 	if Juice.on() and not names.is_empty():  # seen to go, paid or not: the cards shrink away, the Payout bounces (the user, 2026-12-20)
 		Sfx.play("unpick")
 		for n in names:
-			var gone: Array = [mat._inv_cards.get(n)] + _tally.get_children().filter(func(c): return c.get_meta("cmp", "") == "sell:card:" + n)
+			var gone: Array = [mat.inv_cards.get(n)] + _tally.get_children().filter(func(c): return c.get_meta("cmp", "") == "sell:card:" + n)
 			for c in gone:
 				if c is Control and is_instance_valid(c):
 					c.pivot_offset = c.size / 2
@@ -651,11 +651,11 @@ func _sold(names: Array) -> void:
 ## deck below can still be looked through.
 func _spotlight(page: Control) -> Control:
 	var spot := Control.new()
-	spot.size = Vector2(mat.size.x, mat.size.y - mat._hub_h)
+	spot.size = Vector2(mat.size.x, mat.size.y - mat.hub_h)
 	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.set_meta("cmp", "choice:spot")
 	var r := page.get_rect()
-	r.position.y = mat._page_y  # where it lands: while it slides (_slide_page) it still sits where it was
+	r.position.y = mat.page_y  # where it lands: while it slides (_slide_page) it still sits where it was
 	var phase := Draft.phase(Game.state)
 	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Tok.GLOW, 12, 0, Color(Tok.GOLD_BRIGHT, 0.6))
 	glow.draw_center = false  # round the mat, not over it
@@ -674,8 +674,8 @@ func _spotlight(page: Control) -> Control:
 		TierNumeral.in_title(t, "Choose a Tier", Draft.stage(Game.state), "Pack!")
 	t.visible = phase != "sell" and not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it
 	spot.add_child(t)
-	mat._body.add_child(spot)
-	mat._body.move_child(spot, page.get_index())  # behind the mat
+	mat.body.add_child(spot)
+	mat.body.move_child(spot, page.get_index())  # behind the mat
 	_action(r)
 	if Juice.on() and Time.get_ticks_msec() - _jumped_at < 100:
 		spot.modulate.a = 0
@@ -697,7 +697,7 @@ func _action(r: Rect2) -> void:
 			if not mat.playing and App.current:
 				mat.choice = ""
 				App.current.draft_flow.draft_skip())
-		mat._body.add_child(pass_b)
+		mat.body.add_child(pass_b)
 	if phase != "cards" or Game.state.draft.get("rerolled"):
 		return
 	var need := DraftPacks.reroll_price(Game.state)  # beside it, other cards for one ? element (the user, 2026-12-18)
@@ -709,16 +709,16 @@ func _action(r: Rect2) -> void:
 		if mat.playing:
 			return
 		if need.is_empty():
-			mat._show_toast("No ? element to reroll.")
+			mat.show_toast("No ? element to reroll.")
 			return
 		mat.choice = ""
 		Game.draft_do(DraftPacks.reroll))
-	mat._body.add_child(re)
+	mat.body.add_child(re)
 	var ic := LockInReward.unknown_square(COST)
 	ic.position = Vector2(re.position.x + re.size.x + 6, re.position.y + (re.size.y - COST) / 2)  # its price beside it
 	ic.modulate.a = re.modulate.a
 	ic.set_meta("cmp", "reroll:cost0")
-	mat._body.add_child(ic)
+	mat.body.add_child(ic)
 
 
 const SWAP_PX := 64.0
@@ -732,7 +732,7 @@ func _swap_row(y: float) -> void:
 	var head := deck_head(Vector2(0, y), mat.size.x)
 	head.text = "Your Badges  %d/%d" % [held.size(), Badges.room(Game.state)]
 	head.set_meta("cmp", "badges:head")
-	mat._body.add_child(head)
+	mat.body.add_child(head)
 	y += DECK_HEAD
 	var gap := 8.0
 	var cw := (mat.size.x - 16 - (room - 1) * gap) / room
@@ -747,10 +747,10 @@ func _swap_row(y: float) -> void:
 		fit_h = maxf(fit_h, EffectText.text_h(tx, cw - 8, px) + 10)
 	text_h = minf(text_h, fit_h)
 	for i in room - held.size():  # room for more: an empty place
-		var empty := DisplayMatScreen._dashed(Rect2(8 + (held.size() + i) * (cw + gap) + (cw - SWAP_PX) / 2, y + 6, SWAP_PX, SWAP_PX), SWAP_PX * 0.25)
+		var empty := DisplayMatScreen.dashed(Rect2(8 + (held.size() + i) * (cw + gap) + (cw - SWAP_PX) / 2, y + 6, SWAP_PX, SWAP_PX), SWAP_PX * 0.25)
 		if i == 0:
 			empty.set_meta("cmp", "swap:empty")  # where a new badge lands (_badge_flies)
-		mat._body.add_child(empty)
+		mat.body.add_child(empty)
 	for id: String in held:
 		if text_h > 30:
 			var frame := Panel.new()  # as on the badges on offer (badge_tile)
@@ -758,11 +758,11 @@ func _swap_row(y: float) -> void:
 			frame.position = Vector2(x, text_y)
 			frame.size = Vector2(cw, text_h)
 			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			mat._body.add_child(frame)
+			mat.body.add_child(frame)
 			var t := effect_text(Data.t("BADGE_BY_ID")[id].text, Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6)), _offer_px)
 			Juice._ignore_mouse(t)
 			t.set_meta("cmp", "swap:text:" + id)
-			mat._body.add_child(t)
+			mat.body.add_child(t)
 		var b := BadgeView.make(id, SWAP_PX)
 		b.position = Vector2(x + (cw - SWAP_PX) / 2, y + 6)
 		b.set_meta("cmp", "swap:" + id)
@@ -781,13 +781,13 @@ func _swap_row(y: float) -> void:
 			out.size = Vector2.ONE * SWAP_PX * 0.45
 			out.position = Vector2(SWAP_PX * 0.6, -SWAP_PX * 0.05)
 			b.add_child(out)
-		mat._body.add_child(b)
+		mat.body.add_child(b)
 		var nm := Tok.label(Data.t("BADGE_BY_ID")[id].name, 11, Tok.GLOW, 800)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nm.position = Vector2(x, y + 6 + SWAP_PX + 2)
 		nm.size = Vector2(cw, 30)
-		mat._body.add_child(nm)
+		mat.body.add_child(nm)
 		x += cw + gap
 
 
@@ -797,57 +797,57 @@ func _deck_list(y: float) -> void:
 	mat._scroll.position = Vector2(0, y)
 	mat._scroll.size = Vector2(mat.size.x, list_end - y)
 	var key := "deck|%d|%d|%s" % [Game.state.items.size(), int(mat.size.x), Game.state.get("ups")]
-	if key == mat._inv_key:
+	if key == mat.inv_key:
 		_lit_rows()
 		return
 	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null and not Mat.is_capstone(c))  # capstones: off the board
 	inv = Util.stable_sort(inv, func(a, b): return a.points - b.points if b.points != a.points else a.name.nocasecmp_to(b.name))
-	if mat._inv_key.begins_with("deck|") and mat._inv_key.get_slice("|", 2) == key.get_slice("|", 2):  # a card taken or upgraded: the other rows stay
+	if mat.inv_key.begins_with("deck|") and mat.inv_key.get_slice("|", 2) == key.get_slice("|", 2):  # a card taken or upgraded: the other rows stay
 		var looks := inv.map(func(c): return MatInventory.look(c.name))
 		var kept := {}
-		for row: Control in mat._inv_cards.values():
+		for row: Control in mat.inv_cards.values():
 			if row.get_meta("look") in looks:
 				kept[row.get_meta("look")] = row
 			else:
 				row.queue_free()
-		mat._inv_cards.clear()
-		mat._inv_ring.queue_free()
+		mat.inv_cards.clear()
+		mat.inv_ring.queue_free()
 		mat.inventory._inv_list(mat._scroll.get_child(0), inv, 18, mat.size.x - 36, 8, mat.size.x, kept)
 		mat.inventory.flush()
 	else:
 		for c in mat._scroll.get_children():
 			mat._scroll.remove_child(c)
 			c.queue_free()
-		mat._inv_cards.clear()
+		mat.inv_cards.clear()
 		var list := Control.new()
 		list.mouse_filter = Control.MOUSE_FILTER_PASS
 		mat._scroll.add_child(mat.inventory._inv_list(list, inv, 18, mat.size.x - 36, 8, mat.size.x))
-	mat._inv_key = key
+	mat.inv_key = key
 	_lit_rows()
 
 
 ## A pack picked (the user, 2026-12-10): the deck's cards with its icon lit, the rest dimmed.
 func _lit_rows() -> void:
-	for n in mat._inv_cards:
+	for n in mat.inv_cards:
 		_lit_row(n)
 
 
 func _lit_row(n: String) -> void:
 	if selling():
-		_ring_row(mat._inv_cards[n], n in sale)
+		_ring_row(mat.inv_cards[n], n in sale)
 		return
 	var pack = null
 	if Draft.phase(Game.state) == "pick":
 		for o in Game.state.draft.opts:
 			if o.name == mat.choice and o.kind in ["suit", "station", "item"]:
 				pack = o
-	var row: Control = mat._inv_cards[n]
+	var row: Control = mat.inv_cards[n]
 	var on: bool = pack != null and DraftPacks.matches(n, pack)
 	row.modulate = Color.WHITE  # none faded: the matching ones ringed (the user, 2026-12-17)
 	_ring_row(row, on)
 	for g in row.find_children("*", "Panel", true, false):
 		if g.get_meta("cmp", "") == "glow":
-			mat._glows.erase(g)
+			mat.glows.erase(g)
 			g.get_parent().remove_child(g)
 			g.queue_free()
 	var keys := _related(mat.choice)
@@ -895,14 +895,14 @@ func _take() -> void:
 		return
 	var n := mat.choice
 	mat.choice = ""
-	var card := DisplayMatScreen._find_cmp(mat._page, "choice:" + n)
+	var card := DisplayMatScreen.find_cmp(mat.page, "choice:" + n)
 	mat.playing = true  # stays as it is till the next challenge's curtain
 	Sfx.play("coin")
 	if card == null or not Game.draft_do(DraftPacks.choose_card, [n]):
 		mat.playing = false
 		return
 	mat.buttons.show_suits()  # paid
-	var fly: Control = DisplayMatScreen._find_cmp(mat._body, "choice:big")  # the big card itself shrinks into the deck (the user, 2026-12-13)
+	var fly: Control = DisplayMatScreen.find_cmp(mat.body, "choice:big")  # the big card itself shrinks into the deck (the user, 2026-12-13)
 	if fly:
 		if fly.has_meta("grow"):
 			fly.get_meta("grow").kill()
@@ -920,7 +920,7 @@ func _take() -> void:
 	var from := mat._scroll.scroll_vertical
 	_deck_list(mat._scroll.position.y)
 	mat.inventory.flush()  # its row may be far down
-	var row: Control = mat._inv_cards.get(n)
+	var row: Control = mat.inv_cards.get(n)
 	if row == null:  # a capstone: not in the deck's list, its own card shows instead
 		fly.queue_free()
 		App.current.draft_flow.draft_got(n, false)
@@ -939,7 +939,7 @@ func _take() -> void:
 	tw.tween_property(fly, "scale", Vector2.ONE * row.size.y / fly.size.y, t)  # onto the row's picture
 	tw.tween_property(fly, "modulate:a", 0.0, t * 0.3).set_delay(t * 0.7)  # turning into its small card as it lands
 	tw.tween_property(row, "modulate:a", 1.0, t * 0.25).set_delay(t * 0.65)
-	var spot := DisplayMatScreen._find_cmp(mat._body, "choice:spot")
+	var spot := DisplayMatScreen.find_cmp(mat.body, "choice:spot")
 	if spot:
 		tw.tween_property(spot, "modulate:a", 0.0, t * 0.6)
 	tw.chain().tween_callback(func():

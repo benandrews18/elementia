@@ -11,7 +11,7 @@ const SCENE := "res://ui/screens/draft.tscn"
 
 const PAD := 14.0  # the tiles' gap to the screen's sides
 
-var stale := false  # a redraw skipped under an open panel (App._sync)
+var stale := false  # a redraw skipped under an open panel (App.sync)
 var _deck := Control.new()  # the deck's list under the packs (the user, 2026-12-10)
 var _rows := {}  # its rows by name
 var _list: ScrollContainer  # the deck list that holds _rows

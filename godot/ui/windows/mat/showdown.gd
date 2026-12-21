@@ -83,7 +83,7 @@ func _ready() -> void:
 		_backs.append(b)
 	_mat.playing = true
 	var qm := _mat._qm
-	var mine := _lend(_mat, qm.position.y + qm.size.y + 2, _mat._page.position.y + _mat._page.size.y, true)
+	var mine := _lend(_mat, qm.position.y + qm.size.y + 2, _mat.page.position.y + _mat.page.size.y, true)
 	_keep(qm)
 	qm.reparent(self)
 	# The station's side, drawn by its own mat (rival mode), browsing so no hand is drawn there.
@@ -93,28 +93,28 @@ func _ready() -> void:
 	add_child(_rival)
 	_rival.size = size
 	_rival.playing = true
-	var rq := _rival._tally
-	var theirs := _lend(_rival, _rival._qm.position.y + _rival._qm.size.y + 2, _rival._page.position.y + _rival._page.size.y, false)
+	var rq := _rival.tally
+	var theirs := _lend(_rival, _rival._qm.position.y + _rival._qm.size.y + 2, _rival.page.position.y + _rival.page.size.y, false)
 	rq.reparent(self)
 	rq.bare = false
 	_rival.visible = false
 	_rival.count.showdown = true
-	for c: Control in _rival._mat_nodes.values() + _rival._chip_nodes.values():  # its display comes in whole
+	for c: Control in _rival.mat_nodes.values() + _rival.chip_nodes.values():  # its display comes in whole
 		c.modulate.a = 1.0
 	# Its combo icons go in its tray, under its page (mirrored: the user, 2026-12-17); nothing else on its foot.
-	var page_top := _rival._page.position.y  # in the holder now
+	var page_top := _rival.page.position.y  # in the holder now
 	var t_chips: Array = theirs.get_children().filter(func(c): return c.position.y < page_top - 1)
 	for c: Control in theirs.get_children():
 		if not c in t_chips:
-			c.visible = c == _rival._page  # no challenge icon on its foot (the user, 2026-12-17)
-	_ghost_badges(theirs, page_top + _rival._page.size.y)
+			c.visible = c == _rival.page  # no challenge icon on its foot (the user, 2026-12-17)
+	_ghost_badges(theirs, page_top + _rival.page.size.y)
 	for c in mine.get_children() + t_chips:
 		if (c is Label and c.text.begins_with("Three cards")) or str(c.get_meta("cmp", "")).begins_with("mat:capstone"):
 			if c.visible and c.get_parent() == mine:
 				_hid.append(c)
 			c.visible = false  # the plates and trays say it
 	t_chips = t_chips.filter(func(c): return c.visible)
-	var m_chips: Array = mine.get_children().filter(func(c): return c.visible and c.position.y < _mat._page.position.y - 1)
+	var m_chips: Array = mine.get_children().filter(func(c): return c.visible and c.position.y < _mat.page.position.y - 1)
 	var m_tray0 := qm.position.y + qm.size.y + 2  # where the player's combo icons were
 	# Every showdown laid out alike (the user, 2026-12-18): fixed slots from the screen's size alone; only the
 	# displays' scale changes with their size; combo icons, capstone icons and badges in one row per tray.
@@ -125,8 +125,8 @@ func _ready() -> void:
 	var sc_y := roundf((you_y - BADGE_ROOM - S_H + plate_y + PLATE) / 2)  # the scores: the two mats' slots alike
 	_lay = {"plate": plate_y, "sc": sc_y, "rq": sc_y - GAP - H, "tt": sc_y - 2 * GAP - H - TRAY,
 		"qm": sc_y + S_H + GAP, "mt": sc_y + S_H + 2 * GAP + H}
-	_lay.pt = _fit(_rival._page, theirs, plate_y + PLATE + GAP, _lay.tt - GAP, true)
-	_lay.pm = _fit(_mat._page, mine, _lay.mt + TRAY + GAP, you_y - BADGE_ROOM, false)
+	_lay.pt = _fit(_rival.page, theirs, plate_y + PLATE + GAP, _lay.tt - GAP, true)
+	_lay.pm = _fit(_mat.page, mine, _lay.mt + TRAY + GAP, you_y - BADGE_ROOM, false)
 	theirs.scale = Vector2.ONE * _lay.pt[1]
 	var ghost: Dictionary = foe.get("ghost", {})
 	var their_key: String = Data.t("ITEM_EMOJI").get(ghost.get("cap", ""), "👻") if foe.has("ghost") else Catalog.station(foe.station).emoji
@@ -209,10 +209,10 @@ func _tray_row(chips: Array, w: float) -> Control:
 
 
 ## A ghost's badges as they were that round, peeking out from under its page's bottom right corner:
-## the player's own (DisplayMatScreen._place_badges), mirrored (the user, 2026-12-18).
+## the player's own (DisplayMatScreen.place_badges), mirrored (the user, 2026-12-18).
 func _ghost_badges(theirs: Control, foot: float) -> void:
 	var held: Array = foe.get("ghost", {}).get("b", [])
-	var page := _rival._page
+	var page := _rival.page
 	var C := DisplayMatScreen.CAP_PX
 	var k := C / 27.0
 	var right := page.position.x + page.size.x - 10 + 3 * k
@@ -356,7 +356,7 @@ func _end(i: int) -> void:
 	var won := mine >= float(foe.score)
 	MatCount.bounce(_nums[1 if won else 0], 1.6)
 	Sfx.play("total")
-	for m in [_rival._tally if won else _mat._qm, _band if won else _you, _nums[0 if won else 1].get_parent()]:
+	for m in [_rival.tally if won else _mat._qm, _band if won else _you, _nums[0 if won else 1].get_parent()]:
 		m.modulate.a = 0.45
 	var ring: Control = (_you if won else _band).get_children().filter(func(n): return n.get_meta("cmp", "") == "showdown:ring")[0]
 	var crown := Tok.icon("👑", 34)
@@ -365,9 +365,9 @@ func _end(i: int) -> void:
 	ring.add_child(crown)
 	Juice.pop_in(crown)
 	await get_tree().create_timer(HOLD * 0.5 if Juice.on() else 0.0).timeout
-	await _winner(_mat._page if won else _rival._page, "You Win!" if won else str(foe.get("nick", Draft.short(foe.station))) + " Wins!")
+	await _winner(_mat.page if won else _rival.page, "You Win!" if won else str(foe.get("nick", Draft.short(foe.station))) + " Wins!")
 	if Juice.on():  # the player's mat pushes the station's back up, home again
-		for m in [_rival._tally, _mat._qm]:
+		for m in [_rival.tally, _mat._qm]:
 			m.modulate.a = 1.0
 		var tw := create_tween()
 		tw.tween_method(_push, 1.0, 0.0, SLIDE * 2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -418,10 +418,10 @@ func _winner(over: Control, text: String) -> void:
 func _lend(m: DisplayMatScreen, y0: float, y1: float, keep: bool) -> Control:
 	var h := Control.new()
 	h.mouse_filter = MOUSE_FILTER_IGNORE
-	h.position = m._body.global_position + Vector2(0, y0) - global_position
+	h.position = m.body.global_position + Vector2(0, y0) - global_position
 	h.size = Vector2(m.size.x, y1 - y0)
 	add_child(h)
-	for n in m._body.get_children():
+	for n in m.body.get_children():
 		if n is Control and n.visible and n.position.y >= y0 - 2 and n.position.y < y1 and n != m._qm and n.get_meta("cmp", "") != "mat:suits":
 			if keep:
 				_keep(n)

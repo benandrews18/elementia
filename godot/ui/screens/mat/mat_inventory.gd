@@ -18,8 +18,8 @@ func _stage_in(list: Control, y: float, build: Callable) -> void:
 		list.add_child(later)
 	later.add(func():
 		build.call()
-		if mat._inv_cards.has(mat.selected):
-			mat._ring_selected())
+		if mat.inv_cards.has(mat.selected):
+			mat.ring_selected())
 
 
 ## The whole list built now (a card in it is needed).
@@ -45,7 +45,7 @@ func _filter_button() -> void:
 	catch.gui_input.connect(func(ev): if Tap.tap(ev):
 		DisplayMatScreen.filter_open = false
 		mat._redraw())
-	mat._body.add_child(catch)
+	mat.body.add_child(catch)
 	var stations: Array = Data.t("STATION_TRACKER_ORDER")
 	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
 	const CELL := 40.0
@@ -55,7 +55,7 @@ func _filter_button() -> void:
 	tray.size = Vector2(tw, 38 + 3 * (CELL + 6) + 8)
 	tray.position = Vector2(mat.size.x - 10 - tray.size.x, mat._scroll.position.y + 8 + 38 + 6 - mat._scroll.scroll_vertical)  # hung under its button by the search bar
 	tray.set_meta("cmp", "inv:filtertray")
-	mat._body.add_child(tray)
+	mat.body.add_child(tray)
 	var title := Tok.label("Filter", 14, Color.WHITE, 900)
 	title.position = Vector2(14, 8)
 	tray.add_child(title)
@@ -150,7 +150,7 @@ func _inventory(width: float) -> Control:
 		list.custom_minimum_size = Vector2(width, y + 200)
 		return list
 	inv = Util.stable_sort(inv, func(a, b): return b.points - a.points if b.points != a.points else a.name.nocasecmp_to(b.name))
-	if mat._list_on():
+	if mat.list_on():
 		return _inv_list(list, inv, pad, w, y, width)
 	var col_w := (w - 3 * 8) / 4
 	var row_h := col_w * mat.card_ratio
@@ -170,23 +170,23 @@ func _inventory(width: float) -> Control:
 				y += h + 8
 			var r := Rect2(pad + x * (col_w + 8), y, col_w * span + 8 * (span - 1), h)
 			_stage_in(list, y, func():
-				var opts := {"mini": t1, "wide": span == 2, "on": mat._spent(c.name), "tag": "inv:" + c.name}
+				var opts := {"mini": t1, "wide": span == 2, "on": mat.spent(c.name), "tag": "inv:" + c.name}
 				if Game.uses_left(c.name) >= 0:  # Hard Mode: uses left on the picture (the Inventory, never the mat)
 					opts.uses = Game.uses_left(c.name)
 				var card := ItemCard.make(c.name, opts)
 				card.position = r.position
 				card.size = r.size
 				card.set_meta("cmp", "inv:" + c.name)
-				mat._inv_cards[c.name] = card
-				card.gui_input.connect(mat._on_card_input.bind(c.name))
+				mat.inv_cards[c.name] = card
+				card.gui_input.connect(mat.on_card_input.bind(c.name))
 				list.add_child(card)
-				mat._mark_where(card, c.name))
+				mat.mark_where(card, c.name))
 			x += span
 		y += h + 14
-	mat._inv_ring = DisplayMatScreen._selected_ring(Vector2.ZERO, Vector2.ZERO)
-	mat._inv_ring.visible = false
-	list.add_child(mat._inv_ring)
-	list.move_child(mat._inv_ring, 0)
+	mat.inv_ring = DisplayMatScreen.selected_ring(Vector2.ZERO, Vector2.ZERO)
+	mat.inv_ring.visible = false
+	list.add_child(mat.inv_ring)
+	list.move_child(mat.inv_ring, 0)
 	list.custom_minimum_size = Vector2(width, y + 150)  # room to scroll clear of the hub
 	return list
 
@@ -232,23 +232,23 @@ func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width:
 			if row == null:
 				row = StationScreen.wide_row(c.name, w, true, true)  # laid out as the hand's viewer (the user, 2026-12-20)
 				row.set_meta("cmp", "inv:" + c.name)
-				row.gui_input.connect(mat._on_card_input.bind(c.name))
+				row.gui_input.connect(mat.on_card_input.bind(c.name))
 				row.set_meta("look", look(c.name))
 				list.add_child(row)
 			row.position = Vector2(pad, at[0])
-			mat._inv_cards[c.name] = row
+			mat.inv_cards[c.name] = row
 			at[0] += row.size.y + 6
 			list.custom_minimum_size.y = at[0] + (inv.size() - i - 1) * step + 150  # Planet's row is taller
 			if mat.draft._draft_cards():
 				mat.draft._lit_row(c.name)
-			elif mat._spent(c.name):
+			elif mat.spent(c.name):
 				row.modulate = Color(0.6, 0.6, 0.6)
-			mat._mark_where.call_deferred(row, c.name))
-	mat._inv_ring = DisplayMatScreen._selected_ring(Vector2.ZERO, Vector2.ZERO)
-	mat._inv_ring.visible = false
-	list.add_child(mat._inv_ring)
-	list.move_child(mat._inv_ring, 0)
-	list.custom_minimum_size = Vector2(width, at[0] + (inv.size() - mat._inv_cards.size()) * step + 150)
+			mat.mark_where.call_deferred(row, c.name))
+	mat.inv_ring = DisplayMatScreen.selected_ring(Vector2.ZERO, Vector2.ZERO)
+	mat.inv_ring.visible = false
+	list.add_child(mat.inv_ring)
+	list.move_child(mat.inv_ring, 0)
+	list.custom_minimum_size = Vector2(width, at[0] + (inv.size() - mat.inv_cards.size()) * step + 150)
 	return list
 
 

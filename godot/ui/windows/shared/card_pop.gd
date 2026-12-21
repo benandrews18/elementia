@@ -442,7 +442,7 @@ func _show_prev(w: float) -> float:
 func _sold_here() -> bool:
 	if Game.state.items.has(entry.name) or App.current == null or App.current.panel != "":
 		return false
-	return App.current._screen is StationScreen and StationScreen.shop_entries(StationScreen.here()).any(func(e): return e.name == entry.name)
+	return App.current.screen is StationScreen and StationScreen.shop_entries(StationScreen.here()).any(func(e): return e.name == entry.name)
 
 
 ## The Crafting Bench's drawer under the card (the user, 2026-12-03), the hub
@@ -469,7 +469,7 @@ func _put_bench() -> void:
 	StationScreen.corner_buttons(_bench, false)
 	add_child(_bench)
 	row.get_node("IconBox").mouse_filter = MOUSE_FILTER_IGNORE  # its card is this one
-	if fresh and not (App.current._screen is StationScreen and App.current._screen.open_card == entry.name):  # out already
+	if fresh and not (App.current.screen is StationScreen and App.current.screen.open_card == entry.name):  # out already
 		_bench.position.y = StationScreen.DRAWER + 30.0
 		StationScreen.slide(_bench, true)
 

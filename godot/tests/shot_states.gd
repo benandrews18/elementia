@@ -61,8 +61,8 @@ func _ready() -> void:
 			app.panel_node._redraw()
 		"station_list":  # the station shop's 📋 view: rows across the screen, Glass on the Crafting Bench
 			StationScreen.list_mode = true
-			app._screen.open_card = "Glass"
-			app._screen._redraw()
+			app.screen.open_card = "Glass"
+			app.screen._redraw()
 		"drawer_mini":  # the mat minimised (the fold button): its icons in a row, how full it is
 			DisplayMatScreen.collapsed = true
 			DisplayMatScreen.list_mode = true
@@ -85,7 +85,7 @@ func _ready() -> void:
 			Game.state.emptyElements = 1
 			UnknownPick.open(app)
 		"market":
-			app._on_hub("market")
+			app.on_hub("market")
 		"suit_counts":  # the suit counter's ring tapped: the suit, its elements, how many of each you hold
 			await get_tree().process_frame
 			for c in _all(app):
@@ -107,17 +107,17 @@ func _ready() -> void:
 			if badge:
 				SuitSpend.show_suit(Data.t("ELEMENT_SUIT")["S"], badge)
 		"market_craft":
-			app._on_hub("market")
+			app.on_hub("market")
 			MarketCraft.open(app, "Plastic")
 		"row_reward":
-			app._on_hub("market")
+			app.on_hub("market")
 			var r := RowReward.make(1, func(): pass)
 			r.size = app.size
 			app.add_child(r)
 		"todo":
 			TodoTray.hint_open = true
 			TodoTray.expanded = {"refroot/Plastic": true}
-			app._on_hub("jobs")
+			app.on_hub("jobs")
 			app.panel_node._open_hint_paths()
 			app.panel_node._redraw()
 		"start_todo", "start_locked", "start_ready":  # the opening: the To-Do List over the bare map; Start locked, then ready
@@ -143,7 +143,7 @@ func _ready() -> void:
 				App.pin("Glass")
 			else:
 				Game.track("Glass")
-				app._on_hub("jobs")
+				app.on_hub("jobs")
 				app.panel_node._show("Metropolis")  # the details panel opens on a tap only
 		"todo_tools":  # the details panel: made at several stations (a line each); its elements just their symbols
 			TodoTray.detail = ""
@@ -223,7 +223,7 @@ func _ready() -> void:
 		"suit_spend":  # Craft on the bench: the picker points at the row's suit badges
 			app.open_card("Skyscraper")
 			await get_tree().process_frame
-			var row := (app._screen as StationScreen).find_tagged("row:Skyscraper") as ShopRow
+			var row := (app.screen as StationScreen).find_tagged("row:Skyscraper") as ShopRow
 			app.craft_flow.craft_tap("Skyscraper", row._tax_anchor(row.get_node("Craft")) if row else Rect2(240, 600, 60, 35))
 		"expand":  # the mat grown from 1.5 rows to 2 (the reveal as played)
 			app.open_panel("drawer")
@@ -358,8 +358,8 @@ func _ready() -> void:
 			Game.go_map()
 			await get_tree().process_frame
 			await get_tree().process_frame
-			var turn: Control = app._screen.find_child("Dynamic", false).get_children().filter(func(c): return c.get_meta("cmp", "") == "clock")[0]
-			app._screen._say(turn, Missions.goal(Missions.of(Game.state)) + "!")
+			var turn: Control = app.screen.find_child("Dynamic", false).get_children().filter(func(c): return c.get_meta("cmp", "") == "clock")[0]
+			app.screen._say(turn, Missions.goal(Missions.of(Game.state)) + "!")
 		"mission_mat":
 			Game.start_mission("show")
 			Game.place_mat_cards(Game.state.items)
@@ -379,9 +379,9 @@ func _ready() -> void:
 			if state == "draft_start_city":  # Metropolis' buildings under it
 				Game.state.draft.opts = ["Metropolis", "Robot", "Coral Reef"]
 			if state.begins_with("draft_start"):
-				app._screen.choice = Game.state.draft.opts[0]
+				app.screen.choice = Game.state.draft.opts[0]
 				app.sync_hub()
-				app._screen._redraw()
+				app.screen._redraw()
 				return
 			if state == "draft_press":  # Space Station's button: 1 of 3 cards to play
 				Game.state.draft.opts[0] = "Space Station"
@@ -437,10 +437,10 @@ func _ready() -> void:
 				app.open_panel("drawer")
 				app.panel_node.rival = DraftStations.rival(Game.state, int(Game.state.visits))
 				app.panel_node._redraw()
-				for c in app.panel_node._mat_nodes.values() + app.panel_node._chip_nodes.values():
+				for c in app.panel_node.mat_nodes.values() + app.panel_node.chip_nodes.values():
 					c.modulate.a = 1.0
 				app.panel_node.playing = true
-				app.panel_node._tally.show_score(app.panel_node.rival.score, Orders.tiers(int(Game.state.visits)))
+				app.panel_node.tally.show_score(app.panel_node.rival.score, Orders.tiers(int(Game.state.visits)))
 				if state in ["draft_rival", "draft_rule"]:
 					OrderInfo.open(app)
 				if state == "draft_station":  # its count done: "Score to Beat" over the combo icons
@@ -538,7 +538,7 @@ func _ready() -> void:
 				Hand.play(hd, Game.state, [hd.hand[0]])
 				hd.discards.append(hd.hand[0])
 				hd.hand.remove_at(0)
-				app.panel_node._browse(true)
+				app.panel_node.browse(true)
 			elif state == "draft_fx":  # an Echoed card (counts twice; Metalized has no icon since 2026-12-18): its icon in the hand; picked, in the viewer; tapped, what it does
 				Game.start_draft_check()
 				app.open_panel("drawer")
@@ -777,9 +777,9 @@ func _ready() -> void:
 			Game.ctx.selectedMapStation = null
 			Game.state_changed.emit()
 			await get_tree().process_frame
-			var gs: Array = app._screen.get_node("Area/Badges").get_children().filter(func(c): return c is TextureRect)
+			var gs: Array = app.screen.get_node("Area/Badges").get_children().filter(func(c): return c is TextureRect)
 			if not gs.is_empty():
-				app._screen._say(gs[-1], "Components for {%s} are here!" % Catalog.entry("Metropolis").emoji)
+				app.screen._say(gs[-1], "Components for {%s} are here!" % Catalog.entry("Metropolis").emoji)
 			await get_tree().create_timer(0.4).timeout
 		"clock_info":  # the turn clock's window
 			ClockInfo.show_on(app)
@@ -799,7 +799,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 			match state:
 				"mouse_bl": app.mouse.show_tip(3, "Tap [b]Roll[/b] to get elements!", "bottom-left", app.hub.button("home"), 14)
-				"mouse_tl": app.mouse.show_tip(7, "Tap a green card, then [b]Craft[/b]!", "top-left", app._screen.find_tagged("st:craft:"))
+				"mouse_tl": app.mouse.show_tip(7, "Tap a green card, then [b]Craft[/b]!", "top-left", app.screen.find_tagged("st:craft:"))
 				"mouse_c": app.mouse.show_tip(5, "Convert Elements! [b]3:1[/b]", "center", app.hub.button("home"))
 				"mouse_br": app.mouse.show_tip(7, "Your tracked item needs this one!", "bottom-right")
 		"hint_badge", "hint_open":  # a 💡 hint (Hints) out; tapped: Mouse says it, Don't show again
@@ -827,7 +827,7 @@ func _ready() -> void:
 					LayoutsWindow.show_on(app)
 				"coll_run":
 					app.open_panel("drawer")
-					CollectionsWindow.from_button(DisplayMatScreen._find_cmp(app.panel_node._body, "hand:collections").get_global_rect())
+					CollectionsWindow.from_button(DisplayMatScreen.find_cmp(app.panel_node.body, "hand:collections").get_global_rect())
 				"coll_menu":
 					CollectionsWindow.show_on(app, true)
 				"coll_found":  # Alloys complete on the mat, never found
@@ -1025,13 +1025,13 @@ func _ready() -> void:
 			var dm := app.panel_node as DisplayMatScreen
 			dm._redraw()
 			# More combos than any test run makes: the row's own chips swapped for every station (some 2-digit counts): a full row on a phone after the challenge.
-			for k in dm._chip_nodes.keys().filter(func(k): return not k.begins_with("cap:") and k != "order"):
-				dm._chip_nodes[k].free()
+			for k in dm.chip_nodes.keys().filter(func(k): return not k.begins_with("cap:") and k != "order"):
+				dm.chip_nodes[k].free()
 			var many: Array = []
 			var sts: Array = Data.t("STATION_TRACKER_ORDER")
 			for i in 12:  # as many as fit at full size
 				many.append(MatChips._counted(MatChips._icon_circle(Catalog.station(sts[i % 8]).emoji, Tok.station_color(sts[i % 8]), Color.TRANSPARENT, 0, true), 3 + i * 2))
-			dm._place_chips(many, Vector2(dm.side, dm._qm.position.y + dm._qm.size.y + 4), dm.size.x - 2 * dm.side)
+			dm.place_chips(many, Vector2(dm.side, dm._qm.position.y + dm._qm.size.y + 4), dm.size.x - 2 * dm.side)
 		"hand_inventory":  # a check: the deck's count tapped, the whole Inventory to plan with
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

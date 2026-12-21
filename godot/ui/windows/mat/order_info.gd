@@ -97,7 +97,7 @@ func _away() -> void:
 	if is_queued_for_deletion() or has_meta("away"):
 		return
 	var m = App.current.panel_node if App.current else null
-	var chip: Control = m._chip_nodes.get("order") if _ask.is_empty() and m is DisplayMatScreen else null
+	var chip: Control = m.chip_nodes.get("order") if _ask.is_empty() and m is DisplayMatScreen else null
 	if not Juice.on() or not is_instance_valid(chip) or not chip.is_visible_in_tree():
 		queue_free()
 		return

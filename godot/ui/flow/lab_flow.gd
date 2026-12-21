@@ -42,10 +42,10 @@ func open_combo_lab(from_run := false) -> void:
 	Game.ctx.comboLab = true
 	Game.ctx.labFromRun = from_run  # no top bar: the mat's Exit goes back to the Inventory (the user, 2026-11-27)
 	app.hub.visible = false
-	app._dev_shown(false)  # the Dev Panel would replace the lab's run and save it over the real one
+	app.dev_shown(false)  # the Dev Panel would replace the lab's run and save it over the real one
 	app.open_panel("drawer")
-	if is_instance_valid(app._screen):
-		app._screen.visible = false
+	if is_instance_valid(app.screen):
+		app.screen.visible = false
 	if from_run:
 		return
 	var bar := Tok.make("res://ui/pieces/lab_bar.tscn") as Control
@@ -86,15 +86,15 @@ func close_combo_lab() -> void:
 	_real = []
 	_lab = []
 	app.hub.visible = true
-	app._dev_shown(true)
+	app.dev_shown(true)
 	var bar := app.get_node_or_null("LabBar")
 	if bar:
 		bar.name = "LabBarGone"  # a lab opened again this frame gets the name (its Test button is found by it)
 		bar.queue_free()
 	app.close_panel(false)  # the lab's mat
 	app.close_panel()  # a run left in a challenge: its hand again
-	if is_instance_valid(app._screen):
-		app._screen.visible = true
+	if is_instance_valid(app.screen):
+		app.screen.visible = true
 	Game.state_changed.emit()
 
 

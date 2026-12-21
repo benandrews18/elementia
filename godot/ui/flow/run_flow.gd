@@ -44,7 +44,7 @@ func _show_end(party: bool) -> void:
 ## guided: the Guided Tutorial), then the capstone is chosen.
 func new_game(guided := false) -> void:
 	app.end_run()
-	app._opening = true
+	app.opening = true
 	var logo := TextureRect.new()  # the logo: bounces in, a second on screen
 	logo.texture = load("res://assets/banners/elementia-logo.webp")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -93,14 +93,14 @@ func mode_picked(mode: String) -> void:
 ## the capstone choice.
 func _start_mode(mode := "classic") -> void:
 	if mode == "mission":
-		app._opening = true
+		app.opening = true
 		MissionsWindow.show_on(app)
 		return
 	if mode == "race":  # the ghosts to race, or Create a Ghost (MECHANICS.md "F12")
 		HistoryWindow.show_ghosts(app)
 		return
 	if mode in ["draft", "quick"]:
-		app._opening = false
+		app.opening = false
 		Game.start_draft(false, {}, "", mode == "quick")
 		return
 	var c := CapstoneChoice.make()
@@ -112,13 +112,13 @@ func _start_mode(mode := "classic") -> void:
 ## A Ghost Race against g ({}: Create a Ghost); the run before ends first (Rematch, the ghost list).
 func race(g := {}, nick := "", quick := false) -> void:
 	app.end_run()
-	app._opening = false
+	app.opening = false
 	Game.start_draft(true, g, nick, quick)
 
 
 ## A mission's curtain, its name and goal on it.
 func start_mission(id: String) -> void:
-	app._opening = false
+	app.opening = false
 	var m := Missions.by_id(id)
 	Shutter.play(app, m.name, "%s in %d turns!" % [Missions.goal(m, false), Missions.limit(m)], func():
 		Game.start_mission(id)

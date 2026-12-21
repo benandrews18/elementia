@@ -133,8 +133,8 @@ func _head() -> void:
 func _on_mat() -> void:
 	var r := page.get_global_rect()
 	var mat = App.current.panel_node if App.current else null
-	if mat is DisplayMatScreen and mat._page_y >= 0:  # where it lands: it may still be sliding down (the user, 2026-12-20)
-		r.position.y += mat._page_y - page.position.y
+	if mat is DisplayMatScreen and mat.page_y >= 0:  # where it lands: it may still be sliding down (the user, 2026-12-20)
+		r.position.y += mat.page_y - page.position.y
 	_box.position = r.position - global_position
 	_box.size = r.size
 	_box.add_theme_stylebox_override("panel", page.get_theme_stylebox("panel"))

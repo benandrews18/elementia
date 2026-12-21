@@ -302,8 +302,8 @@ func _show_trio() -> void:
 		h = maxf(h, c.size.y * c.scale.y)
 	var top := _card.target.position.y - MOUSE_H + 10 - h  # above the Mouse standing on the words
 	var mat := _app.hand_mat()
-	if mat and is_instance_valid(mat._page):
-		var r := mat._page.get_global_rect()
+	if mat and is_instance_valid(mat.page):
+		var r := mat.page.get_global_rect()
 		top = r.get_center().y - global_position.y - h / 2
 	top = maxf(4.0, top)
 	var x0 := (size.x - (3 * w + 2 * GAP)) / 2
@@ -455,7 +455,7 @@ func _lift(tag: String) -> Control:
 
 
 func _station() -> StationScreen:
-	return _app._screen as StationScreen if is_instance_valid(_app._screen) else null
+	return _app.screen as StationScreen if is_instance_valid(_app.screen) else null
 
 
 ## The challenge's Lock In (CheckFlow.hand_lock_in, once the mat is full): the
@@ -486,7 +486,7 @@ func _rise_items() -> void:
 	mat.inventory.flush()
 	var k := 0
 	for n in items:
-		var c: Control = mat._inv_cards.get(n)
+		var c: Control = mat.inv_cards.get(n)
 		if c == null:
 			continue
 		var y := c.position.y

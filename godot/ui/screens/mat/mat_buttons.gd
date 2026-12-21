@@ -9,27 +9,27 @@ const LAB := preload("res://assets/icons/u1f9ea.png")
 const CLOSE := preload("res://assets/ui/btn_close.webp")
 
 @onready var mat: DisplayMatScreen = get_parent()
-@onready var _views := {"elements": $"../Body/Elements", "mat": $"../Body/Mat", "caps": $"../Body/Capstones", "badges": $"../Body/Badges"}
-@onready var _fold: Control = $"../Body/Fold"
-@onready var _lab: Control = $"../Body/Lab"
-@onready var _clear: Button = $"../Body/Clear"
-@onready var _layouts: Button = $"../Body/Layouts"
-@onready var _help: Control = $"../Body/Help"
-@onready var _collections: Control = $"../Body/Collections"
-@onready var _deck: Control = $"../Body/Deck"
+@onready var _views := {"elements": %Elements, "mat": %Mat, "caps": %Capstones, "badges": %Badges}
+@onready var _fold: Control = %Fold
+@onready var _lab: Control = %Lab
+@onready var _clear: Button = %Clear
+@onready var _layouts: Button = %Layouts
+@onready var _help: Control = %Help
+@onready var _collections: Control = %Collections
+@onready var _deck: Control = %Deck
 var _suits: Control  # Draft & Craft: the element counter at the row's right end
 var _suits_y := 0.0
 
 
 func _ready() -> void:
 	for to in _views:
-		_views[to].gui_input.connect(func(ev): if Tap.tap(ev) and (mat.view != to or mat._folded()):
+		_views[to].gui_input.connect(func(ev): if Tap.tap(ev) and (mat.view != to or mat.folded()):
 			mat.view = to
-			if mat._folded():
-				mat._fold(false)
+			if mat.folded():
+				mat.fold(false)
 			mat._redraw())
 	_fold.gui_input.connect(func(ev): if Tap.tap(ev):
-		mat._fold(not mat._folded())
+		mat.fold(not mat.folded())
 		mat._redraw())
 	_lab.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:
 		if Game.ctx.get("labFromRun", false):
@@ -40,7 +40,7 @@ func _ready() -> void:
 	_layouts.pressed.connect(func(): if App.current: LayoutsWindow.show_on(App.current))
 	_help.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.inventory_rules())  # the Inventory & Display tutorial
 	_collections.gui_input.connect(func(ev): if Tap.tap(ev): CollectionsWindow.from_button(_collections.get_global_rect()))
-	_deck.gui_input.connect(func(ev): if Tap.tap(ev): mat._browse(not mat.browsing))  # the deck view, and back
+	_deck.gui_input.connect(func(ev): if Tap.tap(ev): mat.browse(not mat.browsing))  # the deck view, and back
 
 
 ## The row right under the mat (the user, 2026-12-03): the page's views on
@@ -61,7 +61,7 @@ func _check_row(y: float, _block := false) -> void:
 		if to == "elements" and counts():  # the counter opens it
 			continue
 		mat.put(_views[to], Vector2(x, y))
-		if mat.view == to and not mat._folded():
+		if mat.view == to and not mat.folded():
 			_views[to].modulate = Color(0.55, 0.55, 0.55, 0.85)  # showing: greyed
 		x += ROW + 4
 
@@ -85,14 +85,14 @@ func _capstone(y: float) -> void:
 	var d := StationScreen.SUIT_D
 	var mid := Vector2(mat.size.x / 2, y - CAP_UP + CAP_D / 2)
 	if active:
-		mat._body.add_child(_glow(mid, CAP_D + 8, "mat:capstone:glow"))
+		mat.body.add_child(_glow(mid, CAP_D + 8, "mat:capstone:glow"))
 	var circle := MatChips._icon_circle(Data.t("ITEM_EMOJI")[nm], Tok.PARCHMENT)
 	circle.scale = Vector2.ONE * CAP_D / circle.size.x
 	circle.position = mid - Vector2.ONE * CAP_D / 2
 	circle.mouse_filter = Control.MOUSE_FILTER_STOP
 	circle.set_meta("cmp", "mat:capstone")
 	circle.gui_input.connect(func(ev): if Tap.tap(ev): _capstone_tap(nm))
-	mat._body.add_child(circle)
+	mat.body.add_child(circle)
 	var rim := TextureRect.new()
 	rim.texture = RIM
 	rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -100,16 +100,16 @@ func _capstone(y: float) -> void:
 	rim.position = mid - rim.size / 2
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rim.set_meta("cmp", "mat:capstone:rim")
-	mat._body.add_child(rim)
+	mat.body.add_child(rim)
 	for i in suits.size():
 		var ring := Tok.icon("suitdisc:" + suits[i], d)
 		ring.position = mid + Vector2.DOWN.rotated(((suits.size() - 1) / 2.0 - i) * CAP_STEP) * ((CAP_D + 8 + d) / 2 - CAP_LAP) - Vector2.ONE * d / 2
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.modulate.a = 0.35 if short.has(suits[i]) and not active else 1.0
 		if active:
-			mat._body.add_child(_glow(ring.position + Vector2.ONE * d / 2, d, "mat:capstone:suitglow%d" % i))
+			mat.body.add_child(_glow(ring.position + Vector2.ONE * d / 2, d, "mat:capstone:suitglow%d" % i))
 		ring.set_meta("cmp", "mat:capstone:suit%d" % i)
-		mat._body.add_child(ring)
+		mat.body.add_child(ring)
 
 
 ## A gold glow round a circle of diameter `dia` centred at `at`.
@@ -135,7 +135,7 @@ func _capstone_tap(nm: String) -> void:
 	d.pressed.connect(func(b): if b == "Activate" and d.short.is_empty() and not Mat.caps_on(Game.state).has(nm):
 		d.close()
 		if not mat.activate(nm):
-			mat._show_toast("Nothing for %s to do right now." % nm))
+			mat.show_toast("Nothing for %s to do right now." % nm))
 
 
 ## Between checks, in the row under the mat: the fold in the middle, the Combo
@@ -143,7 +143,7 @@ func _capstone_tap(nm: String) -> void:
 ## Clear and 💾 left of it.
 func _tool_row(y: float) -> void:
 	mat.put(_fold, Vector2((mat.size.x - ROW) / 2, y))
-	_fold.get_node("Chevron").scale.y = -1 if mat._folded() else 1  # down when minimised
+	_fold.get_node("Chevron").scale.y = -1 if mat.folded() else 1  # down when minimised
 	var x2 := mat.size.x - mat.side - ROW - 6
 	var out: bool = Game.ctx.get("labFromRun", false)
 	if out or mat.locked() and not Game._in_check():  # the lab is where combos are tried, with this run's items; never during a check, even before its hand is dealt (the user, 2026-11-26)
@@ -230,7 +230,7 @@ func show_suits(y := _suits_y) -> void:
 		elif not mat.playing and App.current:
 			App.current.open_panel("convert"))
 	_suits.set_meta("cmp", "mat:suits")
-	mat._body.add_child(_suits)
+	mat.body.add_child(_suits)
 
 
 const LIT := preload("res://ui/theme/styles/suit_lit.tres")
@@ -276,4 +276,4 @@ func light_suits(pay: Dictionary) -> void:
 
 
 func corner_y() -> float:
-	return mat.size.y - mat._hub_h - 6 - DisplayMatScreen.CORNER
+	return mat.size.y - mat.hub_h - 6 - DisplayMatScreen.CORNER

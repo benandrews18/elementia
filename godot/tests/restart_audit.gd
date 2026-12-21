@@ -99,7 +99,7 @@ func _step() -> void:
 	var wins := _windows()
 	var w: Control = wins.back() if not wins.is_empty() else null
 	if w is RollPopup:
-		app._on_hub("home")
+		app.on_hub("home")
 	elif w is ModePick:
 		w._pick("classic")
 	elif w is HowToPlay:
@@ -119,10 +119,10 @@ func _step() -> void:
 		if t:
 			App._tap(t)
 		else:
-			app._on_hub("home")
+			app.on_hub("home")
 	elif w == null:
-		if app._screen is DraftScreen and app.hub.muted and Game.state.draft.get("opts", []).size() > 0:
-			var m := _meta(app._screen, "start:" + str(Game.state.draft.opts[0]))
+		if app.screen is DraftScreen and app.hub.muted and Game.state.draft.get("opts", []).size() > 0:
+			var m := _meta(app.screen, "start:" + str(Game.state.draft.opts[0]))
 			if m:
 				m.gui_input.emit(_release())
 				await _frames(2)
@@ -132,7 +132,7 @@ func _step() -> void:
 				tiles[0].gui_input.emit(_release())
 				await _frames(2)
 				if not app.panel_node.draft.selling() and app.panel_node.draft.chosen():  # taken by the hub's middle button
-					app._on_hub("home")
+					app.on_hub("home")
 					await _frames(2)
 			var take := _meta(app.panel_node, "choice:take")
 			var skip := _meta(app.panel_node, "choice:pass")
@@ -141,10 +141,10 @@ func _step() -> void:
 			elif skip:
 				skip.pressed.emit()
 			else:
-				app._on_hub("home")
+				app.on_hub("home")
 		elif app.home_face() == "start" and Game.ctx.get("tracked") == null and not Progress.prefs.pinnedItems.is_empty():
 			Game.track(Progress.prefs.pinnedItems[0])
-			app._on_hub("home")
+			app.on_hub("home")
 		else:
 			if app.home_face() == "map" and Game.ctx.get("screen") == "map" or app.home_face() == "shop" and Game.ctx.get("screen") == "map":
 				var names: Array = Data.t("STATION_BY_NAME").keys()
@@ -154,7 +154,7 @@ func _step() -> void:
 						Game.ctx.selectedMapStation = nm
 						Game.state_changed.emit()
 						break
-			app._on_hub("home")
+			app.on_hub("home")
 	await _frames(25)
 
 

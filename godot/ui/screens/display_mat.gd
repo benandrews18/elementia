@@ -23,17 +23,17 @@ const HUB_H := HubBar.H  # the drawer ends at the hub bar's top
 
 @onready var _drawer: Panel = $Drawer
 @onready var _scroll: ScrollContainer = $Scroll
-@onready var _body: Control = $Body  # the mat half, drawn again on every change (over the list)
+@onready var body: Control = $Body  # the mat half, drawn again on every change (over the list)
 @onready var _page_node: Panel = $Body/Page
-@onready var _own := _body.get_children()  # the scene's own nodes there: off the tree while they don't show
+@onready var _own := body.get_children()  # the scene's own nodes there: off the tree while they don't show
 @onready var buttons: MatButtons = $Buttons  # the rows of buttons under the mat and in its corners
 @onready var hand: MatHand = $Hand  # a check's hand: picking, playing, discarding
 @onready var inventory: MatInventory = $Inventory  # the list of your items, and its filter
 @onready var draft: MatChoice = $Choice  # Draft & Craft: 1 of 3 packs, cards or stations
 @onready var count: MatCount = $Count  # the Lock-In count, and a rival station's display
-var _inv_cards := {}  # item name -> its card in the list, to dim it in place
-var _inv_ring: Panel  # the selected card's green ring in the list
-var _inv_key := ""  # what the list was built for: item count and width
+var inv_cards := {}  # item name -> its card in the list, to dim it in place
+var inv_ring: Panel  # the selected card's green ring in the list
+var inv_key := ""  # what the list was built for: item count and width
 var draw_tray: ConvertTray  # the hub's Draw open over the hand
 var view := "mat"  # which page under the score card: "mat" or "elements" (matDrawerView)
 var selected := ""  # the card on the Crafting Bench (matListOpen)
@@ -46,27 +46,27 @@ static var lab_folded := false  # the same where the mat can be changed
 static var list_mode := true  # the 📋 view: a compact list on the left, the selected card on the right
 var playing := false  # the Lock-In count is running: no redraws under it
 var _qm: QuarkMeter
-var _hub_h := HUB_H
-var _mat_nodes := {}  # card name -> its card on the mat (the count bounces them)
+var hub_h := HUB_H
+var mat_nodes := {}  # card name -> its card on the mat (the count bounces them)
 var _empties: Array = []  # the mat's open slots (Rect2 on the page): where the picks' landings may show
-var _chip_nodes := {}  # "kind:name" -> its combo chip
+var chip_nodes := {}  # "kind:name" -> its combo chip
 var slot_rects := {}  # slot index -> its rect on screen (the expansion reveal)
 var stage_override := -1  # the growth reveal draws the mat as it was first (grow())
-var _page: Panel
-var _page_y := -1.0  # where the page was last drawn (-1: not shown): a move up or down slides
+var page: Panel
+var page_y := -1.0  # where the page was last drawn (-1: not shown): a move up or down slides
 var _slid_at := 0  # when it last started sliding: what rides on it fades in after
 var picks: Array = []  # the hand cards picked (up to 5), for Play (the hub's middle button) or Discard
-var _glows: Array = []  # _show_glow's
+var glows: Array = []  # _show_glow's
 var last_tap := ""  # at a check: the last card tapped (hand or mat), its compact row under the mat
-var _viewer: Control  # that row's slot
-var _hand_view: HandView
+var viewer: Control  # that row's slot
+var hand_view: HandView
 var _old := {}  # the last redraw's nodes; what this one doesn't keep() goes when it's done
 var _cards := {}  # the mat's cards by how they look (_mat_card), kept from one redraw to the next
 var _chip_key := ""  # what the combo chips were built for (_chips)
-var _chip_row: Array = []  # and what was built
+var chip_row: Array = []  # and what was built
 var _growing: Tween  # grow()'s
 var rival := {}  # Draft & Craft: the station's display on the mat, before its challenge (DraftStations.rival)
-var _tally: QuarkMeter  # its points, on that
+var tally: QuarkMeter  # its points, on that
 var browsing := false  # a check: the deck count tapped, the whole Inventory shown (the user, 2026-11-23)
 
 
@@ -76,9 +76,9 @@ static func make() -> DisplayMatScreen:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_drawer.gui_input.connect(_blank_tap)  # a blank space: let go of what's picked (the user, 2026-11-23)
+	_drawer.gui_input.connect(blank_tap)  # a blank space: let go of what's picked (the user, 2026-11-23)
 	Game.state_changed.connect(_redraw)
-	_page_node.gui_input.connect(_blank_tap)
+	_page_node.gui_input.connect(blank_tap)
 	resized.connect(_redraw)  # e.g. Safari's bar collapsing makes the screen wider
 	_redraw()
 	if Draft.on(Game.state) and Game.state.draft.has("press"):  # a capstone's button paid before the app closed: its pick again
@@ -94,12 +94,12 @@ func _redraw() -> void:
 		return
 	if _growing:
 		_growing.kill()
-	for g in _glows:  # they ride on chips that may stay
+	for g in glows:  # they ride on chips that may stay
 		if is_instance_valid(g):
 			g.queue_free()
-	_glows.clear()
+	glows.clear()
 	_old.clear()
-	for c in _body.get_children() + (_page.get_children() if is_instance_valid(_page) else []):
+	for c in body.get_children() + (page.get_children() if is_instance_valid(page) else []):
 		_old[c] = true
 	_draw_mat()
 	for c: Node in _old:
@@ -123,7 +123,7 @@ func keep(n: Variant) -> bool:
 ## One of the scene's own nodes shows, at at.
 func put(n: Control, at: Vector2) -> void:
 	if not keep(n):
-		_body.add_child(n)
+		body.add_child(n)
 	n.position = at
 
 
@@ -135,18 +135,18 @@ func _notification(what: int) -> void:
 
 
 func _draw_mat() -> void:
-	_page = null
-	_mat_nodes.clear()
+	page = null
+	mat_nodes.clear()
 	_empties.clear()
-	_chip_nodes.clear()
+	chip_nodes.clear()
 	slot_rects.clear()
 	var s := Game.state
-	var cards := _shown()
-	var sc := _score(cards)
+	var cards := shown()
+	var sc := score(cards)
 	_sc = sc
 	var lab: bool = Game.ctx.get("comboLab", false)  # Combo Lab: the whole screen, under its exit bar
-	_hub_h = 0.0 if lab and Game.check_hand() == null else HUB_H  # a lab check with cards keeps the hub
-	_drawer.size = Vector2(size.x, size.y - _hub_h)
+	hub_h = 0.0 if lab and Game.check_hand() == null else HUB_H  # a lab check with cards keeps the hub
+	_drawer.size = Vector2(size.x, size.y - hub_h)
 	var w := size.x - 2 * side
 	var y := maxf(top, App.LAB_TOP) if lab and not Game.ctx.get("labFromRun") else top  # Combo Lab: below its top bar
 	_draw_meter(sc, y, lab)
@@ -158,30 +158,29 @@ func _draw_mat() -> void:
 		view = "mat"
 		_cap_chips = []  # the title's there instead (_spotlight)
 	var chips_h := 0.0 if choosing or gathering else _chips(sc, Vector2(side, y), w)
-	_qm.show_icon(not _chip_nodes.has("order"))
+	_qm.show_icon(not chip_nodes.has("order"))
 	var edge := CAP_EDGE if not (_cap_chips.is_empty() and (choosing or _edge_badges(choosing).is_empty()) and _edge_ability(choosing) == "") else 0.0  # a badge choice's: inside the page  # the capstones and badges ride the page's top edge
 	y += chips_h + 6 + edge
-	var L := Mat.layout(cards, _stage(), _mods())
+	var L := Mat.layout(cards, stage(), _mods())
 	var open: int = range(L.cols).filter(func(j): return L.kinds[j] != "locked" or L.rocks.has(j)).size()  # a Cave-In rock takes a column's room (the user, 2026-12-20: they were off the page)
 	var room := _page_room(open, choosing, y)
-	if _folded() and not choosing:  # minimised: the mat's icons in a row, how full it is
+	if folded() and not choosing:  # minimised: the mat's icons in a row, how full it is
 		y = _mini_row(cards, L, Vector2(side, y), w) + 8
 	else:
-		_page = _page_node
-		var page := _page
+		page = _page_node
 		var elements := view == "elements"
 		if choosing:  # the choices at the foot, in thumb reach; the deck or badges between the header and them (the user, 2026-12-19)
 			draft.head_end = MatChoice._head_rect(_qm.get_rect()).end.y + 6
 			if Draft.phase(s) == "sell":  # selling picks from the deck: the mat on top, the list under it (the user, 2026-12-19)
 				y = maxf(y, draft.head_end + 8)
 				draft.list_top = y + room.height + 14 + 6 + ROW + 6
-				draft.list_end = size.y - _hub_h
+				draft.list_end = size.y - hub_h
 			else:
-				y = maxf(y + 50, size.y - _hub_h - MatChoice.FOOT - room.height - 14)
+				y = maxf(y + 50, size.y - hub_h - MatChoice.FOOT - room.height - 14)
 				draft.list_top = draft.head_end + 8
 				draft.list_end = y - 50  # over the title
 		elif gathering:
-			y = maxf(y + 50, size.y - _hub_h - MatChoice.FOOT - room.height - 14)
+			y = maxf(y + 50, size.y - hub_h - MatChoice.FOOT - room.height - 14)
 		page.add_theme_stylebox_override("panel", elements_page if elements else mat_page)
 		put(page, Vector2((size.x - room.width) / 2, y))
 		_slide_page(page, y)
@@ -199,7 +198,7 @@ func _draw_mat() -> void:
 			_slots(cards, sc, page, room.row, open)
 		_place_ability(page, _edge_ability(choosing))
 		_place_caps(page)
-		_place_badges(page, _edge_badges(choosing), choosing)
+		place_badges(page, _edge_badges(choosing), choosing)
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
 			_draw_choosing(y)
@@ -208,13 +207,13 @@ func _draw_mat() -> void:
 		if gathering:  # the activities over the page: nothing under it but what there is to spend
 			buttons.show_suits(y)
 			return
-	_page_y = -1.0 if _page == null else _page_y
+	page_y = -1.0 if page == null else page_y
 	if not rival.is_empty():
 		count._rival_head()
 	var h = Game.check_hand()
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
-		hand._hand_area(h, _page)
+		hand._hand_area(h, page)
 		return
 	picks = []
 	if h == null:
@@ -229,9 +228,9 @@ func _draw_mat() -> void:
 	y = row_y + ROW + 4
 	if not _plain_list():
 		y = hand._add_viewer(row_y + ROW + 6 + buttons.cap_room())
-		y = maxf(y, _viewer.position.y + (_viewer.get_child(-1).size.y if _viewer.get_child_count() > 0 else _viewer.size.y)) + 4  # Planet's row is taller
+		y = maxf(y, viewer.position.y + (viewer.get_child(-1).size.y if viewer.get_child_count() > 0 else viewer.size.y)) + 4  # Planet's row is taller
 	_draw_list(y)
-	_ring_selected()
+	ring_selected()
 	buttons._show_collections()
 	if h != null:  # the deck view: the deck button, as Hand, back to the hand (the user, 2026-12-10)
 		buttons._show_deck(h.deck.size())
@@ -241,8 +240,8 @@ func _draw_mat() -> void:
 ## The page moved up or down since it was last drawn (a challenge's mat on top, the choices at the
 ## foot): it slides there (the user, 2026-12-19: never a jump).
 func _slide_page(page: Control, y: float) -> void:
-	var was := _page_y
-	_page_y = y
+	var was := page_y
+	page_y = y
 	if was < 0 or absf(was - y) < 30 or not Juice.on():
 		return
 	page.position.y = was
@@ -255,7 +254,7 @@ const SLIDE := 0.3
 ## The page isn't where the choice's title and Pass were placed for (the user, 2026-12-20: both sat
 ## up on the badges row, the page at the foot): drawn again, all of it together.
 func _page_moved() -> void:
-	if is_instance_valid(_page) and _page.is_inside_tree() and Draft.on(Game.state) and not playing and absf(_page.position.y - _page_y) > 2:
+	if is_instance_valid(page) and page.is_inside_tree() and Draft.on(Game.state) and not playing and absf(page.position.y - page_y) > 2:
 		_redraw()
 
 
@@ -264,9 +263,9 @@ func _after_slide() -> void:
 	var left := SLIDE - (Time.get_ticks_msec() - _slid_at) / 1000.0
 	if left <= 0:
 		return
-	for n in _body.get_children():
+	for n in body.get_children():
 		var tag: String = str(n.get_meta("cmp", ""))
-		if n != _page and (tag.begins_with("choice:") or tag.begins_with("reroll:") or tag == "mat:suits"):
+		if n != page and (tag.begins_with("choice:") or tag.begins_with("reroll:") or tag == "mat:suits"):
 			n.modulate.a = 0.0
 			n.create_tween().tween_property(n, "modulate:a", 1.0, 0.15).set_delay(left)
 
@@ -276,14 +275,14 @@ func _draw_meter(sc: Dictionary, y: float, lab: bool) -> void:
 	var s := Game.state
 	if not keep(_qm):
 		_qm = QuarkMeter.new()
-		_body.add_child(_qm)
+		body.add_child(_qm)
 	var qm := _qm
 	qm.position = Vector2(side, y)
 	qm.size = Vector2(size.x - side - StationScreen.GEAR_ROOM - 4, qm.custom_minimum_size.y)
 	if Game.ctx.get("qr") == null:  # Quick Rules: the App's own gear is there (over everything)
 		var gear := StationScreen.gear_button(size.x)
 		gear.position.y += y - top  # the lab's exit bar is over it
-		_body.add_child(gear)
+		body.add_child(gear)
 	var lc = null if lab else Orders.frozen(s)  # between checks: the check's own score (Game.meter(), without scoring the mat again)
 	var m := [float(lc.total), Orders.tiers(int(lc.v))] if lc != null else [sc.total, Orders.tiers(Orders.check_round(s))]
 	var goal := float(Missions.of(s).get("score", 0))
@@ -299,30 +298,30 @@ func _draw_choosing(y: float) -> void:
 	if draft.yours():  # the badges held instead of the deck (one to replace when full)
 		draft._swap_row(draft.list_top)
 	else:
-		_body.add_child(MatChoice.deck_head(Vector2(0, draft.list_top), size.x))
+		body.add_child(MatChoice.deck_head(Vector2(0, draft.list_top), size.x))
 		draft._deck_list(draft.list_top + MatChoice.DECK_HEAD)
 	get_tree().create_timer(SLIDE + 0.1).timeout.connect(_page_moved)
-	var spot := draft._spotlight(_page)  # this redraw's: _find_cmp would find the last one's first, and its title would outlive it
+	var spot := draft._spotlight(page)  # this redraw's: find_cmp would find the last one's first, and its title would outlive it
 	var head := MatChoice.station_head(_qm.get_rect(), size.x, draft.head_end)
 	if head:
-		_body.add_child(head)
-		for n in _body.get_children():  # the title and the gear over it
+		body.add_child(head)
+		for n in body.get_children():  # the title and the gear over it
 			if n.get_meta("cmp", "") == "settings":
-				_body.move_child(n, -1)
-		var t := _find_cmp(spot, "choice:title")
+				body.move_child(n, -1)
+		var t := find_cmp(spot, "choice:title")
 		if t:
-			t.reparent(_body)
-			_body.move_child(t, -1)
+			t.reparent(body)
+			body.move_child(t, -1)
 	# the big card, the badges and Pass over the header: by order, never z_index, which would draw
 	# them over windows and the title screen too
-	var big := _find_cmp(_page, "choice:big")  # the picked card, big, over the header (the user, 2026-12-17)
+	var big := find_cmp(page, "choice:big")  # the picked card, big, over the header (the user, 2026-12-17)
 	if big:
-		big.reparent(_body)
-	for chip in _badge_chips.values():
-		if is_instance_valid(chip) and chip.get_parent() == _body:
-			_body.move_child(chip, -1)
-	for n in _body.get_children().filter(func(c): return c.get_meta("cmp", "") in ["choice:pass", "choice:reroll", "reroll:cost0"]):  # last redraw's too (freed after it); Reroll and its price on the other corner
-		_body.move_child(n, -1)
+		big.reparent(body)
+	for chip in badge_chips.values():
+		if is_instance_valid(chip) and chip.get_parent() == body:
+			body.move_child(chip, -1)
+	for n in body.get_children().filter(func(c): return c.get_meta("cmp", "") in ["choice:pass", "choice:reroll", "reroll:cost0"]):  # last redraw's too (freed after it); Reroll and its price on the other corner
+		body.move_child(n, -1)
 	buttons.show_suits(y)  # what there is to spend, over the dark
 	if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) in ["cards", "badges"]:
 		buttons.light_suits(DraftPay.payment(s, DraftPay.price([choice])))
@@ -333,24 +332,24 @@ func _draw_choosing(y: float) -> void:
 func _draw_list(y: float) -> void:
 	var s := Game.state
 	_scroll.position = Vector2(0, y)
-	_scroll.size = Vector2(size.x, size.y - _hub_h - y)
-	var key := "%d%s|%d|%s|%s|%s" % [s.items.size(), s.get("ups", ""), int(size.x), _list_on(), filt_st.keys(), filt_su.keys()]
-	if key != _inv_key:
-		_inv_key = key
+	_scroll.size = Vector2(size.x, size.y - hub_h - y)
+	var key := "%d%s|%d|%s|%s|%s" % [s.items.size(), s.get("ups", ""), int(size.x), list_on(), filt_st.keys(), filt_su.keys()]
+	if key != inv_key:
+		inv_key = key
 		for c in _scroll.get_children():
 			c.queue_free()
-		_inv_cards.clear()
+		inv_cards.clear()
 		_scroll.add_child(inventory._inventory(size.x))
 	else:
-		for n in _inv_cards:
-			_inv_cards[n].modulate = Color(0.6, 0.6, 0.6) if _spent(n) else Color.WHITE
-			_mark_where(_inv_cards[n], n)
+		for n in inv_cards:
+			inv_cards[n].modulate = Color(0.6, 0.6, 0.6) if spent(n) else Color.WHITE
+			mark_where(inv_cards[n], n)
 
 
 ## The mat page's size: as many columns as are open, and one row, a row and a
 ## half-height strip, or two, as the mat has grown. {width, height: its cards', row: a row's height}
 func _page_room(open: int, choosing: bool, y: float) -> Dictionary:
-	var st := _stage()
+	var st := stage()
 	var full: bool = choosing or Draft.on(Game.state) and Game.ctx.get("gathering", false)
 	if full:  # choices and activities: a full display's page, the same all run (the user, 2026-12-17)
 		st = 3
@@ -369,48 +368,48 @@ func _page_room(open: int, choosing: bool, y: float) -> Dictionary:
 		# to edge, its cards a little squarer if need be (the user, 2026-12-04). The deck's
 		# list gets the lower half.
 		if Tok.wide():
-			mat_h = minf(mat_h, size.y * 0.5 - UNDER - 14 - y if browsing else size.y - _hub_h - 18 - WIDE_HAND - PICKS - hand.block_h() - 12 - 14 - y)
+			mat_h = minf(mat_h, size.y * 0.5 - UNDER - 14 - y if browsing else size.y - hub_h - 18 - WIDE_HAND - PICKS - hand.block_h() - 12 - 14 - y)
 		row_h = (mat_h - rows_b) / rows_k
 		pw = minf(size.x, row_h / (WIDE_RATIO if Tok.wide() else card_ratio) * open + 14 + (open - 1) * cols_gap)
 	return {"width": pw, "height": mat_h, "row": row_h}
 
 
 ## The selection's green ring, moved onto its card (no list rebuild).
-func _ring_selected() -> void:
-	if is_instance_valid(_inv_ring):
-		_inv_ring.visible = _inv_cards.has(selected)
-		if _inv_ring.visible:
-			var c: Control = _inv_cards[selected]
-			_inv_ring.position = c.position - Vector2(6, 6)
-			_inv_ring.size = c.size + Vector2(12, 12)
+func ring_selected() -> void:
+	if is_instance_valid(inv_ring):
+		inv_ring.visible = inv_cards.has(selected)
+		if inv_ring.visible:
+			var c: Control = inv_cards[selected]
+			inv_ring.position = c.position - Vector2(6, 6)
+			inv_ring.size = c.size + Vector2(12, 12)
 
 
 ## The mat minimised: never while it's played on, shown in a tutorial or changed at will.
-func _folded() -> bool:
+func folded() -> bool:
 	if not locked():
 		return lab_folded and Game.check_hand() == null
 	return collapsed and Game.check_hand() == null and not Game._in_check() and not Game.ctx.get("gathering") and Game.ctx.get("qr") == null \
 		and not (App.current and App.current.tutorial.running())
 
 
-func _fold(on: bool) -> void:
+func fold(on: bool) -> void:
 	if locked():
 		collapsed = on
 	else:
 		lab_folded = on
 
 
-func _list_on() -> bool:
+func list_on() -> bool:
 	return list_mode and Game.ctx.get("qr") == null
 
 
 ## The list alone: its rows say all the last-tapped row would, a tap opens the full card.
 func _plain_list() -> bool:
-	return _folded() and _list_on() and locked()
+	return folded() and list_on() and locked()
 
 
 ## The deck at a challenge, or back to the hand (the hub's middle button).
-func _browse(on: bool) -> void:
+func browse(on: bool) -> void:
 	browsing = on
 	picks = []
 	last_tap = ""
@@ -420,11 +419,11 @@ func _browse(on: bool) -> void:
 
 
 ## What's on the mat: the player's cards, or the station's.
-func _shown() -> Array:
+func shown() -> Array:
 	return Mat.on_mat(Game.state) if rival.is_empty() else rival.cards.map(func(n): return Catalog.mat_card(n))
 
 
-func _score(cards: Array) -> Dictionary:
+func score(cards: Array) -> Dictionary:
 	if rival.has("ghost"):  # a Ghost Race's: the ghost's own (MECHANICS.md "F12")
 		return DraftRace.ghost_score(Game.state, cards, rival)
 	return Mat.score(cards, Game.state, Game.ctx) if rival.is_empty() else DraftStations.rival_score(Game.state, cards, rival.get("order"), str(rival.get("station", "")))
@@ -475,16 +474,16 @@ func _mini_row(cards: Array, L: Dictionary, at: Vector2, w: float) -> float:
 	room.position = Vector2(w - 8 - rw, (h - room.get_minimum_size().y) / 2)
 	row.add_child(room)
 	row.gui_input.connect(func(ev): if Tap.tap(ev):
-		_fold(false)
+		fold(false)
 		_redraw())
-	_body.add_child(row)
+	body.add_child(row)
 	return at.y + h
 
 
 ## A tap (not a scroll): at a check, the card big; in the Combo Lab (the
 ## user, 2026-11-26) it goes on the mat, or off it, and onto the Crafting
 ## Bench; browsing a run, the list view's side card shows it (again: hidden).
-func _on_card_input(ev: InputEvent, name: String) -> void:
+func on_card_input(ev: InputEvent, name: String) -> void:
 	if not Tap.tap(ev):
 		return
 	if Game.check_hand() != null:  # a check: a card laid is a card played; a tap shows it big
@@ -502,7 +501,7 @@ func _on_card_input(ev: InputEvent, name: String) -> void:
 		selected = name
 		var msg := Game.toggle_mat_card(name)  # redraws when it changes the mat
 		if msg != "":
-			_show_toast(msg)
+			show_toast(msg)
 			_redraw()
 		return
 	selected = "" if selected == name else name
@@ -518,7 +517,7 @@ func enlarge(name: String) -> void:
 		was = _big.get_meta("card")
 		_big.queue_free()
 		_big = null
-	var at := _mat_nodes.get(name) as Control
+	var at := mat_nodes.get(name) as Control
 	if was == name or at == null or App.current == null:
 		return
 	var app := App.current
@@ -532,7 +531,7 @@ func enlarge(name: String) -> void:
 	back.size = app.size
 	back.gui_input.connect(func(ev): if Tap.tap(ev): enlarge(name))
 	_big.add_child(back)
-	var full: CardPop = _hand_view.full_card(name) if is_instance_valid(_hand_view) else CardPop.side_card(name, 150.0, true)
+	var full: CardPop = hand_view.full_card(name) if is_instance_valid(hand_view) else CardPop.side_card(name, 150.0, true)
 	var sz: Vector2 = full.size * full.scale
 	var r: Rect2 = app.local_rect(at.get_global_rect())
 	full.position = Vector2(clampf(r.get_center().x - sz.x / 2, 8, app.size.x - 8 - sz.x), clampf(r.get_center().y - sz.y / 2, 8, app.size.y - 8 - sz.y))
@@ -557,7 +556,7 @@ func _exit_tree() -> void:
 
 ## Faded in the Inventory: on the mat, or (browsing mid-check) discarded:
 ## what's left shows what can still be drawn (the user, 2026-11-24).
-func _spent(n: String) -> bool:
+func spent(n: String) -> bool:
 	if _plain_list() or draft._draft_cards():  # just what's owned
 		return false
 	var h = Game.check_hand()
@@ -580,7 +579,7 @@ const WHERE := {"hand": ["ui:play", "#1f7a45"], "discard": ["res://assets/ui/car
 
 ## Its place's icon in a deck row's top-right corner: the hand's button, the red
 ## Discard pile, the mat tab's card. None in the deck.
-func _mark_where(row: Control, n: String) -> void:
+func mark_where(row: Control, n: String) -> void:
 	var list := row.get_parent()
 	if list == null:
 		return
@@ -617,14 +616,14 @@ const WIDE_RATIO := 1.15  # the squarest its mat's cards get
 
 
 ## A tap on a blank space: nothing picked any more.
-func _blank_tap(ev: InputEvent) -> void:
+func blank_tap(ev: InputEvent) -> void:
 	if Tap.tap(ev) and (not picks.is_empty() or selected != ""):
 		picks = []
 		selected = ""
 		_redraw()
 
 
-static func _find_cmp(n: Node, tag: String) -> Control:
+static func find_cmp(n: Node, tag: String) -> Control:
 	for c in n.get_children():
 		if c.get_meta("cmp", "") == tag and not c.is_queued_for_deletion():
 			return c
@@ -677,14 +676,14 @@ func _caps(page: Control) -> void:
 			_caps_at = scroll.scroll_vertical
 			var msg := Game.toggle_capstone(nm)
 			if msg != "":
-				_show_toast(msg)
+				show_toast(msg)
 				hand._show_viewer())
 		list.add_child(card)
 		if Draft.on(Game.state) and not on.has(nm):
 			card.modulate = Color(0.72, 0.72, 0.72)
 			_activate_button(card, nm, cell)
 		if on.has(nm):
-			card.add_child(_selected_ring(-Vector2(2, 2), cell + Vector2(4, 4)))
+			card.add_child(selected_ring(-Vector2(2, 2), cell + Vector2(4, 4)))
 			var t := Tok.tick(Color.WHITE, 24, Tok.OK, Tok.CARD)
 			t.position = Vector2((cell.x - 24) / 2, cell.y - 16)  # bottom middle: the corners have its icons
 			card.add_child(t)
@@ -750,7 +749,7 @@ func activate(nm: String) -> bool:
 	if not Game.draft_do(DraftPay.activate, [nm]):
 		return false
 	_redraw()
-	CardPop.open(App.current, nm).land_on(_chip_nodes.get("cap:" + nm))
+	CardPop.open(App.current, nm).land_on(chip_nodes.get("cap:" + nm))
 	if Game.state.draft.has("press"):  # its button's cards to choose, over its card
 		CardPick.show_on(App.current, "", "press")
 	return true
@@ -783,15 +782,15 @@ func _elements(page: Control) -> void:
 
 
 ## The mat's red message pill, for 2 seconds.
-var _toast: Control  # the one showing (a new one replaces it)
+var toast: Control  # the one showing (a new one replaces it)
 var _sc: Dictionary  # the mat's score at the last redraw (the preview's "before")
 
 
-func _show_toast(msg: String) -> void:
-	if is_instance_valid(_toast):
-		_toast.queue_free()
+func show_toast(msg: String) -> void:
+	if is_instance_valid(toast):
+		toast.queue_free()
 	var t := Tok.label(msg, 12.5, Color.WHITE, 800)
-	_toast = t
+	toast = t
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sb := Tok.box(Tok.BAD, 16, 0, Color.BLACK, 6, 4, Color(0, 0, 0, 0.4))
 	sb.content_margin_left = 14
@@ -800,9 +799,9 @@ func _show_toast(msg: String) -> void:
 	sb.content_margin_bottom = 8
 	t.add_theme_stylebox_override("normal", sb)
 	t.size = t.get_minimum_size()
-	t.position = Vector2((size.x - t.size.x) / 2, size.y - _hub_h - 16 - t.size.y)
-	if Game.check_hand() != null and is_instance_valid(_hand_view) and _hand_view.is_inside_tree():  # over the hand: never under the Play button (the user, 2026-12-10)
-		t.position.y = _hand_view.position.y - t.size.y - 4
+	t.position = Vector2((size.x - t.size.x) / 2, size.y - hub_h - 16 - t.size.y)
+	if Game.check_hand() != null and is_instance_valid(hand_view) and hand_view.is_inside_tree():  # over the hand: never under the Play button (the user, 2026-12-10)
+		t.position.y = hand_view.position.y - t.size.y - 4
 	t.z_index = 20
 	add_child(t)
 	Juice.pop_in(t)
@@ -823,19 +822,19 @@ func _order_spot(c: Control) -> void:
 ## show has changed. Returns its height.
 func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
 	var o = Orders.current(Game.state)
-	var key := str([at, w, _folded(), rival.get("station"), sc.sigs, sc.combos, sc.get("together"), sc.cols, Progress.prefs.get("everUnlockedMatCollections"),
+	var key := str([at, w, folded(), rival.get("station"), sc.sigs, sc.combos, sc.get("together"), sc.cols, Progress.prefs.get("everUnlockedMatCollections"),
 		o, Orders.frozen(Game.state), o != null and Orders.met(o, Mat.on_mat(Game.state), sc.total, Game.state)])
-	if key == _chip_key and (_chip_row + _cap_chips).all(func(c): return is_instance_valid(c) and _old.has(c)):
-		for c in _chip_row:
+	if key == _chip_key and (chip_row + _cap_chips).all(func(c): return is_instance_valid(c) and _old.has(c)):
+		for c in chip_row:
 			keep(c)
 			if c.has_meta("chip"):
-				_chip_nodes[c.get_meta("chip")] = c
+				chip_nodes[c.get_meta("chip")] = c
 		return 40.0
 	_chip_key = key
-	_chip_row = []
+	chip_row = []
 	var chips := MatChips.combo_chips(sc, rival.is_empty())
 	_cap_chips = []
-	if not _folded():  # the capstones go on the page's top edge (_place_caps)
+	if not folded():  # the capstones go on the page's top edge (_place_caps)
 		var mine := DraftCaps.cap(Game.state)  # Draft & Craft's: its ability chips stand for it (_place_ability)
 		_cap_chips = chips.filter(func(c): return c.has_meta("cap") and c.get_meta("cap") != mine).map(func(c): return MatChips._bigger(c, CAP_PX / 27.0))
 		chips = chips.filter(func(c): return not c.has_meta("cap"))
@@ -844,9 +843,9 @@ func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
 	if chips.is_empty():  # .mm-combo-none, centred in the row's 40px
 		var hint := Tok.label("Three cards alike start a combo", 11.5, Tok.MUTE)
 		hint.position = at + Vector2(0, (40 - hint.get_minimum_size().y) / 2)
-		_body.add_child(hint)
-		_chip_row.append(hint)
-	return _place_chips(chips, at, w)
+		body.add_child(hint)
+		chip_row.append(hint)
+	return place_chips(chips, at, w)
 
 
 const CAP_PX := 36.0  # a capstone's circle behind the page's top edge, its lower quarter hidden (the user, 2026-12-03)
@@ -857,9 +856,9 @@ var _cap_chips: Array = []  # the capstone chips, for the page's top edge
 
 func _add_chip(id: String, c: Control) -> void:
 	c.set_meta("chip", id)
-	_chip_nodes[id] = c
-	_chip_row.append(c)
-	_body.add_child(c)
+	chip_nodes[id] = c
+	chip_row.append(c)
+	body.add_child(c)
 
 
 ## The capstones peeking out from behind the page's top edge, side by side
@@ -872,15 +871,15 @@ func _place_caps(page: Control) -> void:
 		c.position = Vector2(x, page.position.y - CAP_PX * 0.75 - 6 * k)
 		c.set_meta("cmp", "capchip:" + str(c.get_meta("cap")))
 		if not keep(c):
-			_body.add_child(c)
-		_body.move_child(c, page.get_index())
-		_chip_nodes["cap:" + c.get_meta("cap")] = c
+			body.add_child(c)
+		body.move_child(c, page.get_index())
+		chip_nodes["cap:" + c.get_meta("cap")] = c
 		x += CAP_PX
 
 
 ## Draft & Craft's capstone, for its always-on ability on the page's top edge ("" for none).
 func _edge_ability(choosing: bool) -> String:
-	return "" if choosing or _folded() or not rival.is_empty() else DraftCaps.cap(Game.state)
+	return "" if choosing or folded() or not rival.is_empty() else DraftCaps.cap(Game.state)
 
 
 var _ability_chips := {}  # "always" / "button" -> its chip, kept between redraws
@@ -910,9 +909,9 @@ func _place_ability(page: Control, cap: String) -> void:
 			_ability_chips[kind] = chip
 		chip.position = Vector2(page.position.x + 10 + _ability_w, page.position.y - CAP_PX * 0.75)
 		if not keep(chip):
-			_body.add_child(chip)
-		_body.move_child(chip, page.get_index())
-		_chip_nodes["cap:" + cap] = chip  # the activated card lands on the button's; the count's bounces too
+			body.add_child(chip)
+		body.move_child(chip, page.get_index())
+		chip_nodes["cap:" + cap] = chip  # the activated card lands on the button's; the count's bounces too
 		_ability_w += CAP_PX + 4
 
 
@@ -921,18 +920,18 @@ func _place_ability(page: Control, cap: String) -> void:
 func _edge_badges(choosing: bool) -> Array:
 	if choosing:
 		return []
-	return [] if _folded() or not rival.is_empty() else Badges.held(Game.state)
+	return [] if folded() or not rival.is_empty() else Badges.held(Game.state)
 
 
 ## The badges peeking out from behind the page's top edge, from its right
 ## corner leftwards (the capstones start at the left; the user, 2026-12-05),
 ## closer together when there are more than fit beside the capstones. A tap: the Badges tab.
-func _place_badges(page: Control, held: Array, choosing := false) -> void:
+func place_badges(page: Control, held: Array, choosing := false) -> void:
 	if held.is_empty():
 		return
 	for i in held.size():
 		var id: String = held[i]
-		var b: BadgeView = _badge_chips.get(id) if is_instance_valid(_badge_chips.get(id)) and not _badge_chips[id].is_queued_for_deletion() else null
+		var b: BadgeView = badge_chips.get(id) if is_instance_valid(badge_chips.get(id)) and not badge_chips[id].is_queued_for_deletion() else null
 		if b == null:
 			b = BadgeView.make(id, CAP_PX)
 			Juice._ignore_mouse(b)
@@ -940,21 +939,20 @@ func _place_badges(page: Control, held: Array, choosing := false) -> void:
 			b.gui_input.connect(func(ev): if Tap.tap(ev):
 				view = "badges"
 				_redraw())
-			_badge_chips[id] = b
+			badge_chips[id] = b
 		b.position = badge_spot(i, held.size())
 		b.set_meta("cmp", "badgechip:" + id)
 		b.mouse_filter = MOUSE_FILTER_IGNORE if choosing else MOUSE_FILTER_STOP  # the Badges tab waits till the choice is made
 		if not keep(b):
-			_body.add_child(b)
-		_body.move_child(b, page.get_index())
+			body.add_child(b)
+		body.move_child(b, page.get_index())
 
 
-var _badge_chips := {}  # id: its BadgeView on the page's edge, kept between redraws
+var badge_chips := {}  # id: its BadgeView on the page's edge, kept between redraws
 
 
 ## Where the i-th of n badges sits on the page's top edge, from its right corner leftwards.
 func badge_spot(i: int, n: int) -> Vector2:
-	var page := _page
 	var k := CAP_PX / 27.0
 	var right := page.position.x + page.size.x - 10 + 3 * k - (MatChoice.PASS_D + 4 if draft._draft_cards() and Draft.phase(Game.state) in ["galactic", "badges", "cards"] else 0.0)
 	var left := page.position.x + 10 + _ability_w + _cap_chips.size() * CAP_PX + 6
@@ -1005,7 +1003,7 @@ func _badges(page: Control) -> void:
 
 ## Lays chips out under at in one row, always (the user, 2026-12-03); returns
 ## its height.
-func _place_chips(chips: Array, at: Vector2, w: float) -> float:
+func place_chips(chips: Array, at: Vector2, w: float) -> float:
 	var fit := MatChips.row_fit(chips, w, chip_gap)
 	var x := 0.0
 	for i in chips.size():
@@ -1029,7 +1027,7 @@ func _place_chips(chips: Array, at: Vector2, w: float) -> float:
 ## Only open slots are drawn; a stack of tier 1 cards
 ## shows a dashed square where another fits.
 func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int) -> void:
-	var st := _stage()
+	var st := stage()
 	var pack := Mat.pack(cards, st, _mods())
 	var L: Dictionary = pack.L
 	var cols: int = L.cols
@@ -1060,7 +1058,7 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 		slot_rects[i] = Rect2(page.position + pos, Vector2(col_w, row_h if sl.has("card") or sl.has("stack") and sl.kind != "top" else h))
 		if sl.has("card"):
 			if sl.card.name == selected:
-				page.add_child(_selected_ring(pos, Vector2(col_w, row_h)))
+				page.add_child(selected_ring(pos, Vector2(col_w, row_h)))
 			_mat_card(sl.card.name, card_opts.call(sl.card, false), Rect2(pos, Vector2(col_w, row_h)))
 		elif sl.has("stack") or sl.kind == "top":
 			var stack: Array = sl.get("stack", [])
@@ -1070,13 +1068,13 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 				var at := pos + Vector2(0, k * (mh + 2))
 				if k < stack.size():
 					if stack[k].card.name == selected:
-						page.add_child(_selected_ring(at, Vector2(col_w, mh)))
+						page.add_child(selected_ring(at, Vector2(col_w, mh)))
 					_mat_card(stack[k].card.name, card_opts.call(stack[k].card, true), Rect2(at, Vector2(col_w, mh)))
 				elif k == stack.size():
-					page.add_child(_dashed(Rect2(at, Vector2(col_w, mh)), 10))
+					page.add_child(dashed(Rect2(at, Vector2(col_w, mh)), 10))
 					_empties.append(Rect2(at, Vector2(col_w, mh)))
 		else:
-			page.add_child(_dashed(Rect2(pos, Vector2(col_w, h)), 12))
+			page.add_child(dashed(Rect2(pos, Vector2(col_w, h)), 12))
 			_empties.append(Rect2(pos, Vector2(col_w, h)))
 
 
@@ -1085,15 +1083,15 @@ func _mat_card(n: String, o: Dictionary, r: Rect2) -> void:
 	var key := str(n, o, r.size)
 	if not keep(_cards.get(key)):
 		var made := ItemCard.make(n, o)
-		made.gui_input.connect(_on_card_input.bind(n))
+		made.gui_input.connect(on_card_input.bind(n))
 		made.size = r.size
-		_page.add_child(made)
+		page.add_child(made)
 		made.set_meta("look", key)
 		_cards[key] = made
 	var card: ItemCard = _cards[key]
 	card.position = r.position
 	card.size = r.size
-	_mat_nodes[n] = card
+	mat_nodes[n] = card
 
 
 ## What changes the mat's slots: the rule and badges are the player's, not a station's display's.
@@ -1103,7 +1101,7 @@ func _mods() -> Dictionary:
 	return {"caved": Mat.CAVE_IN} if rival.get("order") is Dictionary and rival.order.get("id") == "caveIn" else {}  # a station faces its Cave-In too (the user, 2026-12-20)
 
 
-func _stage() -> int:
+func stage() -> int:
 	if stage_override >= 0:
 		return stage_override
 	var s := Game.state
@@ -1127,28 +1125,28 @@ func show_stage(st: int) -> void:
 ## page's rect before and after, for the reveal's hole to follow.
 func grow(secs := 0.9) -> Array:
 	var was := {}
-	for n in _mat_nodes:
-		was[n] = Rect2(_mat_nodes[n].position, _mat_nodes[n].size)
-	var from := Rect2(_page.position, _page.size)
+	for n in mat_nodes:
+		was[n] = Rect2(mat_nodes[n].position, mat_nodes[n].size)
+	var from := Rect2(page.position, page.size)
 	stage_override = -1
 	playing = false
 	_redraw()
-	var to := Rect2(_page.position, _page.size)
+	var to := Rect2(page.position, page.size)
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_growing = tw
-	_page.size = from.size
-	tw.tween_property(_page, "size", to.size, secs)
+	page.size = from.size
+	tw.tween_property(page, "size", to.size, secs)
 	var moved := []
-	for n in _mat_nodes:
+	for n in mat_nodes:
 		if was.has(n):
-			var c: Control = _mat_nodes[n]
+			var c: Control = mat_nodes[n]
 			moved.append(c)
 			var at := Rect2(c.position, c.size)
 			c.position = was[n].position  # now, not when the tween starts: no frame at the end first
 			c.size = was[n].size
 			tw.tween_property(c, "position", at.position, secs)
 			tw.tween_property(c, "size", at.size, secs)
-	for c in _page.get_children():
+	for c in page.get_children():
 		if not moved.has(c):
 			c.modulate.a = 0.0
 			tw.tween_property(c, "modulate:a", 1.0, 0.35).set_delay(secs)
@@ -1156,7 +1154,7 @@ func grow(secs := 0.9) -> Array:
 
 
 ## .mm-card.selected: a 4px green outline, 2px out.
-static func _selected_ring(pos: Vector2, sz: Vector2) -> Panel:
+static func selected_ring(pos: Vector2, sz: Vector2) -> Panel:
 	var r := Panel.new()
 	r.add_theme_stylebox_override("panel", preload("res://ui/theme/styles/ring_selected.tres"))
 	r.position = pos - Vector2(6, 6)
@@ -1166,7 +1164,7 @@ static func _selected_ring(pos: Vector2, sz: Vector2) -> Panel:
 
 
 ## An empty slot: a 2px dashed outline.
-static func _dashed(r: Rect2, radius: float) -> Control:
+static func dashed(r: Rect2, radius: float) -> Control:
 	var d: DashedBox = Tok.make("res://ui/screens/mat/empty_slot.tscn")
 	d.position = r.position
 	d.size = r.size

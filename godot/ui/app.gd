@@ -7,23 +7,23 @@ extends Control
 const EDGE := 6.0  # the 🔍 and ⚛️ corner buttons' gap to the screen's side (the user, 2026-11-26: room for the tracked pill)
 
 var panel := ""  # "", "drawer" (the Display Mat), "convert", "market" or "todo"
-var _squares_card := ""  # the card _squares is for (a new run or a load starts afresh)
+var squares_card := ""  # the card _squares is for (a new run or a load starts afresh)
 var market_playing := false
 var market_plays := 0  # how often the Market's moment has played (tests read it)
-var _screen: Control
+var screen: Control
 var _screen_name := ""
 var panel_node: Control
 var _items: ItemsScreen  # the Items screen once opened: hidden when closed, its rows kept (building and freeing ~100 was a stutter)
 var _under: Control  # the Display Mat kept open under the Convert tray (back to it on close)
 @onready var hub: HubBar = $Hub
-@onready var _floats: Control = $Floats  # the 🔍 button and the tracked pill, under the hub, over the panels
+@onready var floats: Control = $Floats  # the 🔍 button and the tracked pill, under the hub, over the panels
 @onready var mouse: MouseTip = $MouseLayer/Mouse  # Professor Mouse, on a layer above everything
 @onready var tutorial: Tutorial = $Tutorial  # the first-play tutorial (its steps: ui/tutorial/tutorial.tscn)
 @onready var hints: Hints = $Hints  # later plays' 💡 hints (ui/tutorial/hints.tscn)
 ## A new game's opening (until its first visit) and Quick Rules: a Settings
 ## gear on a layer over everything, always tappable (the user, 2026-11-28);
 ## Settings opened over Quick Rules goes on that layer too (_top).
-var _opening := false
+var opening := false
 @onready var _top: Control = $TopLayer/Top
 @onready var run_flow: RunFlow = $RunFlow  # a run's start and end
 @onready var craft_flow: CraftFlow = $CraftFlow  # what a craft shows
@@ -48,7 +48,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	hub.pressed.connect(_on_hub)
+	hub.pressed.connect(on_hub)
 	_gear = StationScreen.gear_button(size.x)
 	_gear.set_meta("cmp", "settings:top")
 	_gear.visible = false
@@ -58,12 +58,12 @@ func _ready() -> void:
 	child_entered_tree.connect(func(n): if n != tutorial and is_instance_valid(tutorial): move_child.call_deferred(tutorial, -1))
 	tutorial.resume.call_deferred()  # a run saved mid-tutorial
 	draft_flow._draft_resume.call_deferred()
-	Game.state_changed.connect(_sync)
+	Game.state_changed.connect(sync)
 	if OS.is_debug_build() and ResourceLoader.exists("res://dev/dev_chat.gd"):  # F1 dev notes: never in an export (dev/* excluded)
 		add_child(load("res://dev/dev_chat.gd").new())
 	Game.crafted.connect(craft_flow._on_crafted)
-	resized.connect(_sync_floats)  # they sit on the bottom edge
-	_sync()
+	resized.connect(sync_floats)  # they sit on the bottom edge
+	sync()
 	sync_dev()
 
 
@@ -106,7 +106,7 @@ func sync_dev() -> void:
 
 
 ## The screen follows Game.ctx.screen; the hub follows everything.
-func _sync() -> void:
+func sync() -> void:
 	var want: String = "draft" if Draft.on(Game.state) else Game.ctx.screen if Game.ctx.get("current") or Game.ctx.screen == "map" else "map"
 	var arrived := false
 	if want != _screen_name:
@@ -114,25 +114,25 @@ func _sync() -> void:
 		_screen_name = want
 		if from != "":
 			dip()
-		if is_instance_valid(_screen):
-			_screen.queue_free()
-		_screen = DraftScreen.make() if want == "draft" else StationScreen.make() if want == "station" else MapScreen.make()
-		add_child(_screen)
-		move_child(_screen, 0)
+		if is_instance_valid(screen):
+			screen.queue_free()
+		screen = DraftScreen.make() if want == "draft" else StationScreen.make() if want == "station" else MapScreen.make()
+		add_child(screen)
+		move_child(screen, 0)
 		# Station transitions (step 26): arriving plays in; leaving for the map, a quick fade.
-		if _screen is StationScreen:
+		if screen is StationScreen:
 			StationScreen.list_mode = false  # every arrival in the card view (the user, 2026-11-26)
-		if from in ["map", "draft"] and _screen is StationScreen:
-			_screen.arrive()
+		if from in ["map", "draft"] and screen is StationScreen:
+			screen.arrive()
 			arrived = true
-	if is_instance_valid(_screen):
-		_screen.visible = not screen_covered()  # not drawn under an opaque panel
-		if _screen.visible and _screen.stale:
-			_screen._redraw()
+	if is_instance_valid(screen):
+		screen.visible = not screen_covered()  # not drawn under an opaque panel
+		if screen.visible and screen.stale:
+			screen._redraw()
 	sync_hub()
-	_sync_floats()
+	sync_floats()
 	if arrived:  # the tracked pill bounces as the 🔍 marks pop on
-		for p in _floats.get_children():
+		for p in floats.get_children():
 			if p.get_meta("cmp", "") == "tracked":
 				p.pivot_offset = p.size / 2
 				var tw := p.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -145,8 +145,8 @@ func _sync() -> void:
 
 ## Puts a shop card's row on the station's Crafting Bench (screenshots, tests).
 func open_card(name: String) -> void:
-	if _screen is StationScreen:
-		_screen.select(name)
+	if screen is StationScreen:
+		screen.select(name)
 
 
 ## A named collection complete on the mat that
@@ -252,7 +252,7 @@ func inventory_rules() -> void:
 		QuickRules.begin(self, func(): if was == "drawer": open_panel("drawer"), true))
 
 
-func _dev_shown(on: bool) -> void:
+func dev_shown(on: bool) -> void:
 	var dev := get_node_or_null("Dev") as CanvasLayer
 	if dev:
 		dev.visible = on
@@ -292,7 +292,7 @@ func clear_windows() -> void:
 ## The title screen over everything (launch, Settings' Home, the end
 ## screen's Main Menu); the run underneath is untouched.
 func show_welcome() -> void:
-	_opening = false
+	opening = false
 	if not get_children().any(func(c): return c is WelcomeScreen and not c.is_queued_for_deletion()):  # Home from Settings opened over it
 		WelcomeScreen.show_on(self)
 
@@ -325,9 +325,9 @@ func _process(_d: float) -> void:
 	_top.position = global_position  # the App sits under a phone's notch
 	_top.size = size
 	_gear.position.x = size.x - StationScreen.GEAR_ROOM
-	if _opening and _screen is StationScreen and not QuickRules.running():  # the first station: its own gear from here
-		_opening = false
-	_gear.visible = (QuickRules.running() or _opening or _gear_covered()) \
+	if opening and screen is StationScreen and not QuickRules.running():  # the first station: its own gear from here
+		opening = false
+	_gear.visible = (QuickRules.running() or opening or _gear_covered()) \
 		and _top.get_child_count() == 1 and not get_children().any(func(c): return c is SettingsWindow or c is WelcomeScreen)
 
 
@@ -398,10 +398,10 @@ func open_panel(name: String) -> void:
 		add_child(panel_node)
 		if name == "codex":
 			_items = panel_node
-		move_child(panel_node, _floats.get_index())  # under the 🔍 button and the hub
+		move_child(panel_node, floats.get_index())  # under the 🔍 button and the hub
 		if name in ["convert", "market", "todo", "pins"]:  # the trays slide in from their own sides (the user, 2026-11-23)
 			Juice.slide_in(panel_node, {"todo": Vector2(-size.x * 0.6, 0), "market": Vector2(0, -size.y * 0.4)}.get(name, Vector2.ZERO))
-	_sync()
+	sync()
 
 
 ## While a challenge is played, whatever closes is back on its hand, never the
@@ -423,7 +423,7 @@ func close_panel(back := true) -> void:
 			panel_node = _under
 			_under = null
 			panel = "drawer"
-			_sync()
+			sync()
 			return
 		_under.queue_free()
 	_under = null
@@ -432,7 +432,7 @@ func close_panel(back := true) -> void:
 		return
 	if Game.state.get("ended"):  # e.g. after "Review my collection": the end screen again (New Game)
 		Game.ctx.endShown = ""
-	_sync()
+	sync()
 
 
 ## What Home does right now.
@@ -554,11 +554,11 @@ func can_travel_to(name) -> bool:
 ## The 🔍 button (opens the pins tray) once anything is pinned,
 ## "!" when nothing is tracked; the tracked pill beside it (a tap: its card).
 ## On the map and the station, with no panel open but the pins tray.
-func _sync_floats() -> void:
-	for c in _floats.get_children():
+func sync_floats() -> void:
+	for c in floats.get_children():
 		c.queue_free()
 	if panel == "convert":  # its button over the tray: a tap closes it again
-		StationScreen.corner_buttons(_floats, false, true, false)  # no suit strip over the tray (the user, 2026-11-26)
+		StationScreen.corner_buttons(floats, false, true, false)  # no suit strip over the tray (the user, 2026-11-26)
 		return
 	if Progress.prefs.pinnedItems.is_empty() or Draft.on(Game.state) or not panel in ["", "pins"] or Game.ctx.get("comboLab") or (Game.ctx.get("qr") != null and not Game.ctx.qr.get("floats")):
 		return
@@ -574,14 +574,14 @@ func _sync_floats() -> void:
 		pill.set_meta("cmp", "tracked")
 		var item: String = t
 		pill.gui_input.connect(func(ev): if Tap.tap(ev): CardPop.open(self, item).show_tracking())
-		_floats.add_child(pill)
+		floats.add_child(pill)
 	if panel == "pins":  # .floatbtn.active: a green glow ring
 		var ring := Panel.new()
 		ring.add_theme_stylebox_override("panel", Tok.box(Color(0, 0, 0, 0), 32, 3, Tok.OK, 14, 0, Tok.OK))
 		ring.position = Vector2(EDGE, y)
 		ring.size = Vector2(58, 58)
 		ring.mouse_filter = MOUSE_FILTER_IGNORE
-		_floats.add_child(ring)
+		floats.add_child(ring)
 	var b := TextureRect.new()
 	b.texture = load("res://assets/ui/btn_search.webp")
 	b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -596,13 +596,13 @@ func _sync_floats() -> void:
 			open_panel("pins"))
 	if t == null:
 		b.add_child(HubBar._badge("!", Vector2(58 + 7 - 24, -7)))
-	_floats.add_child(b)
+	floats.add_child(b)
 
 
 ## The item's icon, in a gold-ringed circle, hops up from
 ## `from` and flies into the tracked pill (0.72s), then the pill pulses.
 func fly_to_tracker(name: String, from: Rect2) -> void:
-	var pills := _floats.get_children().filter(func(c): return c.get_meta("cmp", "") == "tracked" and not c.is_queued_for_deletion())
+	var pills := floats.get_children().filter(func(c): return c.get_meta("cmp", "") == "tracked" and not c.is_queued_for_deletion())
 	var e = Catalog.entry(name)
 	if pills.is_empty() or e == null:
 		return
@@ -685,7 +685,7 @@ func sync_hub() -> void:
 		return
 	if Draft.on(s):  # the To-Do List is its map; Draw waits for a challenge
 		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing() and not panel_node.draft.chosen() \
-			or panel == "" and Draft.phase(s) == "start" and _screen is DraftScreen and _screen.choice == ""
+			or panel == "" and Draft.phase(s) == "start" and screen is DraftScreen and screen.choice == ""
 		_start_lock(false)
 		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"market": true})
 		return
@@ -702,7 +702,7 @@ func hand_mat() -> DisplayMatScreen:
 
 ## The Display Mat covers the map or station under it: that screen skips
 ## its redraws while it's open (every change in a check redrew it unseen)
-## and catches up when it closes (_sync()).
+## and catches up when it closes (sync()).
 func screen_covered() -> bool:
 	return panel in ["drawer", "codex"]  # both opaque, full screen
 
@@ -819,7 +819,7 @@ func fade_through_black(midpoint: Callable) -> void:
 	tw.tween_callback(c.queue_free)
 
 
-func _on_hub(id: String) -> void:
+func on_hub(id: String) -> void:
 	var mat_h := hand_mat()
 	if mat_h and check_flow._hand_tap(mat_h, id):
 		return
@@ -862,7 +862,7 @@ func _on_hub(id: String) -> void:
 				var fresh: bool = not Game.state.get("marketVisited") or Game.state.get("marketUnseen")
 				Game.state.marketVisited = true
 				Game.state.marketUnseen = false
-				open_panel("market")  # its _sync clears the hub's "!"
+				open_panel("market")  # its sync clears the hub's "!"
 				if fresh:  # saved without redrawing every screen (that built the tray twice: step 23's lag)
 					Progress.save_all()
 		"home":

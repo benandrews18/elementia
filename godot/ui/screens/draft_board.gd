@@ -567,4 +567,4 @@ func _on_hub(id: String) -> void:
 	_tap()
 	var app := App.current
 	if id in ["inv", "codex"] and is_queued_for_deletion() and app.panel != ("drawer" if id == "inv" else "codex"):
-		app._on_hub(id)
+		app.on_hub(id)

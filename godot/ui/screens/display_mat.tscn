@@ -111,6 +111,7 @@ theme_override_styles/panel = SubResource("mat_page")
 metadata/cmp = "mat:page"
 
 [node name="Elements" type="Panel" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 6
 offset_top = 406
@@ -139,6 +140,7 @@ offset_bottom = 37
 mouse_filter = 1
 
 [node name="Mat" type="Panel" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 44
 offset_top = 406
@@ -167,6 +169,7 @@ offset_bottom = 37
 mouse_filter = 1
 
 [node name="Capstones" type="Panel" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 82
 offset_top = 406
@@ -193,6 +196,7 @@ offset_bottom = 37
 mouse_filter = 1
 
 [node name="Badges" type="Panel" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 120
 offset_top = 406
@@ -219,6 +223,7 @@ offset_bottom = 37
 mouse_filter = 1
 
 [node name="Fold" type="Panel" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 178
 offset_top = 406
@@ -243,6 +248,7 @@ offset_bottom = 37
 mouse_filter = 1
 
 [node name="Layouts" type="Button" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 220
 offset_top = 408
@@ -263,6 +269,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Clear" type="Button" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 253
 offset_top = 406
@@ -273,6 +280,7 @@ text = "Clear"
 metadata/cmp = "btn:Clear"
 
 [node name="Lab" type="Panel" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 310
 offset_top = 406
@@ -301,6 +309,7 @@ offset_bottom = 37
 mouse_filter = 1
 
 [node name="Help" type="TextureRect" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 350
 offset_top = 406
@@ -313,6 +322,7 @@ stretch_mode = 5
 metadata/cmp = "btn:rules"
 
 [node name="Collections" type="TextureRect" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 3
 offset_top = 694
@@ -330,6 +340,7 @@ color = Color(1, 0.819608, 0.4, 1)
 polygon = PackedVector2Array(14, 1.12, 17.2916, 10.5895, 27.3148, 10.7938, 19.3259, 16.8505, 22.229, 26.4462, 14, 20.72, 5.77101, 26.4462, 8.67408, 16.8505, 0.685209, 10.7938, 10.7084, 10.5895)
 
 [node name="Deck" type="TextureRect" parent="Body"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 337
 offset_top = 694
