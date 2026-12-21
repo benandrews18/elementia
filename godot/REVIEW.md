@@ -492,6 +492,65 @@ they are (a count, and "none").
 
 ---
 
+### R8 Motion and transitions (2026-12-20)
+
+Read from the code: every tween, timer and wait in `ui/` (about 170).
+Not felt on the phone yet: that is left for the phone check (R13).
+Already good, leave: `dip()` on full-screen changes (taps go through),
+trays sliding in from their own side, arriving at a station, the press
+squish, no endless loops, waits that re-check the run and the node.
+
+53. **Some windows pop in, others are a hard cut.** `ParchDialog` windows
+    grow in and shrink out; these appear and vanish at once: `card_pop`
+    (the item card, the one opened most), `confirm`, `mode_pick`,
+    `element_card`, `element_picker`, `suit_spend`, `market_craft`,
+    `row_reward`, `lock_in_reward`, `pin_tip`, `capstone_choice`, and
+    `order_info`'s opening. Fix: `Juice.pop_in` in each `_ready`; closing
+    through `Juice.leave` where nothing listens to `tree_exited` /
+    `tree_exiting` (it fires twice there: `row_reward`, `order_info`,
+    `card_pop` after a capstone, so those stay a plain close or move to a
+    `closed` signal).
+54. **Trays slide in but are cut away** (`app.gd` `close_panel`). Fix: a
+    `Juice.slide_out`, the same way back, taps passing through.
+55. **Two ways to change screen.** `fade_through_black` (after a Lock In's
+    reward, `check_flow.gd:123`; after the capstone pick,
+    `capstone_choice.gd:259`) takes 1.04 s and blocks taps; everything else
+    dips in 0.3 s and blocks nothing. Fix: use `dip()`, delete the other.
+56. **Long shows no tap can hurry.** Fix: a tap runs the rest fast
+    (skips to the end state, nothing lost):
+    - the Lock-In count, 0.22 s a beat, so 20 beats are about 5 s
+      (`mat_count.gd`), and the showdown's;
+    - the shutter, about 1.7 s, every challenge (`shutter.gd`): a tap
+      once it has closed parts it;
+    - the dice, about 1.6 s for six (`roll_popup.gd`): a tap on Gather
+      before they land does nothing now; it should land them;
+    - the galactic reveals (`galactic_reveal.gd`).
+57. **"Tap to continue" locked for 2 s** in `mat_expand.gd` (after up to
+    1.6 s of growing) and `unlock_reveal.gd`. Fix: 0.5 s, enough to stop
+    an accidental tap. Also `check_flow.gd` `_check_intro` waits
+    `HOLD + CLOSE` though the shutter is gone 0.38 s sooner: dead time.
+58. **Low motion misses the biggest motion.** Its switch stops the taps'
+    springs, but the confetti, the shutter's doors, the craft card's
+    flight, `MatCount.bounce`, `HubBar.punch` and `Juice.fly_to` still
+    play. Fix: confetti off, the shutter fades, bounces off (one check in
+    each helper); short flights stay, they show where a thing went. The
+    switch's line: "Less movement on screen".
+59. **A new motion can freeze the old one halfway.** `Juice._tween` keeps
+    one tween per node, whatever it moves. A card pressed while it bounces
+    stops at its bounced size (`scale` against `offset_transform_scale`),
+    and a row pressed in its first 0.12 s stays half faded. Fix: keep one
+    per node and property, so only a real clash stops the old one.
+    `HubBar.punch`'s own copy of that code then goes.
+60. **The same pop, written many times.** "Grow from small with an
+    overshoot" is about 15 hand-made tweens with times from 0.22 to 0.5 s.
+    Fix: one `Juice.pop(node, delay)` with its time in `juice.tscn`; also
+    the "flies into the Inventory" move, which `capstone_choice`,
+    `convert_tray`, `unknown_pick` and `craft_flow` each write themselves
+    next to `Juice.fly_to`. Only where the look stays the same.
+61. **`dip()` copies the screen back from the graphics chip**
+    (`get_image()`), a possible hitch on a phone. Measure in R12 before
+    changing anything.
+
 # Whole-game review (2026-11-27)
 
 godot-prompter (code review, optimization, scene organization, audio-system)
