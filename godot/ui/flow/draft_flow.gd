@@ -33,7 +33,7 @@ func warm() -> void:
 func _stations_ahead() -> void:
 	_later.clear()
 	_ahead = {}
-	if DraftRace.on(Game.state) or not DraftPath.station_coming(Game.state):  # a race's stations have no displays
+	if DraftRace.on(Game.state) or not DraftPath.station_coming(Game.state):  # a race's stations show the ghost's display
 		return
 	_ahead_run = Game.state
 	_later.add(func():
@@ -70,10 +70,9 @@ func _draft_home() -> void:
 			var foe = DraftStations.rival(Game.state, int(Game.state.visits))
 			var line := OrderInfo.shutter_line(Orders.current(Game.state))
 			if foe != null:
-				line = "Beat %s's display!" % Draft.short(foe.station)
+				line = "Beat %s's display!" % foe.get("nick", Draft.short(foe.station))
 			var grew := MatExpand.due(Game.state)  # the bigger mat shown first, empty
-			var at_station := foe != null or DraftRace.at_station(Game.state, int(Game.state.draft.n))
-			var sh := Shutter.play(app, "Station Challenge!" if at_station else "Display Mat Challenge!", line, func():
+			var sh := Shutter.play(app, "Station Challenge!" if foe != null else "Display Mat Challenge!", line, func():
 				HandView.hold()
 				app.open_panel("drawer")
 				if foe == null:
@@ -111,8 +110,7 @@ func _station_display() -> void:
 
 ## Draft & Craft is on the mat all along, but for its start and first packs.
 func _draft_mat() -> bool:
-	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and (Draft.waiting(Game.state) or Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "sell"]
-		or Draft.phase(Game.state) == "stations" and DraftRace.on(Game.state))  # a race's station: on the mat
+	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and (Draft.waiting(Game.state) or Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "sell"])
 
 
 ## A saved run (App._resume_run()): straight back to where it was.
@@ -258,7 +256,7 @@ Are you sure?", _draft_lock_in.bind(true))
 		return
 	var station = DraftStations.rival(s, int(s.visits))
 	if station == null:  # a Ghost Race's: a showdown every round (MECHANICS.md "F12")
-		station = DraftRace.foe(s, int(s.draft.n))
+		station = DraftRace.foe(s)
 	var counted := func():
 		var rent: Array = Game.draft_do(DraftCaps.rent)  # Metropolis: paid as soon as the display is counted (the user, 2026-12-20)
 		if not rent.is_empty() and app.panel_node is DisplayMatScreen:
@@ -407,7 +405,7 @@ func _to_pour(step: Callable) -> Dictionary:
 	var p := {"from": DraftPath.board_at(s), "was": Draft.quarks(s) - (q if late else 0.0), "q": q, "tiers": Orders.tiers(int(s.checkLog[-1].v if late else s.visits))}
 	var solo := DraftPath.solo_board(s)
 	if solo:  # from where the bar stood: a station's node, the score past it faded
-		p.from = minf(DraftPath.free_at(s, p.was), DraftPath.reach(s))
+		p.from = minf(DraftPath.free_at(p.was), DraftPath.reach(s))
 	var beaten := DraftPath.beaten_stations(s).size() - int(DraftPath.stop_unmapped(s))
 	var nodes: Array = s.draft.get("nodes", [])
 	var left := range(nodes.size()).filter(func(i): return not nodes[i].get("got"))
@@ -416,7 +414,7 @@ func _to_pour(step: Callable) -> Dictionary:
 	p.beat = beaten if DraftPath.beaten_stations(s).size() > beaten else -1
 	p.to = DraftPath.board_at(s)
 	if solo and DraftPath.solo_board(s):  # one fill: the run's total, the solid part held at the next station
-		p.free = maxf(DraftPath.free_at(s, p.was + q), DraftPath.reach(s) if s.draft.get("won") else 0.0)  # the finish: the whole path
+		p.free = maxf(DraftPath.free_at(p.was + q), DraftPath.reach(s) if s.draft.get("won") else 0.0)  # the finish: the whole path
 		p.to = minf(p.free, DraftPath.reach(s))
 	p.due = DraftPath.station_due(s) or Draft.grand(s) or s.get("ended") and s.draft.get("won") == true
 	return p

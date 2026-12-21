@@ -5,24 +5,13 @@
 class_name DraftStations
 
 const OFFERED := 3  # stations to choose from, all as hard as each other: from all their cards, small ones too, they fill the mat and come nearest the goal (2026-12-14; was the better two thirds)
-const BITING := 5  # the stations offered are of these many whose rules would have cost the last mat the most
 const MOST := 0.5  # a station's display scores at most this far from the 2nd breakpoint to the 3rd (the user, 2026-12-18: 2 to 2.5; was up to the 2nd)
 const OPENING := 50.0  # the opening station's display: at most this (the user, 2026-12-16; was 120, 30 before)
 
 
-## A station's challenge: drawn from the shared pool for it when it's offered, so the player sees each
-## station's before choosing (the user, 2026-12-19; stations no longer own one). Requests in the first stage,
-## easy ones in the middle, hard ones late. The same each time it's asked (its own numbers); the display faces it too.
-static func station_order(s: Dictionary, station: String) -> Dictionary:
-	var n := int(s.draft.n)
-	var tiers: Array = [["request", "easy"], ["easy"], ["hard"]][Draft.stage_at(Draft.clock(s, n)) - 1]
-	var all := []
-	for t in tiers:  # a request the deck can't meet yet: an easy one
-		if all.is_empty():
-			all = Orders.candidates(s, t, int(s.visits))
-	var r := RandomNumberGenerator.new()
-	r.seed = hash([int(s.draft.get("seed", 0)), n, station])
-	return all[r.randi() % all.size()]
+## The challenge at the station coming: one, whichever station is picked (the user, 2026-12-20; was one for each).
+static func order(s: Dictionary) -> Dictionary:
+	return DraftChallenges.station(s, 0 if int(s.draft.n) == 1 else int(s.draft.stop) + 1)
 
 
 ## The colour most of the deck's cards have, the one with more points on a tie.
@@ -32,20 +21,6 @@ static func main_suit(s: Dictionary) -> String:
 		for su in Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(x): return c.pips.has(x)):
 			n[su] = n.get(su, 0.0) + 1 + c.points / 10000.0
 	return "metal" if n.is_empty() else n.keys().reduce(func(a, b): return b if n[b] > n[a] else a)
-
-
-## How much of the last mat's score this station's rule would have taken, 0 to 1 (offer_stations()).
-static func bite(s: Dictionary, station: String) -> float:
-	var o := station_order(s, station)
-	if o.id in ["dayOld", "shortCircuit"]:  # it can't be read off a mat
-		return 1.0
-	var t := s.merged({"order": o}, true)
-	var cards: Array = Mat.on_mat(s)
-	var was: float = Mat.score(cards, s.merged({"order": null}, true), {}).total
-	cards.sort_custom(func(a, b): return a.points > b.points)
-	while not cards.is_empty() and not Mat.fits(cards, Mat.stage(s), Mat.mods(t)):  # Cave-In: the least off
-		cards.pop_back()
-	return 1 - Mat.score(cards, t, {}).total / was if was > 0 else 0.0
 
 
 ## The station rule in force ("" if none).
@@ -139,34 +114,33 @@ static func beaten_cards(s: Dictionary) -> Array:
 		and (at != 2 or Data.t("ITEM_TIER")[c] != "CREATION" or Rng.next() < DraftPacks.ODDS[1][2])))
 
 
-## The next stop reached: 1 of 3 stations to face.
+## The next stop reached: 1 of 3 stations to face, one challenge for them all (s.draft.order).
 static func offer_stations(s: Dictionary, ahead := {}) -> void:
+	s.draft.phase = "stations"
+	s.draft.order = order(s)  # the deck as it is now: a card came since
+	s.draft.rivals = {}
+	if DraftRace.on(s):  # the ghost's display is faced at any of them
+		s.draft.opts = _three(s)
+		return
 	if ahead.is_empty():
 		ahead = displays(s)
-	s.draft.phase = "stations"
-	s.draft.rivals = {}
 	for st in ahead:
 		s.draft.rivals[st] = ahead[st].best()
-		s.draft.rivals[st].order = station_order(s, st)  # the deck as it is now: a card came since
 	s.draft.opts = ahead.keys()
 	s.draft.opts.sort_custom(func(a, b): return s.draft.rivals[a].score < s.draft.rivals[b].score)
+
+
+## Any 3 stations, never the one closed.
+static func _three(s: Dictionary) -> Array:
+	var o := order(s)
+	return Draft.pick_some(Data.t("STATION_BY_NAME").keys().filter(func(st): return o.id != "closedStation" or st != o.p), OFFERED)
 
 
 ## The next stations offered and their displays, {station: StationDisplay}: worked
 ## out on the spot by Draft.advance(), or ahead of it by the screen, a step() at a time.
 static func displays(s: Dictionary) -> Dictionary:
-	var of: Array = Hand._shuffled(Data.t("STATION_BY_NAME").keys())
-	if Draft.stage_at(Draft.clock(s)) > 1:
-		var bites := {}
-		for st in of:
-			bites[st] = bite(s, st)
-		of.sort_custom(func(a, b): return bites[a] > bites[b])
-		of = of.slice(0, BITING)
-		var biting := of.filter(func(st): return bites[st] > 0)  # one that costs nothing only when too few do
-		if biting.size() >= OFFERED:
-			of = biting
 	var out := {}
-	for st in Draft.pick_some(of, OFFERED):
+	for st in _three(s):
 		out[st] = StationDisplay.new(s, st, station_most(s))
 	return out
 
@@ -179,24 +153,29 @@ static func rival(s: Dictionary, round: int) -> Variant:
 
 ## The score a station's display stays under: halfway from the challenge's 2nd mark to its 3rd.
 static func station_most(s: Dictionary) -> float:
-	var t := Draft.breakpoints(int(s.draft.n), s)
+	var t := Draft.breakpoints(int(s.draft.n))
 	return lerpf(t[1], t[2], MOST)
 
 
 ## The score a station's display reaches if it can: the challenge's 2nd mark (the user, 2026-12-18: 2 to 2.5).
 static func station_least(s: Dictionary) -> float:
-	return Draft.breakpoints(int(s.draft.n), s)[1]
+	return Draft.breakpoints(int(s.draft.n))[1]
 
 
 ## The station to face next; then its challenge.
 static func choose_station(s: Dictionary, station: String) -> bool:
 	if Draft.phase(s) != "stations" or not s.draft.opts.has(station):
 		return false
-	Draft.note(s, "station", station, s.draft.opts.map(func(st): return "%s %d" % [st, s.draft.rivals[st].score]) if s.draft.has("rivals") and not s.draft.rivals.is_empty() else s.draft.opts)
-	if DraftRace.on(s):  # no display: its badges and cards now (MECHANICS.md "F12")
-		DraftRace.visit(s, station)
-		return true
-	s.draft.rival = s.draft.rivals[station].merged({"station": station, "round": int(s.visits), "read": true})  # its challenge read as it was chosen
+	Draft.note(s, "station", station, s.draft.opts.map(func(st): return "%s %d" % [st, s.draft.rivals[st].score] if s.draft.rivals.has(st) else st))
+	face(s, station, s.draft.rivals.get(station, {}))
 	s.draft.rivals = {}
+	s.draft.erase("order")
 	s.draft.phase = "ready"
 	return true
+
+
+## The display to beat in the challenge coming: the station's, or in a race the ghost's at the same station of the board.
+static func face(s: Dictionary, station: String, display: Dictionary) -> void:
+	s.draft.rival = display.merged({"station": station, "round": int(s.visits), "order": order(s)}, true)
+	if DraftRace.on(s):
+		s.draft.rival.merge(DraftRace.foe(s))

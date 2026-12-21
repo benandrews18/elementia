@@ -814,6 +814,8 @@ then count with Rent.
      Fallback: draw the station's cards as `ItemCard`s in slots from `Mat.layout`, counted with `MatCount.score_beats`.
 
 ### F12. Draft & Craft: Ghost Race (godot-grill with the user, 2026-12-18; built)
+
+**Changed by F14 (2026-12-20):** no Create a Ghost, challenges by place on the board (not by round), races on the solo run's stations. The codes, the two bars, the showdown and the finish are still as here.
 Race another player's recorded run, offline: their mats come from a code, compared with yours after every round.
 
 | Decision | Choice | By |
@@ -845,7 +847,9 @@ Race another player's recorded run, offline: their mats come from a code, compar
 3. The code: Share (a 6-letter code), Load (typed in). **Service live 2026-12-18**: `ghost_server/` (a Cloudflare Worker + KV, the user's account): POST /ghost -> {code}, GET /ghost/CODE. It keeps only a ghost's fields and "Word Word" nicknames; the game must still drop unknown card names on load. **Game side built 2026-12-18**: `GhostCodes` (upload, download, `clean()`: only listed nicknames, real capstones, cards and badges, levels 0-2, marks dropped); `GhostCode` window: Create a Ghost picks a name first (3 from the list, Other names), a ghost row's ⧉ shows its code (sent once, kept as `code`) with Share, Enter a Code (the game's own letter keypad, the code's 31 letters) fetches it into the Ghosts list and asks to race. Android export has the internet permission. `tests/manual/ghost_live.tscn`: a by-hand round trip with the live service.
 4. Built-in ghosts (the user plays them). **Built 2026-12-18**: `data/ghosts.json` (`GhostCodes.built_in()`, each through `clean()`), listed under the player's own, no ⧉; added by code with `python godot/tools/add_ghost.py CODE`.
 
-### F13. Quick Draft: a half-length run (godot-grill with the user, 2026-12-20; built the same day)
+### F13. Quick Draft: a half-length run (godot-grill with the user, 2026-12-20)
+
+**History:** since F14 its length is the only one; see there for the numbers now.
 
 Draft & Craft in 10-12 turns, every progression kept in the same order, twice as fast. Beside the full run, to test both.
 
@@ -863,36 +867,22 @@ Draft & Craft in 10-12 turns, every progression kept in the same order, twice as
 
 Unchanged: hand size, plays per challenge, capstone abilities, the run ending the moment the board fills, saves (a run keeps the length it started with; older saves are full runs).
 
-### F14. One mode: Quick replaces the full run, every run is a ghost (the user, 2026-12-20; planned, not built)
+### F14. One mode, every run a ghost (the user, 2026-12-20; built the same day)
 
 | Decision | Choice | By |
 |---|---|---|
-| Modes | The full run is cut; Quick's rules are the one mode, called just the mode's name. Its card in New Game: Play, Race a Ghost | The user |
-| Ghosts | Every finished run can be shared as a ghost from History; "Create a ghost" goes. History also starts a race | The user |
-| A stop | ONE station challenge is drawn and shown above the choice; the player picks 1 of 3 stations to face with it, then visits it | The user (was a challenge for each station) |
-| A race | The ghost's k-th stop's challenge is the player's k-th stop's too; each picks their own station | The user: both work around the same puzzle |
-| The challenges | Requests, restrictions and rules in one pool, spread evenly over the run, still easier to harder | The user: too many fun ones were rarely seen |
+| Modes | One Draft & Craft: the full run is cut, Quick's length is the one. Its card in New Game: Play, Race a Ghost | The user |
+| The board | Station 0 (the opening one), stations 1-6, the finish flag: `DRAFT_STOPS` 1,000 / 3,500 / 6,000 / 12,000 / 22,000 / 35,000, finish 50,000 | The user (the flag's 50,000 and 6 stations); the stops between: assumed |
+| The clock | `DRAFT_TIERS` holds the real rows (12, then the last stays); middle stage from challenge 4, late from 7; the mat grows after stations 1, 2, 3 | Quick's, written out |
+| A stop | ONE challenge, shown above the 3 stations; the player picks which to face it at, then visits it. A tap on a station takes it | The user |
+| Between stations | Every turn has its own challenge: requests most right after a station, harder ones toward the next, and harder further along the board | The user |
+| The pool | All 22 types. Stations 0-2 from the gentle 8 (the 7 requests, Low Branches); stations 3-6 from the other 14 in any order, none twice | The user: 3-6 mixed, not in bands |
+| Where they come from | The run's seed and the place on the board alone (`DraftChallenges`), never the player's cards; the least seen so far first, so each type shows about once a run | So both racers have the same |
+| Ghosts | Every run is recorded; one that reached the finish is a ghost: in the Ghosts list to race, and shared from History's ⧉ (Ghost, or Run Code). Its name is picked as it's shared. Create a Ghost is gone | The user |
+| A race | The ghost's display is faced every turn, stations too (no station display). Same place on the board, same challenge; a stretch the ghost had left by then: its display of the same turn. Each picks their own stations. A lost station still gives its badge and cards. No Reroll | The user; no Reroll: so it stays the same puzzle |
+| Old saves | Older ghosts leave the list; a full or Quick run goes on, on the one board; a race goes on without its ghost | The user |
 
-**The pool, 22 types (proposed).** None twice in a run, and those met longest ago first (kept on the
-device), so all are seen in a few games. A race uses the ghost's. Drawn from the run's seed, never the
-player's cards. A request the deck can't meet is possible: it's the same for both.
-- **Stops 1-2, gentle (8):** the 7 requests (Station Week, Collector, Full Recipe, suit set, common thread, rainbow, grand tour), Low Branches.
-- **Stops 3-4, active (7):** Flood, Cave-In, Short Circuit, Crop Rotation, Day-Old, Keep Off the Grass, closed station.
-- **Stops 5-6, tough (7):** drought, Double Drought, Eclipse, spread out (no 4 of a station), short table, thin stock, Trend Shift.
-
-**Asked (2026-12-20), recommendation first:**
-1. A race's stations: the display to beat as in solo, plus the ghost's score on the same challenge; the ghost's mat faced on the turns between. (Or: no station display in a race, as now.)
-2. Every 3rd turn between stations has a request today: draw it from the same pool, by the turn's place in the run (about 10 challenges a run, not 6). (Or: only stations have one.)
-3. Length: 7 stops / 60,000 stays. (Or 6 / 50,000: 1-2 turns shorter, REVIEW.md 77.)
-4. Old ghosts and full runs in progress: old ghosts leave the list (their challenges go by turn, not by stop); a full run in progress goes on, on the one board, and ends at 60,000.
-5. The name: "Draft & Craft" stays, or "Craft & Draft".
-
-**Steps:**
-1. One board, one length: `quick`, `DRAFT_STOPS` and the double clock become the only ones (the clock's rows written out for real, so `Draft.clock` goes); saves upgraded; New Game's card.
-2. The pool: `Orders` bands, the seed's draw by stop (`DraftStations.stop_order`), the choice's one line over the 3 stations.
-3. Every run recorded (`DraftRace.record` without a race): History's rows share a run or its ghost; Create gone.
-4. The race on solo's flow, challenges by stop; the station's showdown with the ghost's score.
-5. Docs, tests, `you_sim` once for the length; F12 and F13 folded into this one.
+Length (`you_sim`, 24 runs with the user's habits, 2026-12-20): about 17 challenges, 11 for the fastest, 30 for the slowest (Ecosystem); their own runs were 12-22.
 
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.

@@ -33,7 +33,7 @@ func _board(s: Dictionary) -> void:
 	check(not DraftPath.station_due(s), "board: no station before its stop")
 	s.checkLog.append({"v": s.visits, "q": leg.to})
 	check(DraftPath.station_due(s) and DraftPath.board_at(s) == 1, "board: stations chain: right after a station, its stop reached is enough (the user, 2026-12-20)")
-	check(is_equal_approx(DraftPath.free_at(s, float(Data.t("DRAFT_STOPS")[0])), 1.0) and DraftPath.free_at(s, 0.0) == 0.0 and DraftPath.free_at(s, 1e9) == DraftPath.STATIONS, "board: the banked score's place on the board")
+	check(is_equal_approx(DraftPath.free_at(float(Data.t("DRAFT_STOPS")[0])), 1.0) and DraftPath.free_at(0.0) == 0.0 and DraftPath.free_at(1e9) == DraftPath.STATIONS, "board: the banked score's place on the board")
 	s.draft.unmapped = true
 	check(not DraftPath.station_due(s), "board: not before its score is on the board")
 	s.draft.erase("unmapped")
@@ -47,7 +47,7 @@ func _board(s: Dictionary) -> void:
 	end.draft.merge({"phase": "map", "unmapped": true, "n": 30}, true)
 	Draft.set_round(end)
 	end.draft.leg.to -= 1
-	check(not Draft.grand(end) and Orders.draw(end, int(end.visits), null).id != "grand" and Draft.breakpoints(30) == Draft.breakpoints(Draft.LAST), "board: no last turn: past 24, still a challenge")
+	check(not Draft.grand(end) and Orders.draw(end, int(end.visits), null) != null and Draft.breakpoints(30) == Draft.breakpoints(Draft.LAST), "board: no last turn: past 24, still a challenge")
 	Draft.advance(end)
 	check(end.ended and end.draft.won and not Draft.grand(end) and DraftPath.board_at(end) == DraftPath.STATIONS, "board: an older save past its count at the finish: the run's won")
 	var fin := s.duplicate(true)
@@ -70,15 +70,7 @@ func _board(s: Dictionary) -> void:
 		DraftPath.next_leg(t)
 		at.append([t.draft.leg.from, t.draft.leg.to])
 	check(stops.size() == DraftPath.STATIONS and at == [[0.0, float(stops[0])], [float(stops[2]), float(stops[3])], [float(stops[-2]), float(stops[-1])]], "board: fixed stops, the last one the finish")
-	var qd := s.duplicate(true)  # Quick Draft (MECHANICS.md "F13")
-	qd.draft.quick = true
-	qd.draft.n = 4
-	qd.draft.stop = DraftPath.stops_of(true).size() - 1
-	DraftPath.next_leg(qd)
-	var row: Array = Data.t("DRAFT_TIERS")[6]
-	check(Draft.clock(qd) == 7 and Draft.stage(qd) == 1 and Draft.stage_at(Draft.clock(qd)) == 2 and is_equal_approx(Draft.breakpoints(4, qd)[1], row[1] * float(Data.t("DRAFT_QUICK_TARGETS")))
-		and DraftPath.stations(qd) == 7 and qd.draft.leg.to == float(Data.t("DRAFT_QUICK_STOPS")[-1]) and Data.t("DRAFT_QUICK_STOPS").size() == 7
-		and DraftPath.new_nodes(qd).size() == 14 and Draft.breakpoints(4) == Data.t("DRAFT_TIERS")[3], "quick: twice the clock, lower targets, 6 stations, a full run's unchanged")
+	check(DraftPath.new_nodes().size() == 14 and stops[-1] == 50000 and range(1, stops.size() - 1).all(func(i): return stops[i + 1] - stops[i] >= stops[i] - stops[i - 1]), "board: 6 stations, then the finish at 50,000 (the user, 2026-12-20)")
 
 
 ## Every sound the game plays is in data/sounds.json, its files there (a wrong name is only silence).
@@ -128,6 +120,7 @@ func _ready() -> void:
 	_selling_tests()
 	_classic_mat_tests()
 	_safe_area()
+	_challenge_tests()
 	_race_tests()
 	_badge_tests()
 	print("rules_test: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
@@ -699,7 +692,7 @@ func _draft_tests() -> void:
 			d_suit_n[su] = d_suit_n.get(su, 0) + 1
 	check(d_suit_n.size() == 4 and d_suit_n.values().min() >= 5, "gather: no suit is rare over all the stations")
 	check(rolled.size() == 2 and [1, 2, 3, 4].map(Draft.dice) == [1, 2, 3, 3] and Draft.dice(1, true) == 4 and Draft.phase(ds) == "pick" and int(ds.draft.n) == 2 and ds.draft.opts.size() == DraftPacks.OFFER, "draft: an element per breakpoint, up to 3, a station 4; then 2 packs")
-	for pack_n in [5, 12, 13]:  # the last choice of a stage, and the late one's first (n - 1 is the challenge just played)
+	for pack_n in [3, 6, 7]:  # the last choice of a stage, and the late one's first (n - 1 is the challenge just played)
 		var pack_tier := Draft.stage_at(pack_n)
 		for t in 30:
 			for p in DraftPacks.packs(ds, pack_tier):
@@ -712,7 +705,7 @@ func _draft_tests() -> void:
 						or not DraftPacks.open_at(n, pack_tier)):
 					check(false, "draft: a tier %d pack %s holds %s" % [pack_tier, p, o])
 	ds.draft.n = 2
-	check([1, 5, 6, 12, 13].map(Draft.stage_at) == [1, 1, 2, 2, 3] and not DraftPacks.open_at("Computer", 1) and DraftPacks.open_at("Computer", 2) and not DraftPacks.open_at("Rocket", 2) and DraftPacks.open_at("Rocket", 3)
+	check([1, 3, 4, 6, 7].map(Draft.stage_at) == [1, 1, 2, 2, 3] and not DraftPacks.open_at("Computer", 1) and DraftPacks.open_at("Computer", 2) and not DraftPacks.open_at("Rocket", 2) and DraftPacks.open_at("Rocket", 3)
 		and DraftPacks.open_at("Clock", 1) and not DraftPacks.open_at("Sailboat", 1) and DraftPacks.open_at("Sailboat", 2) and DraftPacks.open_at("Water", 1), "stages: which cards come when (the user, 2026-12-14)")
 	var d_mid: Dictionary = ds.duplicate(true)
 	d_mid.draft.n = 8
@@ -821,7 +814,7 @@ func _draft_tests() -> void:
 	ds.checkLog = [{"v": ds.visits, "q": 500.0}]
 	ds.draft.merge({"stop": 0, "leg": {"from": 0.0, "to": 400.0}}, true)  # the next stop's reached
 	Game.start_draft_check()
-	check(Orders.current(ds) == null or Orders.KINDS[Orders.current(ds).id][0] == "request", "draft: the 3rd is a request")
+	check(Orders.current(ds) != null, "draft: a challenge every turn")
 	Draft.finish(ds, 4)
 	check(Draft.phase(ds) == "pick" and DraftPath.board_at(ds) == 0 and not DraftPath.station_due(ds) and not DraftPath.stop_unmapped(ds), "draft: the packs first, the score not on the board yet")
 	check(not DraftPacks.choose_pack(ds, "Nothing") and DraftPacks.choose_pack(ds, ds.draft.opts.filter(func(p): return p.kind != "galactic")[0].name) and ds.emptyElements >= 1, "draft: a tier IV pack, an Unknown Element")
@@ -864,8 +857,7 @@ func _draft_tests() -> void:
 	check(DraftStations.choose_station(ds, "The Ocean") and Draft.phase(ds) == "ready" and Orders.tiers(int(ds.visits)).one == ds.draft.rival.score
 		and Orders.reward_for(ds.draft.rival.score, int(ds.visits)) == 4 and Orders.reward_for(ds.draft.rival.score - 1, int(ds.visits)) == 0, "draft: the station's score is the one breakpoint, the top one")
 	Game.start_draft_check()
-	check(Orders.current(ds) != null and (Orders.tier_ids("request") + Orders.tier_ids("easy")).has(Orders.current(ds).id) and Orders.current(ds).hash() == ds.draft.rival.order.hash()
-		and Draft.kind(6) == "request", "draft: a station's challenge: the one set when it was chosen, from the shared pool's first tier early on")
+	check(Orders.current(ds) != null and DraftChallenges.GENTLE.has(Orders.current(ds).id) and Orders.current(ds).hash() == ds.draft.rival.order.hash(), "draft: a station's challenge: the one set when it was chosen, a gentle one early on")
 	ds.emptyElements = 1
 	check(not Game.reroll_order() and ds.emptyElements == 1, "draft: a station's challenge can't be swapped")
 	# The station rules (MECHANICS.md "F2"), each on a state of its own.
@@ -914,29 +906,18 @@ func _draft_tests() -> void:
 	var r_ds: Dictionary = ds.duplicate(true)
 	r_ds.draft.n = 17
 	var r_bakery := StationDisplay.new(r_ds, "The Bakery").best()
-	check(Orders.tier_ids("hard").has(DraftStations.station_order(r_ds, "The Power Plant").id) and r_bakery.order.hash() == DraftStations.station_order(r_ds, "The Bakery").hash(), "draft: a hard challenge late, the same on its display")
+	check(r_bakery.order.hash() == DraftStations.order(r_ds).hash(), "draft: a station's display faces its challenge too")
 	check(r_bakery.cards.has("Fruit Cake"), "draft: in the second half a display holds its station's capstone")
 	r_ds.draft.merge({"phase": "check", "rival": r_bakery.merged({"station": "The Bakery", "round": Draft.round_of(17)})}, true)
 	Draft.finish(r_ds, 4)
 	DraftStations.choose_badge(r_ds, "")
 	check(not r_ds.draft.opts.has("Fruit Cake") and not r_ds.draft.opts.is_empty(), "draft: a beaten station's capstone never offered (one a run)")
-	r_ds.draft.n = 5
-	check((Orders.tier_ids("request") + Orders.tier_ids("easy")).has(DraftStations.station_order(r_ds, "The Power Plant").id), "draft: a request early on (an easy one if none fits)")
-	r_ds.draft.n = 6
-	check(Orders.tier_ids("easy").has(DraftStations.station_order(r_ds, "The Power Plant").id), "draft: an easy one from challenge 6 on")
-	var r_picks := {}
-	for st in Data.t("STATION_BY_NAME"):
-		r_picks[DraftStations.station_order(r_ds, st).id] = true
 	r_ds.draft.seed = 12345
-	var r_again := DraftStations.station_order(r_ds, "The Power Plant")
-	check(r_picks.size() > 1 and r_again.hash() == DraftStations.station_order(r_ds, "The Power Plant").hash(), "draft: stations' challenges drawn at random, the same each time asked")
-	r_ds.mat = Data.t("ITEM_TIER").keys().filter(r_is_react).slice(0, 3)  # no tier 3 among them
-	r_ds.matPlays = []
-	check(Data.t("STATION_BY_NAME").keys().map(func(st): return DraftStations.bite(r_ds, st)).all(func(b): return b >= 0 and b <= 1), "draft: how much a challenge would have cost the last mat")
+	r_ds.draft.stop = 3
 	var r_offers := range(20).map(func(_i):
 		DraftStations.offer_stations(r_ds)
-		return r_ds.draft.opts)
-	check(r_offers.all(func(o): return o.size() == 3), "draft: 3 stations offered")
+		return [r_ds.draft.opts, r_ds.draft.order, r_ds.draft.rivals.values().map(func(r): return r.order.id)])
+	check(r_offers.all(func(o): return o[0].size() == 3 and o[1].hash() == r_offers[0][1].hash() and o[2].all(func(id): return id == o[1].id)) and DraftChallenges.MIXED.has(r_offers[0][1].id), "draft: 3 stations offered, one challenge for them all, the same each time asked")
 	var d_lost: Dictionary = ds.duplicate(true)
 	Draft.finish(d_lost, 0)
 	check(DraftPay.gathering(d_lost).opts == ["The Ocean"] and DraftPay.offer(d_lost).size() == 1 and int(DraftPay.gathering(d_lost).n) == 2 and d_lost.draft.buyer == "The Ocean" and Draft.phase(d_lost) == "sell", "draft: a station lost to: 1 of its activities, 2 elements, and it still buys cards")
@@ -982,7 +963,7 @@ func _draft_tests() -> void:
 	var d_nodes := DraftPath.new_nodes()
 	for d in d_nodes:
 		d_kinds[d.k] = d_kinds.get(d.k, 0) + 1
-	check(d_nodes.size() == 2 * DraftPath.STATIONS and d_kinds == {"elements": 6, "unknown": 3, "card": 7}, "nodes: 16 in their mix")
+	check(d_nodes.size() == 2 * DraftPath.STATIONS and d_kinds == {"elements": 6, "unknown": d_kinds.unknown, "card": 8 - d_kinds.unknown}, "nodes: 14 in their mix")
 	var dn: Dictionary = ds.duplicate(true)
 	dn.erase("ended")
 	dn.draft = {"phase": "check", "n": 4, "opts": [], "stop": 0, "leg": {"from": 0.0, "to": 1000.0},  # an old save's "up": a card
@@ -1021,12 +1002,14 @@ func _draft_tests() -> void:
 		"draft": {"phase": "check", "n": 14, "opts": [], "rival": {"station": "The Bakery", "round": Draft.round_of(14), "cards": [], "score": 900.0, "order": {"id": "ovenTimer", "p": "The Bakery", "round": Draft.round_of(14)}}}})
 	check(DraftStations.rule(d_rules) == "dayOld" and d_rules.draft.rival.order.id == "dayOld" and d_rules.draft.rival.score == 900, "save: a station chosen keeps its score, with its new rule")
 	check(d_v10.draft.nodes == [{"k": "up"}, {"k": "card"}, {"k": "card"}] and d_v10.draft.prize.cards.size() == 2 and int(d_v10.matExpandSeen) == 1, "save: the board's packs are single finds, the open one kept, no late reveal")
-	var grows := func(quick: bool) -> Array:
-		return range(7).map(func(k):
-			var gs := {"mode": "draft", "draft": {"n": 5, "stop": k, "quick": quick}}
-			Draft.set_round(gs)
-			return gs.demoStage)
-	check(grows.call(true) == [0, 1, 2, 3, 3, 3, 3] and grows.call(false) == [0, 1, 2, 2, 3, 3, 3], "draft: the mat grows after stations 1, 2, 3 in Quick, 1, 2, 4 in the full game (the user, 2026-12-20)")
+	var grows := range(7).map(func(k):
+		var gs := {"mode": "draft", "draft": {"n": 5, "stop": k}}
+		Draft.set_round(gs)
+		return gs.demoStage)
+	check(grows == [0, 1, 2, 3, 3, 3, 3], "draft: the mat grows after stations 1, 2, 3 (the user, 2026-12-20)")
+	var d_v13 := SaveUpgrade.upgrade({"mode": "draft", "saveVersion": 13, "visits": Draft.round_of(15), "demoStage": 3, "items": ["Water"], "elements": {}, "checkLog": [{"v": Draft.round_of(14), "q": 30000.0}],
+		"draft": {"phase": "ready", "n": 15, "stop": 7, "leg": {"from": 60000.0, "to": 90000.0}, "nodes": range(16).map(func(_i): return {"k": "card"}), "queue": [15], "seed": 5, "race": {"rounds": []}}})
+	check(d_v13.draft.stop == 6 and d_v13.draft.leg.to == 50000.0 and d_v13.draft.nodes.size() == 14 and d_v13.draft.queue.is_empty() and d_v13.draft.rounds == [] and not DraftRace.on(d_v13), "save: a full game goes on, on the one board; a race without its ghost")
 	var d_grown := {"mode": "draft", "visits": Draft.round_of(7), "demoStage": 1, "draft": {"phase": "check"}}
 	check(MatExpand.due(d_grown) and not MatExpand.due(d_grown.merged({"matExpandSeen": 1})) and not MatExpand.due({"visits": 7}) and MatExpand.due({"visits": 6, "checkRound": 6}), "expansion: once, in Draft & Craft too; Classic's on its turns")
 	var d_three := ["Wire", "Steel", "Brass"]
@@ -1034,7 +1017,7 @@ func _draft_tests() -> void:
 		"rival": {"station": "Deep Mine", "round": Draft.round_of(4), "cards": d_three, "score": 1.0, "order": null}}}
 	d_v5 = SaveUpgrade.upgrade(d_v5)
 	check(d_v5.draft.rival.score == floorf(DraftStations.rival_score(d_v5, d_three.map(func(n): return Catalog.mat_card(n)), null).total) and d_v5.draft.rival.score > 1, "save: the station faced scores without tier 1 suits")
-	var d_stops := SaveUpgrade.upgrade({"mode": "draft", "saveVersion": 7, "visits": Draft.round_of(4), "items": ["Water"], "elements": {}, "checkLog": [{"v": Draft.round_of(3), "q": 500.0}], "draft": {"phase": "stations", "n": 4, "opts": ["Deep Mine"], "nodes": [], "stop": 0, "tier": 4, "leg": {"from": 0.0, "to": 400.0}, "rivals": {"Deep Mine": {"cards": d_three, "score": 1.0, "order": null}}}})
+	var d_stops := SaveUpgrade.upgrade({"mode": "draft", "saveVersion": 7, "visits": Draft.round_of(4), "items": ["Water"], "elements": {}, "checkLog": [{"v": Draft.round_of(3), "q": 1500.0}], "draft": {"phase": "stations", "n": 4, "opts": ["Deep Mine"], "nodes": [], "stop": 0, "tier": 4, "leg": {"from": 0.0, "to": 400.0}, "rivals": {"Deep Mine": {"cards": d_three, "score": 1.0, "order": null}}}})
 	check(Draft.phase(d_stops) == "pick" and d_stops.draft.opts.size() == DraftPacks.OFFER, "save: a run choosing its station gets its packs first")
 	d_stops.draft.phase = "map"
 	Draft.advance(d_stops)
@@ -1762,101 +1745,136 @@ func _badge_tests() -> void:
 	check(Hand.suit_cards(dr.hand, "metal", dr).all(func(n): return not Mat.is_tier1(Mat.card(dr, n))), "draft: an element never draws a tier 1 card")
 
 
-## Ghost Race (MECHANICS.md "F12"): shared challenges, no opening display, station rounds, no cap, the finish.
+## Every turn's challenge, from the run's seed (MECHANICS.md "F14").
+func _challenge_tests() -> void:
+	var at := func(seed: int, k: int, i: int, more := {}) -> Dictionary:
+		var s := {"mode": "draft", "visits": Draft.round_of(9), "items": ["Glass"], "lastTopStation": "The City", "draft": {"n": 9, "seed": seed, "stop": k, "rounds": [{"s": 1}] + range(i).map(func(_x): return {})}}
+		return DraftChallenges.between(s.merged(more, true))
+	var seen := {}
+	var early := {}
+	var late := {}
+	var twice := 0
+	for seed in 60:
+		var stations := DraftChallenges._stations(seed)
+		check(stations.size() == 7 and stations.slice(0, 3).all(func(id): return DraftChallenges.GENTLE.has(id)) and stations.slice(3).all(func(id): return DraftChallenges.MIXED.has(id))
+			and range(7).all(func(i): return stations.find(stations[i]) == i), "challenges: 7 stations, gentle ones first, none twice")
+		for id in stations:
+			seen[id] = seen.get(id, 0) + 1
+		for k in 7:
+			var leg := range(3).map(func(i): return at.call(seed, k, i).id)
+			twice += int(leg[0] == leg[1] or leg[1] == leg[2] or leg[0] == leg[2] or leg.has(stations[k]))
+			for id in leg:
+				seen[id] = seen.get(id, 0) + 1
+			var kind := func(id): return Orders.KINDS[id][0] if Orders.KINDS[id][0] == "request" else Orders.KINDS[id][1]
+			early[kind.call(leg[0])] = early.get(kind.call(leg[0]), 0) + 1
+			late[kind.call(leg[2])] = late.get(kind.call(leg[2]), 0) + 1
+	check(twice == 0, "challenges: none twice in a stretch, nor the station's own")
+	check(early.request > late.request and late.hard > 2 * early.get("hard", 0) and late.hard > late.request, "challenges: requests right after a station, hard ones before the next: %s, %s" % [early, late])
+	var counts: Array = seen.values()
+	check(seen.size() == 22 and counts.max() < 4 * counts.min(), "challenges: every type, about as often: %s" % seen)
+	check(at.call(5, 2, 1).hash() == at.call(5, 2, 1, {"items": ["Wire", "Steel"], "matPlays": [], "elements": {"earth": 3.0}}).hash(), "challenges: never the player's cards")
+	check(range(12).all(func(i): return Orders.KINDS.has(at.call(5, 6, i).id)), "challenges: a long stretch still has one a turn")
+	var o: Dictionary = at.call(5, 2, 1)
+	var s := {"mode": "draft", "visits": Draft.round_of(9), "items": ["Glass"], "draft": {"n": 9, "seed": 5, "stop": 2, "rounds": [{"s": 1}, {}]}}
+	check(range(10).all(func(_i): return Orders.draw(s, int(s.visits), o).id != o.id), "challenges: a Reroll is another")
+
+
+## Ghost Race (MECHANICS.md "F12", "F14"): a finished run is a ghost; racing it is the same run, on its challenges, against its displays.
 func _race_tests() -> void:
-	Game.start_draft(true)
+	var keep_auto := Progress.autosave
+	Progress.autosave = false
+	Game.start_draft()
 	var s := Game.state
-	check(DraftRace.on(s) and s.draft.race.nick.split(" ").size() == 2, "race: a race with a nickname")
-	var other := {"mode": "draft", "draft": {"race": {"seed": s.draft.race.seed, "stations": []}}, "items": []}
-	var same := true
-	for n in range(1, 30):
-		var o = DraftRace.order(s, n)
-		var o2 = DraftRace.order(other, n)
-		if (o == null) != (o2 == null) or o != null and (o.id != o2.id or o.p != o2.p):
-			same = false
-		if n <= 2 and o != null or n > 2 and (o == null or not DraftRace.pool(n).has(o.id)):
-			check(false, "race: round %d's challenge %s" % [n, o])
-	check(same, "race: the same challenges from the same seed, whatever the deck")
-	check(DraftRace.pool(4) == DraftRace.REQUESTS and DraftRace.pool(8).has("lowBranches") and not DraftRace.pool(8).has("flood") and DraftRace.pool(12).has("flood") and not DraftRace.pool(12).has("trendShift"), "race: requests, then the easy ones, then the hard ones (the shared pool)")
 	s.draft.opts = ["Coral Reef", "Robot", "Homestead"]
 	Draft.begin(s, "Coral Reef")
 	for i in DraftPacks.START:
 		Game.draft_do(DraftPacks.open_start_pack)
-	check(Draft.phase(s) == "ready" and DraftStations.rival(s, int(s.visits)) == null, "race: an ordinary first round, no display")
+	check(not DraftRace.on(s) and DraftStations.rival(s, int(s.visits)) != null, "ghost: a run as any, its opening station")
 	Draft.welcome(s)
 	DraftPay.gather(s, "The Ocean")
 	Game.start_draft_check()
-	check(Orders.current(s) == null, "race: round 1 has no challenge")
+	var first = Orders.current(s)
 	Game.finish_draft_check()
-	check(s.draft.race.rounds.size() == 1 and s.draft.race.rounds[0].q == 0.0 and s.draft.has("leg"), "race: the round recorded")
-	s.draft.race.stations.append(int(s.draft.n))
-	s.draft.phase = "check"
-	var stop := int(s.draft.get("stop", 0))
+	check(s.draft.rounds.size() == 1 and s.draft.rounds[0].s == 1 and s.draft.rounds[0].o.id == first.id, "ghost: its first round kept, a station's, its challenge with it")
+	Draft.advance(s)
+	Game.start_draft_check()
+	var second = Orders.current(s)
+	check(second != null, "draft: a challenge every turn")
 	Game.finish_draft_check()
-	check(Draft.phase(s) == "stations" and s.draft.opts.size() == 3 and int(s.draft.stop) == stop + 1 and not Draft.waiting(s), "race: after a station round, lost too, 3 stations on the mat")
-	var st: String = s.draft.opts[0]
-	check(DraftStations.choose_station(s, st) and Draft.phase(s) in ["badges", "cards"] and s.draft.buyer == st and DraftStations.rival(s, int(s.visits)) == null, "race: the station visited: its badges, no display")
-	s.draft.n = 30
-	s.draft.phase = "check"
-	Draft.set_round(s)
-	s.draft.erase("gather")
+	check(not s.draft.rounds[1].has("s") and s.draft.rounds[1].o.id == second.id and not DraftRace.can_keep(s), "ghost: the next one, not a station's; no ghost of an unfinished run")
+	s.draft.merge({"stop": DraftPath.STATIONS - 1, "leg": {"from": 0.0, "to": 0.0}, "phase": "map"}, true)
+	Draft.advance(s)
+	check(s.ended and s.draft.won and DraftRace.can_keep(s) and not DraftRace.can_keep(s.merged({"dev": true})) and s.draft.rounds[-1].a == DraftPath.STATIONS, "ghost: at the finish, the run can be one")
+	Progress.record_history()
+	var g: Dictionary = GhostCodes.clean(JSON.parse_string(JSON.stringify(Progress.history[0].ghost)))
+	check(Progress.all_ghosts().has(Progress.history[0].ghost) and g.stations == [1] and g.rounds.size() == 2 and g.seed == int(s.draft.seed) and g.cap == "Coral Reef", "ghost: in History and the ghosts to race; the same once sent and fetched")
+	Progress.history.pop_front()
+	# Racing it: the same challenges, its displays, its stations given win or lose.
+	Game.start_draft(g)
+	var r := Game.state
+	r.draft.opts = ["Robot"]
+	Draft.begin(r, "Robot")
+	for i in DraftPacks.START:
+		Game.draft_do(DraftPacks.open_start_pack)
+	var foe = DraftStations.rival(r, int(r.visits))
+	check(DraftRace.on(r) and foe.nick == g.nick and foe.order.id == first.id and foe.has("ghost"), "race: the ghost's display at the opening station, on its challenge")
+	Draft.welcome(r)
+	DraftPay.gather(r, "The Ocean")
+	Game.start_draft_check()
+	g.rounds[0].q = 1e9
+	r.draft.rival.score = 1e9
 	Game.finish_draft_check()
-	check(not s.get("ended") and int(s.draft.n) == 31, "race: no cap")
-	s.draft.stop = DraftPath.STATIONS - 1
-	s.draft.leg = {"from": 0.0, "to": 0.0}
-	s.draft.phase = "map"
-	s.draft.erase("unmapped")
-	var keep_auto := Progress.autosave
-	Progress.autosave = false
-	var had := Progress.ghosts.size()
-	Game.draft_do(Draft.advance)
-	check(s.ended and s.draft.won and not Draft.grand(s) and Progress.ghosts.size() == had + 1 and Progress.ghosts[0].nick == s.draft.race.nick, "race: the finish ends it, the ghost kept")
-	Game.draft_do(Draft.advance)
-	check(Progress.ghosts.size() == had + 1, "race: kept once")
-	Progress.ghosts.pop_front()
-	# Racing a ghost: its seed, its rounds as rivals (only real cards), first to the finish.
-	var g := {"nick": "Brave Otter", "cap": "Coral Reef", "seed": 5, "deck": ["Glass"], "rounds": [{"m": ["Glass", "Bogus"], "q": 50.0, "b": []}, {"m": [], "q": 60.0}]}
+	check(Draft.phase(r) in ["badges", "cards"] and int(r.draft.n) == 2, "race: a station lost to the ghost still gives its badge and cards")
+	r.draft.merge({"phase": "ready", "opts": []}, true)
+	r.draft.erase("unmapped")
+	Game.start_draft_check()
+	check(Orders.current(r).id == second.id and str(Orders.current(r).p) == str(second.p) and DraftRace.foe(r).score == g.rounds[1].q, "race: the next turn the ghost's challenge and display")
+	check(Orders.draw(r, int(r.visits), Orders.current(r)) == null, "race: no Reroll, both have the same")
+	var long := {"nick": "Brave Otter", "cap": "Coral Reef", "seed": 5, "v": DraftRace.FORMAT, "deck": ["Glass"], "stations": [1, 4], "rounds": range(6).map(func(i): return {"m": ["Glass", "Bogus"], "q": 10.0 * (i + 1), "b": [], "a": i / 3.0})}
+	check(DraftRace.round_at(long, 0, -1) == 1 and DraftRace.round_at(long, 0, 1) == 3 and DraftRace.round_at(long, 0, 2) == 0 and DraftRace.round_at(long, 1, -1) == 4 and DraftRace.round_at(long, 1, 1) == 6 and DraftRace.round_at(long, 1, 2) == 0 and DraftRace.round_at(long, 2, -1) == 0,
+		"race: the ghost's round at each place of the board")
+	Game.start_draft(long)
+	r = Game.state
+	r.draft.merge({"n": 5, "stop": 1, "rounds": [{"s": 1}, {}, {}, {"s": 1}], "phase": "stations"}, true)
+	Draft.set_round(r)
+	DraftStations.offer_stations(r)
+	check(r.draft.opts.size() == 3 and r.draft.rivals.is_empty() and DraftStations.choose_station(r, r.draft.opts[1]) and DraftRace.foe(r).cards == ["Glass"] and DraftStations.rival(r, int(r.visits)).score == 50.0,
+		"race: the station still chosen; a stretch the ghost hadn't: its display of the same round, real cards only")
 	var at_end := func(k: int, mine: float, done: bool) -> Dictionary:
-		Game.start_draft(true, g)
-		var r := Game.state
-		r.draft.race.rounds = range(k).map(func(i): return {"q": 0.0})
-		r.checkLog = [{"v": Draft.round_of(1), "q": mine}]
-		r.draft.merge({"n": k + 1, "phase": "map", "stop": DraftPath.STATIONS - 1 if done else 0, "leg": {"from": 0.0, "to": 0.0 if done else 9999.0}}, true)
-		Draft.advance(r)
-		return r
-	var f = DraftRace.foe(at_end.call(0, 0, false), 1)
-	check(f != null and f.cards == ["Glass"] and f.score == 50.0 and f.nick == "Brave Otter" and DraftRace.foe(Game.state, 3) == null and int(Game.state.draft.race.seed) == 5, "race: a ghost's round as the rival, its seed")
-	check(is_equal_approx(DraftRace.ghost_at(g, 1), DraftPath.STATIONS * 50.0 / 110.0) and DraftRace.ghost_quarks(g, 2) == 110.0, "race: the ghost's bar and Quarks by round")
+		var short := long.merged({"rounds": [{"m": [], "q": 50.0, "b": [], "a": 1.0}, {"m": [], "q": 60.0, "b": [], "a": 7.0}], "stations": [1]}, true)
+		Game.start_draft(short)
+		var e := Game.state
+		e.draft.rounds = range(k).map(func(i): return {"q": 0.0})
+		e.checkLog = [{"v": Draft.round_of(1), "q": mine}]
+		e.draft.merge({"n": k + 1, "phase": "map", "stop": DraftPath.STATIONS - 1 if done else 0, "leg": {"from": 0.0, "to": 0.0 if done else 9999.0}}, true)
+		Draft.advance(e)
+		return e
+	check(DraftRace.ghost_at(long, 4) == 1.0 and DraftRace.ghost_quarks(long, 2) == 30.0, "race: the ghost's bar and Quarks by round")
 	var lost: Dictionary = at_end.call(2, 0, false)
-	check(lost.ended and not lost.draft.won and lost.draft.race.result == "lost" and not lost.draft.race.get("done"), "race: the ghost finished first: lost")
+	check(lost.ended and not lost.draft.won and lost.draft.race.result == "lost" and not DraftRace.can_keep(lost), "race: the ghost finished first: lost, no ghost")
 	var won: Dictionary = at_end.call(1, 0, true)
-	check(won.ended and won.draft.won and won.draft.race.result == "won" and won.draft.race.done and won.draft.race.rounds[0].a == DraftPath.STATIONS, "race: finished first: won")
+	check(won.ended and won.draft.won and won.draft.race.result == "won" and won.draft.rounds[0].a == DraftPath.STATIONS and DraftRace.can_keep(won), "race: finished first: won, a ghost too")
 	check(at_end.call(2, 110, true).draft.race.result == "tie" and at_end.call(2, 111, true).draft.race.result == "won" and at_end.call(2, 109, true).draft.race.result == "lost", "race: the same round: more Quarks wins, the same a tie")
 	# A ghost from outside: only listed nicknames, real cards and badges get in.
-	var raw := {"nick": "Brave Otter", "cap": "Coral Reef", "seed": 5.0, "deck": ["Glass", "<b>hi</b>"], "rounds": [{"m": ["Glass", "Bogus", 3], "q": 50.0, "b": ["nope"], "u": {"Glass": 9, "X": 1}, "k": {"Glass": "x"}}]}
+	var raw := {"nick": "Brave Otter", "cap": "Coral Reef", "seed": 5.0, "v": 2.0, "stations": [1.0], "deck": ["Glass", "<b>hi</b>"], "rounds": [{"m": ["Glass", "Bogus", 3], "q": 50.0, "b": ["nope"], "u": {"Glass": 9, "X": 1}, "k": {"Glass": "x"}}]}
 	var c := GhostCodes.clean(raw)
 	check(c.nick == "Brave Otter" and c.seed == 5 and c.deck == ["Glass"] and c.rounds[0].m == ["Glass"] and c.rounds[0].b.is_empty() and c.rounds[0].u == {"Glass": Draft.GOLD} and not c.rounds[0].has("k") and c.quarks == 50.0,
 		"race: a loaded ghost is cleaned")
-	check(GhostCodes.clean(raw.merged({"nick": "Rude Word"}, true)).is_empty() and GhostCodes.clean(raw.merged({"cap": "Glass"}, true)).is_empty() and GhostCodes.clean(raw.merged({"rounds": []}, true)).is_empty() and GhostCodes.clean("x").is_empty(),
-		"race: not a ghost: refused")
-	# A ghost's own challenges raced as they were; marks and challenges kept, unknown ones dropped; Mirrors as their card.
+	check([{"nick": "Rude Word"}, {"cap": "Glass"}, {"rounds": []}, {"v": 1}, {"stations": [2]}, {"stations": [9]}].all(func(bad): return GhostCodes.clean(raw.merged(bad, true)).is_empty()) and GhostCodes.clean("x").is_empty(),
+		"race: not a ghost, or an older one: refused")
+	# Marks and challenges kept, unknown ones dropped; Mirrors as their card.
 	var gk := GhostCodes.clean(raw.merged({"rounds": [{"m": ["Glass"], "q": 5.0, "k": {"Glass": "meteorite", "Glass2": "x"}, "o": {"id": "drought", "p": "metal"}},
-		{"m": [], "q": 1.0, "o": {"id": "drought", "p": "<b>"}}, {"m": [], "q": 1.0, "o": null}]}, true))
-	check(gk.rounds[0].k == {"Glass": "meteorite"} and gk.rounds[0].o == {"id": "drought", "p": "metal"} and not gk.rounds[1].has("o") and gk.rounds[2].has("o") and gk.rounds[2].o == null,
+		{"m": [], "q": 1.0, "o": {"id": "drought", "p": "<b>"}}, {"m": [], "q": 1.0, "o": {"id": "trendShift", "p": "The City"}}]}, true))
+	check(gk.rounds[0].k == {"Glass": "meteorite"} and gk.rounds[0].o == {"id": "drought", "p": "metal"} and not gk.rounds[1].has("o") and gk.rounds[2].o.p == "The City",
 		"race: a loaded ghost keeps its marks and challenges, unknown ones dropped")
-	Game.start_draft(true, gk)
-	var ro: Dictionary = Game.state
-	check(DraftRace.order(ro, 1).id == "drought" and DraftRace.order(ro, 1).p == "metal" and DraftRace.order(ro, 3) == null and DraftRace.order(ro, 2) == DraftRace.order(ro, 2), "race: the ghost's own challenges raced")
-	var rs: Array = range(3, 40).map(func(n): return DraftRace._id(77, n))
-	check(range(rs.size() - 1).all(func(i): return rs[i] != rs[i + 1]), "race: never the same challenge twice in a row")
-	Game.start_draft(true)
+	Game.start_draft()
 	var mr: Dictionary = Game.state
 	mr.mirrors = {"Mirror": "Glass"}
 	mr.items = ["Glass", "Mirror"]
 	mr.mat = ["Mirror"]
 	mr.ups = {"Mirror": 1}
 	DraftRace.record(mr, 10.0)
-	check(mr.draft.race.rounds[-1].m == ["Glass"] and mr.draft.race.rounds[-1].u == {"Glass": 1} and DraftRace.to_ghost(mr).deck == ["Glass", "Glass"], "race: a Mirror recorded as the card it copies")
+	check(mr.draft.rounds[-1].m == ["Glass"] and mr.draft.rounds[-1].u == {"Glass": 1} and DraftRace.to_ghost(mr).deck == ["Glass", "Glass"], "race: a Mirror recorded as the card it copies")
 	GhostCodes._built = null
 	check(GhostCodes.built_in().all(func(b): return b.builtin and b.nick != ""), "race: the built-in ghosts load, cleaned")
 	Progress.autosave = keep_auto

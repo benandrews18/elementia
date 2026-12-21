@@ -113,18 +113,18 @@ static func key(o: Dictionary) -> String:
 ## preferring ones not used this run. null when none.
 static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 	var last := int(Data.t("RUN_COMPLETE_VISIT"))
-	var dn := Draft.number(round)  # Draft & Craft's own: none, a request, the station's (set when it was chosen)
+	var dn := Draft.number(round)  # Draft & Craft's own: the station's (set when it was chosen), else the board's
 	var foe = DraftStations.rival(s, round) if dn > 0 else null
 	if foe != null:
 		return foe.get("order")
-	if dn > 0 and DraftRace.on(s):  # a Ghost Race's: the shared list's (MECHANICS.md "F12")
-		return DraftRace.order(s, dn)
 	if round == last or dn > 0 and Draft.grand(s):  # Classic's last round; a Draft run's only in an older save
 		return {"id": "grand", "p": null, "round": round}
-	if dn == 0 and round > last or dn > 0 and Draft.kind(dn) == "":
+	if dn > 0:
+		return DraftChallenges.between(s, avoid if avoid != null and int(avoid.round) == round else null)  # avoid: the one before, or a Reroll's
+	if round > last:
 		return null
-	var kind := Draft.kind(dn) if dn > 0 else "request" if round <= int(Data.t("ORDER_LAST_REQUEST")) else "restriction"
-	var level = null if kind == "request" else "hard" if (dn > 6 if dn > 0 else round >= int(Data.t("ORDER_HARD_FROM"))) else "easy"
+	var kind := "request" if round <= int(Data.t("ORDER_LAST_REQUEST")) else "restriction"
+	var level = null if kind == "request" else "hard" if round >= int(Data.t("ORDER_HARD_FROM")) else "easy"
 	var all := candidates(s, "request" if kind == "request" else level, round, avoid)
 	var used: Array = Util.get_or(s, "usedOrders", [])
 	var fresh := all.filter(func(o): return not used.has(key(o)))
@@ -147,7 +147,7 @@ static func candidates(s: Dictionary, tier: String, round: int, avoid: Variant =
 			if id == "eclipse":
 				o.of = DraftStations.main_suit(s)
 			if id == "keepOffGrass":
-				o.of = half_pair(hash([round, int(Util.get_or(s, "draft", {}).get("seed", 0)), s.items.size()]))
+				o.of = half_pair(hash([round, 0, s.items.size()]))
 			if avoid == null or key(o) != key(avoid):
 				all.append(o)
 	return all

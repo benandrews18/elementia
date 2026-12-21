@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- Draft & Craft is one mode now: 6 stations and a finish flag at 50,000 Quarks (about 12-20 turns). The full-length game and Quick are gone; a game you left goes on, on the new board.
+- Draft & Craft: every turn has its own challenge. Requests come most right after a station, tougher ones just before the next. All 22 kinds are in one mix, so you see nearly all of them in a game (Flood and Cave-In too).
+- Draft & Craft: at a station stop you see the challenge first, above the 3 stations. Pick which one to face it at.
+- Ghosts: any Draft & Craft game you finish can be raced. In History, tap ⧉ on it and choose Ghost to get a code for a friend, or Run Code. Create a Ghost is gone.
+- Race a Ghost: you face the ghost's display every turn, stations too, on the same challenges it had. You each choose your own stations.
+- Ghosts from before this update can't be raced any more.
 - The other game modes (Hard, Zen, Missions, Draft & Craft) open after your second challenge in Classic, around turn 6 (was a whole finished game). A window tells you when they do.
 - The game now waits while the title screen or Settings is open: nothing plays or pops up behind them.
 - Continue goes straight back to a Classic challenge you left (it showed the map).

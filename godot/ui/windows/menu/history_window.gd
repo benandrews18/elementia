@@ -19,7 +19,7 @@ const SCENE := "res://ui/windows/menu/history_window.tscn"
 static var dev_tab := false  # Dev runs shown (kept while the game runs)
 static var _as_ghosts := false  # the next one opened is the Ghosts list
 
-var _ghosts := false  # Ghost Race's list (MECHANICS.md "F12"): the ghosts kept, Create a Ghost over them
+var _ghosts := false  # the ghosts to race instead (MECHANICS.md "F12"), Enter a Code over them
 
 var _empty_text := ""  # the scene's (real runs)
 var _open := {}  # run index -> its log shown
@@ -42,20 +42,15 @@ func _ready() -> void:
 	$Window.icon = Data.icon("👻" if _ghosts else "ui:history")  # left out if the game has no image for it
 	if _ghosts:
 		$Window.title = "Ghosts"
-		$Window/Content/Empty.text = "No ghosts yet. Finish a Ghost Race to make one!"
+		$Window/Content/Empty.text = "No ghosts yet. Finish a Draft & Craft game to make one!"
 		$Window/Export.visible = false
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		for b in [["Create", "create"], ["Quick", "quick"], ["Enter a Code", "enter"]]:  # Quick: a Quick Draft ghost
-			var p: Control = Tok.make("res://ui/pieces/pill_button.tscn")
-			p.get_node("Text").text = b[0]
-			p.custom_minimum_size = Vector2(0, 46)
-			p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			p.set_meta("cmp", "ghosts:" + b[1])
-			p.gui_input.connect(func(ev): if Tap.tap(ev): _ghost_button(b[1]))
-			row.add_child(p)
-		$Window/Content.add_child(row)
-		$Window/Content.move_child(row, 0)
+		var p: Control = Tok.make("res://ui/pieces/pill_button.tscn")
+		p.get_node("Text").text = "Enter a Code"
+		p.custom_minimum_size = Vector2(0, 46)
+		p.set_meta("cmp", "ghosts:enter")
+		p.gui_input.connect(func(ev): if Tap.tap(ev): _enter())
+		$Window/Content.add_child(p)
+		$Window/Content.move_child(p, 0)
 	var ex: Control = $Window/Export
 	var glyph := Tok.copy_glyph(HistEntry.MUTE, 12)
 	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -103,17 +98,20 @@ func _build() -> void:
 				_open[at] = true
 			_build())
 		var run: Dictionary = runs[i]
-		e.copied.connect(func(): GhostCode.share_runs(App.current, [run]))
+		e.copied.connect(func(): _share_run(run))
 		rows.add_child(e)
 
 
-## Create a Ghost: its name first, then the race; Enter a Code: the ghost fetched, then race it?
-func _ghost_button(id: String) -> void:
-	if id in ["create", "quick"]:
-		GhostCode.pick_name(App.current, func(nick: String):
-			queue_free()
-			App.current.run_flow.race({}, nick, id == "quick"))
-		return
+## A run's ⧉. One that reached Draft & Craft's finish: as a ghost to race, or as a run.
+func _share_run(run: Dictionary) -> void:
+	if run.has("ghost"):
+		GhostCode.share_either(App.current, run)
+	else:
+		GhostCode.share_runs(App.current, [run])
+
+
+## Enter a Code: the ghost fetched, then race it?
+func _enter() -> void:
 	GhostCode.enter(App.current, func(g: Dictionary):
 		_build()
 		_ask_race(g))
@@ -132,7 +130,7 @@ func _ghost_row(g: Dictionary) -> HistEntry:
 		"capstones": [g.cap] if Data.t("ITEM_TIER").has(str(g.get("cap", ""))) else []}, false)
 	e.set_meta("cmp", "ghost:" + str(g.get("nick", "")))
 	e.toggled.connect(_ask_race.bind(g))
-	e.copied.connect(func(): GhostCode.share(App.current, g))  # its ⧉: the code to send
+	e.copied.connect(func(): GhostCode.share(App.current, g, _build))  # its ⧉: the code to send
 	e.get_node("Body/Line/Copy").visible = not g.get("builtin", false)  # the game's own: everyone has it
 	return e
 
@@ -142,7 +140,7 @@ func _dev() -> bool:
 
 
 func _runs() -> Array:
-	return Progress.ghosts + GhostCodes.built_in() if _ghosts else Progress.dev_history if _dev() else Progress.history
+	return Progress.all_ghosts() + GhostCodes.built_in() if _ghosts else Progress.dev_history if _dev() else Progress.history
 
 
 ## ⧉ Share: every run under one code.

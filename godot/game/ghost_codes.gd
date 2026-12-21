@@ -82,10 +82,12 @@ static func _order(o: Variant) -> Variant:
 		ok = suits.has(p)
 	elif id == "doubleDrought":
 		ok = p is String and Array(p.split("|")).size() == 2 and Array(p.split("|")).all(func(x): return suits.has(x))
+	elif id == "trendShift":  # the station its last display was led by
+		ok = stations.has(p)
 	elif rules.has(id):
 		ok = p == rules[id]
 	else:
-		ok = id in DraftRace.REQUESTS + DraftRace.RESTRICTIONS and p == null
+		ok = id in DraftChallenges.GENTLE + DraftChallenges.MIXED and p == null
 	return {"id": id, "p": p} if ok else null
 
 
@@ -101,7 +103,7 @@ static func clean(v: Variant) -> Dictionary:
 	if nick.size() != 2 or not words[0].has(nick[0]) or not words[1].has(nick[1]) or tiers.get(cap) != "CAPSTONE":
 		return {}
 	var rounds = v.get("rounds")
-	if not rounds is Array or rounds.is_empty() or rounds.size() > MAX_ROUNDS or not (v.get("seed") is float or v.get("seed") is int):
+	if not rounds is Array or rounds.is_empty() or rounds.size() > MAX_ROUNDS or not (v.get("seed") is float or v.get("seed") is int) or not (v.get("v") is float or v.get("v") is int) or int(v.v) < DraftRace.FORMAT:
 		return {}
 	var card := func(c): return c is String and tiers.has(c)
 	var out_rounds := []
@@ -131,7 +133,12 @@ static func clean(v: Variant) -> Dictionary:
 		if r.get("a") is float or r.get("a") is int:
 			e.a = clampf(float(r.a), 0, DraftPath.STATIONS)
 		out_rounds.append(e)
-	var stations: Array = Array(v.get("stations", [])).filter(func(n): return n is float or n is int).map(func(n): return int(n)) if v.get("stations") is Array else []
+	var stations := []  # its stations' rounds, in order, the first its opening
+	for n in v.get("stations") if v.get("stations") is Array else []:
+		if (n is float or n is int) and int(n) > (stations[-1] if stations else 0) and int(n) <= out_rounds.size():
+			stations.append(int(n))
+	if stations.is_empty() or stations[0] != 1:
+		return {}
 	return {"nick": " ".join(nick), "cap": cap, "seed": int(v.seed), "rounds": out_rounds, "n": out_rounds.size(),
-		"quarks": out_rounds.reduce(func(a, r): return a + r.q, 0.0), "stations": stations, "quick": v.get("quick") == true,
+		"quarks": out_rounds.reduce(func(a, r): return a + r.q, 0.0), "stations": stations, "v": DraftRace.FORMAT,
 		"deck": Array(v.get("deck", [])).filter(card) if v.get("deck") is Array else [], "date": str(v.get("date", "")).left(30)}

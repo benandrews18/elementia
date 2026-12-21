@@ -39,8 +39,6 @@ static func title_text() -> String:
 		return "Mission Complete!" if int(s.get("missionStars", 0)) > 0 else "So Close!"
 	if DraftRace.on(s):  # a Ghost Race (MECHANICS.md "F12")
 		var g := DraftRace.ghost_of(s)
-		if g.is_empty():
-			return "You Finished!"
 		return {"won": "You Won!", "lost": "%s Won!" % g.nick, "tie": "It's a Tie!"}.get(s.draft.race.get("result", ""), "Game Over")
 	if Draft.on(s):
 		return "You Win!"  # a solo run's end, at the finish or its last challenge (the user, 2026-12-20; was "Game Over" short of it)
@@ -128,7 +126,7 @@ func _stars(n: int) -> Control:
 
 ## A race's top line: each side's capstone, name and Quarks; a tap on the ghost's side: its deck.
 func _versus(s: Dictionary, g: Dictionary) -> Control:
-	var k: int = s.draft.race.rounds.size()
+	var k: int = s.draft.rounds.size()
 	var sides := [[str(s.draft.get("cap", "")), "You", Draft.quarks(s)], [str(g.get("cap", "")), str(g.nick), DraftRace.ghost_quarks(g, k)]]
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -263,8 +261,8 @@ func _stats(s: Dictionary, m: Dictionary) -> Control:
 		st = [["TURNS", int(s.visits)], ["ITEMS", s.items.size()]]
 		if m.has("score"):
 			st.append(["QUARKS", Mat.score(Mat.on_mat(s), s, {}).total])
-	elif DraftRace.on(s) and not DraftRace.ghost_of(s).is_empty():
-		st = [["ROUNDS", s.draft.race.rounds.size()], ["CARDS", s.items.size()]]
+	elif DraftRace.on(s):
+		st = [["TURNS", s.draft.rounds.size()], ["CARDS", s.items.size()]]
 	elif Draft.on(s):
 		st = [["QUARKS", q], ["CARDS", s.items.size()], ["TURNS", int(s.draft.get("n", 0))]]
 	else:

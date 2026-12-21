@@ -122,12 +122,12 @@ func _start_mode(mode := "classic") -> void:
 		app.opening = true
 		MissionsWindow.show_on(app)
 		return
-	if mode == "race":  # the ghosts to race, or Create a Ghost (MECHANICS.md "F12")
+	if mode == "race":  # the ghosts to race, (MECHANICS.md "F12")
 		HistoryWindow.show_ghosts(app)
 		return
-	if mode in ["draft", "quick"]:
+	if mode == "draft":
 		app.opening = false
-		Game.start_draft(false, {}, "", mode == "quick")
+		Game.start_draft()
 		return
 	var c := CapstoneChoice.make()
 	c.mode = mode
@@ -135,11 +135,11 @@ func _start_mode(mode := "classic") -> void:
 	app.add_child(c)
 
 
-## A Ghost Race against g ({}: Create a Ghost); the run before ends first (Rematch, the ghost list).
-func race(g := {}, nick := "", quick := false) -> void:
+## A Ghost Race against g; the run before ends first (Rematch, the ghost list).
+func race(g: Dictionary) -> void:
 	app.end_run()
 	app.opening = false
-	Game.start_draft(true, g, nick, quick)
+	Game.start_draft(g)
 
 
 ## A mission's curtain, its name and goal on it.

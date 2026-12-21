@@ -24,10 +24,10 @@ func _init(s: Dictionary, station: String, most := INF) -> void:
 	_run = s
 	_most = most
 	_least = minf(DraftStations.station_least(s), most) if most != DraftStations.OPENING else most * NEAR
-	_order = DraftStations.station_order(s, station)
+	_order = DraftStations.order(s)
 	_station = station
 	_own = DraftPacks.pool(s, DraftPacks.PLAIN, "", true).filter(func(n): return Catalog.mat_card(n).stations.has(station) and DraftPacks.rare_ok(n))
-	_with_cap = [Catalog.mat_card(Catalog.station(station).capstone[1])] if Draft.clock(s) >= Draft.LATE else []
+	_with_cap = [Catalog.mat_card(Catalog.station(station).capstone[1])] if int(s.draft.n) >= Draft.LATE else []
 
 
 ## One more board tried; true once there's no more to try.

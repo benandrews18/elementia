@@ -106,7 +106,7 @@ the printed cards, old experiments), `art_reference/` (source art sheets),
 | todo | the To-Do List tray (the hub's button): goals and pinned items |
 | flow | a node on the App that runs a moment with several steps (`ui/flow/`) |
 | capstone | the big item a run aims for |
-| ghost | a recorded run raced in Ghost Race |
+| ghost | a finished Draft & Craft run others can race |
 
 ## Checks
 

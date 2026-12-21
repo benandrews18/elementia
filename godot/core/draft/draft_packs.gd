@@ -174,7 +174,7 @@ const OWNED_ODDS := 0.35  # a card the deck has stays in a pack's pool this ofte
 
 ## The upgrades these cards come with, {name: 1 silver, 2 gold}.
 static func roll_shine(s: Dictionary, names: Array) -> Dictionary:
-	var k := clampf((Draft.clock(s, int(s.draft.n) - 1) - 1) / float(Draft.LAST - 1), 0, 1)  # n is the next challenge's: the one just played's odds
+	var k := clampf((int(s.draft.n) - 2) / float(Draft.LAST - 1), 0, 1)  # n is the next challenge's: the one just played's odds
 	var out := {}
 	for n in names:
 		var r := Rng.next()
@@ -238,8 +238,7 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 		if not cap.is_empty():
 			var st: String = Catalog.entry(cap[0]).station
 			s.draft.welcome = st
-			if not DraftRace.on(s):  # a race opens with an ordinary round (the user, 2026-12-18)
-				s.draft.rival = StationDisplay.new(s, st, DraftStations.OPENING).best().merged({"station": st, "round": int(s.visits)})
+			DraftStations.face(s, st, {} if DraftRace.on(s) else StationDisplay.new(s, st, DraftStations.OPENING).best())
 		Draft.now_ready(s)
 	return got
 
@@ -295,7 +294,7 @@ static func reroll(s: Dictionary) -> bool:
 # ---- Tier IV and galactic packs (MECHANICS.md "F2")
 
 const TOP := {"kind": "top", "name": "Tier IV"}
-const TOP_ODDS := [[Draft.LATE, 0.45], [19, 1.0]]  # [from the challenge just played, the chance], once a run
+const TOP_ODDS := [[Draft.LATE, 0.45], [10, 1.0]]  # [from the challenge just played, the chance], once a run
 
 
 ## The tier 3 cards with the most points: the top quarter.
@@ -307,7 +306,7 @@ static func top_cards() -> Array:
 
 ## Now and then one of the packs on offer is Tier IV's or a galactic one.
 static func _special_packs(s: Dictionary, out: Array) -> void:
-	var done := Draft.clock(s, int(s.draft.n) - 1)  # the challenge just played, on the full run's clock
+	var done := int(s.draft.n) - 1  # the challenge just played
 	var top := 0.0
 	for r in TOP_ODDS:
 		if done >= r[0]:

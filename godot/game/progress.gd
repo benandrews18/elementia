@@ -72,7 +72,7 @@ var trophies: Dictionary = {}
 var history: Array = []
 ## Dev runs (state.dev), kept apart so testing never mixes into History.
 var dev_history: Array = []
-## Finished Ghost Races, newest first, all kept to send (MECHANICS.md "F12"): DraftRace.ghost().
+## Ghosts fetched by their code, newest first (MECHANICS.md "F12"): as DraftRace.to_ghost() makes them.
 var ghosts: Array = []
 
 
@@ -114,7 +114,7 @@ func load_all() -> void:
 	trophies = _read(TROPHY_PATH, {})
 	history = _read(HISTORY_PATH, [])
 	dev_history = _read(DEV_HISTORY_PATH, [])
-	ghosts = _read(GHOSTS_PATH, [])
+	ghosts = _read(GHOSTS_PATH, []).filter(func(g): return int(g.get("v", 1)) >= DraftRace.FORMAT)  # older ones can't be raced (2026-12-20)
 	var saved = _read(SAVE_PATH, null)
 	Game.state = Game.fresh_state()
 	if saved is Dictionary:
@@ -266,6 +266,11 @@ func save_ghosts() -> void:
 		_write(GHOSTS_PATH, ghosts)
 
 
+## The ghosts to race: those fetched, then the finished runs' own (History keeps them).
+func all_ghosts() -> Array:
+	return ghosts + history.filter(func(h): return h.has("ghost")).map(func(h): return h.ghost)
+
+
 ## Both history lists written (a run just got its share code).
 func save_history() -> void:
 	if autosave:
@@ -278,17 +283,6 @@ func add_ghost(g: Dictionary) -> void:
 	ghosts = ghosts.filter(func(x): return x.get("code") != g.code)
 	ghosts.push_front(g)
 	save_ghosts()
-
-
-## A Ghost Race just finished: kept as a ghost, once (a dev run's never).
-func keep_ghost() -> void:
-	var s := Game.state
-	if not DraftRace.on(s) or not s.draft.race.get("done") or s.draft.race.get("kept") or s.get("dev"):  # only a run that reached the finish
-		return
-	s.draft.race.kept = true
-	ghosts.push_front(DraftRace.to_ghost(s))
-	if autosave:
-		_write(GHOSTS_PATH, ghosts)
 
 
 ## The finished run, for the History screen and exports.
@@ -310,7 +304,9 @@ func record_history() -> void:
 	if Draft.on(Game.state):  # its choices and the deck at the end, for a shared run code
 		list[0].draft = Util.get_or(Game.state.draft, "log", []).duplicate(true)
 		list[0].deck = Game.state.items.duplicate()
-		list[0].quick = Draft.quick(Game.state)
+		list[0].seed = Game.state.draft.get("seed")
+		if DraftRace.can_keep(Game.state):
+			list[0].ghost = DraftRace.to_ghost(Game.state)
 	if dev:
 		list[0].dev = true
 	list.resize(mini(list.size(), int(Data.t("HISTORY_MAX"))))

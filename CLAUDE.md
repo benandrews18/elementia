@@ -30,8 +30,9 @@ Rules, then Classic).
   being worked on. Its design and every step built live in
   `godot/MECHANICS.md` ("F" onward). Packs and card choices paid in the 4
   colours' elements, rival stations' displays to beat, a board (map) path,
-  badges, one capstone a run; ends at the board's end (about turn 20-24,
-  pace liked: don't retune unasked).
+  badges, one capstone a run; ends at the board's flag (6 stations, 50,000
+  Quarks, about 12-20 turns: don't retune unasked). One mode since
+  2026-12-20 (MECHANICS.md "F14"); any finished run is a ghost to race.
   **A fixed board, like a cribbage board (the user, 2026-12-20):** station
   stops, station goals and the finish total are set numbers, the same for
   every player and capstone. Never propose goals, stops or totals that

@@ -15,18 +15,17 @@ func _ready() -> void:
 	Progress.autosave = false
 	Progress.prefs.devMode = false
 	var args := OS.get_cmdline_user_args()
-	var quick := not args.has("--full")
 	seed(int(_arg(args, "--seed", "1")))
 	skill = "good"
 	P.whole_play = true
-	for k in [["--stops", "DRAFT_QUICK_STOPS" if quick else "DRAFT_STOPS"], ["--grow", "DRAFT_QUICK_GROW_AT" if quick else "DRAFT_GROW_AT"]]:
+	for k in [["--stops", "DRAFT_STOPS"], ["--grow", "DRAFT_GROW_AT"]]:
 		var v := _arg(args, k[0], "")
 		if v != "":
 			Data.t(k[1]).assign(Array(v.split(",")).map(func(x): return int(x)))
 	var caps: Array = Data.t("CAPSTONES")
 	var cap := _arg(args, "--cap", "")
 	for r in int(_arg(args, "--runs", "40")):
-		Game.start_draft(false, {}, "", quick)
+		Game.start_draft()
 		s = Game.state
 		var mine: String = cap if cap != "" else caps[r % caps.size()]
 		s.draft.opts[0] = mine
@@ -56,6 +55,7 @@ func _ready() -> void:
 				out.at.append(n)
 		out.won = s.draft.get("won", false)
 		out.deck = s.items.size()
+		out.o = s.draft.rounds.map(func(r): return r.o.id)
 		print("RUN ", JSON.stringify(out))
 	print("you_sim: DONE")
 	get_tree().quit(0)

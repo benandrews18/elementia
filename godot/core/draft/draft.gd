@@ -1,11 +1,12 @@
 ## Draft & Craft (MECHANICS.md "F" and "F2"): a run of challenges, each won with
 ## the deck and followed by a choice of cards for it, until the total Quarks reach
-## the board's finish (20 to 24 challenges as it's tuned): the run ends at that count (no Grand
+## the board's finish (about 15 challenges as it's tuned): the run ends at that count (no Grand
 ## Exhibition since 2026-12-19). The first challenge is the starting capstone's station's; after
 ## it a station comes when the total reaches the next stop on the board.
 ## This file is the run itself: its phases, its challenges and its deck. The rest of the rules:
 ##   DraftPath      the board: how far the run is, when a station is due, the rewards on the way
-##   DraftStations  the stations: which are offered, their challenges and displays, what they give
+##   DraftChallenges the challenge of every turn, from the run's seed
+##   DraftStations  the stations: which are offered, their displays, what they give
 ##   StationDisplay a station's own display, worked out
 ##   DraftPacks     the card packs: what's in them, taking and rerolling a card
 ##   DraftGalactic  the Galactic Pack's effects on the deck
@@ -16,6 +17,7 @@
 ##     (1 of 2 packs; a Galactic Pack: "galactic") -> "cards" (1 of 3 cards, or skip) -> after a station "sell"
 ##     (cards to it) -> "map" (the score goes into the board: advance()) -> "stations" if a stop's reached
 ##     (1 of 3 to face) -> "ready" again
+##   rounds: what each challenge was, for the run's ghost (DraftRace.record()); seed: its challenges (DraftChallenges)
 ##   n: the challenge faced, from 1; badges: those held; log: note(); grand: only in a save from before
 ##     2026-12-19 (its run was at the Grand Exhibition, since removed: see grand())
 ## Beside it: s.ups {card: its upgrades} (Mat.level), s.cardBonus, s.gains, s.marks (Mat.card); s.visits
@@ -24,28 +26,14 @@
 class_name Draft
 
 const BASE := 300  # round_of(0)
-const LAST := 23  # DRAFT_TIERS' last challenge: a longer run stays at its breakpoints (the row after it: an older save's Grand Exhibition medals)
-const MIDDLE := 6  # the run's middle and late stages start at these challenges (the user, 2026-12-14):
-const LATE := 13  # better cards on offer; from LATE capstones too, on displays and in packs
+const LAST := 12  # DRAFT_TIERS' last challenge: a longer run stays at its breakpoints (the row after it: an older save's Grand Exhibition medals)
+const MIDDLE := 4  # the run's middle and late stages start at these challenges (the user, 2026-12-14):
+const LATE := 7  # better cards on offer; from LATE capstones too, on displays and in packs
 const GOLD := 2  # the last upgrade (Mat.level)
-## Quick Draft (MECHANICS.md "F13"): a half-length run, s.draft.quick. Its clock runs twice as fast,
-## its targets are scaled down for its smaller deck (DRAFT_QUICK_TARGETS, assumed, to retune). No run
-## has a turn cap: it ends only at the finish (the user, 2026-12-20; was 24 challenges, Quick 12).
 
 
 static func on(s: Dictionary) -> bool:
 	return s.get("mode") == "draft" and s.get("draft") is Dictionary
-
-
-## A Quick Draft run (MECHANICS.md "F13").
-static func quick(s: Dictionary) -> bool:
-	return on(s) and s.draft.get("quick", false) == true
-
-
-## Where challenge n (-1: the one faced) stands on the full run's clock: a Quick Draft's turn n is the full run's 2n - 1.
-static func clock(s: Dictionary, n := -1) -> int:
-	n = int(s.draft.n) if n < 0 else n
-	return 2 * n - 1 if quick(s) else n
 
 
 static func phase(s: Dictionary) -> String:
@@ -74,10 +62,8 @@ static func number(round: int) -> int:
 	return 0 if round <= BASE else (round - BASE) / int(Data.t("MAT_CHECK_EVERY"))
 
 
-## A challenge's breakpoints (s: a Quick Draft's are on its clock, scaled down).
-static func breakpoints(n: int, s := {}) -> Array:
-	if quick(s):
-		return Data.t("DRAFT_TIERS")[clampi(clock(s, n), 1, LAST) - 1].map(func(x): return x * float(Data.t("DRAFT_QUICK_TARGETS")))
+## A challenge's breakpoints.
+static func breakpoints(n: int) -> Array:
 	return Data.t("DRAFT_TIERS")[clampi(n, 1, LAST) - 1]
 
 
@@ -85,11 +71,6 @@ static func breakpoints(n: int, s := {}) -> Array:
 ## longer exists. Kept so such a run ends properly on load; nothing sets it now.
 static func grand(s: Dictionary) -> bool:
 	return on(s) and s.draft.get("grand", false) == true
-
-
-## A mat challenge's rule: "" (none) or "request" (a station's: DraftStations.rival().order).
-static func kind(n: int) -> String:
-	return "request" if n % 3 == 0 else ""
 
 
 ## The run's Quarks so far: every challenge's score.
@@ -106,10 +87,9 @@ static func advance(s: Dictionary, ahead := {}) -> void:
 	s.draft.erase("unmapped")
 	s.draft.phase = "ready"
 	DraftPath.pay_nodes(s)
+	DraftRace.mark(s)
 	if DraftPath.finish_due(s) or DraftRace.ghost_done(s):  # an older save's: the end not taken at its count
 		end_run(s)
-	elif DraftRace.on(s):  # a race: a station node next (MECHANICS.md "F12")
-		DraftRace.advance(s)
 	elif DraftPath.station_due(s):
 		DraftStations.offer_stations(s, ahead)
 
@@ -128,6 +108,7 @@ static func end_run(s: Dictionary) -> void:
 	else:
 		s.ended = true
 		s.draft.won = DraftPath.full(s) or grand(s)
+	DraftRace.mark(s)
 	s.draft.erase("grand")
 
 
@@ -138,7 +119,7 @@ static func beaten(s: Dictionary) -> int:
 
 ## The breakpoints of a round's challenge, as Orders.tiers() gives them.
 static func tiers(round: int) -> Dictionary:
-	var r: Array = breakpoints(number(round), Game.state)
+	var r: Array = breakpoints(number(round))
 	if grand(Game.state) and round == int(Game.state.visits):  # an older save's Grand Exhibition: the medals
 		r = Orders.medals()
 		return {"one": r[0], "two": r[1], "three": r[2], "four": r[2]}
@@ -150,11 +131,9 @@ static func tiers(round: int) -> Dictionary:
 
 
 ## A new run: 1 of 3 capstones to choose first.
-static func start(s: Dictionary, is_quick := false) -> void:
-	s.draft = {"phase": "start", "n": 1, "opts": pick_some(Data.t("CAPSTONES"), 3), "stop": 0, "seed": int(Rng.next() * 2147483647)}  # seed: the stations' challenges
-	if is_quick:
-		s.draft.quick = true
-	s.draft.nodes = DraftPath.new_nodes(s)
+static func start(s: Dictionary) -> void:
+	s.draft = {"phase": "start", "n": 1, "opts": pick_some(Data.t("CAPSTONES"), 3), "stop": 0, "rounds": [], "seed": int(Rng.next() * 2147483647)}  # seed: its challenges (DraftChallenges)
+	s.draft.nodes = DraftPath.new_nodes()
 	s.capsOn = []  # none beside the mat till activated in a challenge (DraftPay.activate())
 	set_round(s)
 
@@ -188,7 +167,7 @@ static func any_suit() -> String:
 ## The challenge faced (s.draft.n) as the rest of the game knows it: its round, the mat's size.
 static func set_round(s: Dictionary) -> void:
 	s.visits = round_of(int(s.draft.n))
-	var at: Array = Data.t("DRAFT_QUICK_GROW_AT" if quick(s) else "DRAFT_GROW_AT")  # the mat grows after these stations of the board (the user, 2026-12-20: 1, 2, 4; Quick 1, 2, 3: the full 8 slots a station earlier)
+	var at: Array = Data.t("DRAFT_GROW_AT")  # the mat grows after these stations of the board (the user, 2026-12-20)
 	s.demoStage = at.filter(func(k): return int(s.draft.get("stop", 0)) >= int(k)).size()
 
 
@@ -204,7 +183,7 @@ static func stage_at(n: int) -> int:
 
 ## The stage of what's on offer now: the challenge just played's. The packs' tier.
 static func stage(s: Dictionary) -> int:
-	return stage_at(clock(s, int(s.draft.n) - 1))
+	return stage_at(int(s.draft.n) - 1)
 
 
 ## The opening's elements: one tap gathers 1 of each suit (the user, 2026-12-18; was its
@@ -249,7 +228,7 @@ static func add_card(s: Dictionary, name: String, offer := {}) -> void:
 ## Something to take before the choices on the mat: elements to gather, a
 ## node's cards, the next station or the score on the board.
 static func waiting(s: Dictionary) -> bool:
-	return on(s) and (s.draft.has("gather") or s.draft.has("prize") or phase(s) == "map" or phase(s) == "stations" and not DraftRace.on(s))  # a race's stations: on the mat
+	return on(s) and (s.draft.has("gather") or s.draft.has("prize") or phase(s) == "map" or phase(s) == "stations")
 
 
 ## The challenge scored `tier` (0-4): the run ends (the finish), a miss
@@ -261,31 +240,28 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	if ends(s):
 		end_run(s)
 		return []
-	if DraftRace.at_station(s, n):
-		return DraftRace.station_done(s, tier)
-	if tier == 0:  # no challenge ends the run: no rewards at all, a station's stop passed all the same (the user, 2026-12-16)
-		var lost = DraftStations.rival(s, round_of(n))
-		if lost != null and n > 1:
+	var foe = DraftStations.rival(s, round_of(n))
+	var raced: bool = foe != null and DraftRace.on(s)  # its station gives its badge and card win or lose (the user, 2026-12-18)
+	if tier == 0 and not raced:  # no challenge ends the run: no rewards at all, a station's stop passed all the same (the user, 2026-12-16)
+		if foe != null and n > 1:
 			s.draft.stop = int(s.draft.get("stop", 0)) + 1
 		s.draft.n = n + 1
 		set_round(s)
-		if lost != null or not s.draft.has("leg"):
+		if foe != null or not s.draft.has("leg"):
 			DraftPath.next_leg(s)
 		s.draft.unmapped = true
 		s.draft.tier = 0
 		s.draft.erase("gather")
-		if lost != null and n > 1:  # a station lost to: still 1 of its activities, and it still buys cards (the user, 2026-12-20)
-			var own: Array = DraftPay.action(s, lost.station)
-			s.draft.gather = {"n": dice(1, true) / 2, "opts": [lost.station], "acts": [Data.t("DRAFT_ACTIONS")[lost.station].find(own)]}
-			s.draft.buyer = lost.station
+		if foe != null and n > 1:  # a station lost to: still 1 of its activities, and it still buys cards (the user, 2026-12-20)
+			s.draft.gather = _one_activity(s, foe.station)
+			s.draft.buyer = foe.station
 		now_ready(s)
 		return []
-	var got := _badges_after(s)
-	var foe = DraftStations.rival(s, round_of(n))
+	var got := _badges_after(s) if tier > 0 else []
 	s.draft.gather = {"n": dice(tier), "opts": pick_some(Data.t("STATION_BY_NAME").keys(), 3)}
 	if foe != null:  # both its activities, each tapped in turn (the user, 2026-12-16)
 		var acts := range(Data.t("DRAFT_ACTIONS")[foe.station].size())
-		s.draft.gather = {"n": dice(tier, true) / acts.size(), "opts": [foe.station], "acts": acts}
+		s.draft.gather = {"n": dice(tier, true) / acts.size(), "opts": [foe.station], "acts": acts} if tier > 0 else _one_activity(s, foe.station)
 	if foe != null and n > 1:  # the opening one is the board's start
 		s.draft.stop = int(s.draft.get("stop", 0)) + 1
 	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04), then it buys cards
@@ -309,6 +285,11 @@ static func finish(s: Dictionary, tier: int) -> Array:
 	s.draft.tier = tier
 	DraftPacks.offer_packs(s)
 	return got
+
+
+## A station lost to: 2 elements from 1 of its activities.
+static func _one_activity(s: Dictionary, station: String) -> Dictionary:
+	return {"n": dice(1, true) / 2, "opts": [station], "acts": [Data.t("DRAFT_ACTIONS")[station].find(DraftPay.action(s, station))]}
 
 
 ## A challenge's elements: 1 per breakpoint up to 3, a station beaten 3 (the user, 2026-12-14; 3 more before).

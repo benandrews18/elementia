@@ -533,7 +533,8 @@ func confirm_final_lock_in() -> float:
 
 # ---- Draft & Craft (core/draft/ has the rules)
 
-func start_draft(race := false, ghost := {}, nick := "", quick := false) -> void:
+## ghost: one to race.
+func start_draft(ghost := {}) -> void:
 	state = fresh_state()
 	state.mode = "draft"
 	if not OS.has_feature("editor"):  # the late-game cards whose capstone was never made (Zen's rule); the editor: all seen
@@ -542,9 +543,9 @@ func start_draft(race := false, ghost := {}, nick := "", quick := false) -> void
 	Progress.prefs.pinnedItems = []
 	Progress.prefs.atStation = null  # the last run's: resume() would go there
 	ctx = fresh_ctx()
-	Draft.start(state, quick or ghost.get("quick") == true)  # a ghost is raced at its own length
-	if race:
-		DraftRace.begin(state, ghost, nick)
+	Draft.start(state)
+	if not ghost.is_empty():
+		DraftRace.begin(state, ghost)
 	Progress.record_play_day()
 	_changed()
 
@@ -578,7 +579,6 @@ func finish_draft_check() -> Array:
 	state.erase("hand")
 	DraftRace.record(state, total)
 	var got := Draft.finish(state, tier)
-	Progress.keep_ghost()  # a race ended at its count
 	_changed()
 	return got
 
@@ -586,7 +586,6 @@ func finish_draft_check() -> Array:
 ## Any other step of it (a Draft function on this run), then saved.
 func draft_do(step: Callable, args := []) -> Variant:
 	var out = step.callv([state] + args)
-	Progress.keep_ghost()  # a race's finish (Draft.advance)
 	_changed()
 	return out
 

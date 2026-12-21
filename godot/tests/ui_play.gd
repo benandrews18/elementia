@@ -285,6 +285,57 @@ func _new_card(but := "") -> String:
 ## After the first station a card is taken, whatever it is and whatever the
 ## starting capstone brings: the run goes on (the user, 2026-12-12: it hung on
 ## cards to sell, a capstone taken).
+## A Ghost Race: the ghost's display in the showdown at a station and in an ordinary turn (MECHANICS.md "F14").
+func _draft_race(app: App) -> void:
+	await _until(func(): return not _busy(app))
+	app.end_run()
+	for c in app.get_children().filter(func(c): return c is EndGame or c is CardPop or c is OrderInfo or c is ParchDialog):
+		c.free()
+	var g := {"nick": "Brave Otter", "cap": "Robot", "seed": 9, "v": DraftRace.FORMAT, "deck": ["Glass"], "stations": [1],
+		"rounds": range(6).map(func(i): return {"m": ["Glass"], "q": 5.0, "b": [], "a": 0.1 * i, "o": {"id": "rainbow", "p": null}})}
+	app.run_flow.race(g)
+	var s := Game.state
+	Draft.begin(s, s.draft.opts[0])
+	s.draft.nodes = []
+	while Draft.phase(s) == "packs":
+		DraftPacks.open_start_pack(s)
+	Draft.welcome(s)
+	while not DraftPay.gathering(s).is_empty():
+		DraftPay.gather(s, DraftPay.gathering(s).opts[0])
+	for turn in 2:
+		if turn == 1:  # the station's rewards: straight to an ordinary turn
+			for c in app.get_children().filter(func(c): return c is LockInReward or c is RollPopup or c is DraftBoard):
+				c.free()
+			Game.ctx.erase("gathering")
+			for k in ["gather", "rival", "unmapped", "buyer"]:
+				s.draft.erase(k)
+			s.draft.merge({"phase": "ready", "opts": []}, true)
+			Game.state_changed.emit()
+		app.draft_flow._draft_home()
+		check(await _until(func():
+			for c in app.get_children().filter(func(c): return c is OrderInfo):
+				c.queue_free()
+			return Draft.phase(s) == "check" and app.hand_mat() != null and not _busy(app)), "race %d: the hand" % (turn + 1))
+		check(Orders.current(s).id == "rainbow", "race %d: the ghost's own challenge" % (turn + 1))
+		app.draft_flow._draft_lock_in(true)
+		check(await _until(func(): return app.get_children().any(func(c): return c is Showdown)), "race %d: a showdown" % (turn + 1))
+		var sd: Array = app.get_children().filter(func(c): return c is Showdown)
+		check(sd.size() == 1 and sd[0].foe.nick == "Brave Otter" and sd[0].foe.cards == ["Glass"], "race %d: against the ghost's display" % (turn + 1))
+		for i in 30:
+			if _showdown_ok(app) != null:
+				_showdown_ok(app).pressed.emit()
+			if await _until(func(): return s.draft.rounds.size() > turn or app.get_children().any(func(c): return c is LockInReward) or _showdown_ok(app) != null) and _showdown_ok(app) == null:
+				break
+		if s.draft.rounds.size() <= turn:  # the reward window counts it once tapped
+			Game.finish_draft_check()
+		check(s.draft.rounds.size() == turn + 1, "race %d: counted" % (turn + 1))
+	for c in app.get_children().filter(func(c): return c is LockInReward or c is RollPopup or c is DraftBoard or c is Showdown):
+		c.free()
+	Game.ctx.erase("gathering")
+	app.end_run()
+	await get_tree().process_frame
+
+
 func _draft_takes(app: App) -> void:
 	for t in [["Coral Reef", "", "sell"], ["Homestead", "a card offered", "check"]]:  # never a capstone: one a run (2026-12-14)
 		await _until(func(): return not _busy(app))  # the last run's curtain would open the mat anew
@@ -728,14 +779,10 @@ func _draft(app: App) -> void:
 			board._tap()
 			check(is_instance_valid(board) and not board.has_meta("fx"), "draft 3: a tap beside them does nothing")
 			var pick: String = Game.state.draft.opts[0]
-			var ask := func(): return app.get_children().filter(func(c): return c is OrderInfo and not c.is_queued_for_deletion())
+			check(_find_meta(board, "board:challenge") != null and DraftChallenges.GENTLE.has(Game.state.draft.order.id), "draft 3: its challenge above them")
+			var asked: String = Game.state.draft.order.id
 			_find_meta(board, "station:" + pick).gui_input.emit(_release())
-			check(ask.call().size() == 1 and Draft.phase(Game.state) == "stations", "draft 3: tapped, its challenge first")
-			ask.call()[0].get_node("Window/Close").gui_input.emit(_release())
-			check(ask.call().is_empty() and Draft.phase(Game.state) == "stations" and _find_meta(board, "station:" + pick) != null, "draft 3: its X, the 3 still there")
-			_find_meta(board, "station:" + pick).gui_input.emit(_release())
-			_find_meta(ask.call()[0], "order:ok").pressed.emit()
-			check(await _until(func(): return Draft.phase(Game.state) in ["ready", "check"]) and Game.state.draft.rival.station == pick, "draft 3: Go, it's the next challenge's rival")
+			check(await _until(func(): return Draft.phase(Game.state) in ["ready", "check"]) and Game.state.draft.rival.station == pick and Game.state.draft.rival.order.id == asked, "draft 3: tapped, it's the next challenge's rival, on that challenge")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	check(not app.get_children().any(func(c): return c is OrderInfo), "draft 4: its challenge, read already, not shown again")
 	check(await _until(func(): return their_turn.call() and app.hand_mat() != null and not _busy(app)), "draft 4: the hand")
@@ -810,6 +857,7 @@ func _draft(app: App) -> void:
 	app.end_run()
 	await get_tree().process_frame
 	await _draft_takes(app)
+	await _draft_race(app)
 	# A galactic choice, its card picked: on to the board by itself (it stopped on the mat; the user, 2026-12-16)
 	Game.start_draft()
 	Draft.begin(Game.state, Game.state.draft.opts[0])

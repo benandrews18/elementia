@@ -79,13 +79,13 @@ func _ready() -> void:
 	var late := DraftPath.unmapped(Game.state)  # looked at before the last score is in: as it was
 	total = score.get("was", Draft.quarks(Game.state) - (float(Game.state.checkLog[-1].q) if late else 0.0))
 	if score.is_empty() and DraftPath.solo_board(Game.state):  # looked at: the total, held at the next station
-		_free = DraftPath.free_at(Game.state, total)
+		_free = DraftPath.free_at(total)
 		at = minf(_free, DraftPath.reach(Game.state))
 	elif score.has("free"):
 		_free = score.from
 	var g := DraftRace.ghost_of(Game.state)
 	if not g.is_empty():  # its bar beside the player's, to the same round
-		var k: int = Game.state.draft.race.rounds.size()
+		var k: int = Game.state.draft.rounds.size()
 		_ghost_to = DraftRace.ghost_at(g, k - (1 if late and score.is_empty() else 0))
 		_ghost_from = DraftRace.ghost_at(g, k - 1) if not score.is_empty() else _ghost_to
 		ghost = _ghost_from
@@ -141,10 +141,9 @@ func _layout() -> void:
 	for i in range(1, _pts.size()):
 		_len.append(_len[i - 1] + _pts[i].distance_to(_pts[i - 1]))
 	var at_turn := turns.map(func(i): return _len[i])
-	# The stations: the start, halfway up, the two top turns, halfway down, the two bottom turns, halfway up the middle, the finish.
-	_legs = PackedFloat32Array([0.0, at_turn[0] / 2, at_turn[0], at_turn[1], (at_turn[1] + at_turn[2]) / 2, at_turn[2], at_turn[3], (at_turn[3] + _len[-1]) / 2, _len[-1]])
-	if Draft.quick(Game.state):  # 6 stations: halfway down the right side, the middle of the last U bend (the user, 2026-12-20)
-		_legs = PackedFloat32Array([0.0, at_turn[0] / 2, at_turn[0], at_turn[1], (at_turn[1] + at_turn[2]) / 2, (at_turn[2] + at_turn[3]) / 2, (at_turn[3] + _len[-1]) / 2, _len[-1]])
+	# The stations: the start, halfway up, the two top turns, halfway down the right side, the middle of the
+	# U bend at the bottom, halfway up the middle, the finish (the user, 2026-12-20).
+	_legs = PackedFloat32Array([0.0, at_turn[0] / 2, at_turn[0], at_turn[1], (at_turn[1] + at_turn[2]) / 2, (at_turn[2] + at_turn[3]) / 2, (at_turn[3] + _len[-1]) / 2, _len[-1]])
 	$Track.queue_redraw()
 	_place_stops()
 	_place_nodes()
@@ -153,7 +152,7 @@ func _layout() -> void:
 
 ## How far along the track this is on the board: even from each stop to the next.
 func _dist(x: float) -> float:
-	var i := clampi(int(x), 0, DraftPath.stations(Game.state) - 1)
+	var i := clampi(int(x), 0, DraftPath.STATIONS - 1)
 	return lerpf(_legs[i], _legs[i + 1], clampf(x - i, 0, 1))
 
 
@@ -174,7 +173,7 @@ func _draw_track() -> void:
 		return
 	for w in [[30.0, edge], [25.0, brass], [17.0, groove]]:
 		_line(t, _pts, w[0] * _k, w[1])
-	for i in DraftPath.stations(Game.state) * HOLES + 1:  # the peg holes
+	for i in DraftPath.STATIONS * HOLES + 1:  # the peg holes
 		t.draw_circle(point(i / float(HOLES)), 2.4 * _k, Color(brass, 0.55), true, -1, true)
 
 
@@ -182,7 +181,7 @@ func _draw_fill() -> void:
 	var t: Control = $Fill
 	if ghost < 0:
 		if _free > at + 0.02:  # only past a station it stops at: the rest of the score, faded (the user, 2026-12-20)
-			_bar(t, minf(_free, DraftPath.stations(Game.state)), Color(fill, 0.35), 0.0, 1.0)
+			_bar(t, minf(_free, DraftPath.STATIONS), Color(fill, 0.35), 0.0, 1.0)
 		_bar(t, at, fill, 0.0, 1.0)
 		return
 	_bar(t, ghost, ghost_fill, LANE * _k, 0.6)  # each in its own track (_draw_track)
@@ -234,8 +233,8 @@ func _place_stops() -> void:
 		s.queue_free()
 	_stops.clear()
 	var names := DraftPath.beaten_stations(Game.state)
-	for i in DraftPath.stations(Game.state) + 1:
-		var last := i == DraftPath.stations(Game.state)
+	for i in DraftPath.STATIONS + 1:
+		var last := i == DraftPath.STATIONS
 		var d := (END if last else STOP) * _k
 		var s := Control.new()
 		s.size = Vector2(d, d)
@@ -351,7 +350,7 @@ func _left() -> String:
 		return "The Grand Exhibition!"
 	if not s.draft.has("leg"):
 		return "Beat your first station"
-	var last := int(s.draft.stop) >= DraftPath.stations(s) - 1
+	var last := int(s.draft.stop) >= DraftPath.STATIONS - 1
 	var more := int(ceilf(s.draft.leg.to - total))
 	if more > 0:
 		return "%s to the %s" % [Util.thousands(more), "finish" if last else "next station"]
@@ -506,7 +505,7 @@ func _tap() -> void:
 	tw.tween_callback(queue_free)
 
 
-## A station reached: 1 of 3 to face next, over the map; then on (the user, 2026-12-12).
+## A station reached: the challenge waiting there, and under it 1 of 3 stations to face it at (the user, 2026-12-20).
 func _offer() -> void:
 	_choosing = true
 	var over := ColorRect.new()
@@ -515,7 +514,7 @@ func _offer() -> void:
 	over.set_meta("cmp", "board:stations")
 	add_child(over)
 	var pick := StationPick.make(Game.state.draft.opts, minf(size.x - 20, 420 * _k), Color.WHITE)
-	pick.position = ((size - pick.size) / 2).round()
+	pick.position = Vector2((size.x - pick.size.x) / 2, (size.y - pick.size.y) / 2 + 70).round()
 	over.add_child(pick)
 	var t := Tok.label("Choose a Station!", 28, Tok.GLOW, 900)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -528,12 +527,43 @@ func _offer() -> void:
 	if Juice.on():
 		over.modulate.a = 0
 		over.create_tween().tween_property(over, "modulate:a", 1.0, 0.2)
-	pick.ask = func(st: String, go: Callable):  # its challenge first; Back, and the 3 are still there (the user, 2026-12-14)
-		OrderInfo.open(App.current, {"station": st, "order": Game.state.draft.rivals[st].order}).go.connect(go)
+	var card := _challenge_card(Game.state.draft.order, minf(size.x - 32, 400 * _k))
+	card.position = Vector2((size.x - card.size.x) / 2, t.position.y - card.size.y - 26).round()
+	over.add_child(card)
 	pick.picked.connect(func(st: String):
 		Game.draft_do(DraftStations.choose_station, [st])
 		_choosing = false
 		_tap())
+
+
+## A station's challenge as the challenge window has it: its badge, its name, its line.
+func _challenge_card(o: Dictionary, w: float) -> Control:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", Tok.box(Tok.PARCH_WINDOW, 16, 3, Tok.GOLD, 8, 4, Color(0, 0, 0, 0.5)))
+	box.set_meta("cmp", "board:challenge")
+	var pad := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 14)
+	box.add_child(pad)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	pad.add_child(row)
+	var badge := Tok.icon("chal:" + o.id, 72)
+	badge.size_flags_vertical = SIZE_SHRINK_CENTER
+	row.add_child(badge)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = SIZE_EXPAND_FILL
+	words.size_flags_vertical = SIZE_SHRINK_CENTER
+	words.add_theme_constant_override("separation", 0)
+	row.add_child(words)
+	words.add_child(Tok.label(OrderInfo.name_of(o), 21, Tok.PARCH_INK, 900))
+	var line := Tok.label(OrderInfo.line_of(o), 15, Tok.PARCH_TEXT, 700)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size.x = w - 28 - 12 - 72 - 6
+	words.add_child(line)
+	Juice._ignore_mouse(box)
+	box.size = Vector2(w, 72 + 28 + 6)
+	return box
 
 
 ## The nodes passed: all they gave in one window (the user, 2026-12-17); then the board closes.

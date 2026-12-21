@@ -1,8 +1,9 @@
-## The small window for 6-letter codes (Ghost Race, MECHANICS.md "F12"; History's runs), in one of four uses:
-##   share(g): the ghost's 6-letter code (sent to the ghost service the first time), and Share
+## The small window for 6-letter codes (Ghost Race, MECHANICS.md "F12"; History's runs), in one of its uses:
+##   share(g): the ghost's 6-letter code (named, then sent to the ghost service, the first time), and Share
 ##   share_runs(runs): the same for runs from History
+##   share_either(run): a finished Draft & Craft run: which of the two
 ##   enter(done): a code typed on the game's own keypad (the code's letters only), the ghost fetched
-##   pick_name(done): 3 nicknames from the list to pick from, and others (Create a Ghost)
+##   pick_name(done): 3 nicknames from the list to pick from, and others
 ## The layout is ui/windows/menu/ghost_code.tscn; its content is built here.
 class_name GhostCode
 extends ParchDialog
@@ -20,8 +21,19 @@ var _line: Label
 var _busy := false
 
 
-static func share(on: Control, g: Dictionary) -> GhostCode:
-	return _open(on, "share", g)
+## named(): its nickname was just picked.
+static func share(on: Control, g: Dictionary, named := Callable()) -> GhostCode:
+	if g.has("code"):
+		return _open(on, "share", g)
+	return pick_name(on, func(nick: String):
+		g.nick = nick
+		if named.is_valid():
+			named.call()
+		_open(on, "share", g))
+
+
+static func share_either(on: Control, run: Dictionary) -> GhostCode:
+	return _open(on, "either", {}, Callable(), [run])
 
 
 static func share_runs(on: Control, list: Array) -> GhostCode:
@@ -50,11 +62,12 @@ static func _open(on: Control, m: String, g := {}, done := Callable(), list := [
 
 
 func _ready() -> void:
-	$Window.title = {"share": "Share Your Ghost", "runs": "Share Your Run" if runs.size() == 1 else "Share Your Runs", "enter": "Enter a Code", "name": "Your Ghost's Name"}[mode]
-	$Window.icon = Data.icon("ui:history" if mode == "runs" else "👻")
+	$Window.title = {"share": "Share Your Ghost", "runs": "Share Your Run" if runs.size() == 1 else "Share Your Runs", "either": "Share", "enter": "Enter a Code", "name": "Your Ghost's Name"}[mode]
+	$Window.icon = Data.icon("ui:history" if mode in ["runs", "either"] else "👻")
 	match mode:
 		"share": _share(ghost, ghost.get("nick", ""), "Your friend types this code in Ghost Race.", "Race my ghost in Elementia! Ghost code: ")
 		"runs": _share(runs[0] if runs.size() == 1 else {}, "", "Send this code to share it.", "My Elementia run code: ")
+		"either": _either()
 		"enter": _enter()
 		"name": _names()
 	super()
@@ -84,6 +97,16 @@ func _pill(t: String, tap: Callable, w := 0.0) -> Control:
 
 
 # ---- share
+
+## A ghost for a friend to race, or the run itself (its choices, for the balance work).
+func _either() -> void:
+	var on: Control = get_parent()
+	var run: Dictionary = runs[0]
+	for b in [["Ghost", func(): share(on, run.ghost)], ["Run Code", func(): share_runs(on, [run])]]:
+		_content().add_child(_pill(b[0], func():
+			close()
+			b[1].call()))
+
 
 ## of: what keeps its code once made (the ghost, or the one run: sent once; all runs: made each time).
 func _share(of: Dictionary, name_text: String, hint: String, message: String) -> void:
@@ -115,14 +138,20 @@ func _send(of: Dictionary, hint: String) -> void:
 		of.code = code
 		if mode == "share":
 			Progress.save_ghosts()
-		else:
-			Progress.save_history()
+		Progress.save_history()  # a finished run's ghost is kept there
 		_code.text = code
 		_line.text = hint
 	if mode == "share":
 		GhostCodes.upload(self, ghost, got)
 	else:
-		GhostCodes.upload_run(self, RunCode.encode(runs), got)
+		GhostCodes.upload_run(self, RunCode.encode(runs.map(_plain)), got)
+
+
+## Without its ghost: a code for one is its own.
+static func _plain(run: Dictionary) -> Dictionary:
+	var r := run.duplicate()
+	r.erase("ghost")
+	return r
 
 
 # ---- enter

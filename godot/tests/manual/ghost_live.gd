@@ -8,7 +8,7 @@ var _ok := false
 
 
 func _ready() -> void:
-	var g := {"nick": "Brave Otter", "cap": "Coral Reef", "seed": 42, "deck": ["Glass"], "rounds": [{"m": ["Glass"], "q": 12.0}]}
+	var g := {"nick": "Brave Otter", "cap": "Coral Reef", "seed": 42, "v": DraftRace.FORMAT, "stations": [1], "deck": ["Glass"], "rounds": [{"m": ["Glass"], "q": 12.0}]}
 	GhostCodes.upload(self, g, _sent)
 
 

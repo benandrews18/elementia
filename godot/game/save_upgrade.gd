@@ -3,7 +3,7 @@
 ## bumps VERSION and adds a step here (tested in tests/rules_test.gd).
 class_name SaveUpgrade
 
-const VERSION := 13  # bump with a step in upgrade() when a save needs changing to load
+const VERSION := 14  # bump with a step in upgrade() when a save needs changing to load
 
 
 ## A saved run brought up to VERSION, one step per version (saves from
@@ -35,6 +35,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v12(s)
 	if v < 13 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v13(s)
+	if v < 14 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v14(s)
 	s.erase("saveVersion")
 	return s
 
@@ -160,3 +162,19 @@ static func _draft_v13(s: Dictionary) -> void:
 		s.draft.opts = s.draft.get("opts", []).filter(func(id): return not gone.has(id))
 	if gone.has(s.draft.get("cosmic", {}).get("id")):
 		s.draft.erase("cosmic")
+
+
+## One Draft & Craft (MECHANICS.md "F14", 2026-12-20): a full or Quick run goes on, on the one board;
+## a race too, without its ghost (its rounds weren't this board's).
+static func _draft_v14(s: Dictionary) -> void:
+	var d: Dictionary = s.draft
+	for k in ["quick", "race"]:
+		d.erase(k)
+	d.rounds = []
+	d.stop = mini(int(d.get("stop", 0)), DraftPath.STATIONS - 1)
+	d.nodes = d.get("nodes", []).slice(0, 2 * DraftPath.STATIONS)
+	d.queue = d.get("queue", []).filter(func(i): return int(i) < d.nodes.size())
+	if d.has("leg"):
+		DraftPath.next_leg(s)
+	if d.get("phase") == "stations":
+		DraftStations.offer_stations(s)

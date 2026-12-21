@@ -1,6 +1,6 @@
 ## New Game's mode pick (MECHANICS.md "Game modes", the user 2026-11-28):
 ## a card per mode over the title screen's art (PLAN 3b e); a tap starts that
-## mode. Draft & Craft's card, across the window, has Solo and Ghost Race on it
+## mode. Draft & Craft's card, across the window, has Play and Race a Ghost on it
 ## (MECHANICS.md "F12"). Shown only once the modes are open (Progress.modes_open).
 class_name ModePick
 extends Control
@@ -12,10 +12,10 @@ const MODES := [
 	["hard", "💥", "Hard Mode", "Items break!"],
 	["zen", "🧘", "Zen Mode", "No challenges"],
 	["mission", "🎯", "Missions", "Earn 3 stars"],
-	["draft", "🃏", "Draft & Craft", "Build a deck"],  # across both columns, Solo and Ghost Race on it
+	["draft", "🃏", "Draft & Craft", "Build a deck"],  # across both columns, its buttons on it
 ]
 ## Draft & Craft's buttons: mode, word.
-const DRAFT := [["draft", "Solo"], ["quick", "Quick"], ["race", "Ghost Race"]]  # Quick: Quick Draft (MECHANICS.md "F13")
+const DRAFT := [["draft", "Play"], ["race", "Race a Ghost"]]
 
 var on_pick: Callable  # on_pick(mode)
 
@@ -89,7 +89,7 @@ func _card(m: Array, cw: float) -> Control:
 	return card
 
 
-## Solo and Ghost Race, side by side under Draft & Craft's line.
+## Its buttons, side by side under Draft & Craft's line.
 func _draft_buttons(box: VBoxContainer) -> Control:
 	box.add_theme_constant_override("separation", 6)
 	var pad := MarginContainer.new()

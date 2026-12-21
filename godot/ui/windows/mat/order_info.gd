@@ -41,16 +41,11 @@ static func shutter_line(o) -> String:
 const SCENE := "res://ui/windows/mat/order_info.tscn"
 
 
-## ask: {station, order} of one to face next, not chosen yet: Back, or Go (the user, 2026-12-14).
-static func open(on: Control, ask := {}) -> OrderInfo:
+static func open(on: Control) -> OrderInfo:
 	var w: OrderInfo = Tok.make(SCENE)
-	w._ask = ask
 	w.size = on.size
 	on.add_child(w)
 	return w
-
-
-signal go
 
 
 ## Closed: shrinks and flies to the challenge's icon on the mat, where a tap opens it
@@ -59,7 +54,7 @@ func _away() -> void:
 	if is_queued_for_deletion() or has_meta("away"):
 		return
 	var m = App.current.panel_node if App.current else null
-	var chip: Control = m.chip_nodes.get("order") if _ask.is_empty() and m is DisplayMatScreen else null
+	var chip: Control = m.chip_nodes.get("order") if m is DisplayMatScreen else null
 	if not Juice.on() or not is_instance_valid(chip) or not chip.is_visible_in_tree():
 		Juice.window_out(self, $Window)
 		return
@@ -77,7 +72,6 @@ func _away() -> void:
 		MatCount.bounce(chip)
 		queue_free())
 
-var _ask := {}
 var _can_swap := false
 var _pill: Control
 
@@ -92,12 +86,11 @@ func _ready() -> void:
 	# it: ↻ round the "?" square it costs, its word under (the user, 2026-12-10).
 	$Window/OK.visible = false
 	$Window/Swap.visible = false
-	var ok := RoundButton.make("OK" if _ask.is_empty() else "Go", Color("#1f7a45"), RoundButton.D)
+	var ok := RoundButton.make("OK", Color("#1f7a45"), RoundButton.D)
 	ok.name = "RoundOK"
 	ok.set_meta("cmp", "order:ok")
 	ok.pressed.connect(func():
-		_away()
-		go.emit())
+		_away())
 	$Window.add_child(ok)
 	var sw := reroll_button(LockInReward.unknown_square(SWAP_D * 0.3))
 	sw.name = "RoundSwap"
@@ -134,8 +127,8 @@ static func reroll_button(sq: Control = null) -> RoundButton:
 
 
 func _build() -> void:
-	var o = Orders.current(Game.state) if _ask.is_empty() else _ask.order
-	var rival = DraftStations.rival(Game.state, int(Game.state.visits)) if _ask.is_empty() else _ask
+	var o = Orders.current(Game.state)
+	var rival = DraftStations.rival(Game.state, int(Game.state.visits))
 	if o == null and rival == null:
 		queue_free()
 		return
@@ -147,7 +140,7 @@ func _build() -> void:
 	win.fit_title = true
 	# One layout for every challenge (the user, 2026-12-19): its badge over the banner's left end, its name on the
 	# banner, one short line, the effect's pill, an example on the mat's felt; OK and Reroll on the bottom edge.
-	win.title = Draft.short(_ask.station) if o == null else name_of(o)
+	win.title = Draft.short(rival.station) if o == null else name_of(o)
 	for n in ["Desc", "Atom", "Rest", "Rule"]:
 		get_node("Window/" + n).visible = false
 	for c in _made:

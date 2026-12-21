@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "modes_open", "race_stations", "race_end", "race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "race_enter", "race_name", "race_rule", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_city", "draft_caps_tab", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_ask", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_board_quick", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "modes_open", "race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_city", "draft_caps_tab", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "welcome_new", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -256,23 +256,19 @@ func _ready() -> void:
 			ModesOpen.show_on(app)
 		"mode_pick":
 			ModePick.ask(app, func(_m): pass)
-		"race_stations", "race_end", "race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "race_enter", "race_name", "race_rule":  # a Ghost Race: a station node's round done, 3 stations on the mat; its finish; the ghosts; racing one
+		"race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name":  # a Ghost Race: the ghosts; racing one; its finish
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			var marks: Array = Data.t("BADGE_BY_ID").keys().slice(0, 2)
-			var g := {"nick": "Sunny Koala", "cap": "Robot", "seed": 77, "n": 12, "quarks": 1440.0, "deck": ["Robot", "Glass", "Solar Panel", "Battery", "Microchip", "Magnet", "Light Bulb"],
-				"rounds": range(12).map(func(i): return {"m": ["Glass", "Solar Panel", "Battery", "Microchip"], "q": 120.0, "b": marks, "u": {"Glass": 1}})}
-			if state == "race_rule":  # a station rule in a race with no ghost: its words under its name
-				Game.start_draft(true)
-				Game.start_draft_check()
-				Game.state.order = {"id": "lowBranches", "p": "Old Growth Forest", "round": int(Game.state.visits)}
-				app.open_panel("drawer")
-				OrderInfo.open(app)
-				return
+			var g := {"nick": "Sunny Koala", "cap": "Robot", "seed": 77, "v": DraftRace.FORMAT, "stations": [1, 3], "n": 12, "quarks": 1440.0, "deck": ["Robot", "Glass", "Solar Panel", "Battery", "Microchip", "Magnet", "Light Bulb"],
+				"rounds": range(12).map(func(i): return {"m": ["Glass", "Solar Panel", "Battery", "Microchip"], "q": 120.0, "b": marks, "u": {"Glass": 1}, "a": i * 0.5})}
 			if state == "race_share":
 				GhostCode.share(app, g.merged({"code": "K7QM2P"}))
 				return
 			if state == "run_share":
 				GhostCode.share_runs(app, [{"code": "K7QM2P"}])
+				return
+			if state == "run_either":
+				GhostCode.share_either(app, {"ghost": g})
 				return
 			if state == "race_enter":
 				var e := GhostCode.enter(app, func(_g): pass)
@@ -288,7 +284,7 @@ func _ready() -> void:
 				GhostCodes._built = [g.merged({"nick": "Brave Otter", "cap": "Coral Reef", "n": 19, "quarks": 2210.0, "builtin": true}, true)]
 				HistoryWindow.show_ghosts(app)
 				return
-			Game.start_draft(true, {} if state in ["race_stations", "race_end"] else g)
+			Game.start_draft(g)
 			Draft.begin(Game.state, Game.state.draft.opts[0])
 			Game.state.draft.nodes = []
 			while Draft.phase(Game.state) == "packs":
@@ -304,15 +300,14 @@ func _ready() -> void:
 				Game.state.mat = Game.state.items.filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE").slice(0, 4)
 				app.panel_node.playing = false
 				app.panel_node._redraw()
-				Showdown.play(app, DraftRace.foe(Game.state, 1), func(_w): pass)
+				Showdown.play(app, DraftStations.rival(Game.state, int(Game.state.visits)), func(_w): pass)
 				await get_tree().create_timer(2.6).timeout
 				app.get_child(-1).process_mode = PROCESS_MODE_DISABLED
 				return
 			if state == "race_board":  # 5 rounds in, a station's round lost to the ghost: its stop ringed blue
 				var gs := Game.state
 				gs.checkLog = range(5).map(func(i): return {"v": Draft.round_of(i + 1), "q": 140.0})
-				gs.draft.race.rounds = range(5).map(func(i): return {"m": [], "q": 140.0})
-				gs.draft.race.stations = [3]
+				gs.draft.rounds = range(5).map(func(i): return {"m": [], "q": 140.0})
 				gs.draft.merge({"n": 6, "stop": 1}, true)
 				Draft.set_round(gs)
 				Draft.note(gs, "station", "The City")
@@ -321,33 +316,16 @@ func _ready() -> void:
 				DraftBoard.show_on(app, {})
 				return
 			if state == "race_won":
-				Game.state.draft.race.rounds.resize(11)
+				Game.state.draft.rounds.resize(11)
 				Game.state.checkLog = [{"v": 0, "q": 1500.0}]
-				Game.state.draft.race.done = true
-				DraftRace.finish(Game.state, "won")
-				Game.state_changed.emit()
-				busy = true
-				await get_tree().create_timer(2.5).timeout
-				busy = false
-				return
-			if state == "race_end":
-				Game.state.draft.race.rounds.resize(21)
-				Game.state.draft.race.done = true
 				Game.state.ended = true
 				Game.state.draft.won = true
+				Game.state.draft.race.result = "won"
 				Game.state_changed.emit()
 				busy = true
 				await get_tree().create_timer(2.5).timeout
 				busy = false
 				return
-			Game.state.draft.race.stations.append(int(Game.state.draft.n))
-			Game.start_draft_check()
-			Game.state.hand = null
-			Draft.finish(Game.state, 3)
-			Game.state.draft.erase("gather")
-			app.open_panel("drawer")
-			Game.state_changed.emit()
-			app.sync_hub()
 		"missions":
 			Progress.prefs.missions = {"idea": 3, "apple": 2, "show": 1}
 			app.run_flow._start_mode("mission")
@@ -371,7 +349,7 @@ func _ready() -> void:
 			busy = true
 			await get_tree().create_timer(2.5).timeout
 			busy = false
-		"draft_start", "draft_start_city", "draft_caps_tab", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_ask", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_board_quick", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown":
+		"draft_start", "draft_start_city", "draft_caps_tab", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()
 			if state == "draft_start_city":  # Metropolis' buildings under it
@@ -403,7 +381,7 @@ func _ready() -> void:
 				Draft.welcome(Game.state)
 				while not DraftPay.gathering(Game.state).is_empty():  # the opening's gift
 					DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
-			var want: String = {"draft_boosters": "pick", "draft_cards": "cards", "draft_short": "cards", "draft_won_cards": "cards", "draft_skip": "cards", "draft_stations": "stations", "draft_ask": "stations", "draft_sell": "sell", "draft_sell_none": "sell", "draft_badges": "badges", "draft_swap": "badges", "draft_chart": "pick", "draft_galactic": "pick"}.get(state, "")
+			var want: String = {"draft_boosters": "pick", "draft_cards": "cards", "draft_short": "cards", "draft_won_cards": "cards", "draft_skip": "cards", "draft_stations": "stations", "draft_sell": "sell", "draft_sell_none": "sell", "draft_badges": "badges", "draft_swap": "badges", "draft_chart": "pick", "draft_galactic": "pick"}.get(state, "")
 			if state == "draft_chart":  # Star Chart and Seed Tray: the packs' 4 cards seen
 				Game.state.draft.badges = ["star_chart", "seed_tray"]
 			if want == "sell":  # a deck with cards to spare, a silver and a gold one among them
@@ -636,18 +614,13 @@ func _ready() -> void:
 					app.panel_node.swap_out = "bedrock"
 				app.sync_hub()
 				app.panel_node._redraw()
-			elif state in ["draft_stations", "draft_ask"]:  # the next stop reached: chosen on the board; one tapped, its challenge
+			elif state == "draft_stations":  # the next stop reached: chosen on the board, its challenge above
 				app.open_panel("drawer")
 				app.draft_flow._catch_up()
-				if state == "draft_ask":
-					OrderInfo.open(app, {"station": "The Observatory", "order": {"id": "eclipse", "p": "The Observatory", "of": "metal", "round": int(Game.state.visits)}})
-			elif state in ["draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_board_quick"]:  # the board as it is; a score on its way in; a station reached
+			elif state in ["draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes"]:  # the board as it is; a score on its way in; a station reached
 				var ds: Dictionary = Game.state
 				ds.draft.log = [{"n": 1, "k": "capstone", "got": "Robot"}] + ["Deep Mine", "The Bakery", "The Ocean"].map(func(st): return {"n": 2, "k": "station", "got": st})
 				ds.draft.merge({"stop": 3, "n": 12, "leg": {"from": 4200.0, "to": 5600.0}}, true)
-				if state == "draft_board_quick":  # Quick Draft: 6 stations (MECHANICS.md "F13")
-					ds.draft.quick = true
-					ds.draft.nodes = DraftPath.new_nodes(ds)
 				ds.checkLog = [{"v": 300, "q": 4200.0}, {"v": 333, "q": 560.0}]
 				Draft.set_round(ds)
 				app.open_panel("drawer")
@@ -655,17 +628,17 @@ func _ready() -> void:
 				if state == "draft_finish":  # the path filled at the count: the run's end, the results over the board (the user, 2026-12-19)
 					ds.checkLog.append({"v": 357, "q": 840.0, "m": ds.items.slice(0, 5)})  # the results' best display
 					ds.draft.badges = Data.t("BADGE_BY_ID").keys().slice(0, 4)
-					ds.draft.log += ["The City", "Greenhouse", "The Observatory", "The Power Plant"].map(func(st): return {"n": 2, "k": "station", "got": st})
-					ds.draft.merge({"stop": 7, "n": 20, "won": true}, true)
+					ds.draft.log += ["The City", "Greenhouse", "The Observatory"].map(func(st): return {"n": 2, "k": "station", "got": st})
+					ds.draft.merge({"stop": 6, "n": 15, "won": true}, true)
 					ds.ended = true
 					Game.ctx.endShown = "ended"
 					app.close_panel(false)
-					pour.merge({"from": 7.4, "to": 8.0, "due": true, "wait": true, "end": true}, true)
+					pour.merge({"from": 6.4, "to": 7.0, "due": true, "wait": true, "end": true}, true)
 				if state == "draft_banked":  # a score far past the stop it waits at: faded ahead (the user, 2026-12-20)
 					pour.merge({"to": 4.0, "q": 20000.0, "due": true, "wait": true}, true)
 					ds.checkLog.append({"v": 336, "q": 20000.0})
 				if state == "draft_reached":
-					ds.checkLog.append({"v": 336, "q": 840.0}); ds.draft.merge({"phase": "stations", "opts": ["The City", "Greenhouse", "The Bakery"]}, true)  # then the stations to choose from
+					ds.checkLog.append({"v": 336, "q": 840.0}); ds.draft.merge({"phase": "stations", "opts": ["The City", "Greenhouse", "The Bakery"], "order": {"id": "eclipse", "p": "The Observatory", "of": "metal", "round": 0}}, true)  # then the stations to choose from
 				ds.draft.nodes = []  # every kind, the same each time
 				for k in 4:
 					ds.draft.nodes += [{"k": "elements", "suit": ["metal", "organic", "earth", "reactive"][k], "n": 2 + k / 2}, {"k": "up"}, {"k": "unknown", "n": 1}, {"k": "card"}]
