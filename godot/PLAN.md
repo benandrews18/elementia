@@ -19,7 +19,7 @@ One step at a time, in this order unless the user says otherwise. Finished
 steps are in the log, MECHANICS.md and git (this file before commit "PLAN.md
 trimmed", 2026-12-14).
 
-R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R13, findings only, then one fix batch). R1-R5 done 2026-12-20 (32 findings, all accepted as recommended: the user answers only gameplay, big UI and balance items). Order (REVIEW.md "Changed"): R4, R5, fix batch A (code), R6-R10, fix batch B, R11-R12, fix batch C, R13. Fix batch A in three parts: **A1 done 2026-12-20** (findings 3, 22, 23, 26, 28-32; 13's sweep of draft.gd's Grand Exhibition comments). **A2 done 2026-12-20** (comments and code structure: 5, 10, 11, 13, 14, 15, 16, 17, 21, 25; 7 commits, check full passed, published). **Next: A3**, moves and scenes: 20, 24, 27, 2, 18 (end_game, showdown, card_prize as scenes; their screens checked), 1 (README last). Each part: check full, commit, publish.
+R. **Milestone review** (the user, 2026-12-20): plan in `REVIEW.md` (passes R1-R13, findings only, then one fix batch). R1-R5 done 2026-12-20 (32 findings, all accepted as recommended: the user answers only gameplay, big UI and balance items). Order (REVIEW.md "Changed"): R4, R5, fix batch A (code), R6-R10, fix batch B, R11-R12, fix batch C, R13. Fix batch A in three parts: **A1 done 2026-12-20** (findings 3, 22, 23, 26, 28-32; 13's sweep of draft.gd's Grand Exhibition comments). **A2 done 2026-12-20** (comments and code structure: 5, 10, 11, 13, 14, 15, 16, 17, 21, 25; 7 commits, check full passed, published). **A3 done 2026-12-20** (moves and scenes: 20, 24, 27, 2 (`game/` and `print/` now `archive/html_game/`, `archive/print/`), 18 (card_prize and showdown are scenes, their screens identical; end_game kept: its scene already holds the fixed parts, its sections change with the mode), 1 (`godot/README.md`; PLAN's Architecture moved there); found 33 for R11). **Next: R6** (REVIEW.md's passes R6-R10, then fix batch B).
 0a. **The 2026-12-20 batch** (the user; rules in MECHANICS.md's table: "Run and board", "Elements held", "Draw and discard", "Capstone button"). One step at a time:
    A. Quick fixes: (1) web Share on a desktop copies the code (the Windows "Share 1 item" window came up: `RunCode.share` uses `navigator.share` only on touch screens); (2) a Solo run's end says "You Win!", not "Game Over"; (3) the results screen opens twice at the end (reproduce first); (4) badge choice: Pass on the display mat's top right corner, "Choose a Badge!" just above the mat (both now over "Your Badges"); (5) after a station, its 2 activities shown low, the display down, like the other choices (it's up only in a challenge and when selling); (6) Prized Crop's button: pick a card in the hand or on the mat.
    **A done 2026-12-20** (6) dropped: Prize Crop already offers hand and mat cards (the user: fine as it is). (4) not reproduced: a redraw now follows the page if it moved under its title and Pass.
@@ -486,41 +486,9 @@ G = `C:/Users/benan/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_
 
 ## Architecture
 
-```
-godot/
-  data/game_data.json   the rules' data (DATA, tables)
-  core/                 rules: plain GDScript, no nodes (draft/: Draft & Craft's, start at draft.gd)
-  game/                 autoloads: Game (the run, actions, signals),
-                        Progress (prefs, trophies, history, saving), Rng, Dev
-  ui/
-    app.tscn            the root: screens, panels, the hub; its flows are nodes on it
-    flow/               those flows: run, craft, market, check, draft, lab
-    theme/              Tok (styles, labels, icons, the scene cache), Juice
-                        (press feedback, motions), tokens.tres,
-                        theme.tres (text styles), fonts, shaders
-    components/         ItemCard, ShopRow, HubBar, RefTree ...
-    pieces/             small scenes (chips, pills, rows)
-    screens/            map, station, display_mat (its parts: mat/), items_screen, draft, welcome
-    windows/            windows, trays, pop-ups, by where they show (menu, station, market, mat, draft, todo, shared)
-    tutorial/           the scripted first run, hints, Professor Mouse
-  assets/               icons, backdrops, banners, frames, fonts
-  tests/                parity, rule tests, play test, perf, screenshots, sim
-  tools/                check, phone, web, shot_diff, sim, fetch_icons
-```
+In `README.md` (2026-12-20): the folders, the autoloads, one tap's round
+trip, the house rules and the glossary.
 
-- **A screen:** `Game` holds `state` (a Dictionary, saved as JSON). A screen
-  calls `Game.craft(item)`; Game runs the rule in `core/`, saves (at the
-  frame's end) and emits `state_changed`; open screens rebuild. A screen
-  under an opaque panel (the Display Mat, the Codex) is hidden and rebuilds
-  when it shows again (`stale`).
-- **Screen size:** 390x844, stretch `canvas_items`, aspect `expand`; the App
-  sits inside the safe area (`App.local_rect()` for global rects).
-  Wider than a phone (an iPad): `Tok.wide()`, and `Tok.up(k)` for a size k times
-  as big there. A phone's screens must not change with it: compare before and
-  after with `shot_diff.py`, and look at `--size=820x1180`.
-- **Randomness:** rules use the `Rng` autoload only; visual randomness uses
-  Godot's own.
-- **Editing in the editor:** `EDITING.md`.
 
 ## Decisions
 

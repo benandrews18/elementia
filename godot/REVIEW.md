@@ -343,6 +343,11 @@ player come from the tables but one (#31).
     cards made directly with Water (`Mat.direct_items`), so a card with
     Water deeper in its recipe doesn't count. *Recommend:* change the
     text to "each card made with Water" (the rule stays). Cost S.
+33. **(Found in A3) A Showdown tray's combo count is 9.2px.** The tray
+    shrinks a long row of combo chips together, and a chip's count goes
+    under `Tok.MIN_TEXT` (`race_showdown`). For R11 (text and layout).
+    *Recommend:* floor the counts after the shrink (`Tok.floor_text`), or
+    two rows when they don't fit. Cost S.
 
 ---
 
