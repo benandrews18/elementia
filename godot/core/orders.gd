@@ -119,7 +119,7 @@ static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 		return foe.get("order")
 	if dn > 0 and DraftRace.on(s):  # a Ghost Race's: the shared list's (MECHANICS.md "F12")
 		return DraftRace.order(s, dn)
-	if round == last or dn > 0 and Draft.grand(s):
+	if round == last or dn > 0 and Draft.grand(s):  # Classic's last round; a Draft run's only in an older save
 		return {"id": "grand", "p": null, "round": round}
 	if dn == 0 and round > last or dn > 0 and Draft.kind(dn) == "":
 		return null
@@ -198,7 +198,7 @@ static func met(o: Dictionary, cards: Array, total: float, s: Dictionary) -> boo
 const MEDALS := ["", "🥉", "🥈", "🥇"]
 const MEDAL_NAMES := ["", "Bronze", "Silver", "Gold"]
 static func medals() -> Array:
-	return Data.t("DRAFT_TIERS")[-1] if Draft.on(Game.state) else Data.t("GRAND_MEDALS")
+	return Data.t("DRAFT_TIERS")[-1] if Draft.on(Game.state) else Data.t("GRAND_MEDALS")  # Draft's: an older save's (Draft.grand())
 
 
 static func medal(total: float) -> int:

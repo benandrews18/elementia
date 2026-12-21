@@ -46,7 +46,14 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
 def build() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
-    run([GODOT, "--headless", "--path", str(ROOT), "--export-release", "Web", str(OUT / "index.html")])
+    data = ROOT / "data/game_data.json"
+    src = data.read_bytes()
+    # Settings shows DATA.version: the build's date, put in for the export only ("dev" in git)
+    data.write_bytes(src.replace(b'"version": "dev"', b'"version": "' + time.strftime("%Y.%m.%d").encode() + b'"', 1))
+    try:
+        run([GODOT, "--headless", "--path", str(ROOT), "--export-release", "Web", str(OUT / "index.html")])
+    finally:
+        data.write_bytes(src)
     if not (OUT / "index.pck").exists():  # Godot can exit 0 after a failed export
         sys.exit("Export failed: no index.pck (read Godot's errors above)")
     stamp(OUT, time.strftime("%Y%m%d%H%M%S"))

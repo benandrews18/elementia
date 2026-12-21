@@ -16,21 +16,21 @@
 ##     (1 of 2 packs; a Galactic Pack: "galactic") -> "cards" (1 of 3 cards, or skip) -> after a station "sell"
 ##     (cards to it) -> "map" (the score goes into the board: advance()) -> "stations" if a stop's reached
 ##     (1 of 3 to face) -> "ready" again
-##   n: the challenge faced, from 1; grand: it's the Grand Exhibition; badges: those held; log: note()
+##   n: the challenge faced, from 1; badges: those held; log: note(); grand: only in a save from before
+##     2026-12-19 (its run was at the Grand Exhibition, since removed: see grand())
 ## Beside it: s.ups {card: its upgrades} (Mat.level), s.cardBonus, s.gains, s.marks (Mat.card); s.visits
 ## holds round_of(n), past any classic round, so the challenge and
 ## breakpoint code (Orders) works on it unchanged.
 class_name Draft
 
 const BASE := 300  # round_of(0)
-const LAST := 23  # DRAFT_TIERS' last challenge: a longer run stays at its breakpoints; the row after it is the Grand Exhibition's medals
+const LAST := 23  # DRAFT_TIERS' last challenge: a longer run stays at its breakpoints (the row after it: an older save's Grand Exhibition medals)
 const MIDDLE := 6  # the run's middle and late stages start at these challenges (the user, 2026-12-14):
 const LATE := 13  # better cards on offer; from LATE capstones too, on displays and in packs
 const GOLD := 2  # the last upgrade (Mat.level)
 ## Quick Draft (MECHANICS.md "F13"): a half-length run, s.draft.quick. Its clock runs twice as fast,
-## its targets are scaled down for its smaller deck (assumed, to retune). No run has a turn cap: it
-## ends only at the finish (the user, 2026-12-20; was 24 challenges, Quick 12).
-const QUICK_TARGETS := 0.6
+## its targets are scaled down for its smaller deck (DRAFT_QUICK_TARGETS, assumed, to retune). No run
+## has a turn cap: it ends only at the finish (the user, 2026-12-20; was 24 challenges, Quick 12).
 
 
 static func on(s: Dictionary) -> bool:
@@ -77,11 +77,12 @@ static func number(round: int) -> int:
 ## A challenge's breakpoints (s: a Quick Draft's are on its clock, scaled down).
 static func breakpoints(n: int, s := {}) -> Array:
 	if quick(s):
-		return Data.t("DRAFT_TIERS")[clampi(clock(s, n), 1, LAST) - 1].map(func(x): return x * QUICK_TARGETS)
+		return Data.t("DRAFT_TIERS")[clampi(clock(s, n), 1, LAST) - 1].map(func(x): return x * float(Data.t("DRAFT_QUICK_TARGETS")))
 	return Data.t("DRAFT_TIERS")[clampi(n, 1, LAST) - 1]
 
 
-## The challenge faced is the Grand Exhibition: the run's at the finish.
+## Older saves only (before 2026-12-19): the challenge faced is the Grand Exhibition, which no
+## longer exists. Kept so such a run ends properly on load; nothing sets it now.
 static func grand(s: Dictionary) -> bool:
 	return on(s) and s.draft.get("grand", false) == true
 
@@ -97,7 +98,7 @@ static func quarks(s: Dictionary) -> float:
 
 
 ## The last score goes into the board (phase "map"): the nodes it passes are paid, then the
-## station to face if its stop's reached, the Grand Exhibition at the finish, else the next challenge.
+## run's end at the finish, the station to face if its stop's reached, else the next challenge.
 ## ahead: DraftStations.displays() worked out already.
 static func advance(s: Dictionary, ahead := {}) -> void:
 	if phase(s) != "map":
@@ -115,7 +116,7 @@ static func advance(s: Dictionary, ahead := {}) -> void:
 
 ## The challenge just counted ends the run (the user, 2026-12-19: no Grand Exhibition, no rewards
 ## after it): the bar full (no turn cap: the user, 2026-12-20); a race, the ghost finished.
-## An older save's Grand Exhibition too. counting: its score not in yet (the count, before Game.finish_draft_check()).
+## An older save's Grand Exhibition too (grand()). counting: its score not in yet (the count, before Game.finish_draft_check()).
 static func ends(s: Dictionary, counting := 0.0, ahead := 0) -> bool:
 	return grand(s) or DraftPath.full(s, counting) or DraftRace.ghost_done(s, ahead)
 
@@ -138,7 +139,7 @@ static func beaten(s: Dictionary) -> int:
 ## The breakpoints of a round's challenge, as Orders.tiers() gives them.
 static func tiers(round: int) -> Dictionary:
 	var r: Array = breakpoints(number(round), Game.state)
-	if grand(Game.state) and round == int(Game.state.visits):  # the medals
+	if grand(Game.state) and round == int(Game.state.visits):  # an older save's Grand Exhibition: the medals
 		r = Orders.medals()
 		return {"one": r[0], "two": r[1], "three": r[2], "four": r[2]}
 	var ri = DraftStations.rival(Game.state, round)

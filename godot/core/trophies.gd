@@ -70,7 +70,7 @@ static func all() -> Array:
 	var add := func(id, icon, name, hint, test: Callable): L.append({"id": id, "icon": icon, "name": name, "hint": hint, "test": test})
 	var caps: Array = Data.t("CAPSTONES")
 	var emoji: Dictionary = Data.t("ITEM_EMOJI")
-	add.call("first-run", "🏁", "First Run", "Complete a run (reach turn 24)", func(_st, _p): return true)
+	add.call("first-run", "🏁", "First Run", "Complete a run (reach turn %d)" % int(Data.t("RUN_COMPLETE_VISIT")), func(_st, _p): return true)
 	for cap in caps:
 		add.call("cap-" + _slug(cap), emoji[cap], cap + " Run", "Complete a run that crafts the " + cap,
 			func(st, _p): return st.items.has(cap))

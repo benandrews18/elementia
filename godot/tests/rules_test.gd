@@ -76,7 +76,7 @@ func _board(s: Dictionary) -> void:
 	qd.draft.stop = DraftPath.QUICK_STATIONS - 1
 	DraftPath.next_leg(qd)
 	var row: Array = Data.t("DRAFT_TIERS")[6]
-	check(Draft.clock(qd) == 7 and Draft.stage(qd) == 1 and Draft.stage_at(Draft.clock(qd)) == 2 and is_equal_approx(Draft.breakpoints(4, qd)[1], row[1] * Draft.QUICK_TARGETS)
+	check(Draft.clock(qd) == 7 and Draft.stage(qd) == 1 and Draft.stage_at(Draft.clock(qd)) == 2 and is_equal_approx(Draft.breakpoints(4, qd)[1], row[1] * float(Data.t("DRAFT_QUICK_TARGETS")))
 		and DraftPath.stations(qd) == 7 and qd.draft.leg.to == float(Data.t("DRAFT_QUICK_STOPS")[-1]) and Data.t("DRAFT_QUICK_STOPS").size() == 7
 		and DraftPath.new_nodes(qd).size() == 14 and Draft.breakpoints(4) == Data.t("DRAFT_TIERS")[3], "quick: twice the clock, lower targets, 6 stations, a full run's unchanged")
 
