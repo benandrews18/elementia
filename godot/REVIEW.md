@@ -363,7 +363,7 @@ godot-prompter godot-ui, responsive-ui.
     `HowToPlay` shows 3 navy slides with a Hide pill
     (`windows/menu/how_to_play.gd`, `howto0-2`): not parchment, no X, its
     own words for things Quick Rules says. Settings' How to Play already
-    opens Quick Rules. *Recommend (UI, the user's call):* both open Quick
+    opens Quick Rules. *Do it (the user: yes, 2026-12-20):* both open Quick
     Rules too, and HowToPlay (scene, script, its tip id) is deleted.
     Cost S.
 35. **Collections' last line is cut off** when opened during a run
@@ -386,7 +386,7 @@ godot-prompter godot-ui, responsive-ui.
     button there too. Cost S.
 39. **Dark boxes inside parchment.** The badge choice (`draft_badges`,
     `draft_swap`) prints each badge's effect on a dark panel inside the
-    parchment tray. *Recommend (UI, the user's call):* the effect in
+    parchment tray. *Do it (the user: yes, 2026-12-20):* the effect in
     parchment ink under the badge, no box, as the pack choices do. Cost S.
 40. **Tutorial Messages' X is named Back** (`tutorial_messages.tscn`), so
     the scan counts it as no X and Android's Back key, which presses a
