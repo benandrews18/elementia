@@ -863,6 +863,37 @@ Draft & Craft in 10-12 turns, every progression kept in the same order, twice as
 
 Unchanged: hand size, plays per challenge, capstone abilities, the run ending the moment the board fills, saves (a run keeps the length it started with; older saves are full runs).
 
+### F14. One mode: Quick replaces the full run, every run is a ghost (the user, 2026-12-20; planned, not built)
+
+| Decision | Choice | By |
+|---|---|---|
+| Modes | The full run is cut; Quick's rules are the one mode, called just the mode's name. Its card in New Game: Play, Race a Ghost | The user |
+| Ghosts | Every finished run can be shared as a ghost from History; "Create a ghost" goes. History also starts a race | The user |
+| A stop | ONE station challenge is drawn and shown above the choice; the player picks 1 of 3 stations to face with it, then visits it | The user (was a challenge for each station) |
+| A race | The ghost's k-th stop's challenge is the player's k-th stop's too; each picks their own station | The user: both work around the same puzzle |
+| The challenges | Requests, restrictions and rules in one pool, spread evenly over the run, still easier to harder | The user: too many fun ones were rarely seen |
+
+**The pool, 22 types (proposed).** None twice in a run, and those met longest ago first (kept on the
+device), so all are seen in a few games. A race uses the ghost's. Drawn from the run's seed, never the
+player's cards. A request the deck can't meet is possible: it's the same for both.
+- **Stops 1-2, gentle (8):** the 7 requests (Station Week, Collector, Full Recipe, suit set, common thread, rainbow, grand tour), Low Branches.
+- **Stops 3-4, active (7):** Flood, Cave-In, Short Circuit, Crop Rotation, Day-Old, Keep Off the Grass, closed station.
+- **Stops 5-6, tough (7):** drought, Double Drought, Eclipse, spread out (no 4 of a station), short table, thin stock, Trend Shift.
+
+**Asked (2026-12-20), recommendation first:**
+1. A race's stations: the display to beat as in solo, plus the ghost's score on the same challenge; the ghost's mat faced on the turns between. (Or: no station display in a race, as now.)
+2. Every 3rd turn between stations has a request today: draw it from the same pool, by the turn's place in the run (about 10 challenges a run, not 6). (Or: only stations have one.)
+3. Length: 7 stops / 60,000 stays. (Or 6 / 50,000: 1-2 turns shorter, REVIEW.md 77.)
+4. Old ghosts and full runs in progress: old ghosts leave the list (their challenges go by turn, not by stop); a full run in progress goes on, on the one board, and ends at 60,000.
+5. The name: "Draft & Craft" stays, or "Craft & Draft".
+
+**Steps:**
+1. One board, one length: `quick`, `DRAFT_STOPS` and the double clock become the only ones (the clock's rows written out for real, so `Draft.clock` goes); saves upgraded; New Game's card.
+2. The pool: `Orders` bands, the seed's draw by stop (`DraftStations.stop_order`), the choice's one line over the 3 stations.
+3. Every run recorded (`DraftRace.record` without a race): History's rows share a run or its ghost; Create gone.
+4. The race on solo's flow, challenges by stop; the station's showdown with the ghost's score.
+5. Docs, tests, `you_sim` once for the length; F12 and F13 folded into this one.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its
@@ -879,6 +910,6 @@ Unchanged: hand size, plays per challenge, capstone abilities, the run ending th
 
 ### Missions and ghosts
 - Missions and set pieces are one thing: built, see "Missions" above.
-- Ghosts: Draft & Craft's Ghost Race, see "F12". Live head-to-head last.
+- Ghosts: Draft & Craft's Ghost Race, see "F12" and "F14". Live head-to-head last.
 
 - 2026-12-19 (the user): Flood is now 2 Flood cards in the first hand + 3 shuffled into the deck (`Hand.FLOOD_HAND/FLOOD_DECK`): the wave only, 0 points, no station/suit/recipe, never played (only discarded); run-only names "Flood", "Flood 2"... like Mirror (`Catalog.is_flood`). The old Flood (only shared-part combos) is scrapped. Low Branches halves tier 1 (was tier 3). Keep Off the Grass: a random pair of suits. Cave-In's slots show rock cards.

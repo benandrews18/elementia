@@ -686,9 +686,15 @@ arrived (the old share text): to read when it's shared by its code.
 77. **Quick is longer than it was meant to be** (10-12 turns): 17. Six stops to 50,000
     takes 2 off, and the 2nd and 3rd stations get fairer. On the user's own runs it
     ends 1 challenge sooner. Recommended; the user decides.
+**The user's Ecosystem game (872XWD, `playtests/2026-12-20_ecosystem.txt`; before the new
+passive and the earlier display):** 22 challenges, 63,564. 225-1,245 a challenge until the 9th;
+8 cards from the 11th, 6,138 at the 16th. Stations: won, lost (144 v 2,115), lost (1,575 v
+1,890), lost (1,862 v 2,426), won, won. So the middle stations are the wall in a real game too,
+and it felt fair: leave them (79). Its capstone's button was never pressed.
+
 78. **Ecosystem and Homestead take twice as long** as Maglev Train and Robot (27 against
-    12-14). Ecosystem's new passive is in these numbers. Wait for the user's Ecosystem
-    game before changing either. The user decides.
+    12-14). Ecosystem's new passive is in these numbers. Its own game was as long (22); look again
+    after a game with both changes.
 79. **The 2nd and 3rd stations are the wall, the last ones are easy:** the score to beat
     goes 257 -> 930 in 4 challenges (under half won), then stays near 2,700 while the
     player scores 4,500-7,000 (9 in 10 won). The user felt fair fights all through in
