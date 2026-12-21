@@ -6,18 +6,22 @@ class_name DraftPath
 
 ## The stops on the board: the start (the opening station), STATIONS - 1 more, the finish.
 const STATIONS := 8
-const QUICK_STATIONS := 7  # Quick Draft: 6 stations, then the finish (the user, 2026-12-20)
 
 
-## The board's stops for this run (STATIONS, or a Quick Draft's).
+## This run's stops, each its fixed Quark total; the last is the finish (a Quick Draft has fewer).
+static func stops_of(quick: bool) -> Array:
+	return Data.t("DRAFT_QUICK_STOPS" if quick else "DRAFT_STOPS")
+
+
 static func stations(s: Dictionary) -> int:
-	return QUICK_STATIONS if Draft.quick(s) else STATIONS
+	return stops_of(Draft.quick(s)).size()
+
 
 ## A station beaten (or the opening one): the next stop, at its fixed Quark total
 ## (DRAFT_STOPS, from 3 play-tested runs: the user, 2026-12-20; was form-based legs).
 ## The last stop is the finish. s.draft.leg: {from: the stop before (0 at the start), to}.
 static func next_leg(s: Dictionary) -> void:
-	var stops: Array = Data.t("DRAFT_QUICK_STOPS" if Draft.quick(s) else "DRAFT_STOPS")
+	var stops := stops_of(Draft.quick(s))
 	var k := clampi(int(s.draft.get("stop", 0)), 0, stations(s) - 1)
 	s.draft.leg = {"from": 0.0 if k == 0 else float(stops[k - 1]), "to": float(stops[k])}
 
@@ -47,7 +51,7 @@ static func reach(s: Dictionary) -> float:
 ## Where q Quarks would be on the board with no stop to wait at: the banked score's
 ## faded bar ahead of the marker (the user, 2026-12-20).
 static func free_at(s: Dictionary, q: float) -> float:
-	var stops: Array = Data.t("DRAFT_QUICK_STOPS" if Draft.quick(s) else "DRAFT_STOPS")
+	var stops := stops_of(Draft.quick(s))
 	for k in stops.size():
 		var from := 0.0 if k == 0 else float(stops[k - 1])
 		if q < float(stops[k]):

@@ -59,7 +59,7 @@ static func ghost_at(g: Dictionary, k: int) -> float:
 	var r: Dictionary = g.rounds[mini(k, g.rounds.size()) - 1]
 	if r.has("a"):
 		return float(r.a)
-	return (DraftPath.QUICK_STATIONS if g.get("quick") == true else DraftPath.STATIONS) * ghost_quarks(g, k) / maxf(1.0, ghost_quarks(g, g.rounds.size()))
+	return DraftPath.stops_of(g.get("quick") == true).size() * ghost_quarks(g, k) / maxf(1.0, ghost_quarks(g, g.rounds.size()))
 
 
 ## The ghost's display scored as the showdown counts it: its own badges, capstone, card levels

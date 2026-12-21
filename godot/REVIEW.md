@@ -667,6 +667,37 @@ phone (not connected).
     Craft. The user, 2026-12-20: open them after the first 2 challenges (turn 6),
     with a window that says so (`ModesOpen`).
 
+### R11 Balance (2026-12-20)
+
+From the user's 4 shared Quick runs and 3 ghosts, and `tests/sims/you_sim.gd`: a
+Quick Draft bot with their habits (Tier IV and galactic packs always taken, 17 of 17;
+the hardest of 3 stations 55% of the time; the 2-3 weakest cards sold after a station;
+the capstone's button when it can be paid; a 13-16 card deck). 48 runs a variant.
+It finishes in 17 challenges (middle run; 12-27), the user in 12-22, so its lengths
+and shape can be compared; not its exact scores. Their recent Ecosystem game never
+arrived (the old share text): to read when it's shared by its code.
+
+| Variant | Challenges | 1 in 10 longer than | Stations won (1st after the opening ... last) |
+|---|---|---|---|
+| 7 stops, 60,000 (now) | 17 | 27 | 54, 46, 52, 90, 90, 96% |
+| 6 stops, 50,000 (1,000 / 3,500 / 8,000 / 15,000 / 28,000) | 15 | 24 | 50, 62, 60, 88, 90% |
+| 7 stops, the display full a station later (before) | 18 | 32 | 52% ... |
+
+77. **Quick is longer than it was meant to be** (10-12 turns): 17. Six stops to 50,000
+    takes 2 off, and the 2nd and 3rd stations get fairer. On the user's own runs it
+    ends 1 challenge sooner. Recommended; the user decides.
+78. **Ecosystem and Homestead take twice as long** as Maglev Train and Robot (27 against
+    12-14). Ecosystem's new passive is in these numbers. Wait for the user's Ecosystem
+    game before changing either. The user decides.
+79. **The 2nd and 3rd stations are the wall, the last ones are easy:** the score to beat
+    goes 257 -> 930 in 4 challenges (under half won), then stays near 2,700 while the
+    player scores 4,500-7,000 (9 in 10 won). The user felt fair fights all through in
+    the game that didn't arrive: compare it first.
+80. The display full a station earlier: the usual score at the 10th challenge is 3,580
+    (was 1,751), and the longest runs are shorter (27, was 32). Done.
+81. **A Mirror couldn't be sold** to a beaten station (its name isn't in the item table).
+    Fixed (`DraftPay.sellable`).
+
 ## For CLAUDE.md (collected as we go, written up in R13)
 
 The user, 2026-12-20: CLAUDE.md gets the project's own best practices after

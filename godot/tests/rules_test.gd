@@ -73,7 +73,7 @@ func _board(s: Dictionary) -> void:
 	var qd := s.duplicate(true)  # Quick Draft (MECHANICS.md "F13")
 	qd.draft.quick = true
 	qd.draft.n = 4
-	qd.draft.stop = DraftPath.QUICK_STATIONS - 1
+	qd.draft.stop = DraftPath.stops_of(true).size() - 1
 	DraftPath.next_leg(qd)
 	var row: Array = Data.t("DRAFT_TIERS")[6]
 	check(Draft.clock(qd) == 7 and Draft.stage(qd) == 1 and Draft.stage_at(Draft.clock(qd)) == 2 and is_equal_approx(Draft.breakpoints(4, qd)[1], row[1] * float(Data.t("DRAFT_QUICK_TARGETS")))
@@ -1618,6 +1618,7 @@ func _badge_tests() -> void:
 	Game.state = mir2
 	DraftGalactic.cosmic_card(mir2, "Mirror")
 	check(mir2.items.has("Mirror 2") and mir2.mirrors["Mirror 2"] == c0 and Catalog.shown("Mirror 2") == "Mirror", "galactic: a Mirror of a Mirror copies the card")
+	check(DraftPay.sellable(mir2, "Mirror") and not DraftPay.sellable(mir2, "Robot"), "sell: a Mirror sells as the card it copies, a capstone never")
 	Game.state = was_state
 	var cs: Dictionary = hs.call([])
 	cs.draft.merge({"phase": "pick", "n": 14, "tier": 2, "opts": [{"kind": "suit", "name": "earth"}]}, true)

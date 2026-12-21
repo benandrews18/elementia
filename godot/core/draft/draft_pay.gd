@@ -81,9 +81,14 @@ static func sale_fits(names: Array) -> bool:
 	return names.reduce(func(a, n): return a + sell_room(n), 0) <= SELL_ROOM
 
 
+## Never a capstone; a Mirror as the card it copies.
+static func sellable(s: Dictionary, name: String) -> bool:
+	return DraftPacks.PLAIN.has(Data.t("ITEM_TIER").get(Util.get_or(s, "mirrors", {}).get(name, name)))
+
+
 ## How many cards can be sold: never a capstone, LEAST stay.
 static func most_sold(s: Dictionary) -> int:
-	return maxi(0, s.items.filter(func(n): return DraftPacks.PLAIN.has(Data.t("ITEM_TIER")[n])).size() - LEAST)
+	return maxi(0, s.items.filter(func(n): return sellable(s, n)).size() - LEAST)
 
 
 ## What these cards sell for: {suit: n}; "any": of a card with several suits
@@ -127,7 +132,7 @@ static func _sale_suits(s: Dictionary, name: String) -> Array:
 ## Sells these, none too: then on to the next challenge. Returns the elements, [{face, sym}] for RollPopup.
 static func sell(s: Dictionary, names: Array) -> Array:
 	if Draft.phase(s) != "sell" or names.size() > most_sold(s) \
-			or names.any(func(n): return not s.items.has(n) or not DraftPacks.PLAIN.has(Data.t("ITEM_TIER")[n]) or names.count(n) > 1) or not sale_fits(names):
+			or names.any(func(n): return not s.items.has(n) or not sellable(s, n) or names.count(n) > 1) or not sale_fits(names):
 		return []
 	var got := []
 	for n in names:

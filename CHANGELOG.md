@@ -10,6 +10,7 @@
 - Share a run: in History, tap ⧉ on a run and it gets a 6-letter code, like a ghost's. Send that instead of the long text.
 - Draft & Craft: Ecosystem's Old Growth gives +1 multiplier for each Tier 1 card in your discard pile (was each Forest card).
 - Draft & Craft: the display grows sooner, all 8 slots one station earlier (after stations 1, 2 and 4; Quick: 1, 2 and 3).
+- Fixed, Draft & Craft: a Mirror card couldn't be sold to a station.
 - iPad: the map's picture is back (it went missing in the last update).
 - Tap to hurry: a tap speeds up the Lock In count, the challenge doors, the dice and the galactic effects. Nothing is skipped.
 - Every window and tray now moves in and out smoothly (many just appeared or vanished). Going back to the station after a challenge is about a second quicker.
