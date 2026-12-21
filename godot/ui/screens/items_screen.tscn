@@ -115,7 +115,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.909804, 0.929412, 0.956863, 1)
 theme_override_fonts/font = ExtResource("f8")
 theme_override_font_sizes/font_size = 30
-text = "Item Reference"
+text = "Items"
 vertical_alignment = 1
 metadata/cmp = "ref:title"
 
@@ -184,7 +184,7 @@ theme_override_fonts/font = ExtResource("f4")
 theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("field")
 theme_override_styles/focus = SubResource("field")
-placeholder_text = "Search items, ingredients or stations…"
+placeholder_text = "Search items, parts or stations..."
 clear_button_enabled = true
 metadata/cmp = "ref:search"
 

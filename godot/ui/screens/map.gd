@@ -261,7 +261,7 @@ func _badges(k: float) -> void:
 			g.position = c + Vector2(off, -off) - g.size / 2
 			g.set_meta("cmp", "map:find:" + n.station)
 			holder.add_child(g)
-			_on_badge(g, "Components for {%s} are here!" % e.emoji)
+			_on_badge(g, "Parts for {%s} are here!" % e.emoji)
 
 
 func _on_badge(b: Control, says: String) -> void:

@@ -205,7 +205,7 @@ func _inv(body: Control) -> void:
 	_grid(body, cells, 2)
 	_row(body, [_btn("All to 5", Dev.all_elements.bind(5)), _btn("Clear", Dev.all_elements.bind(0)),
 		_note("\"?\" %d" % int(Util.get_or(s, "emptyElements", 0))), _btn("−", Dev.unknown.bind(-1)), _btn("+", Dev.unknown.bind(1))])
-	var item := _field("Item name…")
+	var item := _field("Item name...")
 	_row(body, [item])
 	var name_of := func() -> String: return _item_named(item.text)
 	_row(body, [_btn("Grant", func(): Dev.grant([name_of.call()])), _btn("With its tree", func(): Dev.grant_tree(name_of.call())),
@@ -232,7 +232,7 @@ static func _item_named(text: String) -> String:
 # ---- Snapshots
 
 func _snaps(body: Control) -> void:
-	var nm := _field("Name this snapshot…")
+	var nm := _field("Name this snapshot...")
 	nm.max_length = 50
 	_row(body, [nm, _btn("Save", func(): Dev.snap_save(nm.text.strip_edges()))])
 	var list := Dev.snaps()
@@ -255,7 +255,7 @@ func _snaps(body: Control) -> void:
 			copy.text = "Copied")
 		_row(body, [info, _btn("Load", Dev.snap_load.bind(i)), copy, _btn("Delete", Dev.snap_delete.bind(i))])
 	var paste := TextEdit.new()
-	paste.placeholder_text = "Paste a snapshot here…"
+	paste.placeholder_text = "Paste a snapshot here..."
 	paste.custom_minimum_size.y = 44
 	paste.size_flags_horizontal = SIZE_EXPAND_FILL
 	var imp := Button.new()

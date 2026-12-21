@@ -103,13 +103,13 @@ static func all() -> Array:
 	var medals: Array = Data.t("GRAND_MEDALS")  # Bronze, then Silver (the user, 2026-11-29: the Grand Exhibition's medals)
 	var grand := int(medals[0])
 	var gala := int(medals[1])
-	add.call("grand", "🏛️", "Grand Exhibition", "Reach %s Quarks at the final check" % Util.thousands(grand), func(st, _p): return final_q(st) >= grand)
-	add.call("grand-gala", "🎆", "Grand Gala", "Reach %s Quarks at the final check" % Util.thousands(gala), func(st, _p): return final_q(st) >= gala)
-	add.call("top-shelf", "❓", "Top Shelf", "Reach the top breakpoint at a board check (its \"?\")",
+	add.call("grand", "🏛️", "Grand Exhibition", "Reach %s Quarks in the final challenge" % Util.thousands(grand), func(st, _p): return final_q(st) >= grand)
+	add.call("grand-gala", "🎆", "Grand Gala", "Reach %s Quarks in the final challenge" % Util.thousands(gala), func(st, _p): return final_q(st) >= gala)
+	add.call("top-shelf", "❓", "Top Shelf", "Reach a challenge's top prize (its \"?\")",
 		func(st, _p): return board_checks(st).any(func(c): return check_tier(c) >= 4))
-	add.call("never-zero", "🎲", "Never Zero", "Earn at least 1 bonus die at every board check",
+	add.call("never-zero", "🎲", "Never Zero", "Earn at least 1 bonus die in every challenge",
 		func(st, _p): return board_checks(st).size() >= 7 and board_checks(st).all(func(c): return check_tier(c) >= 1))
-	add.call("steady", "🎯", "Steady Hand", "Earn 2+ bonus dice at every board check",
+	add.call("steady", "🎯", "Steady Hand", "Earn 2+ bonus dice in every challenge",
 		func(st, _p): return board_checks(st).size() >= 7 and board_checks(st).all(func(c): return check_tier(c) >= 2))
 	add.call("request", "📜", "By Request", "Meet a Display Mat request",
 		func(st, _p): return board_checks(st).any(func(c): return order_kind(c) == "request" and c.get("ok")))
@@ -161,8 +161,8 @@ static func all() -> Array:
 	for m in [[3, "📅", "Three in a Row"], [7, "🗓️", "Week Streak"], [30, "🔥", "Month Streak"]]:
 		var n: int = m[0]
 		add.call("streak-%d" % n, m[1], m[2], "Play %d days in a row" % n, func(_st, p): return play_streak(p) >= n)
-	add.call("ot-30", "⏱️", "Overtime", "Reach visit 30 in Overtime", func(st, _p): return int(st.visits) >= 30)
-	add.call("ot-36", "🔥", "Iron Will", "Reach visit 36 in Overtime", func(st, _p): return int(st.visits) >= 36)
+	add.call("ot-30", "⏱️", "Overtime", "Reach turn 30 in Overtime", func(st, _p): return int(st.visits) >= 30)
+	add.call("ot-36", "🔥", "Iron Will", "Reach turn 36 in Overtime", func(st, _p): return int(st.visits) >= 36)
 	_list = L
 	return L
 

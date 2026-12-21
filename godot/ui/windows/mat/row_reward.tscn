@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://ui/windows/mat/row_reward.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="3"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f389.png" id="party"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 
@@ -58,13 +57,3 @@ layout_mode = 1
 offset_top = 99.0
 offset_bottom = 147.0
 mouse_filter = 2
-
-[node name="Nice" parent="Window" instance=ExtResource("3")]
-layout_mode = 1
-offset_left = 38.0
-offset_top = 165.0
-offset_right = 140.0
-offset_bottom = 211.0
-
-[node name="Text" parent="Window/Nice" index="0"]
-text = "Nice!"

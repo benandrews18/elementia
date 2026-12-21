@@ -160,15 +160,6 @@ custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Empty" type="Label" parent="Window/Content"]
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.541176, 0.415686, 0.282353, 1)
-theme_override_fonts/font = ExtResource("f4")
-theme_override_font_sizes/font_size = 14
-text = "None discovered yet -- Lock In a Display Mat containing a named collection, or open a clue."
-autowrap_mode = 3
-
 [node name="Scroll" type="ScrollContainer" parent="Window/Content"]
 layout_mode = 2
 mouse_filter = 1

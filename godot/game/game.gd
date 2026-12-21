@@ -853,7 +853,7 @@ func toggle_mat_card(name: String) -> String:
 	if state.mat.has(name):
 		var rest: Array = state.mat.filter(func(n): return n != name).map(func(n): return Mat.card(state, n)).filter(func(c): return c != null)
 		if not Mat.fits(rest, st):
-			return "Make room first -- without %s the rest won't fit." % name
+			return "Make room first: without %s the rest won't fit." % name
 		state.mat.erase(name)
 		_changed()
 		return ""

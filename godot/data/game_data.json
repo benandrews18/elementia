@@ -2069,8 +2069,8 @@
   "Robot": "Upgrade: every card on your mat scores +5.",
   "Homestead": "Home-Grown: cards with their whole recipe on your mat score ×3 instead of ×2.",
   "Maglev Train": "Freight: tier 1 cards stack 3 to a slot and score +2 each.",
-  "Ecosystem": "Old Growth: +1 multiplier for each board check since you made it.",
-  "Fruit Cake": "Four-Layer Cake: all 4 colours on your mat doubles your Quarks.",
+  "Ecosystem": "Old Growth: +1 multiplier for each challenge since you made it.",
+  "Fruit Cake": "Four-Layer Cake: all 4 suits on your mat doubles your Quarks.",
   "Metropolis": "Expansion: your mat has 2 extra slots.",
   "Space Station": "Mission Control: +1 multiplier for each tier 3 card on your mat.",
   "Cruise Ship": "Grand Voyage: +1 multiplier for each capstone crafted this run."
@@ -2098,7 +2098,7 @@
   },
   "Fruit Cake": {
    "always": "Fully Stocked: Water, Sugar and Furnace are always included in recipes.",
-   "button": "Shopping List: Choose a card from your hand, then 2 of its ingredients to add to your hand. Ones not in your deck are for this challenge only."
+   "button": "Shopping List: Choose a card from your hand, then 2 of its ingredients to add to your hand. New ones last this challenge."
   },
   "Metropolis": {
    "always": "Rent: Each building on your display pays the elements on its card.",
@@ -2106,7 +2106,7 @@
   },
   "Space Station": {
    "always": "Magnetic: Metal cards are drawn first, after your first hand. +1 multiplier for each Metal card displayed.",
-   "button": "Supply Drop: Choose 1 of 3 Tier III cards to play this challenge."
+   "button": "Supply Drop: Choose 1 of 3 Tier 3 cards to play this challenge."
   }
  },
  "DRAFT_BUILDINGS": ["Log Cabin", "Building", "Lighthouse", "Skyscraper", "Library", "Museum", "University"],
@@ -2143,7 +2143,7 @@
  "BREAKPOINT_GAME_OVER": false,
  "HARD_MODE_USES": 3,
  "ZEN_DICE": 6,
- "CHALLENGE_TEXT": {"stationWeek": ["Station Week", "Play 3 %s cards."], "collector": ["Collector", "Complete a collection."], "fullRecipe": ["Full Recipe", "Play a card and its whole recipe."], "suitSet": ["Suit Set", "Play 3 %s cards."], "commonThread": ["Common Thread", "Play 3 cards that share a part."], "rainbow": ["Rainbow", "Play cards of all 4 colors."], "grandTour": ["Grand Tour", "Play cards from 5 stations."], "drought": ["Drought", "No %s cards."], "closedStation": ["Closed Station", "No %s cards."], "freshFaces": ["Fresh Faces", "Mostly new cards."], "shortTable": ["Short Table", "Leave 1 slot empty."], "thinStock": ["Thin Stock", "3 or fewer tier 1 cards."], "trendShift": ["Trend Shift", "Fewer than 3 %s cards."], "doubleDrought": ["Double Drought", "No %s cards."], "spreadOut": ["Spread Out", "No 4 cards from one station."]},
+ "CHALLENGE_TEXT": {"stationWeek": ["Station Week", "Play 3 %s cards."], "collector": ["Collector", "Complete a collection."], "fullRecipe": ["Full Recipe", "Play a card and its whole recipe."], "suitSet": ["Suit Set", "Play 3 %s cards."], "commonThread": ["Common Thread", "Play 3 cards that share a part."], "rainbow": ["Rainbow", "Play cards of all 4 suits."], "grandTour": ["Grand Tour", "Play cards from 5 stations."], "drought": ["Drought", "No %s cards."], "closedStation": ["Closed Station", "No %s cards."], "freshFaces": ["Fresh Faces", "Mostly new cards."], "shortTable": ["Short Table", "Leave 1 slot empty."], "thinStock": ["Thin Stock", "3 or fewer tier 1 cards."], "trendShift": ["Trend Shift", "Fewer than 3 %s cards."], "doubleDrought": ["Double Drought", "No %s cards."], "spreadOut": ["Spread Out", "No 4 cards from one station."]},
  "STATION_CHALLENGES": {
   "The Ocean": {"rule": "flood"},
   "The Power Plant": {"rule": "shortCircuit"},
@@ -2157,7 +2157,7 @@
  "STATION_RULES": {
   "flood": {"name": "Flood", "text": "Flood cards fill your hand and deck. Discard them!"},
   "shortCircuit": {"name": "Short Circuit", "text": "Each play discards 2 random cards from your hand."},
-  "cropRotation": {"name": "Crop Rotation", "text": "No color combos. +1 multiplier for each color on the mat."},
+  "cropRotation": {"name": "Crop Rotation", "text": "No suit combos. +1 multiplier for each suit on the mat."},
   "caveIn": {"name": "Cave-In", "text": "2 slots are blocked."},
   "lowBranches": {"name": "Low Branches", "text": "Tier 1 cards score half."},
   "dayOld": {"name": "Day-Old", "text": "Cards from your last challenge score 0."},
@@ -2174,10 +2174,10 @@
   {"id": "comet", "name": "Comet", "emoji": "☄️", "cards": 0, "text": "Collect a random badge."},
   {"id": "solar_flare", "name": "Solar Flare", "emoji": "☀️", "cards": 0, "text": "Double your element stock (max. +5)."},
   {"id": "lucky_star", "name": "Lucky Star", "emoji": "⭐", "cards": 1, "text": "Upgrade 1 card to Gold-Plated."},
-  {"id": "pulsar", "name": "Pulsar", "emoji": "💫", "cards": 1, "text": "Increase a card's score by +10 points."},
+  {"id": "pulsar", "name": "Pulsar", "emoji": "💫", "cards": 1, "text": "A card gains +10 points."},
   {"id": "quasar", "name": "Quasar", "emoji": "🔆", "cards": 1, "text": "Give 1 card: \"+1 multiplier\"."},
-  {"id": "prism", "name": "Prism", "emoji": "🌈", "cards": 1, "text": "Give 1 card: \"All 4 element colours\"."},
-  {"id": "meteorite", "name": "Meteorite", "emoji": "🪨", "cards": 1, "text": "Increase a card's score by +25 points, and remove all its element colours."},
+  {"id": "prism", "name": "Prism", "emoji": "🌈", "cards": 1, "text": "Give 1 card all 4 suits."},
+  {"id": "meteorite", "name": "Meteorite", "emoji": "🪨", "cards": 1, "text": "A card gains +25 points, and loses all its suits."},
   {"id": "mirror", "name": "Mirror", "emoji": "galactic:mirror", "cards": 1, "text": "Add a Mirror to your deck: a copy of 1 card."},
   {"id": "echo", "name": "Echo", "emoji": "galactic:echo", "cards": 1, "text": "Give 1 card: \"Counts as 2 cards for combos\"."},
   {"id": "asteroid_mine", "name": "Asteroid Mine", "emoji": "galactic:asteroid_mine", "cards": 1, "text": "Give 1 card: \"Gives back its elements when played\"."},
@@ -2191,7 +2191,7 @@
   {"id": "low_tide", "station": "The Ocean", "cost": ["earth", "earth"], "name": "Low Tide", "kind": "hand", "text": "1 more discard per challenge."},
   {"id": "treasure_chest", "station": "The Ocean", "cost": ["earth", "earth"], "name": "Treasure Chest", "kind": "score", "text": "+2 points for each card in your discard pile."},
   {"id": "message_bottle", "station": "The Ocean", "cost": ["organic", "earth"], "name": "Message in a Bottle", "kind": "score", "text": "The best card in your final hand is drawn first in the next challenge."},
-  {"id": "ripples", "station": "The Ocean", "cost": ["organic", "organic"], "name": "Ripples", "kind": "score", "text": "Cards in your first play score x2 points."},
+  {"id": "ripples", "station": "The Ocean", "cost": ["organic", "organic"], "name": "Ripples", "kind": "score", "text": "Cards in your first play score ×2 points."},
   {"id": "small_school", "station": "The Ocean", "cost": ["organic", "organic"], "name": "Small School", "kind": "score", "text": "2 cards from the same station start a combo (instead of 3)."},
   {"id": "chain_reaction", "station": "The Power Plant", "cost": ["reactive", "metal"], "name": "Chain Reaction", "kind": "score", "text": "Each play adds +1 multiplier."},
   {"id": "power_surge", "station": "The Power Plant", "cost": ["reactive", "metal"], "name": "Power Surge", "kind": "score", "text": "Playing 5 or more cards at once adds +3 multiplier."},
@@ -2202,7 +2202,7 @@
   {"id": "sprout", "station": "Greenhouse", "cost": ["organic", "earth"], "name": "Sprout", "kind": "run", "text": "+1 multiplier for each station challenge completed."},
   {"id": "fertilizer", "station": "Greenhouse", "cost": ["earth", "earth"], "name": "Fertilizer", "kind": "run", "text": "The card with the lowest score in the display permanently gains +2 points."},
   {"id": "seed_tray", "station": "Greenhouse", "cost": ["earth", "reactive"], "name": "Seed Tray", "kind": "run", "text": "Choose from 4 cards instead of 3 between challenges."},
-  {"id": "prize_crop", "station": "Greenhouse", "cost": ["reactive", "reactive"], "name": "Blue Ribbon", "kind": "score", "text": "Silver-Plated cards score x3 points. Gold-Plated cards score x4 points."},
+  {"id": "prize_crop", "station": "Greenhouse", "cost": ["reactive", "reactive"], "name": "Blue Ribbon", "kind": "score", "text": "Silver-Plated cards score ×3 points. Gold-Plated cards score ×4 points."},
   {"id": "green_thumb", "station": "Greenhouse", "cost": ["organic", "organic"], "name": "Green Thumb", "kind": "score", "text": "Organic cards score +5 points."},
   {"id": "cross_pollination", "station": "Greenhouse", "cost": ["organic", "reactive"], "name": "Cross-Pollination", "kind": "score", "text": "Common-part combos add +1 multiplier each."},
   {"id": "bedrock", "station": "Deep Mine", "cost": ["earth", "earth"], "name": "Bedrock", "kind": "score", "text": "Tier 1 cards score +3 points."},
@@ -2213,16 +2213,16 @@
   {"id": "ore_cart", "station": "Deep Mine", "cost": ["metal", "earth"], "name": "Ore Cart", "kind": "run", "text": "Gain +1 Metal element after each challenge."},
   {"id": "deep_roots", "station": "Old Growth Forest", "cost": ["earth", "earth"], "name": "Deep Roots", "kind": "score", "text": "Your first 6 cards score +5 points."},
   {"id": "quiet_forest", "station": "Old Growth Forest", "cost": ["earth", "organic"], "name": "Quiet Forest", "kind": "score", "text": "+3 multiplier if your deck has 12 cards or fewer."},
-  {"id": "food_chain", "station": "Old Growth Forest", "cost": ["organic", "organic"], "name": "Food Chain", "kind": "score", "text": "Cards that are a component of another card on the display score +5 points."},
+  {"id": "food_chain", "station": "Old Growth Forest", "cost": ["organic", "organic"], "name": "Food Chain", "kind": "score", "text": "Cards that are a part of another card on the display score +5 points."},
   {"id": "tree_rings", "station": "Old Growth Forest", "cost": ["earth", "organic"], "name": "Tree Rings", "kind": "score", "text": "Cards played in the last challenge score +5 points."},
   {"id": "hibernation", "station": "Old Growth Forest", "cost": ["organic", "organic"], "name": "Hibernation", "kind": "hand", "text": "The best card in your discard pile is drawn first in the next challenge."},
   {"id": "forest_floor", "station": "Old Growth Forest", "cost": ["earth", "earth"], "name": "Forest Floor", "kind": "score", "text": "Earth cards score +5 points."},
   {"id": "bakers_dozen", "station": "The Bakery", "cost": ["organic", "organic"], "name": "Baker's Dozen", "kind": "score", "text": "Playing 4 or more cards at once adds +13 points."},
   {"id": "secret_recipe", "station": "The Bakery", "cost": ["organic", "organic"], "name": "Secret Recipe", "kind": "score", "text": "Complete recipe bonuses can be missing 1 part."},
-  {"id": "fresh_oven", "station": "The Bakery", "cost": ["reactive", "reactive"], "name": "Fresh from the Oven", "kind": "score", "text": "Your 2 newest cards score x2 points."},
-  {"id": "layers", "station": "The Bakery", "cost": ["organic", "reactive"], "name": "Layers", "kind": "score", "text": "+2 multiplier if all 4 element colours are displayed."},
+  {"id": "fresh_oven", "station": "The Bakery", "cost": ["reactive", "reactive"], "name": "Fresh from the Oven", "kind": "score", "text": "Your 2 newest cards score ×2 points."},
+  {"id": "layers", "station": "The Bakery", "cost": ["organic", "reactive"], "name": "Layers", "kind": "score", "text": "+2 multiplier if all 4 suits are displayed."},
   {"id": "sugar_rush", "station": "The Bakery", "cost": ["organic", "reactive"], "name": "Sugar Rush", "kind": "score", "text": "+4 multiplier if the display is filled in 2 plays or fewer."},
-  {"id": "second_helping", "station": "The Bakery", "cost": ["reactive", "reactive"], "name": "Second Helping", "kind": "score", "text": "Cards in your second play score x2 points."},
+  {"id": "second_helping", "station": "The Bakery", "cost": ["reactive", "reactive"], "name": "Second Helping", "kind": "score", "text": "Cards in your second play score ×2 points."},
   {"id": "corner_lot", "station": "The City", "cost": ["earth", "metal"], "name": "Corner Lot", "kind": "hand", "text": "+1 display slot."},
   {"id": "rush_hour", "station": "The City", "cost": ["reactive", "reactive"], "name": "Rush Hour", "kind": "score", "text": "+3 multiplier if the display is full."},
   {"id": "grand_opening", "station": "The City", "cost": ["earth", "earth"], "name": "Grand Opening", "kind": "score", "text": "+2 multiplier for each collection displayed."},
@@ -2232,7 +2232,7 @@
   {"id": "telescope", "station": "The Observatory", "cost": ["metal", "metal"], "name": "Telescope", "kind": "score", "text": "Your smallest card displayed scores as much as your biggest."},
   {"id": "star_chart", "station": "The Observatory", "cost": ["metal", "reactive"], "name": "Star Chart", "kind": "run", "text": "Card packs are revealed before choosing one."},
   {"id": "wishing_star", "station": "The Observatory", "cost": ["metal", "metal"], "name": "Wishing Star", "kind": "hand", "text": "Your card with the highest score always starts in your hand."},
-  {"id": "shooting_star", "station": "The Observatory", "cost": ["reactive", "reactive"], "name": "Shooting Star", "kind": "score", "text": "1 random card in your display scores x3 points."},
+  {"id": "shooting_star", "station": "The Observatory", "cost": ["reactive", "reactive"], "name": "Shooting Star", "kind": "score", "text": "1 random card in your display scores ×3 points."},
   {"id": "constellation", "station": "The Observatory", "cost": ["metal", "reactive"], "name": "Constellation", "kind": "score", "text": "+1 multiplier for each different station shown in your display."},
   {"id": "wormhole", "station": "The Observatory", "cost": ["reactive", "reactive"], "name": "Wormhole", "kind": "hand", "text": "Discarded cards go to the bottom of your deck instead."},
   {"id": "steady_hands", "station": "The Observatory", "cost": ["metal", "reactive"], "name": "Steady Hands", "kind": "hand", "text": "1 more draw per challenge."},

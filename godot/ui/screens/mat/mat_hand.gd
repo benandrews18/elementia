@@ -8,7 +8,7 @@ var _preview: Control  # with cards picked: what playing them adds, over the mat
 var _fits := false  # the picked cards fit on the mat (_show_preview works it out once per change)
 var _ending := false  # the mat is full: its Lock In is on its way
 const WIDE_SIDE := 3 * DisplayMatScreen.ROW + 2 * 4 + 6  # the buttons at each end of it
-const SET_NAMES := {3: "Triplet", 4: "Quadruplet", 5: "Quintuplet", 6: "Hextuple", 7: "Septuple", 8: "Octuple", 9: "Nonuple", 10: "Decuple"}
+const SET_NAMES := {3: "Triple", 4: "Quadruple", 5: "Quintuple", 6: "Hextuple", 7: "Septuple", 8: "Octuple", 9: "Nonuple", 10: "Decuple"}
 
 
 ## Card playing (PLAN.md steps 14-15): under the mat the page's views,
@@ -122,7 +122,7 @@ func hand_pass() -> void:
 		return
 	var app := App.current
 	if Game.check_hand().hand.any(func(n): return Hand.fits(Game.state, [n])):
-		ConfirmDialog.ask(app, "Finish this check now?\nSome cards in your hand still fit on the mat.", app.check_flow.hand_lock_in)
+		ConfirmDialog.ask(app, "Finish this challenge now?\nSome cards in your hand still fit on the mat.", app.check_flow.hand_lock_in)
 	else:
 		app.check_flow.hand_lock_in()
 
@@ -188,7 +188,7 @@ func _show_preview() -> void:
 	var before: Dictionary = mat._sc  # the mat's score as drawn (picks don't change it)
 	var g = after.total - before.total if after != null else null
 	var d := roundi(g) if g != null else 0
-	var why := "Flood cards can't be played" if mat.picks.any(Catalog.is_flood) else "No room on the mat"
+	var why := "Flood cards can't be played." if mat.picks.any(Catalog.is_flood) else "No room on the mat."
 	var pill := Tok.label(why if g == null else "+%d" % d if d > 0 else "%d" % d if d < 0 else "±0", 13, Color.WHITE, 900)
 	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sb := Tok.box(Tok.MUTE if g == null or d == 0 else Tok.OK if d > 0 else Tok.BAD, 10, 2, Color.WHITE, 3, 2, Color(0, 0, 0, 0.4))
@@ -458,7 +458,7 @@ func hand_play() -> void:
 
 ## The window a play's own combos show in, in the middle of the screen: each
 ## line the icons it's made of, then its name, like a card hand's: a station's
-## set ("Triplet" ... "Decuple"), a shared component ("3 of a Kind"), a suit
+## set ("Triple" ... "Decuple"), a shared component ("3 of a Kind"), a suit
 ## ("Flush"); a whole recipe or collection by its own. The fewest icons on top;
 ## the lines come in one after another (the user, 2026-12-03).
 func _together_banner(tg: Dictionary) -> Control:

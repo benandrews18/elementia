@@ -19,9 +19,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var win: ParchmentWindow = $Window
 	$Window/Text.visible = false  # no "Here's your reward" (the user, 2026-12-19): the rest moves up into its place
-	for n in [$Window/Plus, $Window/Squares, $Window/Nice]:
+	for n in [$Window/Plus, $Window/Squares]:
 		n.position.y -= 30
-	win.size.y -= 30
+	win.size.y = $Window/Squares.position.y + 48 + 14 + RoundButton.D / 2 + 10
 	var w := minf(420, size.x - 40)
 	var h := win.size.y
 	win.size.x = w
@@ -44,9 +44,10 @@ func _ready() -> void:
 		sq.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_tip("unknown"))
 		$Window/Squares.add_child(sq)
 		x += 56
-	var nice: Control = $Window/Nice
-	var nt: Label = nice.get_node("Text")
-	nice.size.x = nt.get_theme_font("font").get_string_size(nt.text, HORIZONTAL_ALIGNMENT_LEFT, -1, nt.get_theme_font_size("font_size")).x + 44
-	nice.gui_input.connect(func(ev): if Tap.tap(ev):
+	var nice := RoundButton.make("Nice", Color("#1f7a45"), RoundButton.D)  # on the bottom edge, as on every reward
+	nice.set_meta("cmp", "row:nice")
+	nice.position = Vector2((w - RoundButton.D) / 2, h - RoundButton.D / 2 - 10)
+	nice.pressed.connect(func():
 		queue_free()
 		on_done.call())
+	win.add_child(nice)

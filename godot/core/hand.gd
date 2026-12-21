@@ -187,7 +187,7 @@ static func discard(h: Dictionary, names: Array, s := {}) -> String:
 	if names.is_empty() or not names.all(func(n): return h.hand.has(n)):
 		return "That card isn't in your hand."
 	if h.tosses <= 0:
-		return "No discards left this check."
+		return "No discards left this challenge."
 	_toss(h, names, s)
 	h.tosses -= 1
 	draw(h, names.size() + 2 * Badges.count(s, "dig_deeper"))  # 2 each (the user, 2026-12-20; was 1)

@@ -514,7 +514,7 @@ func _hand_tests() -> void:
 	var held: int = hd.hand.size()
 	hd.deck = [big[9]]
 	check(Hand.discard(hd, [big[4]]) == "" and hd.hand.size() == held and hd.hand.has(big[9]) and hd.discards.has(big[4]) and hd.tosses == 0, "hand: a discard costs one and refills 1 for 1")
-	check(Hand.discard(hd, [big[9]]) == "No discards left this check." and hd.hand.has(big[9]), "hand: no discards past the budget")
+	check(Hand.discard(hd, [big[9]]) == "No discards left this challenge." and hd.hand.has(big[9]), "hand: no discards past the budget")
 	hd = {"deck": [], "hand": big.slice(0, 7), "discards": [], "fresh": [], "tosses": 1}
 	s.mat = []
 	s.matPlays = []

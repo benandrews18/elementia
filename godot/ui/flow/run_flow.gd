@@ -107,16 +107,12 @@ func _modes_news() -> void:
 		ModesOpen.show_on(app)
 
 
-## A mode chosen: the game in brief first, every game until hidden (step 25);
-## not for Draft & Craft or Missions, other games (the user, 2026-12-04).
-## Missions and ghosts: their list first, the run before ends when one is started.
+## A mode chosen: the logo, then its own start. Missions and ghosts: their list first, the run before ends when one is started.
 func mode_picked(mode: String) -> void:
 	if mode in ["race", "mission"]:
 		_start_mode(mode)
-	elif mode in ["draft", "quick"]:
-		_open_game(_start_mode.bind(mode))
 	else:
-		_open_game(func(): HowToPlay.play(app, _start_mode.bind(mode)))
+		_open_game(_start_mode.bind(mode))
 
 
 ## The picked mode's own start: Draft & Craft's packs, the missions' list, or

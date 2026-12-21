@@ -28,7 +28,7 @@ func _on_pressed(button: String) -> void:
 				close()
 				Dev.restore())
 		"ClearCache":
-			ConfirmDialog.ask(app, "Reset the game completely? This clears your save, all settings, and every tutorial message, then reloads to a fresh Main Menu. This can't be undone.", func():
+			ConfirmDialog.ask(app, "Reset everything? Your save, settings and tutorials are gone for good.", func():
 				close()
 				Dev.clear_all())
 		"History":

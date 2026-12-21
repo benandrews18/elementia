@@ -144,7 +144,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.352941, 0.333333, 0.282353, 1)
 theme_override_fonts/font = SubResource("label_font")
 theme_override_font_sizes/font_size = 11
-text = "Components:"
+text = "Parts:"
 vertical_alignment = 1
 metadata/cmp = "cp:label"
 

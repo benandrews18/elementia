@@ -354,10 +354,10 @@ static func galactic_tile(id: String, sz: Vector2) -> Panel:
 
 ## A badge's or galactic effect's text in box: the size they share, or smaller till it fits (the user, 2026-12-16).
 ## most: at most this size (Your Badges: the offer's, _offer_px).
-static func effect_text(text: String, box: Rect2, most := 0) -> Control:
+static func effect_text(text: String, box: Rect2, most := 0, ink := Color.WHITE) -> Control:
 	var common := EffectText.common_px(box.size.x, box.size.y)
 	var px := EffectText.fit_px(text, box.size.x, box.size.y, mini(common, most) if most > 0 else common)
-	var t := Tok.label(text, px, Color.WHITE, 700)
+	var t := Tok.label(text, px, ink, 700)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.add_theme_constant_override("line_spacing", EffectText.LINE)
@@ -372,7 +372,7 @@ const COST := 26.0
 const NAME_H := 16.0  # a badge on offer's name under it
 
 ## A badge on offer (the user, 2026-12-16): just the badge, its price down its top-right
-## corner (those short faded); under it what it does, in a thin frame.
+## corner (those short faded); under it what it does, in ink on the parchment.
 static func badge_tile(id: String, sz: Vector2) -> Panel:
 	var row: Dictionary = Data.t("BADGE_BY_ID")[id]
 	var p := Panel.new()
@@ -391,19 +391,12 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 		su.set_meta("cmp", "badge:cost%d" % i)
 		p.add_child(su)
 	var nm := Tok.label(row.name, 11, Color.BLACK, 800)  # its name, as under Your Badges (_swap_row), black on the parchment (the user, 2026-12-18)
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.position = Vector2(0, px + 1)
-	nm.size = Vector2(sz.x, NAME_H)
+	Tok.centre_name(nm, sz.x, px + 1, NAME_H)
 	nm.set_meta("cmp", "badge:name")
 	p.add_child(nm)
-	var frame := Panel.new()
-	frame.add_theme_stylebox_override("panel", Tok.box(Color(0.06, 0.08, 0.12, 0.85), 8, 1.5, Tok.GOLD))
-	frame.position = Vector2(0, px + NAME_H + 2)
-	frame.size = Vector2(sz.x, sz.y - px - NAME_H - 2)
-	p.add_child(frame)
-	var box := Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6))
+	var box := Rect2(4, px + NAME_H + 5, sz.x - 8, sz.y - px - NAME_H - 8)
 	_offer_px = EffectText.common_px(box.size.x, box.size.y)
-	p.add_child(effect_text(row.text, box))
+	p.add_child(effect_text(row.text, box, 0, Tok.PARCH_INK))
 	return p
 
 
@@ -770,13 +763,7 @@ func _swap_row(y: float) -> void:
 		mat.body.add_child(empty)
 	for id: String in held:
 		if text_h > 30:
-			var frame := Panel.new()  # as on the badges on offer (badge_tile)
-			frame.add_theme_stylebox_override("panel", Tok.box(Color(0.06, 0.08, 0.12, 0.85), 8, 1.5, Tok.GOLD))
-			frame.position = Vector2(x, text_y)
-			frame.size = Vector2(cw, text_h)
-			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			mat.body.add_child(frame)
-			var t := effect_text(Data.t("BADGE_BY_ID")[id].text, Rect2(frame.position + Vector2(4, 3), frame.size - Vector2(8, 6)), _offer_px)
+			var t := effect_text(Data.t("BADGE_BY_ID")[id].text, Rect2(x + 4, text_y + 3, cw - 8, text_h - 6), _offer_px)
 			Juice._ignore_mouse(t)
 			t.set_meta("cmp", "swap:text:" + id)
 			mat.body.add_child(t)

@@ -123,7 +123,7 @@ theme_override_fonts/font = ExtResource("f4")
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("field")
 theme_override_styles/focus = SubResource("field")
-placeholder_text = "Name this arrangement…"
+placeholder_text = "Name this arrangement..."
 max_length = 40
 
 [node name="Save" type="Panel" parent="Window/Content/SaveRow/Row"]
@@ -166,7 +166,7 @@ theme_override_fonts/font = ExtResource("f4")
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("search")
 theme_override_styles/focus = SubResource("search")
-placeholder_text = "Search layouts or items…"
+placeholder_text = "Search layouts or items..."
 clear_button_enabled = true
 
 [node name="Icon" type="TextureRect" parent="Window/Content/SearchRow/Row/Search"]

@@ -35,7 +35,7 @@ theme_override_constants/separation = 16
 [node name="Message" type="Label" parent="Window/Content"]
 layout_mode = 2
 theme_type_variation = &"ParchText"
-text = "Pick a check"
+text = "Pick a challenge"
 horizontal_alignment = 1
 autowrap_mode = 3
 

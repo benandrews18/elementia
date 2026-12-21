@@ -24,7 +24,7 @@ static func show_on(on: Control) -> MatRules:
 
 ## Display Mat Challenges, with this game's multipliers.
 static func order_tip(on: Control) -> ParchDialog:
-	return ParchDialog.open(on, ORDER_TIP, {"req": Util.js_str(Data.t("ORDER_REQUEST_MULT")), "res": Util.js_str(Data.t("ORDER_RESTRICT_MULT"))})
+	return ParchDialog.open(on, ORDER_TIP, {"req": Util.js_str(Data.t("ORDER_REQUEST_MULT")), "res": str(roundi((1.0 - float(Data.t("ORDER_RESTRICT_MULT"))) * 100))})
 
 
 func _ready() -> void:

@@ -138,7 +138,7 @@ mouse_filter = 2
 theme_type_variation = &"ParchRulesBold"
 theme_override_constants/line_separation = 4
 bbcode_enabled = true
-text = "[center]Generate Quarks from your display {🌈}\nMore Quarks = More Elements {🎲}[/center]"
+text = "[center]Make Quarks from your display {🌈}\nMore Quarks = More Elements {🎲}[/center]"
 fit_content = true
 scroll_active = false
 autowrap_mode = 3
@@ -249,7 +249,7 @@ mouse_filter = 2
 theme_type_variation = &"ParchRulesBold"
 theme_override_constants/line_separation = 4
 bbcode_enabled = true
-text = "[center][b][color=#b5541b]Ingredient[/color][/b] items on a card count\ntoward combos too![/center]"
+text = "[center][b][color=#b5541b]Parts[/color][/b] on a card count\ntoward combos too![/center]"
 fit_content = true
 scroll_active = false
 autowrap_mode = 3

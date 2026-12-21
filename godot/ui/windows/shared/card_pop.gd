@@ -143,7 +143,7 @@ func show_celebration(n: int, of: int) -> void:
 	t.position = Vector2(cup.position.x + 30, 6)
 	t.size = Vector2(tw + 2, 28)
 	b.add_child(t)
-	var sub := Tok.label("That's all eight -- every capstone in Elementia!" if n == of else "%d of %d capstones" % [n, of], 13, Color(1, 1, 1, 0.8), 700)
+	var sub := Tok.label("That's all eight: every capstone in Elementia!" if n == of else "%d of %d capstones" % [n, of], 13, Color(1, 1, 1, 0.8), 700)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.clip_text = true
 	sub.position = Vector2(6, 36)

@@ -113,6 +113,23 @@ static func _bigger(c: Control, k: float) -> Control:
 	return hold
 
 
+## A row drawn k times its size: the counts still at least MIN_TEXT on screen, their bubbles grown to fit.
+static func floor_counts(n: Node, k: float) -> void:
+	for c in n.get_children():
+		if not c is Control:
+			continue
+		var s: float = k * c.scale.y
+		var l := c as Label
+		if l and l.has_theme_stylebox_override("normal") and l.get_theme_font_size("font_size") * s < Tok.MIN_TEXT:
+			var px := ceili(Tok.MIN_TEXT / s)
+			var mid := l.position + l.size / 2
+			var tw := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			l.add_theme_font_size_override("font_size", px)
+			l.size = Vector2(maxf(tw + 8, px + 5), px + 5)
+			l.position = mid - l.size / 2
+		floor_counts(c, s)
+
+
 static func row_fit(chips: Array, w: float, most: float) -> Dictionary:
 	var sum := 0.0
 	for c: Control in chips:

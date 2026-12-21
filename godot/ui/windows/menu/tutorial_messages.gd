@@ -14,12 +14,19 @@ func _ready() -> void:
 
 func _on_pressed(button: String) -> void:
 	var app := App.current
-	close()
+	super.close()
 	match button:
-		"Back": SettingsWindow.show_on(app)
-		"HowToPlay": HowToPlay.play(app, func(): pass, true)
+		"HowToPlay":  # Quick Rules again, as in Settings
+			app.leave_quick_rules()
+			app.replay_tutorial()
 		"PinTip": PinTip.open(app, func(): pass)
 		"BoardChecks": MatRules.show_on(app)
 		"Challenges": MatRules.order_tip(app)
 		"Unknown": ParchDialog.open(app, UnknownTip.SCENE)
 		"Elements": app.show_elements()
+
+
+## The X: back to Settings.
+func close() -> void:
+	super()
+	SettingsWindow.show_on(App.current)

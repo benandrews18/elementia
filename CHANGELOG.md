@@ -7,6 +7,11 @@
 - Continue goes straight back to a Classic challenge you left (it showed the map).
 - Closing "Choose a Mode" keeps your run. It ends only when you start a new one.
 - The Combo Lab, opened from the title screen, goes back to the title screen.
+- One word for each thing everywhere: turn, challenge, suit, parts, Quarks. Shorter lines and fewer intro sentences.
+- A challenge has one name: the closing doors now say the same as its window ("Rainbow: Play cards of all 4 suits.").
+- How to Play is always Quick Rules now; the old dark slides before a game are gone.
+- Badges to choose show what they do straight on the parchment, with no dark box. The Market's reward has the round Nice button like the others.
+- The numbers on small combo icons stay readable when a row is full.
 - Fixed: closing Draft & Craft during its opening gift started the first challenge on top of it.
 - New painted icons: Shop, Travel, Lock In, End, Map and Close on the middle button; Trophies, Collections, History, Combo Lab and Sound in the menus.
 - Settings shows the date of the build you're playing (was stuck at 2026.11.26b).

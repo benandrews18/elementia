@@ -607,7 +607,7 @@ A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation
    (Eclipse's colour set in the order when the stations are offered), Short Circuit in `Hand.play`. No station's own rule counts on its
    own display (`rival_score`): with rules from challenge 6, Cave-In left Deep Mine 114 of its 480 (2026-12-14). `station_order` asks the stage, not `LATE` (capstones keep `LATE`).
    `DraftBoard._offer`: a tap no longer bursts the icon but opens a small window over the 3: the station, its challenge
-   (`OrderInfo.title_of` / `rule_text`; the early stage's requests too), Back and Go. Only Go calls `choose_station` and bursts it, so Back
+   (`OrderInfo.name_of` / `line_of`; the early stage's requests too), the X and Go. Only Go calls `choose_station` and bursts it, so Back
    costs nothing and the 3 stay the same. `StationPick` gets a "confirm" switch, off for gathering (one tap, as now). The challenge's own window
    after the curtain goes for a station chosen this way: it was just read (**proposed**; the opening one keeps it, and the icon still opens it). Offered: 3 of the 5 whose rules cost your last mat the most, so a rule always bites.
 6. **Release A**: save v11, `check.py full`, the changed screens, CHANGELOG, phone and website. **Then the user plays it.**

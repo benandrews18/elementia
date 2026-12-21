@@ -1,6 +1,6 @@
 ## The challenge window: the round
 ## clock on its top-left corner, what it asks in plain words on the banner
-## (TITLES: "3 Ocean Cards", "No Organic Cards"; always one line), the rule
+## (CHALLENGE_TEXT, STATION_RULES), the rule
 ## in big icons, Reroll (one Unknown Element for another challenge) beside
 ## OK, and a pill on the bottom edge: "REQUEST ×2" or "RESTRICTION −25%"
 ## (the user, 2026-11-26). Also the
@@ -9,32 +9,7 @@
 class_name OrderInfo
 extends Control
 
-## The banner: what the challenge asks, in plain words ("%s": the station
-## or suit names). The user, 2026-11-21: a title that says the ask itself.
-const TITLES := {
-	"stationWeek": "3 %s Cards", "collector": "Complete a Collection", "fullRecipe": "A Card and Its Whole Recipe",
-	"suitSet": "3 %s Cards", "commonThread": "3 Cards Sharing a Part", "drought": "No %s Cards",
-	"closedStation": "No %s Cards", "freshFaces": "Mostly New Cards", "shortTable": "Leave 1 Slot Empty",
-	"rainbow": "All 4 Suits", "grandTour": "5 Stations",
-	"thinStock": "3 or Fewer Tier I Cards", "trendShift": "No %s Combo", "doubleDrought": "No %s Cards",
-	"spreadOut": "No 4 Cards From One Station",
-}
 const ICON := 52.0  # the rule's icons (the user: large and clear)
-
-
-## The banner's title for o.
-static func title_of(o: Dictionary) -> String:
-	if o.id == "grand":
-		return "Grand Exhibition!"
-	if Orders.is_rule(o):  # a station's rule: its name (STATION_RULES)
-		return Data.t("STATION_RULES")[o.id].name
-	var t: String = TITLES[o.id]
-	if not t.contains("%s"):
-		return t
-	var p: String = o.p
-	if o.id in ["suitSet", "drought", "doubleDrought"]:
-		return t % " or ".join(Array(p.split("|")).map(_suit_word))
-	return t % p.trim_prefix("The ")
 
 
 static func is_request(o: Dictionary) -> bool:
@@ -45,11 +20,6 @@ static func _suit_word(su: String) -> String:
 	return String(Data.t("ELEMENT_SUIT_LABEL")[su]).capitalize()
 
 
-## What a station's rule does, in words.
-static func rule_text(o: Dictionary) -> String:
-	return "%s: %s" % [title_of(o), line_of(o)]
-
-
 ## The pill's words: "×1.5 Quarks", "Broken: −25% Quarks" (a rule has none: the user, 2026-12-20).
 static func pill_text(o: Dictionary) -> String:
 	if is_request(o):
@@ -57,21 +27,13 @@ static func pill_text(o: Dictionary) -> String:
 	return "Broken: −%d%% Quarks" % roundi((1.0 - float(Data.t("ORDER_RESTRICT_MULT"))) * 100)
 
 
-static func mult_label(o: Dictionary) -> String:
-	if o.id == "grand":
-		return Util.thousands(int(Orders.medals()[0]))
-	return "×" + Util.js_str(Data.t("ORDER_REQUEST_MULT") if is_request(o) else Data.t("ORDER_RESTRICT_MULT"))
-
-
-## The challenge's line on the shutter.
+## The challenge's line on the shutter: its name and what it asks, as on its window.
 static func shutter_line(o) -> String:
 	if o == null:
 		return ""
 	if o.id == "grand":
 		return "Grand Exhibition: win a medal!"
-	if Orders.is_rule(o):
-		return rule_text(o)
-	return "%s: %s (%s)" % ["Request" if is_request(o) else "Restriction", title_of(o), mult_label(o)]
+	return "%s: %s" % [name_of(o), line_of(o)]
 
 
 ## The layout is ui/windows/mat/order_info.tscn (the window, the text's style,
@@ -137,12 +99,6 @@ func _ready() -> void:
 		_away()
 		go.emit())
 	$Window.add_child(ok)
-	if not _ask.is_empty():
-		var back := RoundButton.make("Back", Color("#8a5ce0"), SWAP_D)
-		back.name = "RoundBack"
-		back.set_meta("cmp", "order:back")
-		back.pressed.connect(queue_free)
-		$Window.add_child(back)
 	var sw := reroll_button(LockInReward.unknown_square(SWAP_D * 0.3))
 	sw.name = "RoundSwap"
 	sw.set_meta("cmp", "order:reroll")
@@ -199,7 +155,7 @@ func _build() -> void:
 	_made.clear()
 	var y := 64.0 + win.extra_height
 	if o != null:
-		var line := Tok.label("Win a medal at the final check." if grand else line_of(o), 16, Tok.PARCH_INK, 800)
+		var line := Tok.label("Win a medal at the final challenge." if grand else line_of(o), 16, Tok.PARCH_INK, 800)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.position = Vector2(24, y)
@@ -451,9 +407,6 @@ func _place_buttons(o, swaps: bool) -> void:
 	var win: ParchmentWindow = $Window
 	var ok: Control = $Window/RoundOK
 	ok.position = Vector2((win.size.x - ok.size.x) / 2, win.size.y - ok.size.y / 2 - 10)
-	if has_node("Window/RoundBack"):
-		var back: Control = $Window/RoundBack
-		back.position = Vector2(ok.position.x - back.size.x - 8, ok.position.y + ok.size.y - back.size.y)
 	var sw: RoundButton = $Window/RoundSwap
 	sw.visible = swaps
 	_can_swap = sw.visible and Util.get_or(Game.state, "emptyElements", 0) > 0 and not Game.ctx.lockInCommitted \

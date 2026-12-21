@@ -56,11 +56,7 @@ func _run(app: App) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame  # its _process has run
 	check(app._gear.is_visible_in_tree(), "New Game: the Settings gear over everything from the start")
-	check(await _until(func(): return app.get_children().any(func(c): return c is HowToPlay)), "New Game: the logo, then the game in brief (step 25)")
-	for h in app.get_children().filter(func(c): return c is HowToPlay):
-		for k in 3:
-			h._next()  # Next, Next, Let's play
-	check(await _until(func(): return app.get_children().any(func(c): return c is CapstoneChoice)), "Let's play: the capstone choice")
+	check(await _until(func(): return app.get_children().any(func(c): return c is CapstoneChoice)), "New Game: the logo, then the capstone choice")
 	var pick: CapstoneChoice = app.get_children().filter(func(c): return c is CapstoneChoice)[0]
 	check(Game.state.visits == 0 and app.screen is MapScreen, "the opening waits on the bare map")
 	pick._confirm("Coral Reef")
@@ -258,19 +254,15 @@ func _run(app: App) -> void:
 	for c in app.get_children():
 		if c is EndGame:
 			c.queue_free()
-	Progress.hide_tip("classicTut")  # "✕ Hide" was tapped: no slides this time
 	app.run_flow.new_game()
 	# A normal game is finished now: New Game offers the modes first (Hard Mode).
-	check(await _until(func(): return shown.call(ModePick)) and not shown.call(EndGame) and not shown.call(HowToPlay) and Progress.modes_open(),
-		"New Game after a finished game: the mode pick (slides hidden for good), not the end screen")
+	check(await _until(func(): return shown.call(ModePick)) and not shown.call(EndGame) and Progress.modes_open(),
+		"New Game after a finished game: the mode pick, not the end screen")
 	var mp: ModePick = app.get_children().filter(func(c): return c is ModePick)[0]
 	check(_find_meta(mp, "mode:classic") != null and _find_meta(mp, "mode:hard") != null, "the mode pick: Classic and Hard cards")
 	Progress.prefs.hiddenTips = []
 	mp._pick("hard")
-	check(await _until(func(): return shown.call(HowToPlay)) and not shown.call(CapstoneChoice), "a mode tapped: the logo, then the game in brief")
-	for h in app.get_children().filter(func(x): return x is HowToPlay):
-		h._next(true)
-	check(await _until(func(): return shown.call(CapstoneChoice)), "then the capstone choice")
+	check(await _until(func(): return shown.call(CapstoneChoice)), "a mode tapped: the logo, then the capstone choice")
 	for c in app.get_children():
 		if c is CapstoneChoice:
 			check(c.mode == "hard", "the capstone choice starts the picked mode")
@@ -739,8 +731,8 @@ func _draft(app: App) -> void:
 			var ask := func(): return app.get_children().filter(func(c): return c is OrderInfo and not c.is_queued_for_deletion())
 			_find_meta(board, "station:" + pick).gui_input.emit(_release())
 			check(ask.call().size() == 1 and Draft.phase(Game.state) == "stations", "draft 3: tapped, its challenge first")
-			_find_meta(ask.call()[0], "order:back").pressed.emit()
-			check(ask.call().is_empty() and Draft.phase(Game.state) == "stations" and _find_meta(board, "station:" + pick) != null, "draft 3: Back, the 3 still there")
+			ask.call()[0].get_node("Window/Close").gui_input.emit(_release())
+			check(ask.call().is_empty() and Draft.phase(Game.state) == "stations" and _find_meta(board, "station:" + pick) != null, "draft 3: its X, the 3 still there")
 			_find_meta(board, "station:" + pick).gui_input.emit(_release())
 			_find_meta(ask.call()[0], "order:ok").pressed.emit()
 			check(await _until(func(): return Draft.phase(Game.state) in ["ready", "check"]) and Game.state.draft.rival.station == pick, "draft 3: Go, it's the next challenge's rival")
@@ -2191,7 +2183,7 @@ func _welcome(app: App) -> void:
 ## the modes' news (76).
 func _held(app: App) -> void:
 	var top := func(cls): return app.get_children().filter(func(c): return is_instance_of(c, cls) and not c.is_queued_for_deletion())
-	await _until(func(): return top.call(HowToPlay).size() == 1)  # no save file here: Continue started a game
+	await _until(func(): return top.call(CapstoneChoice).size() == 1)  # no save file here: Continue started a game
 	app.end_run()
 	Game.start_run("Coral Reef")
 	await get_tree().process_frame
@@ -2354,14 +2346,14 @@ func _settings(app: App) -> void:
 	check(top.call(SettingsWindow).size() == 1, "the gear opens Settings")
 	var sw: SettingsWindow = top.call(SettingsWindow)[0]
 	Progress.prefs.hints = false  # tips off, one hidden
-	Progress.prefs.hiddenTips = ["classicTut"]
+	Progress.prefs.hiddenTips = ["order"]
 	sw.get_node("Window/Content/Rules").pressed.emit()
 	await get_tree().process_frame
 	check(top.call(GameRules).size() == 1 and top.call(SettingsWindow).is_empty(), "Game Rules opens in its place")
 	var gr: GameRules = top.call(GameRules)[0]
 	var tips: SettingRow = gr.get_node("Window/Content/Tips")
 	gr.get_node("Window/Content/SaveRow/Save").gui_input.emit(_release())  # unchanged: stays off
-	check(Progress.prefs.hints == false and Progress.prefs.hiddenTips == ["classicTut"], "Save keeps a switch as it is")
+	check(Progress.prefs.hints == false and Progress.prefs.hiddenTips == ["order"], "Save keeps a switch as it is")
 	await get_tree().process_frame
 	app.open_settings("rules")
 	gr = top.call(GameRules)[0]
@@ -2395,7 +2387,7 @@ func _settings(app: App) -> void:
 	check(top.call(GameRules).is_empty() and leaving.call(), "a closed window is out of the way at once, shrinking out in its holder")
 	check(await _until(func(): return not leaving.call()), "and its holder is freed")
 	app.open_settings("tuts")
-	var wins := {"HowToPlay": HowToPlay, "PinTip": PinTip, "BoardChecks": MatRules, "Challenges": ParchDialog, "Unknown": UnknownTip, "Elements": ParchDialog}
+	var wins := {"PinTip": PinTip, "BoardChecks": MatRules, "Challenges": ParchDialog, "Unknown": UnknownTip, "Elements": ParchDialog}
 	for row in wins:
 		var tm: TutorialMessages = top.call(TutorialMessages)[0]
 		tm.get_node("Window/Content/" + row).pressed.emit()
@@ -2407,7 +2399,7 @@ func _settings(app: App) -> void:
 		await get_tree().process_frame
 		app.open_settings("tuts")
 	var tm2: TutorialMessages = top.call(TutorialMessages)[0]
-	tm2.get_node("Window/Back").gui_input.emit(_release())
+	tm2.get_node("Window/Close").gui_input.emit(_release())
 	await get_tree().process_frame
 	check(top.call(SettingsWindow).size() == 1, "✕ on Tutorial Messages goes back to Settings")
 	top.call(SettingsWindow)[0].get_node("Window/Content/Buttons/Reset").gui_input.emit(_release())
@@ -2552,7 +2544,6 @@ func _tutorial(app: App) -> void:
 	app.run_flow.new_game(true)  # out of the menus for now (the user, 2026-11-27)
 	var tut := app.tutorial
 	check(await _until(func(): return tut.running()), "the Guided Tutorial starts")
-	check(not app.get_children().any(func(c): return c is HowToPlay), "no how-to-play slides in the tutorial")
 	var guard := 0
 	var swallowed := false
 	while tut.running() and guard < 120:

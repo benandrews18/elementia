@@ -108,7 +108,7 @@ spot = PackedStringArray("market:market")
 
 [sub_resource type="Resource" id="q12"]
 script = ExtResource("2")
-say = "These are the [b]Capstone[/b] items {🏆}. The biggest items in the game! You'll need items from almost every station to craft these. They give HUGE point bonuses and even game-changing effects!"
+say = "These are the [b]Capstones[/b] {🏆}, the biggest items in the game! They need parts from almost every station, and give HUGE bonuses."
 place = "top"
 act = PackedStringArray("scroll:market:name:Ecosystem")
 spot = PackedStringArray("market:caps")
@@ -131,7 +131,7 @@ act = PackedStringArray("card:Ecosystem")
 [sub_resource type="Resource" id="q15"]
 script = ExtResource("2")
 mouse = "pointing_point_up"
-say = "Each one of those components has its own crafting recipe, like the [b]Salmon[/b] {🐟}! It's made of:
+say = "Each one of those parts has its own crafting recipe, like the [b]Salmon[/b] {🐟}! It's made of:
 {recipe:Salmon}"
 place = "bottom"
 act = PackedStringArray("card:Salmon")
@@ -358,7 +358,7 @@ tap = PackedStringArray("hub:home")
 [sub_resource type="Resource" id="q44"]
 script = ExtResource("2")
 mouse = "reacting_astonished"
-say = "Woah! [b]4[/b] new locations to visit! {🗺️}"
+say = "Whoa! [b]4[/b] new locations to visit! {🗺️}"
 act = PackedStringArray("map", "reveal")
 wait = "reveal"
 place = "above:map:found"

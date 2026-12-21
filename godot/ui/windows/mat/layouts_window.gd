@@ -110,7 +110,7 @@ func _build() -> void:
 	arrow_box.add_child(arrow)
 	var empty: Label = $Window/Content/Empty
 	empty.visible = shown.is_empty()
-	empty.text = "No saved layouts yet -- arrange the mat, then save it above." if saved.is_empty() else "No layouts match."
+	empty.text = "No saved layouts yet. Arrange the mat, then save it above." if saved.is_empty() else "No layouts match."
 	$Window/Content/Scroll.visible = not shown.is_empty()
 	for s in shown:
 		var i: int = s[0]

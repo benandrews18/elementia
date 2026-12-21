@@ -107,7 +107,7 @@ func _inventory(width: float) -> Control:
 	var w := width - 2 * pad
 	var y := 8.0
 	var search := Label.new()
-	search.text = "Search items or components…"
+	search.text = "Search items or parts..."
 	search.add_theme_font_override("font", Tok.font(400))
 	search.add_theme_font_size_override("font_size", 13)
 	search.add_theme_color_override("font_color", Tok.MUTE)

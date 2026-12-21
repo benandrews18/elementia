@@ -88,10 +88,10 @@ func _share() -> void:
 	if ghost.has("code"):
 		_code.text = ghost.code
 		return
-	_line.text = "Making its code…"
+	_line.text = "Making its code..."
 	GhostCodes.upload(self, ghost, func(code: String):
 		if code == "":
-			_line.text = "Can't reach the ghost service. Check the internet and try again."
+			_line.text = "No internet? Try again."
 			return
 		ghost.code = code  # the list's own entry: sent once
 		Progress.save_ghosts()
@@ -149,12 +149,12 @@ func _show_typed() -> void:
 
 func _fetch() -> void:
 	_busy = true
-	_line.text = "Finding the ghost…"
+	_line.text = "Finding the ghost..."
 	var code := _typed
 	GhostCodes.download(self, code, func(g: Dictionary, reached: bool):
 		_busy = false
 		if g.is_empty():
-			_line.text = "No ghost with that code." if reached else "Can't reach the ghost service. Check the internet and try again."
+			_line.text = "No ghost with that code." if reached else "No internet? Try again."
 			_typed = ""
 			_show_typed()
 			return

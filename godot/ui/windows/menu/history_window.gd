@@ -55,7 +55,7 @@ func _ready() -> void:
 			p.gui_input.connect(func(ev): if Tap.tap(ev): _ghost_button(b[1]))
 			row.add_child(p)
 		$Window/Content.add_child(row)
-		$Window/Content.move_child(row, $Window/Content/Intro.get_index() + 1)
+		$Window/Content.move_child(row, 0)
 	var ex: Control = $Window/Export
 	var glyph := Tok.copy_glyph(HistEntry.MUTE, 12)
 	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER

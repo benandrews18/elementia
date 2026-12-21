@@ -343,7 +343,7 @@ player come from the tables but one (#31).
     cards made directly with Water (`Mat.direct_items`), so a card with
     Water deeper in its recipe doesn't count. *Recommend:* change the
     text to "each card made with Water" (the rule stays). Cost S.
-33. **(Found in A3, widened in R6) A combo chip's count goes under 11px
+33. (Done 2026-12-20) **(Found in A3, widened in R6) A combo chip's count goes under 11px
     when a row of chips shrinks:** the Showdown's trays (7.1-9.2px,
     `race_showdown`, `draft_showdown`, `_big`) and a full Combo Lab row
     (8.8px, `chips_full`). These are the scan's only small texts on the
@@ -358,7 +358,7 @@ iPad (all combo counts, #33, and #41), 51 "no X" (all but one are windows
 that ask for a choice or a tip with Got it, which the rules allow).
 godot-prompter godot-ui, responsive-ui.
 
-34. **Two How to Plays, and the old one is dark.** Before a Classic, Hard
+34. (Done 2026-12-20) **Two How to Plays, and the old one is dark.** Before a Classic, Hard
     or Zen game (until hidden), and from Tutorial Messages' "How to play",
     `HowToPlay` shows 3 navy slides with a Hide pill
     (`windows/menu/how_to_play.gd`, `howto0-2`): not parchment, no X, its
@@ -366,39 +366,40 @@ godot-prompter godot-ui, responsive-ui.
     opens Quick Rules. *Do it (the user: yes, 2026-12-20):* both open Quick
     Rules too, and HowToPlay (scene, script, its tip id) is deleted.
     Cost S.
-35. **Collections' last line is cut off** when opened during a run
+35. (Done 2026-12-20) **Collections' last line is cut off** when opened during a run
     (`coll_run`): "73 more to discover: finish one on your mat, or" and the
     rest under the window's edge (`collections_window.gd:116`, one label,
     no wrap). *Recommend:* "73 more to discover" and a "?" for the how
     (CLAUDE.md: a count or a "?", no sentences). Cost S.
-36. **∞ drawn as text** after "Passive Ability" on every capstone's
+36. (Done 2026-12-20) **∞ drawn as text** after "Passive Ability" on every capstone's
     ability box (`pieces/ability.gd:109`; `draft_start`,
     `draft_capstone_full`). *Recommend:* the Noto ♾️ image (`Tok.icon`).
     Cost S.
-37. **A Back button beside the X.** A rival's order window in Draft &
+37. (Done 2026-12-20) **A Back button beside the X.** A rival's order window in Draft &
     Craft (`draft_ask`: Eclipse) has a round Back and the X, both closing
     it (`order_info.gd:141`). *Recommend:* drop Back (the X stays).
     Capstone Choice's "Back" stays: it returns to the list, it doesn't close
     the window. Cost S.
-38. **"Nice" looks two ways.** "Market item made!" closes with a green
+38. (Done 2026-12-20) **"Nice" looks two ways.** "Market item made!" closes with a green
     pill "Nice!" (`row_reward`); every other reward (bonus dice, prizes,
     unlocks, medals) with the round Nice button. *Recommend:* the round
     button there too. Cost S.
-39. **Dark boxes inside parchment.** The badge choice (`draft_badges`,
+39. (Done 2026-12-20) **Dark boxes inside parchment.** The badge choice (`draft_badges`,
     `draft_swap`) prints each badge's effect on a dark panel inside the
     parchment tray. *Do it (the user: yes, 2026-12-20):* the effect in
     parchment ink under the badge, no box, as the pack choices do. Cost S.
-40. **Tutorial Messages' X is named Back** (`tutorial_messages.tscn`), so
+40. (Done 2026-12-20) **Tutorial Messages' X is named Back** (`tutorial_messages.tscn`), so
     the scan counts it as no X and Android's Back key, which presses a
     window's `Close`, doesn't find it. *Recommend:* rename it Close.
     Cost S.
-41. **The iPad Showdown is small.** On an iPad both displays shrink to
+41. (Left 2026-12-20: the two displays already fill the height, so bigger
+    plates would shrink the cards; 10 px there is about 14 real ones) **The iPad Showdown is small.** On an iPad both displays shrink to
     about a third of the screen's width with the sides empty, and the cards'
     numbers go under 11px (9.9-10.2px, `draft_showdown_big`): the
     Showdown's slots are sized for the phone only. *Recommend:* its plates,
     scores, trays and the room for each display grow with `Tok.up()` as
     the mat's do; check phone shots unchanged. Cost M.
-42. **The scan keeps old pictures.** `build/lint` held `draft_over.png`
+42. (Done 2026-12-20) **The scan keeps old pictures.** `build/lint` held `draft_over.png`
     from a state that no longer exists (an empty screen that looked like a
     bug). *Recommend:* `shot_diff.py shoot` empties its folder first when
     it shoots every state. Cost S.
@@ -415,7 +416,7 @@ below: **Quick Rules' word wins**, since that is where a player learns it.
 The Guided Tutorial's lines were read but left alone (out of the menus),
 and so were the Dev Panel's.
 
-44. **One thing, several names.** The words to keep, and where the others
+44. (Done 2026-12-20) **One thing, several names.** The words to keep, and where the others
     are:
 
     | Keep | Change | Where |
@@ -430,13 +431,13 @@ and so were the Dev Panel's.
 
     *Do it.*
 
-45. **A challenge has two names.** The shutter announces "Request: All 4
+45. (Done 2026-12-20) **A challenge has two names.** The shutter announces "Request: All 4
     Suits (×1.5)"; the window that opens right after is titled "Rainbow"
     (`order_info.gd`: `TITLES` for the shutter, `CHALLENGE_TEXT` for the
     window). *The shutter says the window's name and line, "Rainbow: Play
     cards of all 4 suits."; `TITLES` and `title_of` go.*
 
-46. **Intro sentences the UI rules no longer allow.** "Completing Capstone
+46. (Done 2026-12-20) **Intro sentences the UI rules no longer allow.** "Completing Capstone
     Projects will guide your journey through Elementia!" (capstone pick),
     "Pick what you'd like to convert into." and "Elements with 3 or more
     can be converted." (element picker), Collections' two-line empty text,
@@ -446,12 +447,12 @@ and so were the Dev Panel's.
     Collections (with 35); "Take any card: 1 ?" (its image) for the pick.
     "Choose a Capstone Project" becomes "Choose a Capstone".*
 
-47. **A restriction sounds like it always costs.** The challenges tip says
+47. (Done 2026-12-20) **A restriction sounds like it always costs.** The challenges tip says
     "Restrictions: ×0.75", and so does the shutter; the order window says it
     right: "Broken: −25% Quarks". *The tip and the shutter say "Broken:
     −25%" too.*
 
-48. **"Breakpoint" and other hard words.** Not taught in Quick Rules, and
+48. (Done 2026-12-20) **"Breakpoint" and other hard words.** Not taught in Quick Rules, and
     not a kid's word: "below the first breakpoint", "Reach a challenge's
     top breakpoint to earn one", Top Shelf's "at a board check (its "?")".
     *"Not enough for the first prize", "Reach a challenge's top prize to
@@ -460,12 +461,12 @@ and so were the Dev Panel's.
     "No internet? Try again."; "No turn-by-turn detail recorded for this
     run." -> "No turns saved for this run."
 
-49. **Card-set names mix two kinds of word.** Triplet, Quadruplet,
+49. (Done 2026-12-20) **Card-set names mix two kinds of word.** Triplet, Quadruplet,
     Quintuplet, then Hextuple, Septuple, Octuple, Nonuple, Decuple
     (`mat_hand.gd:11`). *Triple, Quadruple, Quintuple, then as now
     (Hextuple stays: the usual word starts with "sex").*
 
-50. **Marks and spelling.** "x2 / x3 / x4 points" on 6 badges, "×2"
+50. (Done 2026-12-20) **Marks and spelling.** "x2 / x3 / x4 points" on 6 badges, "×2"
     everywhere else; "--" as a dash in 4 lines (Collections, Saved Layouts,
     the capstone banner, the mat's "Make room first"); "..." and "…" mixed;
     "Tier I" (order title, Draft) beside "Tier 1"; "Woah!" -> "Whoa!";
@@ -474,7 +475,7 @@ and so were the Dev Panel's.
     hand is full."). *One sweep: ×, a full stop or two short sentences for "--",
     "...", "Tier 1", a stop on every full sentence.*
 
-51. **Sentences longer than the phone wants.** Quick Rules' capstone card
+51. (Done 2026-12-20) **Sentences longer than the phone wants.** Quick Rules' capstone card
     (5 lines, two of them saying "biggest" things) -> "These are the
     Capstones {🏆}, the biggest items in the game! They need parts from
     almost every station, and give HUGE bonuses."; the Fruit Cake button
@@ -482,7 +483,7 @@ and so were the Dev Panel's.
     this challenge."); the reset windows (Settings, Dev Tools). "Pinned
     Items - Tap an item to track it!" -> "Tap to track". *Do it.*
 
-52. **A title that wraps to a second line:** "Display Mat Challenges"
+52. (Done 2026-12-20) **A title that wraps to a second line:** "Display Mat Challenges"
     (the challenges tip). *"Challenges".*
 
 Checked and fine: item, element, station, badge, mission and trophy names
@@ -663,6 +664,39 @@ phone (not connected).
     finished.** Until then New Game never mentions Missions, Zen or Draft &
     Craft. The user, 2026-12-20: open them after the first 2 challenges (turn 6),
     with a window that says so (`ModesOpen`).
+
+## For CLAUDE.md (collected as we go, written up in R13)
+
+The user, 2026-12-20: CLAUDE.md gets the project's own best practices after
+this review. Add a line here when a pass or a fix teaches one; R13 turns the
+list into short rules in CLAUDE.md and explains them in README.md. One that
+would prevent mistakes in work still ahead goes into CLAUDE.md at once.
+
+- **Pause, don't guard.** A menu over a run uses `App.hold_run(menu)`; no
+  flow checks for itself whether a window is up (69).
+- **Waits are pausable:** `create_timer(x, false)`, and after every `await`
+  check that the node and the run are still the same ones (23, 69).
+- **A run ends only when the next one starts,** never on the way to a menu (72).
+- **Whatever is half done must survive a relaunch:** save it in `Game.state`
+  when it begins, erase it when it ends (70, 73).
+- **`Game.state` is saved, `Game.ctx` isn't;** a new key goes in game.gd's list (11).
+- **Rules know no nodes** (`core/`, `game/`); tables in `game_data.json`,
+  numbers in text read from the table (12, 31).
+- **A scene holds what is fixed, its script what changes** (18). Nothing
+  reaches into another script's `_private` names (5, 16).
+- **`components/` = small and reusable, `windows/` by where they open** (20).
+- **Tests are gates, tools or sims, each in its own folder** (24); a new flow
+  gets a play-test section, and each section runs alone.
+- **Run independent test parts at the same time,** each with its own
+  `APPDATA`; the `tutorial` section and `perf` alone (their timing slips).
+- **A comment says why, in the present;** no history, no mention of the old
+  HTML game (10, 13).
+- **One word per thing, and Quick Rules' word wins** (44): turn, challenge,
+  suit, parts, Quarks, craft.
+- **Motion goes through `Juice`** (it knows Low motion); sounds have their
+  level in `data/sounds.json` (58-60, 65).
+
+---
 
 # Whole-game review (2026-11-27)
 

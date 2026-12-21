@@ -1036,6 +1036,7 @@ func place_chips(chips: Array, at: Vector2, w: float) -> float:
 		var c: Control = chips[i]
 		if fit.k < 1.0:
 			c = MatChips._bigger(c, fit.k)
+			MatChips.floor_counts(c, 1.0)
 		var sz := c.custom_minimum_size
 		c.position = at + Vector2(x, (40 - sz.y) / 2)
 		c.size = sz

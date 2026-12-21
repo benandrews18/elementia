@@ -186,6 +186,7 @@ func _tray_row(chips: Array, w: float) -> Control:
 		x += sz.x + 6
 	var k := minf(1.0, minf((w - 2 * _mat.side) / maxf(1.0, x - 6), (TRAY - 6) / hmax))
 	line.scale = Vector2.ONE * k
+	MatChips.floor_counts(line, k)
 	line.position = Vector2(_mat.side, (TRAY - hmax * k) / 2)
 	return slot
 

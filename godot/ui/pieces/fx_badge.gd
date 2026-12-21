@@ -33,7 +33,7 @@ static func make(name: String, px: float, tappable := false) -> FxBadge:
 static func said(id: String) -> String:
 	var text: String = Data.t("GALACTIC_BY_ID")[id].text
 	if DraftGalactic.PLANETS.has(id):
-		return "All its element icons became %s." % String(DraftGalactic.PLANETS[id]).capitalize()
+		return "All its suits became %s." % String(DraftGalactic.PLANETS[id]).capitalize()
 	match id:
 		"nebula":
 			return "Upgraded by one tier."
@@ -42,7 +42,7 @@ static func said(id: String) -> String:
 		"pulsar":
 			return "+10 points."
 		"meteorite":
-			return "+25 points, and no element icons."
+			return "+25 points, and no suits."
 		"mirror":
 			return "A copy of another card in your deck."
 	if text.count("\"") >= 2:  # Give 1 card: "+1 multiplier".

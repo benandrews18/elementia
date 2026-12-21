@@ -83,7 +83,7 @@ theme_override_fonts/bold_font = ExtResource("f8")
 theme_override_font_sizes/normal_font_size = 15
 theme_override_font_sizes/bold_font_size = 15
 bbcode_enabled = true
-text = "[center][b]HINT:[/b] Try tracking smaller components of larger items[/center]"
+text = "[center][b]HINT:[/b] Try tracking smaller parts of larger items[/center]"
 fit_content = true
 scroll_active = false
 

@@ -7,7 +7,7 @@ extends Control
 
 const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elements", "drawer_selected", "drawer_list", "drawer_mini", "station_list",
 	"convert", "picker", "unknown", "market", "explain", "suit_counts", "market_craft", "row_reward", "todo", "todo_list", "todo_quest", "todo_tools", "pin_ask", "confirm", "reward",
-	"order", "medal_gold", "medal_none", "end_over", "end_done", "howto0", "howto1", "howto2", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
+	"order", "medal_gold", "medal_none", "end_over", "end_done", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
 	"mode_pick", "modes_open", "race_stations", "race_end", "race_list", "race_showdown", "race_board", "race_won", "race_share", "race_enter", "race_name", "race_rule", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_city", "draft_caps_tab", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_ask", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_board_quick", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
@@ -194,13 +194,6 @@ func _ready() -> void:
 			var e := EndGame.make()
 			e.size = app.size
 			app.add_child(e)
-		"howto0", "howto1", "howto2":
-			var h := HowToPlay.make()
-			h.on_done = func(): pass
-			h.size = app.size
-			app.add_child(h)
-			for i in int(state.right(1)):
-				h._next()
 		"celebrate":  # a capstone just crafted (no confetti: nothing random)
 			Game.state.items.append("Metropolis")
 			CardPop.open(app, "Metropolis").show_celebration(1, 8)
@@ -1042,7 +1035,7 @@ func _ready() -> void:
 				if c is OrderInfo:
 					c.queue_free()
 			var mat5 := app.panel_node as DisplayMatScreen
-			mat5._browse(true)
+			mat5.browse(true)
 		"convert_bench":  # a card's missing element tapped: Convert, the card's Crafting Bench on top
 			var withel = StationScreen.shop_entries(Game.ctx.current).filter(func(e): return not Catalog.owns(Game.state, e.name) and e.reqs.any(func(r): return r.kind == "element"))
 			if not withel.is_empty():

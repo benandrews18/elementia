@@ -104,8 +104,6 @@ func _build() -> void:
 	var keep: int = $Window/Content/Scroll.scroll_vertical
 	for r in rows.get_children():
 		r.queue_free()
-	$Window/Content/Empty.visible = shown.is_empty()
-	$Window/Content/Scroll.visible = not shown.is_empty()
 	for c in shown:
 		var row := CollectionRow.make()
 		rows.add_child(row)
@@ -113,11 +111,17 @@ func _build() -> void:
 		row.set_meta("collection", c.id)
 	var hidden := all.size() - shown.size()
 	if hidden > 0:
-		var more := Tok.label("%d more to discover" % hidden + ("" if from_menu else ": finish one on your mat, or trade Stars for clues on the title screen"), 14, Color("#8a6a48"), 800)
-		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		more.custom_minimum_size = Vector2(322, 60)
+		var more := HBoxContainer.new()  # a "?" says how
+		more.alignment = BoxContainer.ALIGNMENT_CENTER
+		more.add_theme_constant_override("separation", 6)
+		more.custom_minimum_size = Vector2(322, 44)
 		more.set_meta("cmp", "coll:more")
+		more.add_child(Tok.label("%d more to discover" % hidden, 14, Color("#8a6a48"), 800))
+		var q := MatChips._text_circle("?", 15, Color.WHITE, Color("#a5713a"), Color.TRANSPARENT, 0)
+		q.custom_minimum_size = q.size
+		q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		more.add_child(q)
+		Explain.on_tap(more, func(): return "Lock In items that belong together, or trade Stars for clues on the title screen.")
 		rows.add_child(more)
 	$Window/Content/Scroll.set_deferred("scroll_vertical", keep)
 

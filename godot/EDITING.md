@@ -54,7 +54,7 @@ Screens and windows are added to it while you play.
 | `menu` | Title screen | `ui/screens/welcome.tscn` |
 | | Choose a Mode | `mode_pick.tscn` |
 | | Missions | `missions_window.tscn` |
-| | The opening slides; the elements; the tutorial's first window | `how_to_play.tscn`, `tut_elements.tscn`, `tut_intro.tscn` |
+| | The elements; the tutorial's first window | `tut_elements.tscn`, `tut_intro.tscn` |
 | | Settings, its Game Rules and Tutorial Messages | `settings_window.tscn`, `game_rules.tscn`, `tutorial_messages.tscn` |
 | | Trophies, and one tapped | `trophies_window.tscn`, `trophy_detail.tscn` |
 | | History | `history_window.tscn` |

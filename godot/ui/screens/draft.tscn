@@ -78,7 +78,7 @@ offset_bottom = -155.1
 theme_override_colors/font_color = Color(1, 0.878431, 0.541176, 1)
 theme_override_fonts/font = ExtResource("f9")
 theme_override_font_sizes/font_size = 26
-text = "Open Your Tier I Packs!"
+text = "Open Your Tier 1 Packs!"
 horizontal_alignment = 1
 
 [node name="Wood" type="Panel" parent="Packs"]

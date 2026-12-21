@@ -33,24 +33,13 @@ mouse_filter = 2
 theme_type_variation = &"ParchTextBold"
 text = "INVENTORY"
 
-[node name="Sub" type="Label" parent="Window"]
-layout_mode = 1
-offset_left = 28.0
-offset_top = 48.0
-offset_right = 28.0
-offset_bottom = 48.0
-mouse_filter = 2
-theme_type_variation = &"ParchText"
-theme_override_font_sizes/font_size = 14
-text = "Elements with 3 or more can be converted."
-
 [node name="None" type="Label" parent="Window"]
 visible = false
 layout_mode = 1
 offset_left = 28.0
-offset_top = 84.0
+offset_top = 58.0
 offset_right = 28.0
-offset_bottom = 84.0
+offset_bottom = 58.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.368627, 0.25098, 0.14902, 1)
 theme_override_fonts/font = ExtResource("f6")
@@ -60,9 +49,9 @@ text = "You don't have any elements yet."
 [node name="Grid" type="Control" parent="Window"]
 layout_mode = 1
 offset_left = 28.0
-offset_top = 84.0
+offset_top = 58.0
 offset_right = 28.0
-offset_bottom = 84.0
+offset_bottom = 58.0
 mouse_filter = 2
 
 [node name="Close" type="TextureRect" parent="Window"]

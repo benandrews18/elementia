@@ -9,7 +9,6 @@ extends Control
 const SCENE := "res://ui/windows/station/element_picker.tscn"
 
 @export var to_kicker := "CHOOSE AN ELEMENT"
-@export var to_sub := "Pick what you'd like to convert into."
 @export var to_none := "No other elements to pick."
 ## Gaps between the element boxes.
 @export var gap := Vector2(14, 6)
@@ -31,7 +30,6 @@ func _ready() -> void:
 	var is_from := side == "from"
 	if not is_from:
 		$Window/Kicker.text = to_kicker
-		$Window/Sub.text = to_sub
 		$Window/None.text = to_none
 	var order: Array = Data.t("ELEMENT_SUIT").keys()
 	var syms: Array = (Game.state.elements.keys().filter(func(s): return Game.state.elements[s] > 0) if is_from

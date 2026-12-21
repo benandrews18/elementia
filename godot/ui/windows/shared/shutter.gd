@@ -1,6 +1,6 @@
 ## The board check's scene change: two dark blue
 ## panels slide in from the top and bottom, meet at the middle along gold
-## edges with "Round N / 24", the title and the challenge line, then part.
+## edges with "Turn N / 24", the title and the challenge line, then part.
 ## at_closed runs while the screen is covered (open the mat there). Blocks
 ## taps while it plays.
 class_name Shutter
@@ -86,7 +86,7 @@ func _label() -> Control:
 	var box := Control.new()
 	var parts: Array[Label] = []
 	var dn := Draft.number(int(Game.state.visits))
-	var l1 := Tok.label(line1 if line1 != "" else "CHALLENGE %d" % dn if dn > 0 else "ROUND %d / %d" % [Game.state.visits, Data.t("RUN_COMPLETE_VISIT")], 18, Color.WHITE, 900)
+	var l1 := Tok.label(line1 if line1 != "" else "CHALLENGE %d" % dn if dn > 0 else "TURN %d / %d" % [Game.state.visits, Data.t("RUN_COMPLETE_VISIT")], 18, Color.WHITE, 900)
 	l1.add_theme_constant_override("outline_size", 0)
 	l1.add_theme_stylebox_override("normal", _pad(Tok.box(Color(0, 0, 0, 0.35), 999), 14, 4))
 	parts.append(l1)

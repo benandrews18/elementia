@@ -1,4 +1,4 @@
-## The opening's capstone choice: "Choose a Capstone Project",
+## The opening's capstone choice: "Choose a Capstone",
 ## the eight capstones in a 4-wide grid; a tap opens its confirm window (its
 ## station's card, the capstone, its components, Back / "Start at <station>
 ## and track <capstone>"). Start flies the station's elements into the
@@ -57,25 +57,19 @@ func _choice() -> void:
 	var box: Control = $Choice
 	var w := minf(420, size.x - 40)
 	var inner := w - 2 * 38
-	var sub: Label = $Choice/Sub
-	var f := sub.get_theme_font("font")
-	var px := sub.get_theme_font_size("font_size")
-	var lines := roundf(f.get_multiline_string_size(sub.text, HORIZONTAL_ALIGNMENT_LEFT, inner, px).y / f.get_height(px))
-	var sub_h := lines * px * 1.5  # its 1.5 line height (the label itself grows to the font's)
-	sub.size = Vector2(inner, sub_h)
 	var grid: Control = $Choice/Grid
 	for c in grid.get_children():
 		c.queue_free()
 	var caps := Market.capstone_choices()
 	var cell := (inner - (columns - 1) * cell_gap) / columns
-	var gy := sub.position.y + sub_h + 14
+	const GY := 72.0  # under the banner
 	var rows := ceili(caps.size() / float(columns))
 	var row_h := cell + 3 + MarketTray.NAME_H  # the name under the square, as in the Market (the user, 2026-11-26)
-	var h := gy + rows * row_h + (rows - 1) * cell_gap + 24
+	var h := GY + rows * row_h + (rows - 1) * cell_gap + 24
 	box.size = Vector2(w, h)
 	for i in caps.size():
 		var c := _cell(caps[i], cell)
-		c.position = Vector2(sub.position.x + (i % columns) * (cell + cell_gap), gy + (i / columns) * (row_h + cell_gap))
+		c.position = Vector2(38 + (i % columns) * (cell + cell_gap), GY + (i / columns) * (row_h + cell_gap))
 		grid.add_child(c)
 	_swap(box)
 

@@ -33,7 +33,7 @@ theme_override_constants/separation = 12
 [node name="Message" type="Label" parent="Window/Content"]
 layout_mode = 2
 theme_type_variation = &"ParchText"
-text = "Spend an Unknown Element to take any card from your deck into your hand."
+text = "Take any card for 1 Unknown Element."
 horizontal_alignment = 1
 autowrap_mode = 3
 

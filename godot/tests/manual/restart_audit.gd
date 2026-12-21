@@ -100,8 +100,6 @@ func _step() -> void:
 		app.on_hub("home")
 	elif w is ModePick:
 		w._pick("classic")
-	elif w is HowToPlay:
-		w._next(true)
 	elif w is CapstoneChoice:
 		var names: Array = w.find_children("*", "Control", true, false).filter(func(c): return str(c.get_meta("cmp", "")).begins_with("cap:")).map(func(c): return str(c.get_meta("cmp")).substr(4)).filter(func(n): return n != "start")
 		var n: String = names[0] if not names.is_empty() else "Coral Reef"

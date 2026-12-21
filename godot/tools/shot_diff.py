@@ -40,6 +40,9 @@ def shoot(out: Path, only=(), size="390x844"):
     """Every state (or just `only`) in one Godot run (tests/shots/shot_batch.gd)."""
     out = out.resolve()  # Godot runs in godot/: a relative path would land there
     out.mkdir(parents=True, exist_ok=True)
+    if not only:  # every state: no picture of one that's gone stays behind
+        for old in out.glob("*.png"):
+            old.unlink()
     plan = []
     for s in only or states():
         (out / f"{s}.png").unlink(missing_ok=True)  # a failed shot must not leave an old one

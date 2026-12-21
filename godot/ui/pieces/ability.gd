@@ -106,10 +106,8 @@ static func _box_one(cap: String, kind: String, w: float) -> Panel:
 	head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	p.add_child(head)
 	if kind == "always":  # always on: ∞ after the title, big enough to read
-		var inf := Tok.label("∞", 24, Tok.PARCH_INK, 900)
-		inf.position = Vector2(PAD + head.get_minimum_size().x + 5, PAD - 10)
-		inf.size = Vector2(0, 30)
-		inf.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var inf := Tok.icon("♾️", 20)
+		inf.position = Vector2(PAD + head.get_minimum_size().x + 6, PAD - 4)
 		inf.set_meta("cmp", "ability:always")
 		p.add_child(inf)
 	if kind == "button":  # what it costs: its 3 elements in a row after the title
