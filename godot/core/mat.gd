@@ -1,4 +1,4 @@
-## The Display Mat (mat-scoring.js): its shape as it grows, packing cards
+## The Display Mat: its shape as it grows, packing cards
 ## into slots, combos, collections and the score. `cards` are MAT_CARD rows.
 class_name Mat
 
@@ -77,7 +77,7 @@ static func is_tier1(c: Dictionary) -> bool:
 	return c.tier == "MATERIAL"
 
 
-## matStage(): 0..3, how far the mat has grown (MAT_GROW_ROUNDS).
+## 0..3, how far the mat has grown (MAT_GROW_ROUNDS).
 static func stage(s: Dictionary) -> int:
 	if s.has("demoStage"):  # Quick Rules' challenge and Draft & Craft: a size of their own
 		return int(s.demoStage)
@@ -135,7 +135,7 @@ static func layout(cards: Array, st: int, mods := {}) -> Dictionary:
 	return {"cols": cols, "kinds": kinds, "perSlot": per_slot, "stage": st, "rocks": rocks}
 
 
-## matPack(): bigger cards first into open slots, then tier 1 cards
+## Bigger cards first into open slots, then tier 1 cards
 ## stacked; capstones take no slot (on_mat()). Returns {slot, overflow}.
 static func pack(cards: Array, st: int, mods := {}) -> Dictionary:
 	var L := layout(cards, st, mods)
@@ -201,7 +201,7 @@ static func direct_items(c: Dictionary) -> Array:
 	return out
 
 
-## matGroupsOf(): counts per station, suit pip and shared component.
+## Counts per station, suit pip and shared component.
 static func groups(cards: Array) -> Dictionary:
 	var st := {}
 	var su := {}
@@ -262,7 +262,7 @@ static func combo_bonus(counts: Dictionary) -> int:
 	return n
 
 
-## matIsComplete(): the card's whole direct recipe is on the mat too.
+## The card's whole direct recipe is on the mat too.
 ## `spare`: ingredients that may be missing (Secret Recipe), one at least there.
 ## `pantry`: ingredients always there (Fruit Cake's, DraftCaps.pantry()).
 static func is_complete(c: Dictionary, cards: Array, spare := 0, pantry := []) -> bool:
@@ -318,7 +318,7 @@ static func together(cards: Array, s: Dictionary) -> Dictionary:
 	return out
 
 
-## matScore(): (points + collection bonuses) x combo multiplier, with the
+## (points + collection bonuses) x combo multiplier, with the
 ## capstone signature rules (and Cruise Ship's, the one non-capstone) and the challenge in force; what a play made by
 ## itself counts once more (together()).
 static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
@@ -413,7 +413,7 @@ static func gravity(s: Dictionary) -> int:
 	return h.get("hand", []).filter(func(n): return not on.has(n) and s.marks.get(n, "") == "gravity").size()
 
 
-## matAllGroups(): every group of 3+, biggest first, then by name.
+## Every group of 3+, biggest first, then by name.
 static func all_groups(counts: Dictionary) -> Array:
 	var out := []
 	for k in counts:

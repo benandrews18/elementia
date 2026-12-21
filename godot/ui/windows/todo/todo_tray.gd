@@ -190,7 +190,7 @@ func _toggle(path: String) -> void:
 
 
 ## "Get a Hint" / "Hide Hint"; opening it opens every breakdown down to the
-## suggestion (expandTodoHintPaths()).
+## suggestion.
 func _hint_button(y: float) -> float:
 	var text := "Hide Hint" if hint_open else "Get a Hint"
 	var b := Panel.new()
@@ -228,7 +228,7 @@ func _open_hint_paths() -> void:
 				expanded[path] = true
 
 
-## hintTrails(): every path from root's breakdown down to target, through
+## Every path from root's breakdown down to target, through
 ## unowned items (at most 8, 8 deep).
 static func _trails(root: String, target: String) -> Array:
 	var out := []

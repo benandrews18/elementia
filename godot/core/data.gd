@@ -1,5 +1,5 @@
 ## The game's content and rule tables: data/game_data.json is the source
-## (first exported from the HTML prototype; edited here since the cutover).
+## (edited here; first exported from the HTML prototype).
 ## DATA holds the stations, their dice, shops and capstones (rows are
 ## [emoji, name, tier, recipe, points]); the tables built from it are
 ## derive()d at load. Data.t("ITEM_POINTS") returns a table by its name.
@@ -40,8 +40,7 @@ func _icon(key: String) -> Texture2D:
 	var path := "res://assets/emoji/emoji_u%s.png" % "_".join(cps)
 	return load(path) if ResourceLoader.exists(path) else null
 
-## The tables worked out from DATA and the hand-written ones (model.js,
-## mat-scoring.js, map-graph.js, lock-in.js, trophies.js), so editing an
+## The tables worked out from DATA and the hand-written ones, so editing an
 ## item, a station or a table in game_data.json is all a change needs.
 static func derive(t: Dictionary) -> Dictionary:
 	var stations: Array = t.DATA.stations
@@ -116,7 +115,7 @@ static func derive(t: Dictionary) -> Dictionary:
 	return d
 
 
-## parseRecipe(): "Fe + C* + 💧 Water" -> [{name, kind, emoji, catalyst}].
+## "Fe + C* + 💧 Water" -> [{name, kind, emoji, catalyst}].
 static func parse_recipe(recipe: String) -> Array:
 	var out := []
 	for tok in recipe.split("+"):

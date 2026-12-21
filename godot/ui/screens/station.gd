@@ -1,4 +1,4 @@
-## A station (renderStation(), station.css): the station's art behind
+## A station: the station's art behind
 ## everything; the dark header (icon, name, its six elements, the crafted
 ## items folded into a bar); then the shop as cards with a pin and a Craft
 ## button under each. The page scrolls under the Quark bar.
@@ -213,7 +213,7 @@ func _name(st: Dictionary, w: float) -> void:
 	title($Scroll/Page/Title, st.name, w)
 
 
-## The station's six elements in a row w wide, 4px apart (.gather / .gchip).
+## The station's six elements in a row w wide, 4px apart.
 static func element_row(st: Dictionary, w: float) -> Array:
 	var dice := Catalog.sorted_dice(st)
 	var cw := (w - 44 - 4 * (dice.size() - 1)) / dice.size()
@@ -333,7 +333,7 @@ func _bench() -> void:
 		slide(_drawer, true)
 
 
-## sortShopItems(): the fundamentals first (FUNDAMENTAL_ITEMS order), then by points.
+## The fundamentals first (FUNDAMENTAL_ITEMS order), then by points.
 static func _sorted(entries: Array) -> Array:
 	var fund: Array = Data.t("FUNDAMENTAL_ITEMS")
 	var rank := func(n): return fund.find(n) if fund.has(n) else 999
@@ -341,12 +341,12 @@ static func _sorted(entries: Array) -> Array:
 	return Util.stable_sort(entries, func(a, b): return rank.call(a.name) - rank.call(b.name) if rank.call(a.name) != rank.call(b.name) else pts.get(a.name, 0) - pts.get(b.name, 0))
 
 
-## Station shop: open items here (entriesAt()), in data order.
+## Station shop: open items here, in data order.
 static func shop_entries(station: String) -> Array:
 	return Data.t("ENTRIES").filter(func(e): return e.station == station and Catalog.item_open(Game.state, e.name))
 
 
-## shopCardsHTML(): tier 1 (half height) in rows of 4, then the rest, a
+## Tier 1 (half height) in rows of 4, then the rest, a
 ## capstone 2 wide (dense: later cards fill the gaps it leaves). Folded
 ## crafted items leave the grid.
 func _shop(page: Control, station: String, w: float, y: float) -> float:
@@ -615,7 +615,7 @@ func _pin_slot(item: String, page: Control, pos: Vector2, card_size: Vector2, t1
 
 
 ## A white element chip with its suit-coloured border, atomic number, the
-## suit badge in the corner and the name under it (.gchip, .gname). Its look
+## suit badge in the corner and the name under it. Its look
 ## is ui/pieces/element_chip.tscn; the colours and sizes come from the element
 ## and w. The name stays the last child (callers recaption or hide it).
 ## big (a tablet's rows): the suit twice the size, the number half as big again, the name in
@@ -848,8 +848,7 @@ static func count_bubble(n: int, at: Vector2, k := 1.0) -> Label:
 	return l
 
 
-## Convert: on screen once any element is held (state.convertRevealed in
-## the HTML game's updateHub()), with how many 3:1 conversions are
+## Convert: on screen once any element is held (state.convertRevealed), with how many 3:1 conversions are
 ## possible; null before that. The caller places it.
 static func convert_button(px: float) -> TextureRect:
 	var held: Array = Util.get_or(Game.state, "elements", {}).values()
@@ -890,7 +889,7 @@ func find_tagged(prefix: String, tip_only := false) -> Control:
 
 
 ## A card's 📌: pins it (saves, then redraws); once it's tracked, its icon
-## flies from the card to the pill (flyItemToTracker()).
+## flies from the card to the pill.
 func _pin_tap(item: String, page: Control, pos: Vector2, card_size: Vector2) -> void:
 	App.pin(item, Rect2(page.global_position + pos, Vector2(card_size.x, minf(card_size.x, 60))))
 

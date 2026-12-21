@@ -1,4 +1,4 @@
-## What an Unknown Element is (showEmptyElTip(), #emptyElTip): the "?"
+## What an Unknown Element is: the "?"
 ## square over its title, what it does, where to use it and how to earn one.
 ## The layout is ui/windows/station/unknown_tip.tscn.
 class_name UnknownTip

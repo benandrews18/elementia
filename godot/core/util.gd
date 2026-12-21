@@ -1,5 +1,5 @@
-## Small helpers that make GDScript behave like the JS it's ported from
-## (PLAN.md, "JS -> GDScript pitfalls").
+## Small helpers that make GDScript behave like the JS prototype the rules
+## lock was recorded from (PLAN.md, "JS -> GDScript pitfalls").
 class_name Util
 
 

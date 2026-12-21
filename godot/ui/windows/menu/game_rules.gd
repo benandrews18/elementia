@@ -1,4 +1,4 @@
-## Game Rules (#settingsRules): switches, saved with Save; ✕ leaves them.
+## Game Rules: switches, saved with Save; ✕ leaves them.
 ## Low motion: no tap feedback motion (Juice). Vibration: the buzz on big
 ## moments. Tutorial tips: off hides the 💡 hints (Hints); turning it back on brings
 ## back every hint hidden with "Don't show again". Auto-track on pin: a 📌

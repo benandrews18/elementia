@@ -1,4 +1,4 @@
-## The HTML game's design tokens (game/css/base.css :root), fonts, and small
+## The game's design tokens, fonts, and small
 ## drawing helpers shared by every component. Colours: ui/theme/tokens.tres.
 class_name Tok
 

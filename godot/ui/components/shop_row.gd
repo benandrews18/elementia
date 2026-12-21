@@ -1,4 +1,4 @@
-## A shop row (itemHTML(), .shop .item in station.css): the item's icon in a
+## A shop row: the item's icon in a
 ## dark square, its name and suit-cost badges, its recipe (elements as
 ## outlined chips, items as icons, joined by "+", a tick on what you have),
 ## and the Craft button at the right; the pin hangs off the top-left corner.
@@ -20,7 +20,7 @@ const H := 86.0
 var entry: Dictionary
 var on_craft: Callable
 var on_pin: Callable
-var plain := false  # the Inventory's row (matShopRowHTML()): no have/missing marks
+var plain := false  # the Inventory's row: no have/missing marks
 
 
 static func make(e: Dictionary, width: float, craft: Callable, pin: Callable, plain_row := false) -> ShopRow:
@@ -167,7 +167,7 @@ func _recipe_rows(els: Array, n: Dictionary, at: Vector2) -> void:
 
 
 ## The recipe tokens: elements first (declared order), then items by points,
-## each once, "+" between (recipeHTML() / sortIngredientTokens()).
+## each once, "+" between.
 func _opens_card(c: Control, item: String) -> void:
 	c.mouse_filter = MOUSE_FILTER_STOP
 	c.set_meta("opens", item)
@@ -249,7 +249,7 @@ func _recipe(at: Vector2) -> void:
 			w = 26
 			var item_ic := Tok.icon(Data.t("ITEM_EMOJI").get(r.name, ""), 26)
 			item_ic.position = Vector2(x, at.y)
-			item_ic.material = Tok.outline(26.0 * 1.5 / 1.0)  # 1px black outline (.tok-icon)
+			item_ic.material = Tok.outline(26.0 * 1.5 / 1.0)  # 1px black outline
 			_opens_card(item_ic, r.name)
 			$Recipe.add_child(item_ic)
 			var left := Game.uses_left(r.name)

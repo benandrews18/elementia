@@ -1,10 +1,10 @@
-## The challenge window (openOrderInfo(), #comboInfoOverlay): the round
+## The challenge window: the round
 ## clock on its top-left corner, what it asks in plain words on the banner
 ## (TITLES: "3 Ocean Cards", "No Organic Cards"; always one line), the rule
 ## in big icons, Reroll (one Unknown Element for another challenge) beside
 ## OK, and a pill on the bottom edge: "REQUEST ×2" or "RESTRICTION −25%"
 ## (the user, 2026-11-26). Also the
-## challenge's line on the shutter (orderShutterLine()). Names and wording
+## challenge's line on the shutter. Names and wording
 ## live here: Orders holds only the rules.
 class_name OrderInfo
 extends Control
@@ -63,7 +63,7 @@ static func mult_label(o: Dictionary) -> String:
 	return "×" + Util.js_str(Data.t("ORDER_REQUEST_MULT") if is_request(o) else Data.t("ORDER_RESTRICT_MULT"))
 
 
-## orderShutterLine()
+## The challenge's line on the shutter.
 static func shutter_line(o) -> String:
 	if o == null:
 		return ""
@@ -548,7 +548,7 @@ func _suit(su: String) -> Control:
 	return c
 
 
-## roundClockSVG(): a cream clock face with ticks and the round number.
+## A cream clock face with ticks and the round number.
 static func _clock(n: int) -> Control:
 	var c := Control.new()
 	c.size = Vector2(58, 58)

@@ -1,4 +1,4 @@
-## Professor Mouse (hints.js #mouseTip): a pose and a speech bubble in one
+## Professor Mouse: a pose and a speech bubble in one
 ## corner of the screen (or the centre), the tip's target spotlit. ✕ closes
 ## it, "✕ Hide" turns the hints off (Game Rules' Tutorial tips), and the next
 ## tap anywhere also closes it (the tap still goes through). Tips that come
@@ -62,7 +62,7 @@ func _ready() -> void:
 		hide_tip())
 
 
-## showMouseTip(): pose 1-12, text (BBCode: [b]...[/b]) at px, anchor one of
+## Pose 1-12, text (BBCode: [b]...[/b]) at px, anchor one of
 ## bottom-left, bottom-right, top-left, top-right, center; target spotlit
 ## (or none). bottom: the bottom corners' line, when not over the hub.
 func show_tip(pose: Variant, text: String, anchor := "bottom-left", target: Control = null, px := 19, bottom := -1.0, step := "", last := false) -> void:
@@ -141,7 +141,7 @@ func show_tip(pose: Variant, text: String, anchor := "bottom-left", target: Cont
 func _spot(target: Control) -> void:
 	var s: ColorRect = $Spot
 	var has := target != null and is_instance_valid(target) and target.is_visible_in_tree()
-	s.visible = has or (coaching and _dim)  # the walkthrough's last step: all dark (.tut-coach-spot.hidden)
+	s.visible = has or (coaching and _dim)  # the walkthrough's last step: all dark
 	var m := s.material as ShaderMaterial
 	if has:
 		var r := target.get_global_rect()
@@ -231,12 +231,12 @@ func flush() -> void:
 	show_tip(q[0], q[1], q[2], q[3] if is_instance_valid(q[3]) else null, q[4], q[5])
 
 
-## Queues a tip behind the one showing (queueTutorialHintOnce()).
+## Queues a tip behind the one showing.
 func queue_tip(pose: int, text: String, anchor := "bottom-left", target: Control = null, px := 19) -> void:
 	_queue.append([pose, text, anchor, target, px, -1.0])
 
 
-## blockingEventOpen(): a card pop-up is open.
+## A card pop-up is open.
 func _blocked() -> bool:
 	return App.current != null and App.current.get_children().any(func(c): return c is CardPop and not c.is_queued_for_deletion())
 

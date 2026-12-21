@@ -1,4 +1,4 @@
-## Tutorial Messages (#settingsTuts): every tip window, to read again; a row
+## Tutorial Messages: every tip window, to read again; a row
 ## closes this and shows its window. ✕ goes back to Settings. The layout is
 ## ui/windows/menu/tutorial_messages.tscn.
 class_name TutorialMessages

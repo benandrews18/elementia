@@ -1,4 +1,4 @@
-## Spending an Unknown Element (openEmptyElPicker(), #emptyElPick): "Pick an
+## Spending an Unknown Element: "Pick an
 ## element" with the "?" square on the banner, this station's elements in a
 ## row; a tap turns one "?" into that element. A tap outside closes it.
 ## The layout is ui/windows/station/unknown_pick.tscn; this fills in the station.

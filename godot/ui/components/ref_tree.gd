@@ -1,18 +1,17 @@
-## An item's breakdown (jobNodeHTML(), .mission-tree): one row per component
+## An item's breakdown: one row per component
 ## (an item: ▸, icon, name, where it's made, 📌; an element: its chip, name,
 ## where it's rolled), and under an open item its own components, down a
 ## guide line. Shared by the To-Do List (parchment) and the Items screen
-## (dark); which branches are open is shared too (TodoTray.expanded, the
-## HTML game's jobExpanded). A tap on an item row opens or closes it. On the
+## (dark); which branches are open is shared too (TodoTray.expanded). A tap on an item row opens or closes it. On the
 ## To-Do List (look.track) an unowned item row has 🔍 Track instead of 📌,
 ## its parts count and a green dot when it can be crafted now: facts, never
 ## advice (the user, 2026-11-26).
 class_name RefTree
 extends RefCounted
 
-const ROW := 50.0  # a row's height (the HTML tree is zoomed 1.2)
+const ROW := 50.0  # a row's height
 
-## The To-Do List's parchment (#jobSheet .ref-pinned overrides).
+## The To-Do List's parchment look.
 const PARCHMENT := {
 	"box": Color("#fdf8ec"), "line": Color("#b08a5a"), "have": Color("#dff2e2"), "have_line": Color("#4fbf7a"),
 	"ink": Color("#2a1f14"), "leaf_have_ink": Color("#2a1f14"), "leaf_need_ink": Color("#2a1f14"),
@@ -26,7 +25,7 @@ const FLAT := {"flat": true, "track": true, "ink": Color("#e8edf4"), "dim": Colo
 	"have_ink": Color("#5fd38a"), "rule": Color(1, 1, 1, 0.16)}
 const FLAT_ROW := 38.0
 
-## The Items screen's dark look (game-mode.css .mission-tree).
+## The Items screen's dark look.
 const DARK := {
 	"box": Color("#163544"), "line": Color("#2a5a72"), "have": Color("#16301f"), "have_line": Color("#2c5c3c"),
 	"ink": Color("#e8edf4"), "leaf_have_ink": Color("#3fb46c"), "leaf_need_ink": Color("#7d8899"),
@@ -44,7 +43,7 @@ func _init(l: Dictionary, toggle: Callable) -> void:
 	on_toggle = toggle
 
 
-## Elements first, then items by points (sortIngredientTokens()).
+## Elements first, then items by points.
 static func sorted(toks: Array) -> Array:
 	var pts: Dictionary = Data.t("ITEM_POINTS")
 	return toks.filter(func(r): return r.kind == "element") + Util.stable_sort(toks.filter(func(r): return r.kind != "element"),

@@ -1,7 +1,7 @@
-## One trophy, tapped in the Trophies grid (openTrophyDetail()): its icon
+## One trophy, tapped in the Trophies grid: its icon
 ## (a silhouette when locked), then its name on the banner (or "Locked"),
-## how to earn it, and when it was earned. The banner sits under the icon,
-## as in the HTML. The layout is ui/windows/menu/trophy_detail.tscn.
+## how to earn it, and when it was earned. The banner sits under the icon.
+## The layout is ui/windows/menu/trophy_detail.tscn.
 class_name TrophyDetail
 extends ParchDialog
 

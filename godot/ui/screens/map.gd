@@ -1,4 +1,4 @@
-## The map (renderMap(), game-mode.css): the map art filling the screen
+## The map: the map art filling the screen
 ## between the Quark bar and the hub; a node per station (navy disc in a
 ## brass rim: green ring where you are, gold where you've picked, grey where
 ## you can't go); dashed gold paths out of where you are, no others; and, for the picked
@@ -155,7 +155,7 @@ func _redraw() -> void:
 	$Area.offset_top = top + 1
 	$Art.texture = art($Art.size)
 	var app := _app()
-	# A station is 19.5% of the map's width (.map-node): the scene's size is for
+	# A station is 19.5% of the map's width: the scene's size is for
 	# the phone's 402px, so a wider screen (a tablet) scales them up.
 	var k: float = $Area.size.x / AREA_W
 	var found := Catalog.found_stations(s)
@@ -187,7 +187,7 @@ func _redraw() -> void:
 	if s.get("lastStation") != null and s.get("mode") != "zen":  # the turn clock, top-left (not on the first pick)
 		_clock(top)
 	StationScreen.corner_buttons($Dynamic, true)  # Settings from every screen (the user, 2026-11-26)
-	if ctx.get("selectedMapStation"):  # over the Quark bar, as in the HTML game
+	if ctx.get("selectedMapStation"):  # over the Quark bar
 		$Dynamic.add_child(station_card(ctx.selectedMapStation, size.x))
 
 
@@ -220,8 +220,8 @@ func _mission_turn(m: Dictionary, top: float) -> void:
 	_on_badge(p, Missions.goal(m) + "!")
 
 
-## The tracked item's marks, over the station circles (the user: the HTML had
-## them behind, half hidden; renderMap()): its
+## The tracked item's marks, over the station circles (the user: not behind them,
+## half hidden): its
 ## own station gets a gold badge with its icon (top-left), stations selling
 ## anything it still needs a small 🔍 (top-right). None on the first pick.
 ## A tap on either says what it means in a small bubble (the user, 2026-11-23).
@@ -370,7 +370,7 @@ static func _dash_tex(w: float) -> Texture2D:
 	return _dash_texs[w]
 
 
-## The picked station's card at the top (mapCardHTML()). Also the opening's
+## The picked station's card at the top. Also the opening's
 ## capstone confirm (boxed: all corners round, no capstone line).
 static func station_card(name: String, w: float, boxed := false, flat_top := false, elements_only := false) -> Control:
 	var st := Catalog.station(name)

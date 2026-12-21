@@ -1,7 +1,7 @@
-## Settings (the gear; #settings): Sound (on/off, saved at once), How to Play, Game Rules, Tutorial
+## Settings (the gear): Sound (on/off, saved at once), How to Play, Game Rules, Tutorial
 ## Messages; Home (the title screen; the run stays saved); Reset (a new run,
-## after asking); the version: 5 quick taps show (or hide) Dev Tools
-## (dev.js). The layout is ui/windows/menu/settings_window.tscn.
+## after asking); the version: 5 quick taps show (or hide) Dev Tools.
+## The layout is ui/windows/menu/settings_window.tscn.
 class_name SettingsWindow
 extends ParchDialog
 

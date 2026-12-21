@@ -1,4 +1,4 @@
-## The pins tray (pins.js #pinsTray; the 🔍 button): every pinned item as a
+## The pins tray (the 🔍 button): every pinned item as a
 ## chip (PinChip); a tap tracks it, or stops tracking it. It rests on the hub
 ## (Home reads Close), out past the 🔍 button and the tracked pill (the
 ## user, 2026-11-23: they covered it); a tap on the map puts it away.
@@ -8,7 +8,7 @@ extends Control
 
 const SCENE := "res://ui/windows/todo/pins_tray.tscn"
 
-@export var max_height := 0.45  # of the screen (#pinsTray max-height:45vh)
+@export var max_height := 0.45  # of the screen
 @export var above_hub := 14.0 + 58.0 + 10.0  # the 🔍 button's gap, its height, a little room
 
 
@@ -35,7 +35,7 @@ func _redraw() -> void:
 		chip.fill(n, Game.ctx.get("tracked") == n)
 		chip.set_meta("cmp", "pins:chip:" + n)
 		var item: String = n
-		chip.gui_input.connect(func(ev): if Tap.tap(ev):  # toggleJobSelect()
+		chip.gui_input.connect(func(ev): if Tap.tap(ev):
 			Game.set_tracked(null) if Game.ctx.get("tracked") == item else Game.track(item))
 		chips.add_child(chip)
 	_place()

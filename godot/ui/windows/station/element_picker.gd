@@ -1,4 +1,4 @@
-## Convert's element picker (renderConvertPicker(), #convertPicker): a
+## Convert's element picker: a
 ## parchment window, 4 to a row. FROM: what's held (under 3 faded, not
 ## tappable); TO: every element. Grouped by suit; never the other side's.
 ## The layout is ui/windows/station/element_picker.tscn (its labels show the FROM

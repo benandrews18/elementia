@@ -1,4 +1,4 @@
-## The Lock-In reward (showLockInRewardModal(), #lockInRewardOverlay): a
+## The Lock-In reward: a
 ## parchment "Bonus Dice" window, a "+" and the dice popping in left to right
 ## (or "No bonus dice this time"), "+1 Unknown Element" at the top
 ## breakpoint, a copy of the quark meter that earned them on top of it, and Nice. The corner "?" says why; the "?" square what an
@@ -271,7 +271,7 @@ func _layout() -> void:
 		bar.position = Vector2(win.position.x, win.position.y - over + 10)  # the frame draws 10px inside its box
 
 
-## emptyElSquareHTML(): an element square with a "?" (white face, 3px black
+## An element square with a "?" (white face, 3px black
 ## border) and a solid black suit badge in its corner.
 static func unknown_square(px: float) -> Control:
 	var sq := Panel.new()  # the user's "?" square (2026-11-27), on a bare panel (callers take taps on it)

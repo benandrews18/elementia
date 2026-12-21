@@ -1,4 +1,4 @@
-## One station on the map (.map-node): a navy disc in a brass rim with the
+## One station on the map: a navy disc in a brass rim with the
 ## station's icon. Green ring where you are (with "YOU ARE HERE" under it),
 ## gold ring where you've picked, greyed where you can't go. Edit the look in
 ## ui/pieces/map_node.tscn; each station's copy sits in ui/screens/map.tscn,

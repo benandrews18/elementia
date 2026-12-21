@@ -1,4 +1,4 @@
-## An element's card (showElCardPop(), #elCardPop): white, framed thick in the
+## An element's card: white, framed thick in the
 ## element's colour; its atomic number in bubbles top-left and bottom-right,
 ## its suit glyph top-right and bottom-left; the symbol, the name, the suit on
 ## a pill. The only place the atomic number shows. A tap closes it.

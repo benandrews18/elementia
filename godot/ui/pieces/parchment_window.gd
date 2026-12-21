@@ -1,4 +1,4 @@
-## The parchment window (.sheetbox.parch) with its title on a wooden banner
+## The parchment window with its title on a wooden banner
 ## over the top edge; every dialog sits on one. Edit the look in
 ## ui/pieces/parchment_window.tscn. The banner keeps its width fitted to the
 ## title (its height, place and the title's style are the scene's).
@@ -11,8 +11,7 @@ extends NineSlice
 		title = v
 		if is_node_ready():
 			_fit()
-## The title wraps to a second line when too wide for the window (as the
-## HTML's tip windows do); off, it stays on one line.
+## The title wraps to a second line when too wide for the window; off, it stays on one line.
 @export var wrap_title := false:
 	set(v):
 		wrap_title = v
@@ -65,10 +64,10 @@ func _fit() -> void:
 	# Too wide for the window (inside its 38px sides): the title wraps, the
 	# banner takes the full width and grows a line (.sheetbox.parch > h2).
 	var room := size.x - 76
-	var wraps := wrap_title and tw + iw + 108 > room and room > 0  # the HTML banner's padding and edges: 108px
+	var wraps := wrap_title and tw + iw + 108 > room and room > 0  # the banner's padding and edges: 108px
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
 	extra_height = 0.0
-	var inset := 0.0  # a wrapped title: the text narrower than the banner by the HTML's edges
+	var inset := 0.0  # a wrapped title: the text narrower than the banner by its edges
 	if wraps:
 		inset = 54.0  # the text exactly text_w wide
 		var text_w := room - 108 - iw

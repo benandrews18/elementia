@@ -1,4 +1,4 @@
-## The Display Mat (renderMatTop(), display-mat.css): the score card (Quark
+## The Display Mat: the score card (Quark
 ## Meter, combo chips) over the mat itself, a parchment page holding the
 ## cards in slots as the mat has grown. Redraws from Game.state on
 ## state_changed.
@@ -12,8 +12,8 @@ const HUB_H := HubBar.H  # the drawer ends at the hub bar's top
 
 ## Page sides, the top, the gap between mat columns, the mat page's padding,
 ## the gap between combo chips, a card's height to its width.
-@export var side := 6.0  # #drawerTop padding 10px 6px 0
-@export var top := 12.0  # the drawer's 2px top edge + #drawerTop's 10px
+@export var side := 6.0  # the drawer's side padding
+@export var top := 12.0  # the drawer's 2px top edge + 10px padding
 @export var cols_gap := 5.0
 @export var page_pad := 5.0  # .mat-zone-page padding + border (2px) are inside the 14px
 @export var chip_gap := 6.0  # .mat-combos gap (rows and columns)
@@ -148,7 +148,7 @@ func _draw_mat() -> void:
 	_hub_h = 0.0 if lab and Game.check_hand() == null else HUB_H  # a lab check with cards keeps the hub
 	_drawer.size = Vector2(size.x, size.y - _hub_h)
 	var w := size.x - 2 * side
-	var y := maxf(top, App.LAB_TOP) if lab and not Game.ctx.get("labFromRun") else top  # [data-combo-lab] #drawerTop: padding-top 52px
+	var y := maxf(top, App.LAB_TOP) if lab and not Game.ctx.get("labFromRun") else top  # Combo Lab: below its top bar
 	_draw_meter(sc, y, lab)
 	y += _qm.size.y + 4
 	# Combo chips (min height 40, one row closing up).
@@ -440,7 +440,7 @@ func locked() -> bool:
 	return browsing or (not Game.ctx.get("comboLab", false) and Game.check_hand() == null and not Missions.of(Game.state).has("score"))
 
 
-## The minimised mat (matMiniRowHTML()): the mat's cards as icons, 8 a
+## The minimised mat: the mat's cards as icons, 8 a
 ## row, then how full it is in tier 1 units (a tier 1 card 1, a normal card
 ## a slot's worth; capstones sit beside the mat); a tap shows the mat again. Returns the
 ## y under it.
@@ -756,7 +756,7 @@ func activate(nm: String) -> bool:
 	return true
 
 
-## The Elements page: every element held, 8 to a row (elementsGridHTML()).
+## The Elements page: every element held, 8 to a row.
 func _elements(page: Control) -> void:
 	var hand = Game.check_hand()
 	var held := ConvertTray.held_now()
@@ -782,7 +782,7 @@ func _elements(page: Control) -> void:
 		page.add_child(none)
 
 
-## The mat's red message pill (.mat-toast), for 2 seconds.
+## The mat's red message pill, for 2 seconds.
 var _toast: Control  # the one showing (a new one replaces it)
 var _sc: Dictionary  # the mat's score at the last redraw (the preview's "before")
 
@@ -1026,7 +1026,7 @@ func _place_chips(chips: Array, at: Vector2, w: float) -> float:
 	return 40.0
 
 
-## renderMatGridCells(): only open slots are drawn; a stack of tier 1 cards
+## Only open slots are drawn; a stack of tier 1 cards
 ## shows a dashed square where another fits.
 func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int) -> void:
 	var st := _stage()
@@ -1165,7 +1165,7 @@ static func _selected_ring(pos: Vector2, sz: Vector2) -> Panel:
 	return r
 
 
-## An empty slot: a 2px dashed outline (.mm-slot.empty, .mm-mini-empty).
+## An empty slot: a 2px dashed outline.
 static func _dashed(r: Rect2, radius: float) -> Control:
 	var d: DashedBox = Tok.make("res://ui/screens/mat/empty_slot.tscn")
 	d.position = r.position

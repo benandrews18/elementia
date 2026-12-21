@@ -1,4 +1,4 @@
-## Crafting from the Market (openBingoCraftOverlay(), #bingoCraftOverlay):
+## Crafting from the Market:
 ## the square's shop row on a Crafting Bench over the tray, so it can be
 ## made without travelling. Closes once it's crafted, or on a tap outside.
 ## The layout is ui/windows/market/market_craft.tscn; this fills in the row.

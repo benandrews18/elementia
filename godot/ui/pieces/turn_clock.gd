@@ -1,4 +1,4 @@
-## The turn clock on the map (turnClockSVG(), .clockpill): a 24-round dial
+## The turn clock on the map: a 24-round dial
 ## in a brass rim, 24 at the top. The check rounds (every MAT_CHECK_EVERY)
 ## are numbered, the others are ticks; the current one is marked in gold, a
 ## shaded slice covers the rounds gone, and the hand points at this round.
@@ -43,7 +43,7 @@ static func make(v: int) -> TurnClock:
 func _draw() -> void:
 	var n := int(Data.t("RUN_COMPLETE_VISIT"))
 	var every := int(Data.t("MAT_CHECK_EVERY"))
-	var k := DIAL / 100.0  # the HTML's 100-unit viewBox, drawn DIAL px
+	var k := DIAL / 100.0  # drawn on a 100-unit dial, scaled to DIAL px
 	var o := size / 2
 	var at := func(i: float, r: float) -> Vector2:
 		var t := i / n * TAU

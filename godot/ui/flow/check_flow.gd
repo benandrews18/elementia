@@ -99,7 +99,7 @@ func _empty_next(first := false) -> void:
 	hand_lock_in()
 
 
-## Lock In (confirmLockIn()): the count, the Bonus Dice window, then a fade
+## Lock In: the count, the Bonus Dice window, then a fade
 ## through black to the station. A mat that misses the breakpoint on a turn
 ## that can end the run asks first, and ends it.
 func _lock_in() -> void:

@@ -6,14 +6,14 @@ extends Node
 @onready var app: App = get_parent()
 
 
-## After a craft (autoCardPop(), celebrate()): a capstone gets its card under
+## After a craft (celebrate()): a capstone gets its card under
 ## a "Capstone complete!" banner with confetti, then the items it unlocks;
 ## anything else a small card that pops up and flies into the Inventory.
 func _on_crafted(name: String) -> void:
 	if Game.ctx.get("comboLab") or not is_inside_tree():
 		return
 	Juice.buzz()
-	# flyIngredientsAndReveal(): the elements spent (the recipe's, not its
+	# The elements spent (the recipe's, not its
 	# catalysts, and the suit cost paid) rise onto the new card and pop, the
 	# card waiting for them; the kept items peek up from behind the hub.
 	var e: Dictionary = Catalog.entry(name)
@@ -88,7 +88,7 @@ func _celebrate(name: String) -> CardPop:
 	return p
 
 
-## queueUnlockReveal(): "New Items Unlocked!" once the screen is clear; not in Draft & Craft (the user, 2026-12-13).
+## "New Items Unlocked!" once the screen is clear; not in Draft & Craft (the user, 2026-12-13).
 func _unlock_reveal(cap: String) -> void:
 	var unlocked: Dictionary = Data.t("UNLOCKED_BY")
 	var names: Array = unlocked.keys().filter(func(n): return unlocked[n] == cap)
@@ -105,7 +105,7 @@ func _unlock_reveal(cap: String) -> void:
 	UnlockReveal.show_on(app, cap, names)
 
 
-## fireConfetti(): 70 bits of coloured paper falling and spinning.
+## 70 bits of coloured paper falling and spinning.
 func _confetti() -> void:
 	var colors := ["#2e9e5b", "#d9432b", "#b7791f", "#3b7fc4", "#a16a34", "#e2b25a"]
 	for i in 70:

@@ -294,7 +294,7 @@ static func spend_pop_at(n: int) -> float:
 	return (n - 1) * cfg.spend_stagger + cfg.spend_rise + cfg.spend_wait
 
 
-## flyIngredientsAndReveal()'s elements: each element a craft spent rises
+## A craft's elements: each element a craft spent rises
 ## from below the screen onto the new card at `at` (app coordinates), one
 ## after another; they pile up fanned, then pop in a firework.
 static func craft_spend(app: Control, spent: Array, at: Vector2) -> void:
@@ -334,7 +334,7 @@ static func craft_spend(app: Control, spent: Array, at: Vector2) -> void:
 	pt.tween_callback(pile.queue_free)
 
 
-## fireworkBurst(): coloured sparks flying out from `at` and fading.
+## Coloured sparks flying out from `at` and fading.
 static func firework(on_node: Control, at: Vector2) -> void:
 	var colors := ["#2e9e5b", "#d9432b", "#b7791f", "#3b7fc4", "#a16a34", "#e2b25a", "#ffffff"]
 	for i in cfg.spark_count:

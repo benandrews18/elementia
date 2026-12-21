@@ -6,12 +6,12 @@ extends Node
 var _squares := []  # Market squares owned when last looked (a new one plays the sequence)
 
 
-## runBingoSequence(): a craft that owns a new Market square or finishes a
+## A craft that owns a new Market square or finishes a
 ## row. A finished row opens the Market, bounces the row, and pays its "?"
 ## (Row complete!); a square alone does that the first time ever, bounces in
 ## the tray when it's open (crafted from it), and otherwise puts "!" on the
 ## Market button.
-## shortcut: no toast for a square (the HTML game's "Marketplace item done").
+## shortcut: no toast for a square.
 func _market_check() -> void:
 	var s := Game.state
 	if app.market_playing or s.get("bingoCard") == null or Game.ctx.get("demo"):  # Quick Rules' items owned at once: no Market moment

@@ -1,4 +1,4 @@
-## The Items screen (renderCodex(), Item Reference; the hub's Items button):
+## The Items screen (Item Reference; the hub's Items button):
 ## every item that's open (capstone unlocks stay hidden until their capstone
 ## is made), one row each (RefRow), pinned ones in their own table on top.
 ## Search filters by name, tier, station or recipe; sort by name or points.

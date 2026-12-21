@@ -1,10 +1,9 @@
-## The run: `state` (same JSON shape as the HTML game's state, so the same
-## save loads in both), the globals outside it that rules read (`ctx`),
-## and the player actions. What's kept across runs is in progress.gd.
-## Screens call actions and redraw on state_changed; animations play from the result afterwards (in the HTML
-## game they ran in between).
-## Actions are named like the JS functions in snake_case (goStation ->
-## go_station); tests/parity.gd finds them by that name.
+## The run: `state` (a Dictionary saved as JSON; its keys are listed in
+## fresh_state()), the globals outside it that rules read (`ctx`), and the
+## player actions. What's kept across runs is in progress.gd.
+## Screens call actions and redraw on state_changed; animations play from the result afterwards.
+## The rules lock (tests/parity.gd) replays recorded steps by action name:
+## see the note there before renaming an action.
 extends Node
 
 signal state_changed
@@ -21,9 +20,8 @@ func load_snapshot(s: Dictionary) -> void:
 	state_changed.emit()
 
 
-## After loading a save: back at the station you were visiting (the HTML
-## game's resumeRun() puts you on the map, and its Shop then goes to the
-## station before; Godot only, PLAN.md decisions 2026-11-21).
+## After loading a save: back at the station you were visiting
+## (PLAN.md decisions 2026-11-21).
 func resume() -> void:
 	var at = Progress.prefs.get("atStation")
 	if at and int(state.get("visits", 0)) > 0 and not state.get("ended") and Data.t("STATION_BY_NAME").has(at):
@@ -35,9 +33,8 @@ func snapshot() -> Dictionary:
 	return {"state": state, "ctx": ctx}
 
 
-## The tracked item (the HTML's selectedJobItem; ctx.tracked): the pill by
-## the 🔍 button, the badges and rings on what it still needs. Not saved,
-## like the HTML; a new run starts with its capstone tracked.
+## The tracked item (ctx.tracked): the pill by the 🔍 button, the badges and
+## rings on what it still needs. Not saved; a new run starts with its capstone tracked.
 func set_tracked(name: Variant) -> void:
 	ctx.tracked = name
 	state_changed.emit()
@@ -65,8 +62,8 @@ func track(name: String) -> void:
 	_changed()
 
 
-## pinSlotHTML()'s test: the tracked item still needs this one (and it
-## isn't the tracked item itself).
+## The tracked item still needs this one (and it isn't the tracked item
+## itself): its pin slot shows a ring.
 func feeds_tracked(name: String) -> bool:
 	var t = ctx.get("tracked")
 	return t != null and t != name and Catalog.entry(t) != null and Catalog.still_needed(state, t).has(name)
@@ -88,22 +85,65 @@ static func fresh_ctx() -> Dictionary:
 	return {"current": null, "screen": "map", "travelPromptFor": null, "selectedMapStation": null, "lockInCommitted": false}
 
 
-## freshState()
+## A new run's state: every key it starts with, and below, the ones set later.
+## Keys are camelCase (the rules lock's recordings and older saves use these
+## names: don't rename). "bingo" is the Market's old name (a 5x5 BINGO card once).
 func fresh_state() -> Dictionary:
-	return {"elements": {}, "items": [], "visitLog": [], "visits": 0, "lastStation": null, "priorStation": null,
-		"rolledHere": false, "pendingRoll": null, "lastRoll": null, "noRepeat": true, "ended": false, "mode": "classic",
-		"visitedStations": {}, "collapseCraftedItems": true, "convertRevealed": false, "marketVisited": false,
-		"finalCheckPending": false, "checkLog": [], "ecoStreak": 0, "starsEarned": 0, "marketUnseen": false, "mat": [],
-		"bingoLayout": "rows", "bingoCard": null, "bingoLinesCompleted": [],
-		"pendingBingoClears": [], "emptyElements": 0, "matChecked": false, "matBonusDice": 0, "quickSavedMat": null,
-		"bingoCenterChosen": false, "finalGameOver": false, "craftedEverything": false, "runComplete": false,
-		"reachedHardLimit": false, "bestMatScore": 0}
+	return {
+		"elements": {},  # element -> how many held
+		"items": [],  # items owned (crafted or bought)
+		"visitLog": [],  # station visited each turn, in order
+		"visits": 0,  # turns taken (Classic ends at RUN_COMPLETE_VISIT); Draft & Craft: Draft.round_of(n)
+		"lastStation": null,  # where the player is
+		"priorStation": null,  # where they were before
+		"rolledHere": false,  # this visit's dice rolled
+		"pendingRoll": null,  # dice owed to the roll about to play
+		"lastRoll": null,  # the last roll's dice
+		"noRepeat": true,  # no travelling back to the station just left
+		"ended": false,  # the run is over
+		"mode": "classic",  # "classic", "hard", "zen", "mission" or "draft"
+		"visitedStations": {},  # station -> visited at least once
+		"collapseCraftedItems": true,  # the station's crafted items folded away
+		"convertRevealed": false,  # Convert shown (once any element is held)
+		"marketVisited": false,  # the Market opened once
+		"finalCheckPending": false,  # the last turn's final challenge not played yet
+		"checkLog": [],  # every challenge played: {v: round, q: Quarks, ...}
+		"ecoStreak": 0,  # challenges in a row with Ecosystem on the mat (Classic)
+		"starsEarned": 0,  # Stars this run
+		"marketUnseen": false,  # the Market has news (a dot on its button)
+		"mat": [],  # the Display Mat's cards
+		"bingoLayout": "rows",  # the Market's layout
+		"bingoCard": null,  # the Market's rows (Market.draw())
+		"bingoLinesCompleted": [],  # Market rows finished (each pays once)
+		"pendingBingoClears": [],  # finished rows waiting for their animation
+		"emptyElements": 0,  # Unknown Elements ("?") held
+		"matChecked": false,  # this round's challenge locked in
+		"matBonusDice": 0,  # bonus dice won by the last challenge
+		"quickSavedMat": null,  # the mat kept between challenges
+		"bingoCenterChosen": false,  # the Market drawn around the chosen capstone
+		"finalGameOver": false,  # the final challenge was lost (Hard)
+		"craftedEverything": false,  # every item crafted: the run's end
+		"runComplete": false,  # RUN_COMPLETE_VISIT reached (freeplay after it)
+		"reachedHardLimit": false,  # MAX_VISITS reached: freeplay over
+		"bestMatScore": 0,  # the best challenge score this run
+	}
+	# Set later (absent from older saves; read with get() or Util.get_or()):
+	#   saveVersion (Progress.upgrade()), dev (changed in the Dev Panel), hand (the challenge's hand:
+	#   Hand), checkRound / lastCheck / lastCheckedMat (the challenge being played and the last
+	#   one), usedOrders (challenges drawn), order (the one in force), matPlays (cards played
+	#   this challenge), tripDice (bonus dice for this trip), capstone / capsOn (the run's
+	#   capstone, those switched on beside the mat), marketSquaresPaid, mapSeen (map nodes
+	#   revealed), demoStage (a mat size of its own: Quick Rules, Draft & Craft), mission /
+	#   missionStars (Missions), lifetimeCounted (added to the across-run totals), feats and
+	#   trophy counters: matFeats, trophiesWon, heliTrips, qSpent, itemUses, allStationsPaid,
+	#   lastTopStation. Draft & Craft: draft (its own part, listed in core/draft/draft.gd),
+	#   ups, cardBonus, gains, marks, mirrors (Mat.card()).
 
 
-# ---- travel (travel.js)
+# ---- travel between stations
 
-## Arriving at a station. The screen then starts the visit's roll (the JS
-## launchMinigame(): with mini-games off it sets state.pendingRoll = TAKE).
+## Arriving at a station. The screen then starts the visit's roll
+## (state.pendingRoll = TAKE).
 ## notify false: the caller saves and redraws once, after its own changes.
 func go_station(name: String, notify := true) -> void:
 	ctx.lockInCommitted = false
@@ -155,7 +195,7 @@ func go_map() -> void:
 	_changed()
 
 
-# ---- dice (roll.js)
+# ---- dice
 
 ## The visit's roll. Returns [{face, sym}] for the animation.
 func do_roll(roll_count: Variant = null) -> Array:
@@ -192,7 +232,7 @@ func do_roll(roll_count: Variant = null) -> Array:
 	return out
 
 
-# ---- crafting (crafting.js)
+# ---- crafting
 
 ## Crafting from a screen: an item with a suit cost needs its picks (the
 ## suit-spend balloon, {sym: n}); see craft_paying().
@@ -201,9 +241,9 @@ func craft(name: String, picks: Dictionary = {}) -> bool:
 	return craft_raw(name) if suit_cost_need(name).is_empty() else craft_paying(name, picks)
 
 
-## The rule as the HTML game's craft(): never checks suit costs (its
-## buttons do). Only craft() and craft_paying() call it; the parity test
-## replays the recorded craft() steps through it.
+## The bare craft rule: never checks suit costs (the callers do). Only
+## craft() and craft_paying() call it; the rules lock replays its recorded
+## craft steps through it.
 func craft_raw(name: String) -> bool:
 	var e = Catalog.entry(name)
 	if e == null or Catalog.owns(state, name) or not Catalog.can_craft(state, e):
@@ -276,8 +316,8 @@ func uses_left(name: String) -> int:
 	return int(Data.t("HARD_MODE_USES")) - int(Util.get_or(state, "itemUses", {}).get(name, 0))
 
 
-## checkCraftedEverything(): the run's end follows on screen once the
-## Market animations are done (the JS scheduleCraftedEverythingEnd()).
+## The run's end follows on screen once the
+## Market animations are done.
 func _check_crafted_everything() -> void:
 	if state.ended or state.get("craftedEverything"):
 		return
@@ -296,7 +336,7 @@ func set_bingo_center(name: String) -> void:
 	_changed()
 
 
-# ---- board checks (lock-in.js)
+# ---- the Display Mat challenge (lock-in)
 
 func mat_score() -> Dictionary:
 	return Mat.score(Mat.on_mat(state), state, ctx)
@@ -355,8 +395,8 @@ func _in_check() -> bool:
 
 
 ## Deals the check's hand if it has none yet (App.open_panel: the check's
-## mat opening). Not in start_check_order(): the rules lock replays that
-## against the HTML game.
+## mat opening). Not in start_check_order(): the rules lock's recorded
+## steps for that have no hand.
 func deal_hand() -> void:
 	if _in_check() and state.get("hand") == null:
 		state.hand = Hand.deal(state)
@@ -374,7 +414,7 @@ func lock_in_ends_run() -> bool:
 	return ends
 
 
-## What a reward tier (0-4) gives (diceDeltaForReward()): bonus dice, at
+## What a reward tier (0-4) gives: bonus dice, at
 ## most 3, and at the top tier an Unknown Element.
 static func reward_of(tier: int) -> Dictionary:
 	return {"dice": mini(tier, 3), "unknown": tier >= 4}
@@ -448,7 +488,7 @@ func _note_check_end(cards: Array) -> void:
 		state.ecoStreak = 0
 
 
-## The Display Mat trophies' feats this run (noteMatFeats()).
+## The Display Mat trophies' feats this run.
 func _note_mat_feats() -> void:
 	var cards := Mat.on_mat(state)
 	var sc := mat_score()
@@ -565,7 +605,7 @@ func start_mission(id: String) -> void:
 	_changed()
 
 
-# ---- starting a run (welcome.js startNewRun(), opening.js)
+# ---- starting a run
 
 ## A new run at the chosen capstone's station: the Market card is drawn
 ## around it, it's pinned, and that station's dice are the starting gift.
@@ -608,8 +648,8 @@ func begin() -> void:
 	_changed()
 
 
-# ---- player actions that only exist in the HTML game's buttons
-# (no golden steps: tested in tests/rules_test.gd)
+# ---- player actions the rules lock has no recordings for
+# (tested in tests/rules_test.gd)
 
 ## Convert: 3 of one element for 1 of another.
 func convert_elements(from: String, to: String) -> bool:
@@ -638,8 +678,7 @@ func spend_unknown(sym: String) -> bool:
 	return true
 
 
-## Elements of `suit` free after what the recipe itself needs
-## (suitSurplusOfSuit()).
+## Elements of `suit` free after what the recipe itself needs.
 func suit_surplus(suit: String, reserved: Dictionary) -> float:
 	var n := 0.0
 	for el in Data.t("SUIT_CORE_ELEMENTS").get(suit, []):
@@ -647,7 +686,7 @@ func suit_surplus(suit: String, reserved: Dictionary) -> float:
 	return n
 
 
-## suitCostNeed(): {suit: n} for an item's suit cost.
+## {suit: n} for an item's suit cost.
 func suit_cost_need(name: String) -> Dictionary:
 	var need := {}
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
@@ -719,7 +758,7 @@ func craft_paying(name: String, picks: Dictionary) -> bool:
 
 
 ## A finished Market row (or BINGO line) pays a "?" once its animation has
-## played (runBingoSequence()). Returns how many were paid.
+## played. Returns how many were paid.
 func collect_market_rewards() -> int:
 	var lines: Array = Util.get_or(state, "pendingBingoClears", [])
 	state.emptyElements = Util.get_or(state, "emptyElements", 0) + lines.size()
@@ -728,7 +767,7 @@ func collect_market_rewards() -> int:
 	return lines.size()
 
 
-## computeTodoHint(): what to craft next for the pinned items. Only items
+## What to craft next for the pinned items. Only items
 ## whose components are all owned (advice that can be acted on), ranked by:
 ## craftable now, pinned items it feeds, unowned items using it directly,
 ## fewest missing elements, points, then by name. null when nothing's left.
@@ -801,7 +840,7 @@ func reroll_order() -> bool:
 	return true
 
 
-# ---- arranging the Display Mat (display-mat.js, mat-layouts.js)
+# ---- arranging the Display Mat
 
 ## Puts an owned card on the mat or takes it off. Returns "" or why not.
 func toggle_mat_card(name: String) -> String:
@@ -844,7 +883,7 @@ func toggle_capstone(name: String) -> String:
 	return ""
 
 
-## placeMatCards(): as many of these (owned) cards as fit, in order.
+## As many of these (owned) cards as fit, in order.
 func place_mat_cards(names: Array) -> void:
 	var kept := []
 	var st := Mat.stage(state)

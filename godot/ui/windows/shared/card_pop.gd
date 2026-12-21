@@ -1,4 +1,4 @@
-## An item's card, big (showCardPop(), #cardPop): white face in a heavy
+## An item's card, big: white face in a heavy
 ## black frame, its station top-left, its suit costs down the top-right, the
 ## points bottom-left, its tier bottom-right, the art, the name, and its components (an item's
 ## icon, an element's symbol; a tick on what you own). A capstone is the same
@@ -91,7 +91,7 @@ func _ready() -> void:
 
 ## Shows an item's card; keep_back: drilling in or Back (the back stack stays).
 ## Opened from the tracked pill: the 🔍 button's circle and a green pill
-## over the card, "You are tracking this item!" (.cp-celeb.cp-tracking).
+## over the card, "You are tracking this item!".
 func show_tracking() -> void:
 	var card: Control = $Card
 	var pill: Control = Tok.make("res://ui/pieces/tracked_pill.tscn")
@@ -118,7 +118,7 @@ func show_tracking() -> void:
 		add_child(n)
 
 
-## A capstone just crafted (celebrate(), .cp-celeb): a gold banner over the
+## A capstone just crafted (celebrate()): a gold banner over the
 ## card, "Capstone complete!" with the trophy and how many of the eight.
 func show_celebration(n: int, of: int) -> void:
 	var card: Control = $Card

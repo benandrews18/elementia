@@ -1,4 +1,4 @@
-## A settings row (.setting-row): an icon, a label (and a smaller line
+## A settings row: an icon, a label (and a smaller line
 ## under it), and at the right a button (Restore, Clear), a switch, or
 ## nothing (button_text "": the whole row is the button, PLAN 3b a).
 ## Two looks share this script: ui/pieces/setting_row.tscn (glossy wood, the

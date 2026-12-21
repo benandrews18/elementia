@@ -4,6 +4,10 @@
 ## Exit code 0 only when every step matches. After an intended rule change,
 ## --accept writes the rules' new results into the goldens (then look at
 ## what changed: `parity: N steps re-recorded`).
+## Each step names its action in the prototype's camelCase (goStation); it
+## runs Game's action of the same name in snake_case (go_station), so
+## renaming one of Game's actions breaks the lock. The state's keys stay
+## camelCase for the same reason (and so older saves load).
 extends Node
 
 const GOLDENS := "res://tests/goldens"

@@ -95,7 +95,7 @@ func _filter_button() -> void:
 		tray.add_child(cell)
 
 
-## The scrolling item list (.dbody padding 16px 18px; renderMatResultsGrid()):
+## The scrolling item list (.dbody padding 16px 18px):
 ## search bar, then owned cards by tier, highest first; tapping one puts it
 ## on the mat or takes it off.
 func _inventory(width: float) -> Control:
@@ -204,7 +204,7 @@ func _search_button(cmp: String, pic: Control, on: bool, flip: Callable) -> Pane
 	return b
 
 
-## A tier's heading: a label between two lines (.mat-tier-heading, 6px padding, 10px below).
+## A tier's heading: a label between two lines (6px padding; 10px below).
 func _tier_heading(list: Control, band: Dictionary, pad: float, w: float, y: float) -> void:
 	var head := Tok.label(band.label, 13, Tok.INK2, 800)
 	var hw := Tok.font(800).get_string_size(band.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x

@@ -1,4 +1,4 @@
-## The opening's quick how-to-play (classicTutSlides(), #classicTut): three
+## The opening's quick how-to-play: three
 ## slides on a navy card, one idea a line, examples from the real game data:
 ## the goal (the 8 capstones), gather & craft (elements spent, items kept),
 ## the Display Mat (Quarks earn dice, combos multiply). Next / "Let's play";
@@ -188,7 +188,7 @@ func _gather(slide: Control, w: float) -> float:
 		parts.append(_chip(d, 30))
 	y += _row(slide, parts, y, w, 7) + 10
 	y += _line(slide, gather_note, y, w, 12.5, "#b3becd") + 14
-	# An item made only of elements, sold here, else anywhere (as the HTML game).
+	# An item made only of elements, sold here, else anywhere.
 	var plain := func(e): return e.reqs.size() >= 2 and e.reqs.all(func(r): return r.kind == "element")
 	var ex = null
 	for e in Data.t("ENTRIES"):

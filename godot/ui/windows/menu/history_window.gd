@@ -1,11 +1,11 @@
-## History (renderHistory(); the Classic window's History row): this
+## History (the Classic window's History row): this
 ## device's finished runs, newest first, one HistEntry each (a tap opens its
 ## turn-by-turn log), scrolling past half the screen's height; ⧉ Share
 ## sends them all as a short code (RunCode; a run's own ⧉ just that run):
 ## the phone's share menu on the web, else the clipboard. The title
-## banner sits at the left, Export at the right (.hist-header). The layout
+## banner sits at the left, Export at the right. The layout
 ## is ui/windows/menu/history_window.tscn. In Developer mode, Runs / Dev runs tabs
-## (runs changed with the Dev Panel are kept apart; dev.js).
+## (runs changed with the Dev Panel are kept apart).
 class_name HistoryWindow
 extends ParchDialog
 
@@ -16,7 +16,7 @@ const SCENE := "res://ui/windows/menu/history_window.tscn"
 @export var tab_off: StyleBox  # .hist-tab
 @export var tab_on: StyleBox  # .hist-tab.on
 
-static var dev_tab := false  # Dev runs shown (kept while the game runs, like the HTML's histTab)
+static var dev_tab := false  # Dev runs shown (kept while the game runs)
 static var _as_ghosts := false  # the next one opened is the Ghosts list
 
 var _ghosts := false  # Ghost Race's list (MECHANICS.md "F12"): the ghosts kept, Create a Ghost over them

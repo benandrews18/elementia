@@ -1,4 +1,4 @@
-## A combo chip tapped on the mat (openComboInfo(); the user, 2026-11-23):
+## A combo chip tapped on the mat (the user; 2026-11-23):
 ## the mat cards making that combo (icon, name and the icon being counted)
 ## and the plays that made it together (counted again), or, for the ⭐,
 ## the found collections the mat completes (CollectionRow). The window is
@@ -57,7 +57,7 @@ func _ready() -> void:
 	super()
 
 
-## matCardsForCombo(): the mat cards earning a combo.
+## The mat cards earning a combo.
 static func cards_for(k: String, name: String) -> Array:
 	var mat := Mat.on_mat(Game.state)
 	match k:

@@ -52,7 +52,7 @@ static func _sig_pop(nm: String) -> void:
 	Ability.pop(Data.t("ITEM_EMOJI")[nm], t if t != "" else String(Data.t("CAPSTONE_SIGNATURES").get(nm, nm)))
 
 
-## matComboChipsHTML(): the mat's combo chips, in order: the challenge (live:
+## The mat's combo chips, in order: the challenge (live:
 ## only on the mat itself), the signature cards, station, suit and component
 ## combos, the collections star, and "!" for an undiscovered collection.
 static func combo_chips(sc: Dictionary, live := true) -> Array:
@@ -148,7 +148,7 @@ static func _chip(circle: Control, label: String, alpha := 1.0, color := Tok.GOL
 	return c
 
 
-## A chip whose icon carries a count badge on its top-right corner (.mm-ccount).
+## A chip whose icon carries a count badge on its top-right corner.
 static func _counted(circle: Control, n: int, bg := Tok.GOLD, ink := Tok.CARD_INK) -> Control:
 	return _chip(circle, str(n), 1.0, bg, ink)
 
@@ -212,7 +212,7 @@ static func _num(x: float) -> String:
 	return str(int(x)) if x == int(x) else str(x)
 
 
-## A 27px circle holding an icon (.mm-cico). outline: the dark icon edge
+## A 27px circle holding an icon. outline: the dark icon edge
 ## used on station and item icons.
 static func _icon_circle(key: String, bg: Color, border := Color.TRANSPARENT, bw := 0.0, outline := false) -> Panel:
 	var p: Panel = Tok.make("res://ui/screens/mat/combo_chip.tscn")

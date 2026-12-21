@@ -1,4 +1,4 @@
-## One pinned item in the pins tray (.map-job-chip): its icon and name; the
+## One pinned item in the pins tray: its icon and name; the
 ## tracked one is green with a 🔍 before it. The look is
 ## ui/pieces/pin_chip.tscn.
 class_name PinChip

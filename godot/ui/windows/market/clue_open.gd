@@ -1,4 +1,4 @@
-## The clue gifts (openClueBoxes(); bought in Collections): "Gift 1 of N",
+## The clue gifts (bought in Collections): "Gift 1 of N",
 ## a 🎁 that wobbles until tapped, then shakes open (0.65s) and its clue
 ## card shows (ClueCard: the collection, what's known, the new item ringed;
 ## its last item discovers it). Next brings the next gift; Done closes.
@@ -32,7 +32,7 @@ func _ready() -> void:
 	super()
 
 
-## showClueBox(): this gift, wrapped.
+## This gift, wrapped.
 func _show_box() -> void:
 	var c := $Window/Content
 	c.get_node("Count").text = "Gift %d of %d" % [_i + 1, clues.size()]
@@ -59,7 +59,7 @@ func _show_box() -> void:
 	_wobble.tween_interval(0.56)
 
 
-## revealClue(): the box shakes, swells and fades, then the card.
+## The box shakes, swells and fades, then the card.
 func _reveal() -> void:
 	var box: TextureRect = $Window/Content/Gift/Box
 	if not $Window/Content/Gift.visible or box.has_meta("opening"):

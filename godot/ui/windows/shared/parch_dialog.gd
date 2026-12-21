@@ -129,8 +129,7 @@ func _layout() -> void:
 	_place_banner()
 
 
-## The title's banner on the content's BannerSpot, under an icon (h2 after
-## the icon in the HTML); again once the content has laid out (the spot moves
+## The title's banner on the content's BannerSpot, under an icon; again once the content has laid out (the spot moves
 ## with the icon above it: the banner lay over the text, 2026-12-16).
 func _place_banner() -> void:
 	var spot := get_node_or_null("Window/Content/BannerSpot") as Control

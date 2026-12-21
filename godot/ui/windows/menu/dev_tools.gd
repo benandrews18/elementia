@@ -1,8 +1,8 @@
-## Dev Tools (#settingsDev; Settings, once unlocked by 5 taps on the
+## Dev Tools (Settings, once unlocked by 5 taps on the
 ## version): the Developer mode switch (the 🛠 Dev Panel), Restore my real
 ## save (when a dev run kept one), Clear Cache (everything gone, a fresh
 ## title screen) and History. The layout is ui/windows/menu/dev_tools.tscn.
-## shortcut: Clear Cache isn't red like the HTML's .setting-row.warn.
+## shortcut: Clear Cache isn't shown in red as a warning.
 class_name DevTools
 extends ParchDialog
 

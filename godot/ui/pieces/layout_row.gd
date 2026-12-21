@@ -1,4 +1,4 @@
-## One saved layout in Saved Layouts (.ml-slot): its points and name, then
+## One saved layout in Saved Layouts: its points and name, then
 ## its combo chips (small, one row) and its cards' icons (8 to a row); 🗑
 ## off the top-right corner. A tap loads it (signal), 🗑 asks first. The look
 ## is ui/pieces/layout_row.tscn.
@@ -46,7 +46,7 @@ func fill(layout: Dictionary, w: float) -> float:
 	chips.visible = chips.get_child_count() > 0
 	if chips.visible:
 		y += 27
-	# The cards' icons, in one row (.mmr-icons).
+	# The cards' icons, in one row.
 	var icons: Control = $Icons
 	icons.position.y = y
 	var slot := minf(icon_slot, (w - 20 - maxf(0, cards.size() - 1)) / maxf(1, cards.size()))

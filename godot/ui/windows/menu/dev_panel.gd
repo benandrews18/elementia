@@ -1,9 +1,8 @@
-## The Dev Panel (dev.js renderDevPanel()), from the 🛠 button (Developer
+## The Dev Panel, from the 🛠 button (Developer
 ## mode on): Jump (turn, station, checks and end screens), Inventory
 ## (elements, "?", items) and Snapshots (named saves of the run, to load,
 ## copy or paste, and ready-made scenarios). Built from Godot's own
-## controls in one dark theme (a developer tool: no parity with the HTML's
-## look). The actions are in game/dev.gd. The frame is
+## controls in one dark theme (a developer tool). The actions are in game/dev.gd. The frame is
 ## ui/windows/menu/dev_panel.tscn; the tabs' rows are made here.
 class_name DevPanel
 extends PanelContainer
@@ -42,7 +41,7 @@ func _ready() -> void:
 	render()
 
 
-## Above the hub, at most 62% of the screen's height (.dev-panel).
+## Above the hub, at most 62% of the screen's height.
 func place(screen: Vector2) -> void:
 	size = Vector2(minf(screen.x - 16, 520), screen.y * 0.62)
 	position = Vector2((screen.x - size.x) / 2, screen.y - HubBar.H - 8 - size.y)
@@ -215,7 +214,7 @@ func _inv(body: Control) -> void:
 
 
 ## The item a typed name means: exact (any case), else the first that starts
-## with it (the HTML's datalist suggests names; here a prefix is enough).
+## with it (a prefix is enough).
 static func _item_named(text: String) -> String:
 	var t := text.strip_edges().to_lower()
 	if t == "":

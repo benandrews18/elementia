@@ -1,4 +1,4 @@
-## The game's colours (the HTML game's game/css/base.css :root), as one
+## The game's colours, as one
 ## resource: open ui/theme/tokens.tres in the Godot editor and every colour
 ## is a colour picker in the Inspector. Tok reads these at startup, so a
 ## change shows everywhere the next time the game runs.

@@ -38,14 +38,14 @@ func _show_end(party: bool) -> void:
 		app.craft_flow._confetti()
 
 
-## New Game (restartRun() / startNewRun()): the finished run goes into
+## New Game: the finished run goes into
 ## History; a fresh run waits on the bare map: the Elementia logo, the
 ## mode, its how-to-play slides (the first New Game: Quick Rules instead;
-## guided: the Guided Tutorial), then the capstone is chosen (playClassicIntro()).
+## guided: the Guided Tutorial), then the capstone is chosen.
 func new_game(guided := false) -> void:
 	app.end_run()
 	app._opening = true
-	var logo := TextureRect.new()  # #introLogo: bounces in, a second on screen
+	var logo := TextureRect.new()  # the logo: bounces in, a second on screen
 	logo.texture = load("res://assets/banners/elementia-logo.webp")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

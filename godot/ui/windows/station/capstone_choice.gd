@@ -1,4 +1,4 @@
-## The opening's capstone choice (opening.js): "Choose a Capstone Project",
+## The opening's capstone choice: "Choose a Capstone Project",
 ## the eight capstones in a 4-wide grid; a tap opens its confirm window (its
 ## station's card, the capstone, its components, Back / "Start at <station>
 ## and track <capstone>"). Start flies the station's elements into the
@@ -52,7 +52,7 @@ func _swap(box: Control) -> void:
 	box.position = Vector2((size.x - box.size.x) / 2, maxf(20, (size.y - HubBar.H - box.size.y) / 2))
 
 
-## The grid of capstones (openCapstoneChoice()).
+## The grid of capstones.
 func _choice() -> void:
 	var box: Control = $Choice
 	var w := minf(420, size.x - 40)
@@ -110,7 +110,7 @@ func _cell(name: String, sz: float) -> Control:
 	return c
 
 
-## The confirm window (openCapstoneConfirm()).
+## The confirm window.
 func _confirm(name: String) -> void:
 	var box: Control = $Confirm
 	_shown_name = name
@@ -225,7 +225,7 @@ func _components(box: Control, e: Dictionary, y: float, w: float, tree_from := -
 	return y + tallest
 
 
-## confirmCapstoneChoice(): the station's element chips fly into the
+## The station's element chips fly into the
 ## Inventory button (80ms apart), then a fade into the station, run begun.
 func _start(name: String, card: Control) -> void:
 	if _busy:

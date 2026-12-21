@@ -1,4 +1,4 @@
-## One trophy in the Trophies grid (.trophy-mini): its icon, in colour on
+## One trophy in the Trophies grid: its icon, in colour on
 ## gold when earned, a dark silhouette when not; ×n when earned on more than
 ## one day. The look is ui/pieces/trophy_tile.tscn.
 class_name TrophyTile

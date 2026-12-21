@@ -1,4 +1,4 @@
-## "Are you sure?" (askConfirm(), #confirmBox): the screen dims; a parchment
+## "Are you sure?": the screen dims; a parchment
 ## window (panel_parchment 9-slice) with the title on a wooden banner, the
 ## message, and "Yes, do it" / Cancel. on_yes runs on Yes; Cancel or a tap
 ## outside just closes it.

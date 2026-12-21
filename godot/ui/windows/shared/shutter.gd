@@ -1,4 +1,4 @@
-## The board check's scene change (playShutter(), #shutter): two dark blue
+## The board check's scene change: two dark blue
 ## panels slide in from the top and bottom, meet at the middle along gold
 ## edges with "Round N / 24", the title and the challenge line, then part.
 ## at_closed runs while the screen is covered (open the mat there). Blocks

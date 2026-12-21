@@ -1,4 +1,4 @@
-## "New collection!" (maybeShowCollectionFound()): a named collection just
+## "New collection!": a named collection just
 ## completed on the mat (in a run, not Combo Lab), discovered for good (a
 ## Star) as its window opens (the user, 2026-12-03), however it's closed. The
 ## app opens it once nothing else is on screen, one at a time. The layout is

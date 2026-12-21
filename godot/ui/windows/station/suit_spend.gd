@@ -1,4 +1,4 @@
-## The suit-spend balloon (suit-spend.js, #suitSpendBalloon): a speech bubble
+## The suit-spend balloon: a speech bubble
 ## on the Craft button of an item with a suit cost. One row per suit it
 ## costs, holding that suit's elements (white chips, × how many are spare
 ## beyond the recipe). Tapping one pays one more from it (cycling back to

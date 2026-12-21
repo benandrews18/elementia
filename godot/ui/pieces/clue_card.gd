@@ -1,4 +1,4 @@
-## A collection's card in the gift and discovery windows (.clue-card): a
+## A collection's card in the gift and discovery windows: a
 ## kicker ("New clue", "Collection discovered!", "New collection!"), its
 ## name, its items (the newly shown one ringed in gold, unknown ones "?"),
 ## and a line under them. Found (discovered) it turns green. The look is

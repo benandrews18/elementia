@@ -1,4 +1,4 @@
-## A finished Market row's reward (openBingoClearOverlay()): "Row complete!"
+## A finished Market row's reward: "Row complete!"
 ## on the banner, "+n" and a "?" square per row, Nice (on_done collects it).
 class_name RowReward
 extends Control

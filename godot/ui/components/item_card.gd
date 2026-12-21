@@ -1,4 +1,4 @@
-## An item card (matCardHTML(), .mm-card in display-mat.css): parchment
+## An item card: parchment
 ## face, station badges from the top-left corner across, suit pips down the
 ## right, points badge bottom-left (the user, 2026-12-11), icon, name. The
 ## parent sets its size (the grid cell).
@@ -205,7 +205,7 @@ func _show_picture(card: Dictionary) -> void:
 	elif not _mini and not opts.get("wide") and not _shop:
 		col.add_child(_gap(5.6))  # .mm-icon margin-top:3px, + 2.6px of line box above the inline image
 	if opts.get("wide") and not _shop:
-		col.add_child(_gap(5))  # the HTML icon's line box sits ~5px above 66px art (inline image)
+		col.add_child(_gap(5))  # ~5px of air above the 66px art
 	col.add_child(ic)
 	if name_box and not opts.get("hand"):
 		col.add_child(name_box)
@@ -314,7 +314,7 @@ static func station_badge(st: String, px: float, lit := false) -> Panel:
 	return b
 
 
-## The name (.mm-name): 10.5px bold, line-height 1.1, padding 1px 2px; a
+## The name: 10.5px bold, line-height 1.1, padding 1px 2px; a
 ## grid mini card shows one line with 14px sides. Godot gives a line the
 ## font's full height, so a holder sized to the CSS line boxes keeps the
 ## card's layout the same and the text is centred in it.
@@ -363,7 +363,7 @@ func _name_box(text: String, one_line: bool, width: float) -> Control:
 
 
 ## "Lit" (part of a live combo): a 3.5px gold ring and a 10px glow, behind
-## the badge (.mm-pip.lit, .mm-station.lit).
+## the badge.
 ## The collection ⭐ (a found collection the hand can finish; the user,
 ## 2026-11-26): a gold star in 🔍's round rim, on the item picture's top
 ## right. Only a mark: a tap on it is the card's (the user, 2026-12-13).

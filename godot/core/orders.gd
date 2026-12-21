@@ -1,9 +1,9 @@
-## Board checks (lock-in.js): breakpoints, the reward tiers, and check
-## orders ("challenges"). CHECK_ORDERS holds code in the JS, so its rules
-## are ported here; the multipliers and rounds come from the data.
+## Display Mat challenges: breakpoints, the reward tiers, and the
+## challenge rules ("orders" in the code). The rules are here; the
+## multipliers and rounds come from the data.
 class_name Orders
 
-## id -> [kind, level] in the JS definition order (drawing depends on it).
+## id -> [kind, level], in the rules lock's recorded order (drawing depends on it).
 const KINDS := {
 	"stationWeek": ["request", null], "collector": ["request", null], "fullRecipe": ["request", null],
 	"suitSet": ["request", null], "commonThread": ["request", null],
@@ -180,7 +180,7 @@ static func set_order(s: Dictionary, o: Variant) -> void:
 		s.usedOrders.append(key(o))
 
 
-## currentOrder(): the challenge in force this round.
+## The challenge in force this round.
 static func current(s: Dictionary) -> Variant:
 	var o = s.get("order")
 	if o == null:  # also a bare state (a display scored, a test)
@@ -219,7 +219,7 @@ static func frozen(s: Dictionary) -> Variant:
 	return lc if names == lc.mat else null
 
 
-## orderMultFor(): the challenge's multiplier on the score while in force
+## The challenge's multiplier on the score while in force
 ## (between checks: the one the check scored with, frozen()).
 static func mult_for(cards: Array, s: Dictionary) -> float:
 	var lc = frozen(s)
@@ -255,7 +255,7 @@ static func base_tiers(round: int) -> Dictionary:
 	return {}
 
 
-## lockInTiersForRound(): board-check rounds get the (rounded) bump.
+## Board-check rounds get the (rounded) bump.
 static func tiers(round: int) -> Dictionary:
 	var t := base_tiers(round)
 	if round % int(Data.t("MAT_CHECK_EVERY")) != 0 or Draft.number(round) > 0:
@@ -265,7 +265,7 @@ static func tiers(round: int) -> Dictionary:
 	return {"one": up.call(t.one), "two": up.call(t.two), "three": up.call(t.three), "four": up.call(t.four)}
 
 
-## emptyElementsForScore(): 0-4, the breakpoints the score reached.
+## 0-4, the breakpoints the score reached.
 static func reward_for(total: float, round: int) -> int:
 	var t := tiers(round)
 	if total >= t.four: return 4
@@ -275,12 +275,12 @@ static func reward_for(total: float, round: int) -> int:
 	return 0
 
 
-## nextCheckRound(): never earlier than the first check on visit 3.
+## Never earlier than the first check on visit 3.
 static func next_check_round(s: Dictionary) -> int:
 	var every := int(Data.t("MAT_CHECK_EVERY"))
 	return maxi(every, ceili(float(int(s.visits)) / every) * every)
 
 
-## matCheckRound(): whose breakpoints apply on leaving now.
+## Whose breakpoints apply on leaving now.
 static func check_round(s: Dictionary) -> int:
 	return int(s.visits) if s.get("matChecked") and not Catalog.is_sunset_visit(s) else next_check_round(s)

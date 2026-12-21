@@ -121,7 +121,7 @@ func rival_out(done: Callable) -> void:
 	tw.chain().tween_callback(over)
 
 
-## The Lock-In count (playLockInSequence()): the meter drops to 0 and builds
+## The Lock-In count: the meter drops to 0 and builds
 ## back up one scoring beat at a time (score_beats()), bouncing the cards and
 ## chips each beat is for; then it snaps to the real total, the Quarks
 ## bounce, and on_done runs. Collections locked in for the first time are
@@ -240,7 +240,7 @@ static func all_beats(s: Dictionary, ctx: Dictionary) -> Array:
 	return beats
 
 
-## lockInScoreBeats(): every card's points; every complete recipe again
+## Every card's points; every complete recipe again
 ## (the card and its ingredients); each completed collection's bonus; each
 ## station / suit / component combo's multiplier; then whatever the
 ## capstone signatures add, as one points beat and one multiplier beat.

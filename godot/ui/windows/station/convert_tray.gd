@@ -1,4 +1,4 @@
-## Convert (convert.js, #convert): a tray over the station, above the hub
+## Convert: a tray over the station, above the hub
 ## (Home reads Close). Every element held, 8 to a row (a tap on one with 3+
 ## makes it FROM); the FROM stack, the arrow (3:1) and the TO box (a tap on
 ## either opens the picker); Unknown Elements held, top right (a tap opens

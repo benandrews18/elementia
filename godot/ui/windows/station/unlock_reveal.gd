@@ -1,4 +1,4 @@
-## "New Items Unlocked!" (#unlockReveal, maybeShowUnlockReveal()): after a
+## "New Items Unlocked!": after a
 ## capstone's card closes, the items it opened up pop onto a dark screen in
 ## full colour, one after another, under the title and "<capstone> opened up
 ## N new items". A tap after 2s (Nice fades in then) closes it.

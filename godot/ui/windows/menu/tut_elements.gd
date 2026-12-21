@@ -1,4 +1,4 @@
-## How to Play's second window (#tutElements, renderTutElementsGrid()): the
+## How to Play's second window: the
 ## 16 elements by atomic number, each a white card ringed in its suit's
 ## colour (ui/pieces/tut_el_card.tscn), scrolling past 52% of the screen.
 ## The layout is ui/windows/menu/tut_elements.tscn.

@@ -1,7 +1,6 @@
 ## The game's frame: the current screen (map / station), the panel open over
 ## it (the drawer with the Display Mat), and the hub bar on top of
-## everything. Decides the Home button's face and what tapping it does
-## (hub.js hubHomeFace() and its click handler).
+## everything. Decides the Home button's face and what tapping it does.
 class_name App
 extends Control
 
@@ -150,7 +149,7 @@ func open_card(name: String) -> void:
 		_screen.select(name)
 
 
-## maybeShowCollectionFound(): a named collection complete on the mat that
+## A named collection complete on the mat that
 ## was never found: "New collection!", once nothing else is on screen (not
 ## during a Lock-In or the Market's moment); the next one after it's added.
 func _collection_found() -> void:
@@ -169,7 +168,7 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev.is_action_pressed("ui_cancel"):  # Escape (input.js)
+	if ev.is_action_pressed("ui_cancel"):  # Escape
 		back()
 
 
@@ -436,7 +435,7 @@ func close_panel(back := true) -> void:
 	_sync()
 
 
-## hubHomeFace(): what Home does right now.
+## What Home does right now.
 func home_face() -> String:
 	var s := Game.state
 	var c := Game.ctx
@@ -545,17 +544,16 @@ func _start_lock(on: bool) -> void:
 	move_child(p, hub.get_index())  # under the hub: a line, not a window (the tutorial and Back look above the hub for those)
 
 
-## canTravelTo(): not where you are, reachable (a path, or a Helicopter), run not over.
+## Not where you are, reachable (a path, or a Helicopter), run not over.
 func can_travel_to(name) -> bool:
 	var s := Game.state
 	return name != null and name != s.get("lastStation") and not s.get("ended") \
 		and (Catalog.flies(s) or Catalog.is_map_connected(s.get("lastStation"), name))
 
 
-## The 🔍 button (#pinsBtn: opens the pins tray) once anything is pinned,
+## The 🔍 button (opens the pins tray) once anything is pinned,
 ## "!" when nothing is tracked; the tracked pill beside it (a tap: its card).
-## On the map and the station, with no panel open but the pins tray (the
-## HTML hides them under the others).
+## On the map and the station, with no panel open but the pins tray.
 func _sync_floats() -> void:
 	for c in _floats.get_children():
 		c.queue_free()
@@ -601,7 +599,7 @@ func _sync_floats() -> void:
 	_floats.add_child(b)
 
 
-## flyItemToTracker(): the item's icon, in a gold-ringed circle, hops up from
+## The item's icon, in a gold-ringed circle, hops up from
 ## `from` and flies into the tracked pill (0.72s), then the pill pulses.
 func fly_to_tracker(name: String, from: Rect2) -> void:
 	var pills := _floats.get_children().filter(func(c): return c.get_meta("cmp", "") == "tracked" and not c.is_queued_for_deletion())
@@ -755,7 +753,7 @@ func _travel(dest: String) -> void:
 
 
 ## Back on the map after turn 24's shopping: the "Final Score!" shutter and
-## the mat (startFinalCheck()).
+## the mat.
 func go_map(sure := false) -> void:
 	var m := Missions.of(Game.state)
 	if not sure and not m.is_empty() and not Game.state.ended and int(Game.state.visits) >= Missions.limit(m):
@@ -805,7 +803,7 @@ const DIP_IN := 0.18
 var _dip_frame := -1
 
 
-## fadeThroughBlack(): black over everything (.5s), midpoint() under it,
+## Black over everything (.5s), midpoint() under it,
 ## then back.
 func fade_through_black(midpoint: Callable) -> void:
 	var c := ColorRect.new()

@@ -9,7 +9,7 @@ var _real: Array = []  # Combo Lab: the real run and its context, put back on ex
 var _lab: Array = []  # a Challenge Test: the lab's run and context, put back when it ends
 
 
-## Combo Lab (openComboLab(); the title screen): a sandbox mat. The real run
+## Combo Lab (the title screen): a sandbox mat. The real run
 ## is put aside and a throwaway one takes its place: every item owned (but
 ## a capstone's unlocks this player has never seen), visit 20 so the Quark
 ## Meter has room, never saved. The mat fills the screen under "✕ Exit Combo

@@ -1,4 +1,4 @@
-## The Quark Meter line (quarkMeterLineHTML(), display-mat.css .qm-*): the
+## The Quark Meter line: the
 ## Quark icon, four pill segments filling toward this round's breakpoints,
 ## each with the score it takes and the die (or the "?") it earns at its end
 ## (the user, 2026-12-03), and the running total in a gold bubble. Set it with
@@ -39,7 +39,7 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_PASS
 	gui_input.connect(_on_tap)  # the Display Mat rules: what Quarks and the dice mean (step 27)
 	_icon = Tok.icon("⚛️", 22)
-	_icon.custom_minimum_size = Vector2(30, 22)  # the HTML glyph box is ~30px wide
+	_icon.custom_minimum_size = Vector2(30, 22)
 	add_child(_icon)
 	for i in 4:
 		var seg := Panel.new()

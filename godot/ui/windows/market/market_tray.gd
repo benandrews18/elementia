@@ -1,4 +1,4 @@
-## The Marketplace (Home's Market face; job-board.js marketRowsHTML()): a
+## The Marketplace (Home's Market face): a
 ## tray dropping from the top, full width. The stations visited (a "?" for
 ## all 8); the Market on its brass-framed wood: 3 rows of 4 squares, each
 ## row ending in its "?" reward (a tick once paid); then every capstone.
@@ -151,7 +151,7 @@ func _bounces(sq: Control) -> Control:
 	return sq
 
 
-## bingoCellHTML(): a parchment square (green inside rim when owned or
+## A parchment square (green inside rim when owned or
 ## craftable now; owned turns green), the icon, the name, the corner pin,
 ## a capstone (inspect) shows its station (no tier numeral, no "?": the user, 2026-11-26).
 func _cell(name: String, sz: float, inspect: bool) -> Control:

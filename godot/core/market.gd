@@ -1,6 +1,6 @@
-## The Market (mat-scoring.js, bingo.js): 3 rows of 4 items, drawn once per
-## run around the chosen capstone; each finished row pays a "?". (The HTML
-## game's old 5x5 BINGO card setting isn't ported: retired.)
+## The Market: 3 rows of 4 items, drawn once per
+## run around the chosen capstone; each finished row pays a "?". (`bingo`
+## names in the state are the Market's: it began as a 5x5 BINGO card.)
 class_name Market
 
 
@@ -8,7 +8,7 @@ static func _tier(n: String) -> String:
 	return Data.t("ITEM_TIER")[n]
 
 
-## JS shuffle(): Fisher-Yates in place, drawing from Rng.
+## Fisher-Yates in place, drawing from Rng.
 static func shuffle(arr: Array) -> Array:
 	for i in range(arr.size() - 1, 0, -1):
 		var j := int(floor(Rng.next() * (i + 1)))
@@ -28,7 +28,7 @@ static func capstone_choices() -> Array:
 	return eligible().filter(func(n): return _tier(n) == "CAPSTONE")
 
 
-## drawRowCard(): 3 rows of three tier 3 + one tier 2 (never tier 1: the user,
+## 3 rows of three tier 3 + one tier 2 (never tier 1: the user,
 ## 2026-12-03); given a capstone, the first row is four of its station's
 ## items, the ones feeding it first (a short station: its other parts). The
 ## capstone itself isn't on the card (the user, 2026-11-28: only in the
@@ -76,7 +76,7 @@ static func ensure_card(s: Dictionary) -> Array:
 	return s.bingoCard
 
 
-## setBingoCenter(): the run's chosen capstone (or "__RANDOM__") gets its own
+## The run's chosen capstone (or "__RANDOM__") gets its own
 ## row, if no row has paid out yet.
 static func set_center(s: Dictionary, name: String) -> void:
 	if name == Data.t("BINGO_RANDOM_CAPSTONE"):
@@ -93,7 +93,7 @@ static func lines() -> Array:
 	return range(int(Data.t("MARKET_ROWS"))).map(func(r): return range(r * n, r * n + n))
 
 
-## checkBingoLines(): each newly finished row, once ever (kept for the
+## Each newly finished row, once ever (kept for the
 ## trophies; it pays nothing now), and each newly made square, which pays
 ## an Unknown Element (s.pendingBingoClears, paid by
 ## Game.collect_market_rewards(): the user, 2026-11-26).

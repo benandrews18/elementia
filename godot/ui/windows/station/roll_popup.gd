@@ -1,4 +1,4 @@
-## The roll (playRollAnimation(), #rollPopup in station.css): the screen dims,
+## The roll: the screen dims,
 ## a card shows the rolled elements as big chips, each first covered by a
 ## die that tumbles, then fades to reveal the element; Collect sends them
 ## flying into the Inventory button. The roll itself has already happened

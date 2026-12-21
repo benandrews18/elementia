@@ -1,4 +1,4 @@
-## The Display Mat rules (openMatRules(), #matRulesOverlay), two pages: how
+## The Display Mat rules, two pages: how
 ## a board check works, then Quark combos (the stations, the suits and some
 ## items as icons). Opened by the mat's "?", from Tutorial Messages, and at
 ## a run's first check until hidden (✕ Hide: matRules; step 25). The layout

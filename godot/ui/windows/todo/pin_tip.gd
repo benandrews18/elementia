@@ -1,4 +1,4 @@
-## The opening's pinning tip (#pinTip), over the To-Do List: a parchment
+## The opening's pinning tip, over the To-Do List: a parchment
 ## window, Got it, and "✕ Hide" (never again).
 class_name PinTip
 extends Control

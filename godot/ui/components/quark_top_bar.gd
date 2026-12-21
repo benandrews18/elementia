@@ -1,5 +1,5 @@
 ## The Quark Meter along the top of every screen once the mat has been
-## checked (#quarkTopBar, topbar.css): the hub's wood, mirrored, with a brass
+## checked: the hub's wood, mirrored, with a brass
 ## bottom edge, holding the meter line for the current mat; Settings' gear sits at its right end.
 class_name QuarkTopBar
 extends Control

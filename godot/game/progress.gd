@@ -1,10 +1,9 @@
-## What's kept across runs (state.js prefs, trophies.js, history.js,
-## mat-layouts.js): prefs (pins, Stars, collections found, totals),
+## What's kept across runs: prefs (pins, Stars, collections found, totals),
 ## trophies, run history, saved layouts; and saving it all, with the run
 ## (Game.state). Rules of a run live in game.gd.
 extends Node
 
-## Kept across runs (the HTML game's prefs); not part of parity.
+## Kept across runs; not part of the rules lock.
 const DEFAULT_PREFS := {"pinnedItems": [], "capstonesEverCrafted": [], "playDays": [], "stars": 0,
 	"minigamesEnabled": false,
 	"lowMotion": false, "vibration": true,
@@ -16,7 +15,7 @@ var prefs: Dictionary = DEFAULT_PREFS.duplicate(true)
 
 # ---- pins (prefs)
 
-## Tips hidden for good with their ✕ (tipHidden() / hideTipForever()).
+## Tips hidden for good with their ✕.
 func tip_hidden(id: String) -> bool:
 	return Util.get_or(prefs, "hiddenTips", []).has(id)
 
@@ -56,7 +55,7 @@ func grant_stars(n: int) -> void:
 
 
 
-# ---- saving (Game.state.js) and what's kept across runs (trophies.js, history.js)
+# ---- saving the run and what's kept across runs
 
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 13  # bump with a step in upgrade() when a save needs changing to load
@@ -109,7 +108,7 @@ static func _write(path: String, value: Variant) -> void:
 		push_error("Can't save %s: %s" % [path, error_string(err)])
 
 
-## loadAll(): the saved run (if any), prefs, trophies and history.
+## The saved run (if any), prefs, trophies and history.
 func load_all() -> void:
 	flush()
 	prefs.merge(_read(PREFS_PATH, {}), true)
@@ -430,7 +429,7 @@ func keep_ghost() -> void:
 		_write(GHOSTS_PATH, ghosts)
 
 
-## recordHistory(): the finished run, for the History screen and exports.
+## The finished run, for the History screen and exports.
 func record_history() -> void:
 	if int(Game.state.get("visits", 0)) <= 0 or Game.state.get("mode") == "mission":  # also no run at all (first launch); a mission keeps its stars
 		return
@@ -457,7 +456,7 @@ func record_history() -> void:
 
 
 
-# ---- collections, Stars and clues; saved layouts (mat-layouts.js; prefs)
+# ---- collections, Stars and clues; saved layouts (prefs)
 
 func _found() -> Array:
 	if prefs.get("everUnlockedMatCollections") == null:
@@ -485,7 +484,7 @@ func discover_collection(id: String) -> void:
 	Game._changed()
 
 
-## drawCollectionClue(): one more item of a random hidden collection,
+## One more item of a random hidden collection,
 ## preferring ones without a clue yet; its last item discovers it.
 func _draw_clue() -> Variant:
 	if not prefs.get("collectionClues") is Dictionary:

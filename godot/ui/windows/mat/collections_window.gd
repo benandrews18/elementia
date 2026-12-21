@@ -13,7 +13,7 @@ extends ParchDialog
 const SCENE := "res://ui/windows/mat/collections_window.tscn"
 
 @export var top_room := 40.0
-@export var banner_x := 49.1  # from the title screen the title sits left of the Stars bubble (.coll-head)
+@export var banner_x := 49.1  # from the title screen the title sits left of the Stars bubble
 
 var from_menu := false
 

@@ -1,4 +1,4 @@
-## Saved Layouts (mat-layouts.js; the mat's Layouts tab): name the mat's
+## Saved Layouts (the mat's Layouts tab): name the mat's
 ## arrangement and 💾 save it, ⧉ copy them all as JSON; search (a layout's
 ## name, its cards or their parts), sort by points, filter by station or
 ## suit; one LayoutRow each, a tap loads it, 🗑 deletes it (asks first).
@@ -10,7 +10,7 @@ extends ParchDialog
 
 const SCENE := "res://ui/windows/mat/layouts_window.tscn"
 
-## The view (kept for the session, like the HTML's mlFilt).
+## The view (kept for the session).
 static var query := ""
 static var ascending := false
 static var stations := {}
@@ -78,7 +78,7 @@ func _filter_button(icon: String, bg: Color, group: Dictionary, key: String, out
 	return b
 
 
-## renderMatLayoutsList(): every saved layout that matches, by points.
+## Every saved layout that matches, by points.
 func _build() -> void:
 	var rows: VBoxContainer = $Window/Content/Scroll/Pad/Rows
 	for r in rows.get_children():
@@ -117,7 +117,7 @@ func _build() -> void:
 		var row := LayoutRow.make()
 		rows.add_child(row)
 		row.custom_minimum_size.y = row.fill(saved[i], 322)
-		row.load_pressed.connect(func():  # loadMatLayout(): what fits now, in saved order
+		row.load_pressed.connect(func():  # What fits now, in saved order
 			Progress.load_layout(i)
 			close())
 		row.delete_pressed.connect(func():

@@ -1,4 +1,4 @@
-## The Crafting Bench (display-mat.css): wood in the hub buttons' brass frame
+## The Crafting Bench: wood in the hub buttons' brass frame
 ## (ui/hub_frame.webp as a 9-slice: 58px corners drawn 16px wide), the title
 ## above, and one child laid out inside the padding (30px top, 18px sides
 ## and bottom). Also the Market panel's frame (title "").

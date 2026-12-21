@@ -1,4 +1,4 @@
-## "Display Mat Expansion!" (maybeShowMatExpansion(), #matExpand): on a
+## "Display Mat Expansion!": on a
 ## growth turn's check, once per growth, the screen goes dark around the
 ## mat's new slots (a gold-ringed hole), the title under them. Taps count
 ## after 2s ("Tap to continue" fades in then); on_done runs on the tap.

@@ -1,4 +1,4 @@
-## Developer mode (dev.js): changes to a run to test a scenario without
+## Developer mode: changes to a run to test a scenario without
 ## playing up to it. The panel is ui/windows/menu/dev_panel.tscn.
 ##
 ## Hidden: 5 taps on Settings' version line show Settings -> Dev Tools
@@ -6,7 +6,7 @@
 ## Any change marks the run (state.dev): it goes to History's Dev runs and
 ## earns no Stars or trophies (Progress). The save from just before the
 ## first change is kept (BACKUP_PATH) for "Restore my real save".
-## shortcut: the HTML panel's Board and Events tabs aren't ported (the mat
+## shortcut: no Board or Events tabs (the mat
 ## and challenges, replaying windows); add them when testing needs them.
 class_name Dev
 
@@ -14,7 +14,7 @@ static var snap_path := "user://dev_snapshots.json"  # tests point it at a scrat
 const BACKUP_PATH := "user://save_backup_dev.json"
 
 
-## devTouch(): marks the run as a dev run, keeping the real save the first time.
+## Marks the run as a dev run, keeping the real save the first time.
 static func touch() -> void:
 	if Game.state.get("dev"):
 		return
@@ -53,7 +53,7 @@ static func restore() -> void:
 	Game.state_changed.emit()
 
 
-## Clear Cache (clearAllGameData()): every file this game keeps, then a
+## Clear Cache: every file this game keeps, then a
 ## fresh start on the title screen, as on a first launch.
 static func clear_all() -> void:
 	Progress.flush()  # nothing pending writes a file back after the clear
@@ -67,7 +67,7 @@ static func clear_all() -> void:
 
 # ---- Jump
 
-## devSetTurn(): arrive at turn n: the clock, mat size, breakpoints and this
+## Arrive at turn n: the clock, mat size, breakpoints and this
 ## stretch's challenge (drawn for the check that started it) all follow.
 static func set_turn(n: int) -> void:
 	var every := int(Data.t("MAT_CHECK_EVERY"))
@@ -89,7 +89,7 @@ static func set_turn(n: int) -> void:
 	Game._changed()
 
 
-## devTeleport(): at a station without spending a turn (and rolling there again).
+## At a station without spending a turn (and rolling there again).
 static func teleport(name: String) -> void:
 	touch()
 	var s := Game.state
@@ -102,7 +102,7 @@ static func teleport(name: String) -> void:
 	Game._changed()
 
 
-## devNextCheck(): the next turn that's a board check when you leave it.
+## The next turn that's a board check when you leave it.
 static func next_check() -> void:
 	var every := int(Data.t("MAT_CHECK_EVERY"))
 	set_turn(maxi(every, ceili(float(Game.state.visits) / every) * every))
@@ -154,7 +154,7 @@ static func unknown(d: int) -> void:
 	Game._changed()
 
 
-## devGrant(): straight to the inventory: nothing spent, no reveal.
+## Straight to the inventory: nothing spent, no reveal.
 static func grant(names: Array) -> void:
 	var core: Array = Data.t("CORE_ITEM_NAMES")
 	var add := names.filter(func(n): return core.has(n) and not Catalog.owns(Game.state, n))
@@ -179,7 +179,7 @@ static func remove(name: String) -> void:
 	Game._changed()
 
 
-## devFillMat(): owned cards, biggest points first, while they fit.
+## Owned cards, biggest points first, while they fit.
 static func fill_mat() -> void:
 	touch()
 	var s := Game.state
@@ -220,7 +220,7 @@ static func snap_delete(i: int) -> void:
 		_save_snaps(list)
 
 
-## devSnapLoad(): the snapshot's run, on the map.
+## The snapshot's run, on the map.
 static func snap_load(i: int) -> void:
 	var list := snaps()
 	if i < 0 or i >= list.size():
@@ -254,7 +254,7 @@ const SCENARIOS := [["firstCheck", "First board check (turn 3)"], ["weak15", "We
 	["capReady", "Capstone one craft away"], ["late", "Turn 23, strong board"], ["lastStation", "One station left to visit"]]
 
 
-## devFresh(): a fresh dev run at the Ocean.
+## A fresh dev run at the Ocean.
 static func _fresh() -> void:
 	touch()
 	var st := Game.fresh_state()

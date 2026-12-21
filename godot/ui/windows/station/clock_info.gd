@@ -1,4 +1,4 @@
-## The turn clock's window (openClockInfo(), #clockInfo): the clock, "Round
+## The turn clock's window: the clock, "Round
 ## n / 24", what a round is, and the Display Mat check every 3 rounds. The
 ## layout is ui/windows/station/clock_info.tscn.
 class_name ClockInfo

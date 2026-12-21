@@ -1,4 +1,4 @@
-## The bottom hub (#hub, topbar.css): a wooden bar with a brass top edge, two
+## The bottom hub: a wooden bar with a brass top edge, two
 ## framed buttons each side (To-Do List, Inventory | Market, Items) and the
 ## raised Home circle in the middle, whose face says what it does now
 ## (Roll, Shop, Travel, Lock In, End, Map, Close; see App.home_face()).
@@ -121,7 +121,7 @@ func spotlight(id: String, on: bool) -> void:
 		glow.queue_free()
 
 
-## punchInventory(): a quick bounce as something lands in a button.
+## A quick bounce as something lands in a button.
 func punch(id: String) -> void:
 	var b := button(id)
 	b.pivot_offset = b.size / 2
@@ -253,7 +253,7 @@ func _label(text: String, px: float, color: Color, shadow := true) -> Label:
 	return l
 
 
-## The red "!" bubble (.hub-badge).
+## The red "!" bubble.
 static func _badge(text: String, at: Vector2) -> Control:
 	var l := Tok.label(text, 10, Color.WHITE, 800)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

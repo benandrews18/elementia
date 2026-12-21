@@ -1,9 +1,8 @@
-## Item and station lookups over the exported tables (model.js,
-## crafting.js). Pure functions of the data; `s` is the run state where a
+## Item and station lookups over the data tables. Pure functions of the data; `s` is the run state where a
 ## rule needs it.
 class_name Catalog
 
-static var _first_entry: Dictionary  # item name -> its first ENTRIES row (JS ENTRIES.find)
+static var _first_entry: Dictionary  # item name -> its first ENTRIES row
 
 
 static func entry(name: String) -> Variant:
@@ -54,13 +53,13 @@ static func shown(name: String) -> String:
 	return "Mirror" if mirror_of(name) != null else "Flood" if is_flood(name) else name
 
 
-## sortedDice(): a station's dice by atomic number.
+## A station's dice by atomic number.
 static func sorted_dice(st: Dictionary) -> Array:
 	var an: Dictionary = Data.t("ATOMIC_NUMBER")
 	return Util.stable_sort(st.dice, func(a, b): return an.get(a, 999) - an.get(b, 999))
 
 
-## needsOf(): elements needed (summed) and unique item ingredients.
+## Elements needed (summed) and unique item ingredients.
 static func needs_of(reqs: Array) -> Dictionary:
 	var els := {}
 	var items := []
@@ -88,7 +87,7 @@ static func can_craft(s: Dictionary, e: Dictionary) -> bool:
 	return n.items.all(func(it): return owns(s, it.name))
 
 
-## stillNeededClosure(): the unowned items in name's recipe tree (an owned
+## The unowned items in name's recipe tree (an owned
 ## one ends its branch), excluding name.
 static func still_needed(s: Dictionary, name: String) -> Array:
 	var needed := []
@@ -111,7 +110,7 @@ static func still_needed(s: Dictionary, name: String) -> Array:
 	return needed
 
 
-## itemOpen(): not locked behind another item (UNLOCKED_BY), or that's owned.
+## Not locked behind another item (UNLOCKED_BY), or that's owned.
 static func item_open(s: Dictionary, name: String) -> bool:
 	var by = Data.t("UNLOCKED_BY").get(name)
 	if by != null and s.get("mode") == "draft":  # whatever the capstone, once seen in Classic or Hard (the user, 2026-12-14)
@@ -125,7 +124,7 @@ static func hidden(s: Dictionary, name: String) -> bool:
 	return Util.get_or(s, "unseen", []).has(Data.t("UNLOCKED_BY").get(name))
 
 
-## componentClosure(): every item in name's recipe tree, excluding name.
+## Every item in name's recipe tree, excluding name.
 static func component_closure(name: String) -> Array:
 	var seen := {}
 	var walk := func(n: String, self_ref: Callable) -> void:
@@ -177,7 +176,7 @@ static func flies(s: Dictionary) -> bool:
 	return s.get("mode") == "zen" or Util.get_or(s, "items", []).has("Helicopter")  # (no run yet: no items)
 
 
-## isMatCheckVisit() / isSunsetVisit(): never in Zen Mode or a mission (no
+## A challenge's turn (and the last turn): never in Zen Mode or a mission (no
 ## challenges), nor again on the last turn once its final score is in (Overtime starts).
 static func is_mat_check_visit(s: Dictionary) -> bool:
 	var v := int(s.visits)

@@ -1,5 +1,5 @@
-## Trophies (trophies.js): each {id, icon, name, hint, test(st, prefs)}.
-## Tested against the HTML game's own verdicts at the end of every golden
+## Trophies: each {id, icon, name, hint, test(st, prefs)}.
+## Checked against the recorded verdicts at the end of every golden
 ## run (tests/parity.gd, the "__trophies" step).
 class_name Trophies
 

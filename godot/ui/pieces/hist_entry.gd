@@ -1,4 +1,4 @@
-## One finished run in History (.histentry): turns, its best Quark score,
+## One finished run in History: turns, its best Quark score,
 ## its capstones and ▸, and ⧉ (copies the run as JSON); a tap opens its
 ## turn-by-turn log under it (where it went, what it collected and crafted).
 ## The look is ui/pieces/hist_entry.tscn (a turn: ui/pieces/hist_turn.tscn).
@@ -60,7 +60,7 @@ func fill(h: Dictionary, open: bool) -> void:
 		_turns(h)
 
 
-## histTurnsHTML(): each visit's station, then what it collected and crafted.
+## Each visit's station, then what it collected and crafted.
 func _turns(h: Dictionary) -> void:
 	var list: VBoxContainer = $Body/Detail/Pad/Turns
 	var log: Array = h.get("visitLog", [])

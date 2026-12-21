@@ -1,4 +1,4 @@
-## The Trophies window (openTrophies(); the title screen's Trophies): how many
+## The Trophies window (the title screen's Trophies): how many
 ## are earned, then every trophy as an icon (TrophyTile), five to a row,
 ## scrolling past 55% of the screen's height; a tap opens its detail
 ## (TrophyDetail). The layout is ui/windows/menu/trophies_window.tscn.
