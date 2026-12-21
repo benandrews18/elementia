@@ -31,6 +31,19 @@ ponytail `pt:`). Cost: S small, M medium, L large.
 Order: R1-R5 (code, cheap, no device), R6-R10 (look and feel; R10 the
 biggest), R11-R12, then the fix batch, then R13.
 
+**Changed (the user, 2026-12-20):** the user trusts the code and structure
+findings and leaves the order to Claude; they answer only what changes
+gameplay, a significant UI or balance. So findings like 1-22 count as
+accepted as recommended. New order, fixing in three batches so each later
+pass looks at tidied code:
+1. R4, R5 (the last code passes).
+2. **Fix batch A:** the code findings of R1-R5 (no game change; the rules
+   lock and `check.py full` prove it), quick ones first, file moves and
+   the README last.
+3. R6-R10 (what the player sees), then **fix batch B**: the user answers
+   only gameplay, significant UI and balance items.
+4. R11, R12, then **fix batch C**; R13 (docs) last, then the phone check.
+
 ## Findings
 
 (Each pass adds a dated section here.)
