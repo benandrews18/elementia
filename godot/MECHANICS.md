@@ -1,4 +1,4 @@
-# New mechanics: ideas (draft, 2026-11-27)
+# Draft & Craft: the design (begun as mechanics ideas, 2026-11-27)
 
 This draft is the input for queue step 6. godot-grill settles the open
 decisions first; the outcome goes into PLAN.md's Decisions. The user's lead:
@@ -634,7 +634,7 @@ must pass **without** re-recording, `ui_play` still sees Classic's reveal, and g
 **Parked.** Tier 3 at a higher price; elements paying to change single cards (the first idea, 2026-12-14); badges you
 switch on; steeper late goals (after Release A's runs).
 
-### F10. Draft & Craft: 4 badges, one capstone with a playstyle (talked through with the user, 2026-12-14; not built, waits for the user's go)
+### F10. Draft & Craft: 4 badges, one capstone with a playstyle (talked through with the user, 2026-12-14; built)
 
 **Why.** A run takes about 8 badges and drops none, so there's little to decide. Badges you tap have no room in the UI and
 nothing says they can be tapped. A capstone's effect is the same at any station and only on when it's paid for. Now: 4 badges,
@@ -772,7 +772,7 @@ then count with Rent.
 
 **Parked.** "Skyline" (each City card +5 for every one played before it), a random Observatory card visiting the hand each challenge, a Building given at the start, a limit on Rent.
 
-### F11. Draft & Craft: fewer screens round a challenge, the showdown, no game over (talked through with the user, 2026-12-16; not built)
+### F11. Draft & Craft: fewer screens round a challenge, the showdown, no game over (talked through with the user, 2026-12-16; built)
 
 | Decision | Choice | By |
 |---|---|---|
@@ -813,7 +813,7 @@ then count with Rent.
    - Risk to check first: a second `DisplayMatScreen` (it connects `Game.state_changed`, assumes `App.current.panel_node`).
      Fallback: draw the station's cards as `ItemCard`s in slots from `Mat.layout`, counted with `MatCount.score_beats`.
 
-### F12. Draft & Craft: Ghost Race (godot-grill with the user, 2026-12-18; not built, design only)
+### F12. Draft & Craft: Ghost Race (godot-grill with the user, 2026-12-18; built)
 Race another player's recorded run, offline: their mats come from a code, compared with yours after every round.
 
 | Decision | Choice | By |
@@ -831,7 +831,7 @@ Race another player's recorded run, offline: their mats come from a code, compar
 
 #### Open / deferred (assumed until the user says otherwise)
 - **decided** (the user, 2026-12-18) "Restrictions" = Classic's restriction challenges; round 11+ mixes all of them with the 8 station rules.
-- **assumed** The code holds: version, nickname, the descriptions' seed, per round the mat (cards, silver/gold, effect marks, slots), its score and any badge gained, and the final deck. Scores are stored, so a later rules change never changes a ghost's results. About 200-400 characters: a link or QR, never typed. The Android app: paste the code (scanning inside the game would need a QR reader: not planned).
+- **assumed** The code holds: version, nickname, the descriptions' seed, per round the mat (cards, silver/gold, effect marks, slots), its score and any badge gained, and the final deck. Scores are stored, so a later rules change never changes a ghost's results. The player shares only a 6-letter code; the service keeps the ghost (see Sharing above).
 - **assumed** A nickname of up to 10 letters, chosen on Create a ghost; no real names.
 - **decided** A tap skips or speeds up a showdown (they're short anyway). Scores stored in the code; nickname up to 10 letters (the user, 2026-12-18).
 - **decided** (the user, 2026-12-18) No round cap in a race (replaces the 24 assumed).
