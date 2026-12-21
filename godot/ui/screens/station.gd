@@ -2,6 +2,12 @@
 ## everything; the dark header (icon, name, its six elements, the crafted
 ## items folded into a bar); then the shop as cards with a pin and a Craft
 ## button under each. The page scrolls under the Quark bar.
+## This file, top to bottom:
+##   setup and redraw; the picked card and its ring; arriving
+##   the header: name, the six elements
+##   crafting, and the Crafting Bench drawer
+##   the shop: its cards or its list, pins
+##   parts other screens use (static): element chips, the gear, corner buttons, suit pills, Convert
 class_name StationScreen
 extends Control
 
@@ -33,6 +39,8 @@ var _bulbs := {}  # shop cards whose 💡 has shown this visit (station -> {name
 @onready var _scroll: ScrollContainer = $Scroll
 @onready var _page: Control = $Scroll/Page
 
+
+# ---- setup and redraw
 
 static func make() -> StationScreen:
 	return Tok.make(SCENE)
@@ -148,6 +156,8 @@ func _ring() -> void:
 ## Visual only (offset_transform, scale): taps work throughout.
 const ARRIVE_MARKS := 0.45  # when the 🔍 marks pop on
 
+# ---- arriving
+
 func arrive() -> void:
 	if not Juice.on():
 		return
@@ -180,6 +190,8 @@ func _arrive_slide(c: Control, from: Vector2, delay: float) -> void:
 	tw.tween_property(c, "offset_transform_position", Vector2.ZERO, 0.3).set_delay(delay)
 	tw.tween_property(c, "modulate:a", 1.0, 0.2).set_delay(delay)
 
+
+# ---- the header
 
 ## The dark header: icon and name, the element chips, the crafted-items bar.
 ## Returns where the shop starts (page coordinates).
@@ -255,6 +267,8 @@ func _shop_title(y: float) -> float:
 	$Scroll/Page/Head.offset_bottom = y  # anchored across: size.y would warn
 	return y
 
+
+# ---- crafting and the bench
 
 ## Craft through the app (it asks which elements pay a suit cost); alone
 ## (tests), the simulator's picks.
@@ -332,6 +346,8 @@ func _bench() -> void:
 	if _drawer.position.y > 0:
 		slide(_drawer, true)
 
+
+# ---- the shop
 
 ## The fundamentals first (FUNDAMENTAL_ITEMS order), then by points.
 static func _sorted(entries: Array) -> Array:
@@ -614,6 +630,8 @@ func _pin_slot(item: String, page: Control, pos: Vector2, card_size: Vector2, t1
 	return b
 
 
+# ---- parts other screens use
+
 ## A white element chip with its suit-coloured border, atomic number, the
 ## suit badge in the corner and the name under it. Its look
 ## is ui/pieces/element_chip.tscn; the colours and sizes come from the element
@@ -872,6 +890,8 @@ static func convert_button(px: float) -> TextureRect:
 		conv.add_child(HubBar._badge(str(n), Vector2(px + 7 - 24, -7)))
 	return conv
 
+
+# ---- finding and tapping
 
 ## The first control here (in tree order) whose "tip" or "cmp" tag starts
 ## with prefix: a tip's target (a craftable Craft button, a needed badge,

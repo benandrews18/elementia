@@ -1,6 +1,14 @@
 ## The game's frame: the current screen (map / station), the panel open over
 ## it (the drawer with the Display Mat), and the hub bar on top of
 ## everything. Decides the Home button's face and what tapping it does.
+## This file, top to bottom:
+##   setup, the dev overlay, sync() (the screen follows Game.ctx.screen)
+##   Back and windows: back(), window_open, clear_windows
+##   opening things: tutorials, cards, Items, Settings, tips, Convert
+##   panels over the screen: open_panel, close_panel
+##   the hub bar: home_face, pins, the tracked pill, sync_floats, sync_hub
+##   moving: rolling, travel, go_map, dips and fades
+##   on_hub: what each hub button does
 class_name App
 extends Control
 
@@ -35,6 +43,8 @@ var _gear: Control
 const LAB_TOP := 52.0  # where the lab's mat starts, under it
 static var current: App  # the running app, for screens that need it (crafting)
 
+
+# ---- setup and sync
 
 ## The layers are ui/app.tscn: the corner buttons, the hub, Professor Mouse (over
 ## the windows), the top layer (over Quick Rules). The screens and windows are
@@ -162,6 +172,8 @@ func _collection_found() -> void:
 		CollectionFound.show_on(self, c)
 
 
+# ---- Back and windows
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:  # Android's Back (quit_on_go_back is off)
 		back()
@@ -225,6 +237,8 @@ func window_open() -> bool:
 static func _is_fx(c: Node) -> bool:
 	return c.has_meta("fx") or c.has_meta("craft_fx") or c.has_meta("flying")
 
+
+# ---- opening screens and windows
 
 ## The Periodic Table and the 16 Elements (Tutorial Messages): two
 ## windows, Next through them.
@@ -374,6 +388,8 @@ func open_convert(to_sym: String, item := "") -> void:
 	panel_node._redraw()
 
 
+# ---- panels
+
 ## Opens a panel over the screen ("drawer": the Display Mat).
 func open_panel(name: String) -> void:
 	if name == "convert" and panel == "drawer" and is_instance_valid(panel_node):
@@ -434,6 +450,8 @@ func close_panel(back := true) -> void:
 		Game.ctx.endShown = ""
 	sync()
 
+
+# ---- the hub bar, pins and the tracked pill
 
 ## What Home does right now.
 func home_face() -> String:
@@ -695,6 +713,8 @@ func sync_hub() -> void:
 		sel != null and not Catalog.is_map_connected(s.get("lastStation"), sel), false, {"market": true} if mission else {})
 
 
+# ---- moving: rolling, travel, fades
+
 ## The Display Mat while a check is played with cards (else null).
 func hand_mat() -> DisplayMatScreen:
 	return panel_node as DisplayMatScreen if panel == "drawer" and Game.check_hand() != null else null
@@ -818,6 +838,8 @@ func fade_through_black(midpoint: Callable) -> void:
 	tw.tween_property(c, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(c.queue_free)
 
+
+# ---- the hub's buttons
 
 func on_hub(id: String) -> void:
 	var mat_h := hand_mat()

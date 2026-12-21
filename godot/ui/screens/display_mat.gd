@@ -2,6 +2,16 @@
 ## Meter, combo chips) over the mat itself, a parchment page holding the
 ## cards in slots as the mat has grown. Redraws from Game.state on
 ## state_changed.
+## This file, top to bottom:
+##   setup and redraw: make, _ready, _redraw (keeps last redraw's nodes: keep, put)
+##   the mat page: _draw_mat lays it all out, and slides the page
+##   the parts around it: the Quark Meter, Draft & Craft's choice, the item list
+##   what other files ask: folded, browse, shown, score, locked ...
+##   cards: rows, tapping, enlarging, where a card is (hand, mat, discard)
+##   capstones: on the page, the run's capstone, activating it
+##   the Elements and Badges tabs, toasts, combo chips, the page's top edge
+##   the slots, and the mat growing a stage
+##   drawing helpers (static): rings, dashed slots, rock cards
 class_name DisplayMatScreen
 extends Control
 
@@ -70,6 +80,8 @@ var tally: QuarkMeter  # its points, on that
 var browsing := false  # a check: the deck count tapped, the whole Inventory shown (the user, 2026-11-23)
 
 
+# ---- setup and redraw
+
 static func make() -> DisplayMatScreen:
 	return Tok.make(SCENE)
 
@@ -133,6 +145,8 @@ func _notification(what: int) -> void:
 			if is_instance_valid(n) and n.get_parent() == null:
 				n.free()
 
+
+# ---- the mat page
 
 func _draw_mat() -> void:
 	page = null
@@ -270,6 +284,8 @@ func _after_slide() -> void:
 			n.create_tween().tween_property(n, "modulate:a", 1.0, 0.15).set_delay(left)
 
 
+# ---- the Quark Meter, the choice, the item list
+
 ## The Quark Meter along the top, with the gear.
 func _draw_meter(sc: Dictionary, y: float, lab: bool) -> void:
 	var s := Game.state
@@ -374,6 +390,8 @@ func _page_room(open: int, choosing: bool, y: float) -> Dictionary:
 	return {"width": pw, "height": mat_h, "row": row_h}
 
 
+# ---- asked by other files
+
 ## The selection's green ring, moved onto its card (no list rebuild).
 func ring_selected() -> void:
 	if is_instance_valid(inv_ring):
@@ -438,6 +456,8 @@ var swap_out := ""  # with 4 badges held: the one a new badge replaces (the user
 func locked() -> bool:
 	return browsing or (not Game.ctx.get("comboLab", false) and Game.check_hand() == null and not Missions.of(Game.state).has("score"))
 
+
+# ---- cards: rows, taps, enlarging, where they are
 
 ## The minimised mat: the mat's cards as icons, 8 a
 ## row, then how full it is in tier 1 units (a tier 1 card 1, a normal card
@@ -630,6 +650,8 @@ static func find_cmp(n: Node, tag: String) -> Control:
 	return null
 
 
+# ---- capstones
+
 ## The Capstones tab: every capstone owned, two to a row,
 ## scrolling; a tap puts it on the mat or takes it off (2 at most: the user,
 ## 2026-12-03). Draft & Craft's are greyed till they're activated.
@@ -755,6 +777,8 @@ func activate(nm: String) -> bool:
 	return true
 
 
+# ---- the Elements tab, toasts
+
 ## The Elements page: every element held, 8 to a row.
 func _elements(page: Control) -> void:
 	var hand = Game.check_hand()
@@ -816,6 +840,8 @@ func _order_spot(c: Control) -> void:
 	chip.set_meta("cmp", "chip_order")
 	_add_chip("order", chip)
 
+
+# ---- combo chips, the capstone's ability, badges
 
 ## The combo row: station / suit / component groups, then the collections
 ## star (minimised: the capstones first), the last redraw's if nothing they
@@ -1024,6 +1050,8 @@ func place_chips(chips: Array, at: Vector2, w: float) -> float:
 	return 40.0
 
 
+# ---- slots and growing
+
 ## Only open slots are drawn; a stack of tier 1 cards
 ## shows a dashed square where another fits.
 func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int) -> void:
@@ -1152,6 +1180,8 @@ func grow(secs := 0.9) -> Array:
 			tw.tween_property(c, "modulate:a", 1.0, 0.35).set_delay(secs)
 	return [from, to]
 
+
+# ---- drawing helpers
 
 ## .mm-card.selected: a 4px green outline, 2px out.
 static func selected_ring(pos: Vector2, sz: Vector2) -> Panel:

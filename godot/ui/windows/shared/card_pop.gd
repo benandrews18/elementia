@@ -7,6 +7,11 @@
 ## there); a tap anywhere else closes it.
 ## The layout is ui/windows/shared/card_pop.tscn; this fills it in and stacks the
 ## parts (the CSS gaps are below).
+## This file, top to bottom:
+##   opening: side_card, open; the tracking and capstone-complete moments; landing on the mat
+##   the item's card: costs, stations, the middle (art, name, components), the rule, uses
+##   around it: placing, Back's card, the Crafting Bench, the hub, closing, drilling into a component
+##   the parts: cost badges, component rows, element chips, item icons
 class_name CardPop
 extends Control
 
@@ -33,6 +38,8 @@ var plain := false  # a crafted card (the hand's): no fades, ⚛ or ticks on its
 var keep_ratio := false  # a capstone: 7:5 whatever its art (the art shrinks to fit)
 var pic_px := 0.0  # > 0: the picture this wide in the card's own units (the hand's full card: its fan card's size)
 
+
+# ---- opening and its moments
 
 ## The side card for name, scaled to width w (its top-left at 0, 0). lying: a capstone's in true landscape.
 static func side_card(name: String, w: float, plain := false, pic := 0.0, lying := false, lv := -1) -> CardPop:
@@ -206,6 +213,8 @@ func land_on(to: Control) -> void:
 	tw.tween_interval(LAND_HOLD)
 	tw.tween_callback(go)
 
+
+# ---- the item's card
 
 ## The item on the card, all of it.
 func show_item(name: String, keep_back := false) -> void:
@@ -396,6 +405,8 @@ func _show_uses(name: String, at: Vector2, art_w: float) -> void:
 	$Card.add_child(ut)
 
 
+# ---- around the card: placing, Back, the bench, closing
+
 ## Centred in the screen above the hub (and the bench); the buttons 12px under the card.
 func _place(card: Panel) -> void:
 	var sold := not side and _sold_here()
@@ -508,6 +519,8 @@ func _show_pin() -> void:
 	pin.modulate.a = 1.0 if pinned else 0.5
 	$Actions/Pin/Icon.material = null if pinned else Tok.grey()
 
+
+# ---- the parts
 
 ## .pc-suitcost-badge: a 60px circle in the suit's colour, its glyph in white.
 static func _cost_badge(su: String) -> Panel:

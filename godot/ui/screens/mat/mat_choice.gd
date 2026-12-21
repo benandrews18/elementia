@@ -1,6 +1,13 @@
 ## Draft & Craft's choices on the Display Mat: 1 of 3 packs or cards
 ## (stations: on the board), and the deck's list under them; last, cards of it to sell to a
 ## beaten station (the user, 2026-12-12).
+## This file, top to bottom:
+##   what's happening: choosing, chosen, swapping, selling ...
+##   the tiles: station and deck heads, packs, cards, galactic effects, badges
+##   taking a choice: the picked pack opens, a badge flies in
+##   selling cards to a beaten station
+##   the spotlight, the action button, the swap row
+##   the deck's list under the choice
 class_name MatChoice
 extends Node
 
@@ -10,6 +17,8 @@ var _jumped_at := 0
 var sale: Array = []  # the deck's cards picked to sell
 var _tally: Control  # what they pay, on the mat
 
+
+# ---- what's happening
 
 ## Draft & Craft: 1 of 3 packs or cards to choose, on the mat once
 ## the elements are in.
@@ -45,6 +54,8 @@ func swapping() -> bool:
 func _short() -> bool:
 	return Draft.phase(Game.state) in ["cards", "badges"] and not Game.state.draft.get("freeBadge") and Game.state.draft.opts.has(mat.choice) and not DraftPay.short_suits(Game.state, mat.choice).is_empty()
 
+
+# ---- heads
 
 static func _head_rect(r: Rect2) -> Rect2:
 	return r.grow_individual(0, 5 * Tok.up(1.35), 0, 5 * Tok.up(1.35))  # a little taller than the meter
@@ -112,6 +123,8 @@ var head_end := 0.0  # the station's header's foot
 var list_top := 0.0  # the deck's list or Your Badges: under the header (selling: under the mat)
 var list_end := 0.0  # their foot: the title over the choices
 
+
+# ---- the choice and its tiles
 
 func take_choice() -> void:
 	if not chosen():
@@ -397,6 +410,8 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 static var _offer_px := 0  # the badges on offer's text size: Your Badges' under them no bigger (the user, 2026-12-18)
 
 
+# ---- taking it
+
 ## The picked pack opens, its cards in its place; a badge or an effect is taken.
 func _chosen() -> void:
 	var n := mat.choice
@@ -646,6 +661,8 @@ func _sold(names: Array) -> void:
 		App.current.draft_flow._draft_next()))
 
 
+# ---- the spotlight, the action button, the swap row
+
 ## While they choose (the user, 2026-12-03): all but the mat
 ## dark, a gold glow round the mat, the title over it. Taps go through: the
 ## deck below can still be looked through.
@@ -790,6 +807,8 @@ func _swap_row(y: float) -> void:
 		mat.body.add_child(nm)
 		x += cw + gap
 
+
+# ---- the deck's list
 
 ## The deck under them, as rows by points, lowest first (the user, 2026-12-03).
 func _deck_list(y: float) -> void:

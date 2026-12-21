@@ -2,6 +2,11 @@
 ## card as it was; then the change. Planets: its element icons shake and burst
 ## into the new element. Big Bang: the card bursts, its parts settle, then fly
 ## into the deck list. Any other: a burst into the card as it is now. Tap to go on.
+## This file, top to bottom:
+##   opening: open (a card's effect), open_free and play_free (no card)
+##   card-less effects: Comet, Solar Flare, Lucky Star, Collapse, Space Dock
+##   play(): the effect on the card: Nebula, Supernova, Pulsar, Meteorite, Prism, Mirror, stamps, Planets, Big Bang
+##   small motions (shake, burst, pop) and closing
 class_name GalacticReveal
 extends Control
 
@@ -15,6 +20,8 @@ var id := ""
 var _card: ItemCard
 var _end_ok := false
 
+
+# ---- opening, and effects with no card
 
 ## Opens with the card as it is, before the effect is applied: call play() after.
 static func open(on: Control, effect: String, name: String) -> GalacticReveal:
@@ -313,6 +320,8 @@ func _dock() -> void:
 	Juice.firework(self, slot.position + slot.size / 2)
 	_float("+1", slot.position + slot.size / 2 + Vector2(0, -px))
 
+
+# ---- effects on the card
 
 func _make(name: String, w: float) -> ItemCard:
 	var c := ItemCard.make(name, {"size": true, "k": maxf(1.0, w * ICONS / 27.0)})  # its icons as on the full card (the user, 2026-12-18)
@@ -663,6 +672,8 @@ func _big_bang(parts: Array) -> void:
 	out.tween_property(bg, "modulate:a", 0.0, 0.2)
 	await out.finished
 
+
+# ---- small motions and closing
 
 ## Where the deck list is (its header), else the screen's bottom middle.
 func _deck_at() -> Vector2:

@@ -9,6 +9,10 @@
 ## tracker button and the tracked pill), convert (its button), clock.
 ## The steps are QuickStep resources on ui/tutorial/quick_rules.tscn; what a
 ## step's `act` and `spot` words do: QuickRulesActs, _spots() below.
+## This file, top to bottom:
+##   starting and stepping: begin, _ready, _go (one step), finish
+##   what a step shows: its words, the trio, the mouse, the station, Lock-In, its picture
+##   the spotlight: spot words, finding, following, taps
 class_name QuickRules
 extends Control
 
@@ -60,6 +64,8 @@ var _locked := false  # the challenge's Lock In has started
 @onready var _shade: ColorRect = $Shade
 @onready var _rings: Control = $Rings
 
+
+# ---- starting, stepping, finishing
 
 static func running() -> bool:
 	return is_instance_valid(current)
@@ -270,6 +276,8 @@ const MOUSE_DIR := {"pointing_point_left": -1}  # which way a pose faces (the re
 const MOUSE_TOWARD := ["pointing_present_below", "pointing_call_out", "reacting_thinking", "reacting_excited_clap",
 	"reacting_thumbs_up_wink", "pointing_point_left", "reacting_whisper_secret", "reacting_wave_hello"]
 
+
+# ---- what a step shows
 
 ## "Same icons" (the user, 2026-11-28): the step's three full cards side by
 ## side, the size of the hand's last-tapped card or a little under, what all
@@ -495,6 +503,8 @@ func _rise_items() -> void:
 		k += 1
 
 
+# ---- a step's pictures
+
 ## A step's corner badge (QuickStep.corner), or null.
 func _corner(what: String) -> Control:
 	if what == "":
@@ -631,6 +641,8 @@ func _elements_picture() -> Control:
 		box.add_child(chip)
 	return box
 
+
+# ---- the spotlight and taps
 
 ## Where each spot word is (the App's coordinates: this node's).
 func _spots(word: String) -> Array:
