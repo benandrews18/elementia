@@ -6,7 +6,7 @@
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f8"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f9"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon_market.webp" id="cart"]
-[ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f3c6.png" id="trophy"]
+[ext_resource type="Texture2D" path="res://assets/icons/menu/trophy.png" id="trophy"]
 [ext_resource type="PackedScene" path="res://ui/pieces/scrim.tscn" id="scrim"]
 
 [sub_resource type="StyleBoxFlat" id="bg"]

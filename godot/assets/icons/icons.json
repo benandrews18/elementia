@@ -243,5 +243,16 @@
  "chal:stationWeek": "res://assets/icons/challenges/stationWeek.png",
  "chal:suitSet": "res://assets/icons/challenges/suitSet.png",
  "chal:thinStock": "res://assets/icons/challenges/thinStock.png",
- "chal:trendShift": "res://assets/icons/challenges/trendShift.png"
+ "chal:trendShift": "res://assets/icons/challenges/trendShift.png",
+ "🛒": "res://assets/icons/menu/cart.png",
+ "🥾": "res://assets/icons/menu/boot.png",
+ "🔒": "res://assets/icons/menu/lock.png",
+ "⬅️": "res://assets/icons/menu/arrow_left.png",
+ "🏆": "res://assets/icons/menu/trophy.png",
+ "📖": "res://assets/icons/menu/book.png",
+ "🔊": "res://assets/icons/menu/sound.png",
+ "ui:history": "res://assets/icons/menu/history.png",
+ "ui:lab": "res://assets/icons/menu/flask.png",
+ "🏁": "res://assets/icons/v2/card_pass.png",
+ "🗺️": "res://assets/ui/icon_map.webp"
 }

@@ -70,5 +70,5 @@ button_text = "Clear"
 [node name="History" parent="Window/Content" instance=ExtResource("r5")]
 layout_mode = 2
 text = "History"
-emoji = "🕓"
+emoji = "ui:history"
 button_text = "View"

@@ -568,12 +568,12 @@ black dot is the user's own drawing.
     ones stay at 128. The galactic reveals draw some emoji that large too.
     The web download grows by about 1-2 MB: weigh it in R12, and shrink
     `life` (900 px) and `ecosystem` (633 px) to 384 in the same go.
-63. **The hub's middle button is in another art style.** Its neighbours
+63. **Done 2026-12-20** (the user's sheet, `tools/art/menu_icons.py`). **The hub's middle button is in another art style.** Its neighbours
     (bag, stall, clipboard, book) are painted with bold outlines; it shows
     flat Noto emoji: cart, boot, lock, flag, world map, arrow
     (`hub_bar.gd:37`). Map can use the painted `ui:map` today. The others
     need art: prompts below. Until then the Noto ones stay.
-64. **The menus' icons too:** trophy, open book, clock, flask, speaker,
+64. **Done 2026-12-20** (same sheet: trophy, book, history, flask, sound; the gamepad and rarer ones stay Noto). **The menus' icons too:** trophy, open book, clock, flask, speaker,
     gamepad and so on are Noto beside the painted buttons. Less seen than
     63, so after it. Prompts below.
 65. **Two hub buttons are too loud.** Market and Items come out about 6 dB

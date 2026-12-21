@@ -39,7 +39,7 @@ static func show_ghosts(on: Control) -> HistoryWindow:
 
 func _ready() -> void:
 	_ghosts = _as_ghosts
-	$Window.icon = Data.icon("👻" if _ghosts else "🕓")  # left out if the game has no image for it
+	$Window.icon = Data.icon("👻" if _ghosts else "ui:history")  # left out if the game has no image for it
 	if _ghosts:
 		$Window.title = "Ghosts"
 		$Window/Content/Empty.text = "No ghosts yet. Finish a Ghost Race to make one!"

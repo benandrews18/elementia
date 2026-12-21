@@ -2,6 +2,7 @@
 
 ## 2026-12-20
 
+- New painted icons: Shop, Travel, Lock In, End, Map and Close on the middle button; Trophies, Collections, History, Combo Lab and Sound in the menus.
 - Settings shows the date of the build you're playing (was stuck at 2026.11.26b).
 - Draft & Craft: Coral Reef's text says "each card made with Water", which is what it always counted.
 - Draft & Craft Quick: the stations use the full game's first 7 stops (1,000 to a 60,000 finish), each gap a little bigger than the last.

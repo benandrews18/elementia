@@ -70,7 +70,7 @@ finished; a brand new player gets Quick Rules, then Classic).
   row is tapped as a whole (no Open/View pill).
 - **Icons:** the game's images only (`Data.icon`, `Tok.icon`: Noto or
   `assets/icons/`), never emoji or symbols as text (✕ ∞ ⌫ −). One icon per
-  thing everywhere (Collections 📖, Trophies 🏆, History 🕒, Combo Lab 🧪,
+  thing everywhere (Collections 📖, Trophies 🏆, History `ui:history`, Combo Lab `ui:lab`,
   Settings: the gear top right).
 - **Text:** at least 11px on the phone (`Tok.MIN_TEXT`). No intro
   sentences: a count ("5 / 68 earned") or a "?" instead; at most one short

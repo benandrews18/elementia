@@ -11,7 +11,7 @@ extends Control
 const SCENE := "res://ui/screens/welcome.tscn"
 const BALL := 62.0  # a dock button (the hub's Home is 96)
 ## id, icon, label
-const DOCK := [["collections", "📖", "Collections"], ["trophies", "🏆", "Trophies"], ["history", "🕒", "History"], ["lab", "🧪", "Combo Lab"]]
+const DOCK := [["collections", "📖", "Collections"], ["trophies", "🏆", "Trophies"], ["history", "ui:history", "History"], ["lab", "ui:lab", "Combo Lab"]]
 
 @export var side := 30.0  # the buttons' inset
 @export var max_width := 400.0
