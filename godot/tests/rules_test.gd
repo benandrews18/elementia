@@ -955,7 +955,7 @@ func _draft_tests() -> void:
 	for su in d_bcost:
 		ds.elements[su] = 2.0
 	check(not DraftStations.choose_badge(ds, "nothing") and DraftStations.choose_badge(ds, d_badge) and d_bcost.keys().all(func(su): return Catalog.count(ds, su) == 2 - d_bcost[su]) and Badges.has(ds, d_badge) and Draft.phase(ds) == "cards" and ds.draft.opts.size() <= 3
-		and (ds.draft.opts.all(func(n): return d_shown.has(n)) or d_shown.filter(func(n): return Draft.can_take(ds, n) and DraftPacks.open_at(n, Draft.stage(ds))).size() < 3) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 of the cards it played")
+		and (ds.draft.opts.all(func(n): return d_shown.has(n)) or d_shown.filter(func(n): return Draft.can_take(ds, n) and DraftPacks.open_at(n, Draft.stage(ds)) and (Draft.stage(ds) == 1 or Data.t("ITEM_TIER")[n] == "COMPONENT")).size() < 3) and ds.draft.from.name == "The Ocean", "draft: a station beaten: 1 of 3 of the cards it played")
 	check(int(ds.draft.stop) == 1 and DraftPath.beaten_stations(ds).size() == 2, "board: a station beaten, one stop further")
 	check(Mat.stage(ds) == 1 and Data.t("DRAFT_TIERS").size() == Draft.LAST + 1, "draft: the board's first station passed: the mat grows (the user, 2026-12-17)")
 	ds.draft.n = 7
