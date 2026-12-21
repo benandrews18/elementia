@@ -51,10 +51,10 @@ func _relaunch() -> void:
 	Game.state.merge(SaveUpgrade.upgrade(saved), true)
 	Progress.prefs.atStation = at
 	Game.resume()
+	HandView.deal_at = 0  # as a fresh start
 	app = App.make()
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	await _frames(2)
 	app.show_welcome()
 	await _frames(20)
 
@@ -86,14 +86,12 @@ func _reload(mode: String, k: int) -> void:
 		if JSON.parse_string(JSON.stringify(had.get(key))) != JSON.parse_string(JSON.stringify(Game.state.get(key))):
 			_note("%s changed by a relaunch" % key, "%s %s -> %s" % [sc, had.get(key), Game.state.get(key)])
 	_title()._leave()  # Continue's own steps: with autosave off it sees no save file and would start a new run
-	if Draft.phase(Game.state) == "ready":
-		app.draft_flow._draft_home()
 	await _frames(60)
 	print("%s  before: %s\n    after relaunch + Continue: %s" % [sc, before, _sig()])
 	var seen := {}
 	for i in AFTER:
 		await _step()
-		seen[_sig() + str(Game.state.get("items", []).size()) + str(Game.state.get("draft", {}))] = true
+		seen[_sig() + str(Game.state.get("mat")) + str(Game.state.get("items", []).size()) + str(Game.state.get("draft", {}))] = true
 	if seen.size() <= 2:
 		_note("stands still after a relaunch", sc + " [" + _sig() + "]")
 
@@ -151,7 +149,6 @@ func _exits() -> void:
 	print("before New Game: " + _sig())
 	app.show_welcome()
 	await _frames(5)
-	app.clear_windows()
 	app.run_flow.new_game()
 	await _until(func(): return _windows().any(func(c): return c is ModePick))
 	for c in _windows():

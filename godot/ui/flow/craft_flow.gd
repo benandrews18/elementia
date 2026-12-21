@@ -97,7 +97,7 @@ func _unlock_reveal(cap: String) -> void:
 		return
 	var s := Game.state
 	while app.window_open() or app.market_playing or (app.panel_node is DisplayMatScreen and app.panel_node.playing):
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 		if not is_inside_tree() or not is_same(Game.state, s):
 			return
 	if not Catalog.owns(Game.state, cap):  # that run's over

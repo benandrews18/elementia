@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://ui/tutorial/tutorial.tscn" id="tutorial"]
 
 [node name="App" type="Control"]
+process_mode = 3
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -27,6 +28,7 @@ script = ExtResource("1")
 script = ExtResource("drag")
 
 [node name="Floats" type="Control" parent="."]
+process_mode = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -34,12 +36,14 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Hub" parent="." instance=ExtResource("hub")]
+process_mode = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="MouseLayer" type="CanvasLayer" parent="."]
+process_mode = 1
 layer = 2
 
 [node name="Mouse" parent="MouseLayer" instance=ExtResource("mouse")]
@@ -53,23 +57,31 @@ anchors_preset = 0
 mouse_filter = 2
 
 [node name="RunFlow" type="Node" parent="."]
+process_mode = 1
 script = ExtResource("RunF")
 
 [node name="CraftFlow" type="Node" parent="."]
+process_mode = 1
 script = ExtResource("CraftF")
 
 [node name="MarketFlow" type="Node" parent="."]
+process_mode = 1
 script = ExtResource("MarketF")
 
 [node name="CheckFlow" type="Node" parent="."]
+process_mode = 1
 script = ExtResource("CheckF")
 
 [node name="DraftFlow" type="Node" parent="."]
+process_mode = 1
 script = ExtResource("DraftF")
 
 [node name="LabFlow" type="Node" parent="."]
+process_mode = 1
 script = ExtResource("LabF")
 
 [node name="Hints" parent="." instance=ExtResource("hints")]
+process_mode = 1
 
 [node name="Tutorial" parent="." instance=ExtResource("tutorial")]
+process_mode = 1

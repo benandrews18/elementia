@@ -74,7 +74,7 @@ func _on_pressed(button: String) -> void:
 			app.sync_dev()
 			_sync_dev()
 		"Reset":
-			ConfirmDialog.ask(on, "Start a new run? Your inventory and visits will be cleared.", func():
+			app.run_flow.ask_new_game(on, func():
 				app.leave_quick_rules()
 				close()
 				app.run_flow.new_game())

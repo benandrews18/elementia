@@ -24,6 +24,9 @@ func _maybe_end() -> void:
 
 
 func _show_end(party: bool) -> void:
+	if get_tree().paused:  # a menu opened meanwhile: once it closes
+		Game.ctx.endShown = ""
+		return
 	if Game.state.get("mode") == "mission":
 		_mission_end()
 		return
@@ -38,11 +41,39 @@ func _show_end(party: bool) -> void:
 		app.craft_flow._confetti()
 
 
-## New Game: the finished run goes into
-## History; a fresh run waits on the bare map: the Elementia logo, the
-## mode, its how-to-play slides (the first New Game: Quick Rules instead;
-## guided: the Guided Tutorial), then the capstone is chosen.
+## New Game: the mode pick once the modes are open (the run before goes on
+## until one is started: closing the pick loses nothing), else straight in: Classic,
+## the first time Quick Rules before it (guided: the Guided Tutorial).
 func new_game(guided := false) -> void:
+	if guided:  # Professor Mouse: out of the menus for now (the user, 2026-11-27); tests start it here
+		_open_game(func():
+			_start_mode()
+			app.tutorial.start())
+	elif not Progress.prefs.get("tutorialSeen"):  # a brand new player: Quick Rules, then this game (the user, 2026-11-27: no choice)
+		_open_game(func():
+			Progress.prefs.tutorialSeen = true
+			Progress.save_all()
+			QuickRules.begin(app, _start_mode))
+	elif Progress.modes_open():
+		ModePick.ask(app, mode_picked)
+	else:
+		mode_picked("classic")
+
+
+## "Start a new run?" (the title's New Game, Settings' Reset), then yes.
+func ask_new_game(on: Control, yes: Callable) -> void:
+	var line := "Start a new run?"
+	if Game.state.get("mode") == "mission":
+		line = "Leave this mission and start a new run?"
+	elif int(Game.state.get("visits", 0)) > 0:
+		line = "Start a new run? This one goes to History."
+	ConfirmDialog.ask(on, line, yes)
+
+
+## The run before goes into History; a fresh one waits on the bare map while
+## the Elementia logo shows, then `then`.
+func _open_game(then: Callable) -> void:
+	app.dip()
 	app.end_run()
 	app.opening = true
 	var logo := TextureRect.new()  # the logo: bounces in, a second on screen
@@ -64,29 +95,28 @@ func new_game(guided := false) -> void:
 	tw.tween_property(logo, "modulate:a", 0.0, 0.2)
 	tw.tween_callback(func():
 		logo.queue_free()
-		var choose := func():  # the modes once a normal game is done (MECHANICS.md); tutorials play Classic
-			if Progress.finished_classic():
-				ModePick.ask(app, mode_picked)
-			else:
-				mode_picked("classic")
-		if guided:  # the Guided Tutorial (Professor Mouse): out of the menus for now (the user, 2026-11-27); tests start it here
-			_start_mode()
-			app.tutorial.start()
-		elif not Progress.prefs.get("tutorialSeen"):  # a brand new player: Quick Rules, then this game (the user, 2026-11-27: no choice)
-			Progress.prefs.tutorialSeen = true
-			Progress.save_all()
-			QuickRules.begin(app, _start_mode)
-		else:
-			choose.call())
+		then.call())
+
+
+## The modes just opened (Progress.modes_open()): said once, on a quiet map
+## (the user, 2026-12-20).
+func _modes_news() -> void:
+	if not is_inside_tree() or get_tree().paused or Game.ctx.get("demo") or Game.ctx.get("comboLab") or Game.state.get("ended"):
+		return
+	if Progress.modes_open() and Progress.prefs.get("modesNews") and app.screen is MapScreen and app.panel == "" and not app.window_open() and not app.tutorial.running():
+		ModesOpen.show_on(app)
 
 
 ## A mode chosen: the game in brief first, every game until hidden (step 25);
 ## not for Draft & Craft or Missions, other games (the user, 2026-12-04).
+## Missions and ghosts: their list first, the run before ends when one is started.
 func mode_picked(mode: String) -> void:
-	if mode in ["draft", "quick", "race", "mission"]:
+	if mode in ["race", "mission"]:
 		_start_mode(mode)
+	elif mode in ["draft", "quick"]:
+		_open_game(_start_mode.bind(mode))
 	else:
-		HowToPlay.play(app, _start_mode.bind(mode))
+		_open_game(func(): HowToPlay.play(app, _start_mode.bind(mode)))
 
 
 ## The picked mode's own start: Draft & Craft's packs, the missions' list, or
@@ -118,6 +148,9 @@ func race(g := {}, nick := "", quick := false) -> void:
 
 ## A mission's curtain, its name and goal on it.
 func start_mission(id: String) -> void:
+	if not (Game.state.get("mode") == "mission" and Game.state.get("ended")):  # another run was still on
+		app.dip()
+		app.end_run()
 	app.opening = false
 	var m := Missions.by_id(id)
 	Shutter.play(app, m.name, "%s in %d turns!" % [Missions.goal(m, false), Missions.limit(m)], func():
@@ -130,9 +163,9 @@ func _mission_end() -> void:
 	var s := Game.state
 	var won := int(s.get("missionStars", 0))
 	if won > 0:
-		await get_tree().create_timer(1.8).timeout
+		await get_tree().create_timer(1.8, false).timeout
 		while is_inside_tree() and app.window_open():
-			await get_tree().create_timer(0.4).timeout
+			await get_tree().create_timer(0.4, false).timeout
 	if not is_inside_tree() or not is_same(Game.state, s):
 		return
 	if won > 0:

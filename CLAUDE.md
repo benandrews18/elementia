@@ -17,8 +17,9 @@ its own project).
 
 ## The game modes
 
-Picked on New Game (the mode pick shows once a Classic game has been
-finished; a brand new player gets Quick Rules, then Classic).
+Picked on New Game (the mode pick shows once 2 challenges of a Classic
+game are played, turn 6, and a window says so; a brand new player gets Quick
+Rules, then Classic).
 
 - **Classic:** 24 turns (visits); 25-40 is freeplay after it. Pick a
   capstone, roll at stations, craft, travel, a Display Mat challenge every

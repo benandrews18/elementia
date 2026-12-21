@@ -311,7 +311,7 @@ func _end(i: int) -> void:
 	crown.rotation = -0.25
 	ring.add_child(crown)
 	Juice.pop_in(crown)
-	await get_tree().create_timer(HOLD * 0.5 if Juice.on() else 0.0).timeout
+	await get_tree().create_timer(HOLD * 0.5 if Juice.on() else 0.0, false).timeout
 	await _winner(_mat.page if won else _rival.page, "You Win!" if won else str(foe.get("nick", Draft.short(foe.station))) + " Wins!")
 	if Juice.on():  # the player's mat pushes the station's back up, home again
 		for m in [_rival.tally, _mat._qm]:

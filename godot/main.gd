@@ -25,7 +25,7 @@ func _enter_tree() -> void:  # before the App's _ready
 func _ready() -> void:
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
-	_app.show_welcome.call_deferred()  # after the app's own deferred end screen, so it's on top
+	_app.show_welcome()  # at once: the saved run waits under it (App.hold_run)
 	_warm_up()
 
 
@@ -33,6 +33,7 @@ func _ready() -> void:
 ## a few a frame: loading them made each screen's first opening a stutter.
 func _warm_up() -> void:
 	var ahead := Staged.new()
+	ahead.process_mode = PROCESS_MODE_ALWAYS  # the title screen pauses the run
 	add_child(ahead)
 	for path in [ItemCard.SCENE, RefRow.SCENE, ItemsScreen.SCENE, DisplayMatScreen.SCENE, StationScreen.SCENE, MapScreen.SCENE, CardPop.SCENE, DraftBoard.SCENE, RollPopup.SCENE]:
 		ahead.add(Tok.warm.bind(path))

@@ -252,8 +252,8 @@ func _start(name: String, card: Control) -> void:
 		tw.tween_property(fly, "scale", Vector2(0.12, 0.12), 0.16)
 		tw.parallel().tween_property(fly, "modulate:a", 0.0, 0.16)
 		tw.tween_callback(fly.queue_free)
-		get_tree().create_timer(i * 0.08 + 0.56 * 0.72).timeout.connect(app.hub.punch.bind("inv"))
-	await get_tree().create_timer((chips.size() - 1) * 0.08 + 0.56 + 0.15).timeout
+		get_tree().create_timer(i * 0.08 + 0.56 * 0.72, false).timeout.connect(app.hub.punch.bind("inv"))
+	await get_tree().create_timer((chips.size() - 1) * 0.08 + 0.56 + 0.15, false).timeout
 	app.hub.spotlight("inv", false)
 	var m := mode  # a local: this window is freed before the fade's midpoint
 	var go := func(): app.fade_through_black(func():

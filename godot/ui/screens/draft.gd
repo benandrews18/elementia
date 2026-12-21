@@ -205,7 +205,7 @@ func _deck_list(y: float, under := 0.0) -> void:
 func reveal(got: Array, done: Callable) -> void:
 	Sfx.play("tear")
 	for i in got.size():  # its cards fanning out
-		get_tree().create_timer(0.15 + i * 0.08).timeout.connect(Sfx.play.bind("deal"))
+		get_tree().create_timer(0.15 + i * 0.08, false).timeout.connect(Sfx.play.bind("deal"))
 	_arriving = got.duplicate()
 	_redraw()
 	var layer := Control.new()

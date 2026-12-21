@@ -27,6 +27,10 @@ func resume() -> void:
 	if at and int(state.get("visits", 0)) > 0 and not state.get("ended") and Data.t("STATION_BY_NAME").has(at):
 		ctx.current = at
 		ctx.screen = "station"
+	if state.get("checkFor") != null and not state.get("ended"):  # a challenge on the way there (App._travel()): its hand if it was dealt, else from the start
+		ctx.selectedMapStation = state.checkFor
+		if state.get("hand") != null:
+			ctx.travelPromptFor = state.checkFor
 
 
 func snapshot() -> Dictionary:
@@ -147,6 +151,7 @@ func fresh_state() -> Dictionary:
 ## notify false: the caller saves and redraws once, after its own changes.
 func go_station(name: String, notify := true) -> void:
 	ctx.lockInCommitted = false
+	state.erase("checkFor")
 	if state.ended:
 		return
 	if int(state.visits) == 0 and Data.t("STATION_BY_NAME").has(name):

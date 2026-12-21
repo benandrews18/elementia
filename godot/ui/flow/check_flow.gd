@@ -138,7 +138,7 @@ func _check_intro(then := _challenge) -> void:
 	if grows:
 		mat.show_stage(Mat.stage(Game.state) - 1)  # under the shutter: the mat as it was
 	var s := Game.state
-	await get_tree().create_timer(Shutter.HOLD + Shutter.CLOSE).timeout  # once the shutter has parted
+	await get_tree().create_timer(Shutter.HOLD + Shutter.CLOSE, false).timeout  # once the shutter has parted
 	if not is_same(Game.state, s):  # the run was left meanwhile
 		return
 	var mx := MatExpand.new()
@@ -168,7 +168,7 @@ func _challenge() -> void:
 func _deal_hand() -> void:
 	if HandView.deal_at >= 0:
 		return
-	while is_inside_tree() and app.get_children().any(func(c): return (c is Shutter or c is OrderInfo) and not c.is_queued_for_deletion()):  # seen being dealt (the user, 2026-12-17)
+	while is_inside_tree() and (get_tree().paused or app.get_children().any(func(c): return (c is Shutter or c is OrderInfo) and not c.is_queued_for_deletion())):  # seen being dealt (the user, 2026-12-17)
 		await get_tree().process_frame
 	if HandView.deal_at >= 0:
 		return

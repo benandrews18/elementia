@@ -1,7 +1,7 @@
 ## New Game's mode pick (MECHANICS.md "Game modes", the user 2026-11-28):
 ## a card per mode over the title screen's art (PLAN 3b e); a tap starts that
 ## mode. Draft & Craft's card, across the window, has Solo and Ghost Race on it
-## (MECHANICS.md "F12"). Shown only once a normal game has been finished (Progress.finished_classic).
+## (MECHANICS.md "F12"). Shown only once the modes are open (Progress.modes_open).
 class_name ModePick
 extends Control
 
@@ -30,8 +30,9 @@ static func ask(on: Control, pick: Callable) -> ModePick:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	Progress.modes_seen()
 	$Window/Close.set_meta("cmp", "mode:close")
-	$Window/Close.gui_input.connect(func(ev): if Tap.tap(ev): _pick(""))  # ✕: the title screen (the run is already over: it says Play)
+	$Window/Close.gui_input.connect(func(ev): if Tap.tap(ev): _pick(""))  # ✕: back to where it was opened
 	var win: Control = $Window
 	var cards: GridContainer = $Window/Content/Cards
 	var w := minf(420, size.x - 40)
@@ -119,6 +120,8 @@ func _pick(mode: String) -> void:
 	get_parent().remove_child(self)  # freed inside its own gui_input: never while the event runs (web)
 	queue_free()
 	if mode == "":
-		App.current.show_welcome()
+		App.current.opening = false  # the missions' list set it
+		if Game.state.get("ended"):  # opened from the end screen, which is gone
+			App.current.show_welcome()
 	else:
 		on_pick.call(mode)

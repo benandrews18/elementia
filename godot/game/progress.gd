@@ -204,15 +204,27 @@ func award_trophies() -> Array:
 	return won
 
 
-## A normal game played to its end (its final check in History): New Game
-## then offers the modes (ModePick). Older entries have no mode: Classic.
-## Remembered once true: History keeps only the last HISTORY_MAX runs, and
-## 50 runs of other modes pushed the finished one out (no mode pick again).
-func finished_classic() -> bool:
+const MODES_AFTER := 2  # challenges played in one Classic game (turn 6; the user, 2026-12-20: was a whole game)
+
+## Two challenges played in a Classic game, the one going or one in History: New
+## Game then offers the modes (ModePick), and the player is told once (ModesOpen).
+## Older entries have no mode: Classic. Remembered once true (prefs):
+## History keeps only the last HISTORY_MAX runs.
+func modes_open() -> bool:
 	if prefs.get("modesOpen") == true:
 		return true
-	prefs.modesOpen = history.any(func(e): return e.get("mode", "classic") in ["classic", null] 		and Util.get_or(e, "checks", []).any(func(c): return c.get("final") == true))
+	var played := func(run: Dictionary, checks: String) -> bool:
+		return run.get("mode", "classic") in ["classic", null] and not run.get("dev") and Util.get_or(run, checks, []).size() >= MODES_AFTER
+	prefs.modesOpen = played.call(Game.state, "checkLog") or history.any(played.bind("checks"))
+	prefs.modesNews = prefs.modesOpen
 	return prefs.modesOpen
+
+
+## The player knows of the modes: not said again.
+func modes_seen() -> void:
+	if prefs.get("modesNews"):
+		prefs.modesNews = false
+		save_all()
 
 
 ## The capstones made in a normal game (Classic or Hard, the one going too):

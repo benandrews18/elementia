@@ -52,12 +52,10 @@ func _fresh_app() -> void:
 	Game.state = Game.fresh_state()
 	Game.ctx = Game.fresh_ctx()
 	Progress.prefs.pinnedItems = []
-	if not Progress.finished_classic():  # History keeps only the latest runs
-		Progress.history.push_front({"mode": "classic", "checks": [{"final": true}]})
+	Progress.prefs.modesOpen = true
 	app = App.make()
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	await _frames(2)
 	app.show_welcome()  # a launch
 	await _frames(2)
 
@@ -263,7 +261,7 @@ func _scenario(mode: String, k: int, route: String) -> void:
 		if hit == null or not (ws[0] == hit or ws[0].is_ancestor_of(hit)):
 			_note("title screen's Continue is covered by " + (str(hit.get_path()).get_file() if hit else "nothing"), sc)
 		if route == "home_continue":
-			ws[0]._continue()
+			ws[0]._leave()  # Continue: with autosave off it sees no save file and would start a new run
 			await _frames(60)
 			var after := _sig()
 			print("%s  after Continue: %s" % [sc, after])
@@ -279,20 +277,12 @@ func _scenario(mode: String, k: int, route: String) -> void:
 			cd2.back().get_node("Window/Content/Buttons/Yes").gui_input.emit(_release())
 	await _until(func(): return _windows().any(func(c): return c is ModePick), 900)
 	await _frames(20)
-	# The new game's opening: only the mode pick should be up.
+	# The mode pick lies over the run (and the title), held till a mode is picked.
 	var now := _windows()
-	var stale := now.filter(func(c): return old.has(c.get_instance_id()))
-	if not stale.is_empty():
-		_note("old windows survive New Game: " + _names(stale), sc + " [" + before + "]")
-	var extra := now.filter(func(c): return not old.has(c.get_instance_id()) and not c is ModePick)
-	if not extra.is_empty():
-		_note("new game opening shows extra: " + _names(extra), sc + " [" + before + "]")
 	if not now.any(func(c): return c is ModePick):
 		_note("no mode pick after leaving", sc + " [" + _sig() + "]")
 	if app.tutorial.running() or QuickRules.running():
 		_note("a tutorial still running after leaving", sc)
-	if is_instance_valid(app.panel_node) and old.has(app.panel_node.get_instance_id()):
-		_note("old panel still open: " + app.panel, sc)
 	# Then a different mode, a few steps: is it that mode, and nothing of the old run?
 	var next: String = MODES[(MODES.find(mode) + 1) % MODES.size()]
 	for c in now.filter(func(c): return c is ModePick):

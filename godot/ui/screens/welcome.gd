@@ -71,11 +71,10 @@ func _continue() -> void:
 	var app := App.current
 	if not app:
 		return
-	_leave()
 	if _fresh():
 		app.run_flow.new_game()
-	elif Draft.phase(Game.state) == "ready":  # its next challenge, curtain and all
-		app.draft_flow._draft_home()
+	else:
+		_leave()  # the run goes on (App._resume_run)
 
 
 ## Off the title screen: faded, never cut (App.dip).
@@ -83,19 +82,17 @@ func _leave() -> void:
 	if App.current:
 		App.current.dip()
 	queue_free()
+	hide()  # the run goes on at once, not at the frame's end
 
 
 func _new_game() -> void:
 	var app := App.current
 	if not app:
 		return
-	if not Progress.has_save():
-		_leave()
+	if _fresh():
 		app.run_flow.new_game()
-		return
-	ConfirmDialog.ask(app, "Start a new run? Your current save will be erased.", func():
-		_leave()
-		app.run_flow.new_game())
+	else:
+		app.run_flow.ask_new_game(app, app.run_flow.new_game)
 
 
 func _open(id: String) -> void:
@@ -107,7 +104,7 @@ func _open(id: String) -> void:
 			TrophiesWindow.show_on(get_parent())
 		"history":
 			HistoryWindow.show_on(app)
-		"lab":  # leaves the title screen for the lab
+		"lab":  # leaves the title screen for the lab, and comes back to it
 			_leave()
 			app.lab_flow.open_combo_lab()
 

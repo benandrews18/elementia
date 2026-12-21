@@ -62,13 +62,8 @@ func _draft_home() -> void:
 				if not app.get_children().any(func(c): return c is CardPrize):
 					CardPrize.run(app, _draft_next)
 				return
-			if Game.draft_do(Draft.welcome):  # the opening: 1 of each element in a window, then the whole deck with Start (the user, 2026-12-18)
-				Game.ctx.gift = true
-				_gather([], func():
-					Game.ctx.erase("gift")
-					Game.ctx.deckReview = true
-					Game.state_changed.emit()
-					app.sync_hub())
+			if Game.draft_do(Draft.welcome):
+				_opening_gift()
 				return
 			Game.ctx.erase("deckReview")  # its Start
 			Game.start_draft_check()
@@ -120,11 +115,35 @@ func _draft_mat() -> bool:
 		or Draft.phase(Game.state) == "stations" and DraftRace.on(Game.state))  # a race's station: on the mat
 
 
-## A saved run: straight back to the mat.
+## A saved run (App._resume_run()): straight back to where it was.
 func _draft_resume() -> void:
-	if _draft_mat() and app.panel == "":
-		app.open_panel("drawer")
+	var s := Game.state
+	if s.get("ended"):
+		return
+	if DraftPay.gathering(s).get("gift"):  # closed during the opening
+		_opening_gift()
+	elif _draft_mat():
+		if app.panel == "":
+			app.open_panel("drawer")
 		_catch_up()
+	elif Draft.phase(s) == "ready" and Util.get_or(s, "checkLog", []).is_empty():
+		_deck_review()
+	elif Draft.phase(s) == "ready":  # its next challenge, curtain and all
+		_draft_home()
+
+
+## The opening: 1 of each element in a window, then the whole deck with Start (the user, 2026-12-18).
+func _opening_gift() -> void:
+	Game.ctx.gift = true
+	_gather([], func():
+		Game.ctx.erase("gift")
+		_deck_review())
+
+
+func _deck_review() -> void:
+	Game.ctx.deckReview = true
+	Game.state_changed.emit()
+	app.sync_hub()
 
 
 ## What a saved run still has to take before the mat's choices, in the order
@@ -158,8 +177,7 @@ func _draft_next() -> void:
 		return
 	_waiting = true
 	var s := Game.state
-	var until := Time.get_ticks_msec() + 20000  # never stuck behind a window left open
-	while is_inside_tree() and _showing() and Time.get_ticks_msec() < until:
+	while is_inside_tree() and (get_tree().paused or Game.ctx.get("comboLab") or is_same(Game.state, s) and _showing()):  # a menu, the Combo Lab, a window being read
 		await get_tree().process_frame
 	_waiting = false
 	if not is_same(Game.state, s):  # the run was left meanwhile
@@ -321,10 +339,10 @@ func _rent_show(mat: DisplayMatScreen, rent: Array) -> void:
 					MatCount.bounce(ring, 1.4)
 				ic.queue_free())
 			i += 1
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 		if not is_instance_valid(mat):  # the mat closed mid-animation
 			return
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 
 
 ## Love and Care shown: every card's points circle on the mat bounces once, 1 more.
@@ -340,7 +358,7 @@ func _grow_show(mat: DisplayMatScreen, grown: Array) -> void:
 		if num and num.text.is_valid_int():
 			num.text = str(int(num.text) + DraftCaps.GROW * (2 if card.opts.get("complete") else 1))
 		MatCount.bounce(card.get_node_or_null("Badge"), 1.5)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 
 
 ## The run's last count (the user, 2026-12-19): the mat closes, the board fills, then the

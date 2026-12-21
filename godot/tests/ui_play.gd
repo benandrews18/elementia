@@ -37,6 +37,7 @@ func _ready() -> void:
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var only: String = load("res://tests/shots/shot.gd")._args().get("only", "")
 	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "missions", "dev"] if only == "" else Array(only.split(","))
+	Progress.prefs.modesOpen = true  # no news of them over the other sections (_run plays till it shows)
 	for part in parts:
 		await call("_" + part, app)
 	for part in parts:
@@ -50,6 +51,7 @@ func _run(app: App) -> void:
 	# The opening: New Game, pick Coral Reef, confirm; the gift flies in and
 	# the run starts at its station.
 	Progress.prefs.hiddenTips = []
+	Progress.prefs.modesOpen = false
 	app.run_flow.new_game()
 	await get_tree().process_frame
 	await get_tree().process_frame  # its _process has run
@@ -235,6 +237,7 @@ func _run(app: App) -> void:
 				check(await _until(func(): return app.screen is StationScreen and app.panel == ""), "turn %d: the fade lands at the station" % turns)
 				check(Game.state.get("hand") == null, "turn %d: the hand is gone after the check" % turns)
 		await get_tree().process_frame
+	check(Progress.prefs.get("modesOpen") == true and not Progress.prefs.get("modesNews"), "the modes opened on the way, and it was said")
 	print("ui_play: %d turns, visits %d, %s, %d items, best mat %d" % [turns, Game.state.visits,
 		"run complete" if Game.state.get("runComplete") else "game over" if Game.state.get("finalGameOver") else "?", Game.state.items.size(), Game.state.bestMatScore])
 	check(Game.state.get("runComplete") or Game.state.get("finalGameOver"), "the run ended properly")
@@ -258,13 +261,13 @@ func _run(app: App) -> void:
 	Progress.hide_tip("classicTut")  # "✕ Hide" was tapped: no slides this time
 	app.run_flow.new_game()
 	# A normal game is finished now: New Game offers the modes first (Hard Mode).
-	check(await _until(func(): return shown.call(ModePick)) and not shown.call(EndGame) and not shown.call(HowToPlay) and Progress.finished_classic(),
+	check(await _until(func(): return shown.call(ModePick)) and not shown.call(EndGame) and not shown.call(HowToPlay) and Progress.modes_open(),
 		"New Game after a finished game: the mode pick (slides hidden for good), not the end screen")
 	var mp: ModePick = app.get_children().filter(func(c): return c is ModePick)[0]
 	check(_find_meta(mp, "mode:classic") != null and _find_meta(mp, "mode:hard") != null, "the mode pick: Classic and Hard cards")
 	Progress.prefs.hiddenTips = []
 	mp._pick("hard")
-	check(shown.call(HowToPlay) and not shown.call(CapstoneChoice), "a mode tapped: the game in brief, only now")
+	check(await _until(func(): return shown.call(HowToPlay)) and not shown.call(CapstoneChoice), "a mode tapped: the logo, then the game in brief")
 	for h in app.get_children().filter(func(x): return x is HowToPlay):
 		h._next(true)
 	check(await _until(func(): return shown.call(CapstoneChoice)), "then the capstone choice")
@@ -2067,6 +2070,7 @@ func _pins(app: App) -> void:
 	var btn = func(): return floats.call().filter(func(c): return c.get_meta("cmp", "") == "pins").front()
 	check(floats.call().size() == 2, "the 🔍 button and the tracked pill")
 	app.open_items()
+	await _until(func(): return app.panel_node._rows.any(func(r): return r.item == "Steel"))  # its rows come a few a frame
 	var row: RefRow = app.panel_node._rows.filter(func(r): return r.item == "Steel")[0]
 	row.get_node("Pin").gui_input.emit(_release())
 	await get_tree().process_frame
@@ -2167,9 +2171,12 @@ func _welcome(app: App) -> void:
 	Progress.trophies = kept[0]
 	Progress.history = kept[1]
 	check(top.call(WelcomeScreen)[0].get_node("Actions/Continue/Row/Words/Sub").text == "Turn %d" % visits, "Continue shows the saved run's turn")
+	Progress.prefs.modesOpen = false  # no save file here: it starts a game, straight in
 	top.call(WelcomeScreen)[0].get_node("Actions/Continue").gui_input.emit(_release())
 	await get_tree().process_frame
 	check(top.call(WelcomeScreen).is_empty(), "Continue closes the title screen")
+	check(not get_tree().paused, "and the run goes on")
+	await _held(app)
 	app.run_flow._show_end(false)
 	top.call(EndGame)[0].get_node("Window/Foot/Other").gui_input.emit(_release())  # brown: Main Menu
 	await get_tree().process_frame
@@ -2177,6 +2184,54 @@ func _welcome(app: App) -> void:
 	check(int(Game.state.get("visits", 0)) == 0, "and the run is over: Play starts a new one")
 	top.call(WelcomeScreen)[0].queue_free()
 	finished.welcome = true
+
+
+## The run stands still behind the title screen and Settings (review 69), the
+## Combo Lab comes back to the title (71), a closed mode pick loses nothing (72),
+## the modes' news (76).
+func _held(app: App) -> void:
+	var top := func(cls): return app.get_children().filter(func(c): return is_instance_of(c, cls) and not c.is_queued_for_deletion())
+	await _until(func(): return top.call(HowToPlay).size() == 1)  # no save file here: Continue started a game
+	app.end_run()
+	Game.start_run("Coral Reef")
+	await get_tree().process_frame
+	var run := Game.state
+	var closed := [false]
+	Shutter.play(app, "Test", "", func(): closed[0] = true)
+	app.open_settings()
+	for i in 90:
+		await get_tree().process_frame
+	check(get_tree().paused and not closed[0], "Settings: a curtain under it waits")
+	var sw: SettingsWindow = top.call(SettingsWindow)[0]
+	sw._on_pressed("Rules")
+	await get_tree().create_timer(0.5).timeout
+	check(get_tree().paused and top.call(GameRules).size() == 1, "the Game Rules opened from it hold the run too")
+	top.call(GameRules)[0].close()
+	check(await _until(func(): return not get_tree().paused and closed[0]), "all closed: the curtain goes on")
+	check(await _until(func(): return top.call(Shutter).is_empty()), "to its end")
+	app.show_welcome()
+	top.call(WelcomeScreen)[0]._open("lab")
+	await get_tree().process_frame
+	check(not get_tree().paused and app.panel_node is DisplayMatScreen and top.call(WelcomeScreen).is_empty(), "the Combo Lab from the title screen runs")
+	app.lab_flow.close_combo_lab()
+	await get_tree().process_frame
+	check(top.call(WelcomeScreen).size() == 1 and Game.state == run and get_tree().paused, "its exit: the title screen again, the run as it was")
+	Progress.prefs.modesOpen = true
+	app.run_flow.new_game()
+	check(top.call(ModePick).size() == 1, "New Game: the mode pick")
+	top.call(ModePick)[0]._pick("")
+	await get_tree().process_frame
+	check(is_same(Game.state, run) and top.call(WelcomeScreen).size() == 1, "closed: the run is still there")
+	top.call(WelcomeScreen)[0]._leave()
+	await get_tree().process_frame
+	Progress.prefs.modesNews = true
+	Game.go_map()
+	check(await _until(func(): return top.call(ModesOpen).size() == 1), "the modes' news shows on the map")
+	top.call(ModesOpen)[0].close()
+	Game.state_changed.emit()
+	for i in 5:
+		await get_tree().process_frame
+	check(top.call(ModesOpen).is_empty() and not Progress.prefs.modesNews, "once")
 
 
 ## The Play menu's Back and How to Play; Quick Rules from there (every step,

@@ -61,7 +61,7 @@ func _rival_in() -> void:
 			c.position.x += mat.size.x
 			c.create_tween().tween_property(c, "position:x", to, 0.4).set_delay(i * 0.09).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		i += 1
-	await get_tree().create_timer(0.5 + i * 0.09 if Juice.on() else 0.0).timeout
+	await get_tree().create_timer(0.5 + i * 0.09 if Juice.on() else 0.0, false).timeout
 	if not is_instance_valid(mat):
 		return
 	for c: Control in mat.chip_nodes.values():
@@ -93,7 +93,7 @@ func _to_beat(total: float) -> void:
 	bounce(l, 1.25)
 	Sfx.play("total")
 	_beat = l
-	await get_tree().create_timer(1.4 if Juice.on() else 0.0).timeout
+	await get_tree().create_timer(1.4 if Juice.on() else 0.0, false).timeout
 
 
 ## Swept off to the left, the header up off the meter: the player's turn.
@@ -150,7 +150,7 @@ func play_lock_in(on_done: Callable) -> void:
 		if clock != null and i > 0:
 			await clock.tick
 		else:
-			await get_tree().create_timer(0.22 if i > 0 else 0.0).timeout
+			await get_tree().create_timer(0.22 if i > 0 else 0.0, false).timeout
 		if not is_instance_valid(mat):
 			return
 		var b: Dictionary = beats[i]
@@ -193,13 +193,13 @@ func play_lock_in(on_done: Callable) -> void:
 		mult += b.mult
 		qm.show_score(pts * mult, tiers)
 		bounce(qm.total_label())
-	await get_tree().create_timer(0.38 + 0.15).timeout
+	await get_tree().create_timer(0.38 + 0.15, false).timeout
 	qm.show_score(sc.total, tiers)
 	if _loud(beats.size()):
 		Sfx.play("total")
 	bounce(qm.total_label())
 	bounce(mat.chip_nodes.get("order"))
-	await get_tree().create_timer(0.38 + 0.3).timeout
+	await get_tree().create_timer(0.38 + 0.3, false).timeout
 	if not mat.rival.is_empty() and not showdown:
 		await _to_beat(sc.total)
 		if not is_instance_valid(mat):

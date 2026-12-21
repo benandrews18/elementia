@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- The other game modes (Hard, Zen, Missions, Draft & Craft) open after your second challenge in Classic, around turn 6 (was a whole finished game). A window tells you when they do.
+- The game now waits while the title screen or Settings is open: nothing plays or pops up behind them.
+- Continue goes straight back to a Classic challenge you left (it showed the map).
+- Closing "Choose a Mode" keeps your run. It ends only when you start a new one.
+- The Combo Lab, opened from the title screen, goes back to the title screen.
+- Fixed: closing Draft & Craft during its opening gift started the first challenge on top of it.
 - New painted icons: Shop, Travel, Lock In, End, Map and Close on the middle button; Trophies, Collections, History, Combo Lab and Sound in the menus.
 - Settings shows the date of the build you're playing (was stuck at 2026.11.26b).
 - Draft & Craft: Coral Reef's text says "each card made with Water", which is what it always counted.

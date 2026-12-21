@@ -70,7 +70,7 @@ func play_free() -> void:
 	if not Juice.on():
 		_finish()
 		return
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, false).timeout
 	match id:
 		"comet":
 			var got: Array = Badges.held(s).filter(func(b): return not _was.badges.has(b))
@@ -179,7 +179,7 @@ func _comet(badge: String) -> Array:
 	Juice._ignore_mouse(said)
 	add_child(said)
 	_span.y = said.position.y + said.size.y
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	return [b]
 
 
@@ -226,7 +226,7 @@ func _flare(syms: Array) -> Array:
 		mv.tween_callback(Sfx.play.bind("plink", i))
 		out.append(g)
 	sun.create_tween().tween_property(sun, "scale", Vector2.ONE * 0.8, 0.4)
-	await get_tree().create_timer(0.45 + syms.size() * 0.04).timeout
+	await get_tree().create_timer(0.45 + syms.size() * 0.04, false).timeout
 	return out
 
 
@@ -273,7 +273,7 @@ func _collapse() -> void:
 		Juice._ignore_mouse(b)
 		add_child(b)
 		bs.append([b, a])
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 	var t := create_tween().set_parallel()
 	for e in bs:
 		var b: Control = e[0]
@@ -308,7 +308,7 @@ func _dock() -> void:
 	add_child(dock)
 	_pop(dock)
 	_span = Vector2(dock.position.y, _centre().y + px)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	var slot := Panel.new()
 	slot.add_theme_stylebox_override("panel", Tok.box(Color(1, 1, 1, 0.08), px / 2, 3, Tok.GOLD))
 	slot.size = Vector2(px, px)
@@ -336,7 +336,7 @@ func play(parts: Array) -> void:
 	if not Juice.on():
 		_finish()
 		return
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	if DraftGalactic.PLANETS.has(id):
 		await _planet()
 	elif id == "big_bang":
@@ -458,7 +458,7 @@ func _boost(word: String) -> void:
 	Juice.firework(self, get_global_transform().affine_inverse() * p2.get_global_rect().get_center())
 	_float(word, get_global_transform().affine_inverse() * p2.get_global_rect().get_center() + Vector2(0, -20))
 	Sfx.play("total")
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 
 
 ## The points badge (its size circle's pivot set), the card if none.
@@ -506,7 +506,7 @@ func _meteorite() -> void:
 	var now := _swap()
 	var p2 := _pts(now)
 	_float("+25", get_global_transform().affine_inverse() * p2.get_global_rect().get_center() + Vector2(0, -20))
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 
 
 ## Prism: the four element colours fly in from around the card and become its icons.
@@ -524,7 +524,7 @@ func _prism() -> void:
 		discs.append(g)
 		var t := g.create_tween()
 		t.tween_property(g, "modulate:a", 1.0, 0.15).set_delay(i * 0.08)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	var corner: Vector2 = _card.position + Vector2(_card.size.x * 0.9, _card.size.y * 0.12)  # its icons' column
 	for i in discs.size():
 		var g: Control = discs[i]
@@ -534,7 +534,7 @@ func _prism() -> void:
 		t.parallel().tween_property(g, "scale", Vector2.ONE * 0.5, 0.3)
 		t.tween_callback(Sfx.play.bind("mult", i))
 		t.tween_callback(g.queue_free)
-	await get_tree().create_timer(0.32 + discs.size() * 0.07).timeout
+	await get_tree().create_timer(0.32 + discs.size() * 0.07, false).timeout
 	_pop(_swap())
 	Juice.firework(self, _mid())
 
@@ -597,7 +597,7 @@ func _stamp() -> void:
 	rt.tween_property(ring, "modulate:a", 0.0, 0.45)
 	rt.chain().tween_callback(ring.queue_free)
 	_float(FxBadge.said(id).trim_suffix("."), _card.position + Vector2(_card.size.x / 2, -10))
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.45, false).timeout
 
 
 func _planet() -> void:
@@ -628,7 +628,7 @@ func _planet() -> void:
 		var t := p.create_tween()
 		t.tween_property(p, "scale", Vector2.ONE * 2.2, 0.08)
 		t.tween_property(p, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		await get_tree().create_timer(0.09).timeout
+		await get_tree().create_timer(0.09, false).timeout
 
 
 func _big_bang(parts: Array) -> void:
@@ -656,7 +656,7 @@ func _big_bang(parts: Array) -> void:
 		mv.tween_property(c, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(i * 0.05)
 		cards.append(c)
 	Sfx.play("fanfare")
-	await get_tree().create_timer(0.45 + parts.size() * 0.05 + 0.9).timeout  # settled, seen
+	await get_tree().create_timer(0.45 + parts.size() * 0.05 + 0.9, false).timeout  # settled, seen
 	var to := _deck_at()
 	for i in cards.size():
 		var c: Control = cards[i]

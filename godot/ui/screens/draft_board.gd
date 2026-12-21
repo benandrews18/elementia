@@ -495,7 +495,7 @@ func _tap() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		done.call()
 		if App.current.get_children().any(func(c): return c is Shutter):  # the map stays till the doors have shut on it (the user, 2026-12-17)
-			get_tree().create_timer(Shutter.CLOSE + 0.05).timeout.connect(queue_free)
+			get_tree().create_timer(Shutter.CLOSE + 0.05, false).timeout.connect(queue_free)
 			return
 	if score.is_empty() or not Juice.on():
 		App.current.dip()

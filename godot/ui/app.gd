@@ -66,8 +66,9 @@ func _ready() -> void:
 	# Input reaches the last child first: the tutorial stays last, so it sees
 	# every tap before a window that closes on "the next press anywhere".
 	child_entered_tree.connect(func(n): if n != tutorial and is_instance_valid(tutorial): move_child.call_deferred(tutorial, -1))
-	tutorial.resume.call_deferred()  # a run saved mid-tutorial
-	draft_flow._draft_resume.call_deferred()
+	child_entered_tree.connect(_entered)
+	_top.child_entered_tree.connect(_entered)
+	_resume_run.call_deferred()
 	Game.state_changed.connect(sync)
 	if OS.is_debug_build() and ResourceLoader.exists("res://dev/dev_chat.gd"):  # F1 dev notes: never in an export (dev/* excluded)
 		add_child(load("res://dev/dev_chat.gd").new())
@@ -75,6 +76,63 @@ func _ready() -> void:
 	resized.connect(sync_floats)  # they sit on the bottom edge
 	sync()
 	sync_dev()
+
+
+func _exit_tree() -> void:
+	get_tree().paused = false
+
+
+## The run stands still while a menu is up: the title screen, Settings and
+## every window opened from them (group "menu"). The tree is paused: the App and
+## its menus go on (PROCESS_MODE_ALWAYS), all the rest of its children stop
+## (PAUSABLE: app.tscn, _entered()). A timer of the run's own is
+## create_timer(t, false), or it goes on meanwhile.
+func hold_run(menu: Control) -> void:
+	menu.process_mode = PROCESS_MODE_ALWAYS
+	menu.add_to_group("menu")
+	menu.tree_exited.connect(_sync_hold)
+	menu.visibility_changed.connect(_sync_hold)  # hidden under Quick Rules
+	_sync_hold()
+
+
+func _sync_hold() -> void:
+	if not is_inside_tree():
+		return
+	var was := get_tree().paused
+	get_tree().paused = get_tree().get_nodes_in_group("menu").any(func(m): return m.is_visible_in_tree() and not m.is_queued_for_deletion())
+	if was and not get_tree().paused:
+		_resume_run.call_deferred()
+
+
+## What opens while the run is held is a menu's; the rest is the run's.
+func _entered(n: Node) -> void:
+	if n.process_mode != PROCESS_MODE_INHERIT:
+		return
+	if not get_tree().paused:
+		n.process_mode = PROCESS_MODE_PAUSABLE
+	elif n is Control:
+		hold_run(n)
+	else:
+		n.process_mode = PROCESS_MODE_ALWAYS
+
+
+## The menus closed (or a start without them): what changed meanwhile shows
+## now, and a run just loaded goes on where it was saved.
+var _loaded := true
+func _resume_run() -> void:
+	if not is_inside_tree() or get_tree().paused or Game.ctx.get("comboLab") or Game.ctx.get("demo"):
+		return
+	sync()
+	if not _loaded:
+		return
+	_loaded = false
+	tutorial.resume()  # a run saved mid-tutorial
+	if Draft.on(Game.state):
+		draft_flow._draft_resume()
+	elif Game.state.get("finalCheckPending"):
+		_final_check()
+	elif Game.state.get("checkFor") != null and not Game.state.get("ended"):
+		_travel(Game.state.checkFor)
 
 
 ## Developer mode (prefs.devMode): the 🛠 button and its Dev Panel, on a
@@ -91,6 +149,7 @@ func sync_dev() -> void:
 	layer = CanvasLayer.new()
 	layer.name = "Dev"
 	layer.layer = 3
+	layer.process_mode = PROCESS_MODE_ALWAYS
 	add_child(layer)
 	var panel := DevPanel.make()
 	panel.visible = false
@@ -127,6 +186,7 @@ func sync() -> void:
 		if is_instance_valid(screen):
 			screen.queue_free()
 		screen = DraftScreen.make() if want == "draft" else StationScreen.make() if want == "station" else MapScreen.make()
+		screen.process_mode = PROCESS_MODE_PAUSABLE
 		add_child(screen)
 		move_child(screen, 0)
 		# Station transitions (step 26): arriving plays in; leaving for the map, a quick fade.
@@ -148,8 +208,11 @@ func sync() -> void:
 				var tw := p.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				tw.tween_property(p, "scale", Vector2(1.15, 1.15), 0.17).set_delay(StationScreen.ARRIVE_MARKS)
 				tw.tween_property(p, "scale", Vector2.ONE, 0.17)
+	if not is_inside_tree() or get_tree().paused:  # nothing opens over a menu: again once it closes (_resume_run)
+		return
 	market_flow._market_check()
 	run_flow._maybe_end()
+	run_flow._modes_news.call_deferred()
 	_collection_found.call_deferred()
 
 
@@ -279,6 +342,7 @@ func end_run() -> void:
 	if tutorial.running():  # a tutorial left unfinished ends with its run
 		tutorial.finish()
 	clear_windows()
+	_loaded = false
 	Progress.record_history()
 	Game.state = Game.fresh_state()  # before close_panel(): an ended run would reopen its end screen
 	Game.ctx = Game.fresh_ctx()
@@ -299,6 +363,8 @@ func clear_windows() -> void:
 			for con in c.get_signal_connection_list(sig):
 				c.disconnect(sig, con.callable)
 		c.queue_free()
+		c.hide()  # what's in it no longer holds the run
+	_sync_hold()
 	mouse.hide_tip()
 	market_playing = false
 
@@ -308,7 +374,7 @@ func clear_windows() -> void:
 func show_welcome() -> void:
 	opening = false
 	if not get_children().any(func(c): return c is WelcomeScreen and not c.is_queued_for_deletion()):  # Home from Settings opened over it
-		WelcomeScreen.show_on(self)
+		hold_run(WelcomeScreen.show_on(self))
 
 
 ## An item's card, big (a tap on an item anywhere: CardPop).
@@ -332,7 +398,7 @@ func open_settings(page := "") -> void:
 	match page:
 		"rules": ParchDialog.open(self, GameRules.SCENE)
 		"tuts": ParchDialog.open(self, TutorialMessages.SCENE)
-		_: SettingsWindow.show_on(_top if QuickRules.running() else self)
+		_: hold_run(SettingsWindow.show_on(_top if QuickRules.running() else self))
 
 
 func _process(_d: float) -> void:
@@ -411,6 +477,7 @@ func open_panel(name: String) -> void:
 		_items.reopen()
 	elif name in ["drawer", "convert", "market", "todo", "codex", "pins"]:
 		panel_node = {"drawer": DisplayMatScreen, "convert": ConvertTray, "market": MarketTray, "todo": TodoTray, "codex": ItemsScreen, "pins": PinsTray}[name].make()
+		panel_node.process_mode = PROCESS_MODE_PAUSABLE
 		add_child(panel_node)
 		if name == "codex":
 			_items = panel_node
@@ -756,6 +823,7 @@ func _travel(dest: String) -> void:
 			open_panel("drawer")
 			return
 		Game.ctx.travelPromptFor = dest
+		Game.state.checkFor = dest  # saved: Continue comes back to the challenge (Game.resume())
 		Game.start_check_order()
 		Shutter.play(self, "Display Mat Challenge!", OrderInfo.shutter_line(Orders.current(Game.state)), func():
 			HandView.hold()  # dealt in once the challenge is closed (the user, 2026-11-23): _challenge()
@@ -781,9 +849,16 @@ func go_map(sure := false) -> void:
 		return
 	Game.go_map()
 	if Game.state.get("finalCheckPending"):
-		Shutter.play(self, "Final Score!", OrderInfo.shutter_line(Orders.current(Game.state)), func():
-			open_panel("drawer")
-			check_flow._challenge())
+		_final_check()
+
+
+func _final_check() -> void:
+	if Game.state.get("hand") != null:  # already dealt: a saved run
+		open_panel("drawer")
+		return
+	Shutter.play(self, "Final Score!", OrderInfo.shutter_line(Orders.current(Game.state)), func():
+		open_panel("drawer")
+		check_flow._challenge())
 
 
 ## A full-screen change is never a hard cut (the user, 2026-12-19): the last frame drawn stays over
@@ -811,6 +886,7 @@ func dip() -> void:
 	layer.add_child(old)
 	layer.add_child(dark)
 	layer.set_meta("cmp", "dip")
+	layer.process_mode = PROCESS_MODE_ALWAYS  # it lifts off a menu too
 	add_child(layer)
 	var tw := layer.create_tween()
 	tw.tween_property(dark, "color:a", 0.9, DIP_OUT)

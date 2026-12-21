@@ -1169,10 +1169,32 @@ func _selling_tests() -> void:
 ## Back to the Classic run: Grand Voyage, reading a card, draws, capstones, challenges, the Market.
 func _classic_mat_tests() -> void:
 	var keep_hist := Progress.history
-	Progress.history = [{"mode": "hard", "checks": [{"final": true}]}, {"checks": [{"v": 3}]}]
-	var no := Progress.finished_classic()
-	Progress.history = [{"checks": [{"v": 24, "final": true}]}]  # an older entry: no mode
-	check(not no and Progress.finished_classic(), "the modes unlock after a normal game played to its final check")
+	Progress.prefs.erase("modesOpen")
+	Game.state = Game.fresh_state()
+	Progress.history = [{"mode": "hard", "checks": [{"v": 3}, {"v": 6}]}, {"checks": [{"v": 3}]}]
+	Game.state.checkLog = [{"v": 3}]
+	var no := Progress.modes_open()
+	Game.state.checkLog = [{"v": 3}, {"v": 6}]
+	Game.state.mode = "zen"
+	no = no or Progress.modes_open()
+	Game.state.mode = "classic"
+	check(not no and Progress.modes_open() and Progress.prefs.modesNews, "the modes open at a Classic game's second challenge, and that's news")
+	Progress.prefs.erase("modesOpen")
+	Game.state = Game.fresh_state()
+	Progress.history = [{"checks": [{"v": 3}, {"v": 6}]}]  # an older entry: no mode
+	check(Progress.modes_open(), "or with one in History")
+	Progress.modes_seen()
+	check(not Progress.prefs.modesNews and Progress.modes_open(), "said once, open for good")
+	Game.state = Game.fresh_state()  # a challenge saved on the way to a station
+	Game.state.merge({"visits": 3, "lastStation": "Deep Mine", "checkFor": "The City", "hand": {}}, true)
+	Game.ctx = Game.fresh_ctx()
+	Game.resume()
+	check(Game.ctx.travelPromptFor == "The City" and Game.ctx.selectedMapStation == "The City", "a saved challenge is still on after a relaunch")
+	Game.state.erase("hand")
+	Game.ctx = Game.fresh_ctx()
+	Game.resume()
+	check(Game.ctx.travelPromptFor == null and Game.ctx.selectedMapStation == "The City", "one not dealt yet starts from its curtain")
+	Game.ctx = Game.fresh_ctx()
 	Progress.history = keep_hist
 	Game.state = keep_state
 	var s: Dictionary = Game.state  # the Classic run the hand tests played

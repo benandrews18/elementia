@@ -89,6 +89,7 @@ static func begin(app: App, done: Callable, section := false) -> QuickRules:
 	var layer := CanvasLayer.new()
 	layer.name = "QuickRules"
 	layer.layer = 2  # over every window the steps open (the App's are on layer 0)
+	layer.process_mode = PROCESS_MODE_PAUSABLE  # Settings over it holds it
 	app.add_child(layer)
 	layer.add_child(q)
 	return q

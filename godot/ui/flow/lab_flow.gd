@@ -6,6 +6,7 @@ extends Node
 @onready var app: App = get_parent()
 const LAB_BAR := 40.0  # Combo Lab's exit bar
 var _real: Array = []  # Combo Lab: the real run and its context, put back on exit
+var _aside: Array = []  # the run's windows, out of sight and still meanwhile
 var _lab: Array = []  # a Challenge Test: the lab's run and context, put back when it ends
 
 
@@ -41,6 +42,10 @@ func open_combo_lab(from_run := false) -> void:
 	Game.ctx = Game.fresh_ctx()
 	Game.ctx.comboLab = true
 	Game.ctx.labFromRun = from_run  # no top bar: the mat's Exit goes back to the Inventory (the user, 2026-11-27)
+	_aside = app.get_children().slice(app.hub.get_index() + 1).filter(func(c): return c is Control and c.visible and not c.is_queued_for_deletion() and not App._is_fx(c))
+	for w in _aside:
+		w.hide()
+		w.process_mode = PROCESS_MODE_DISABLED
 	app.hub.visible = false
 	app.dev_shown(false)  # the Dev Panel would replace the lab's run and save it over the real one
 	app.open_panel("drawer")
@@ -81,6 +86,7 @@ func exit_run_lab() -> void:
 func close_combo_lab() -> void:
 	if _real.is_empty():
 		return
+	var from_run: bool = Game.ctx.get("labFromRun") == true
 	Game.state = _real[0]
 	Game.ctx = _real[1]
 	_real = []
@@ -92,7 +98,14 @@ func close_combo_lab() -> void:
 		bar.name = "LabBarGone"  # a lab opened again this frame gets the name (its Test button is found by it)
 		bar.queue_free()
 	app.close_panel(false)  # the lab's mat
+	if not from_run:  # opened from the title screen: back to it
+		app.show_welcome()
 	app.close_panel()  # a run left in a challenge: its hand again
+	for w in _aside:
+		if is_instance_valid(w):
+			w.process_mode = PROCESS_MODE_PAUSABLE
+			w.show()
+	_aside = []
 	if is_instance_valid(app.screen):
 		app.screen.visible = true
 	Game.state_changed.emit()

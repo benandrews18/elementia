@@ -48,14 +48,14 @@ func _market_sequence(fresh: Array, lines: Array) -> void:
 	block.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	app.add_child(block)
 	var tray := app.panel_node as MarketTray
-	await get_tree().create_timer(0.45 if opened else 0.15).timeout  # the tray's slide-in first
+	await get_tree().create_timer(0.45 if opened else 0.15, false).timeout  # the tray's slide-in first
 	# The tray can close or be rebuilt during the waits: bounce only while
 	# it's there, so the sequence always ends (its block and market_playing
 	# would otherwise stay, freezing taps).
 	for i in fresh:
 		if is_instance_valid(tray):
 			MatCount.bounce(tray.cells.get(i))
-		await get_tree().create_timer(0.32).timeout
+		await get_tree().create_timer(0.32, false).timeout
 	block.queue_free()
 	if not lines.is_empty():
 		var rw := RowReward.make(lines.size(), func(): pass)
@@ -69,7 +69,7 @@ func _market_sequence(fresh: Array, lines: Array) -> void:
 	else:
 		app.market_playing = false
 	if opened:
-		await get_tree().create_timer(1.6).timeout
+		await get_tree().create_timer(1.6, false).timeout
 		if not is_same(Game.state, run):
 			return
 		if is_instance_valid(tray) and app.panel_node == tray:  # the tray this opened (not one the player reopened since)

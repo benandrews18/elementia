@@ -129,7 +129,7 @@ func do_discard(arg: String, _two: String) -> void:
 	if mat:
 		mat.picks = Array(arg.split(","))
 		mat._redraw()
-		await rules.get_tree().create_timer(0.8).timeout
+		await rules.get_tree().create_timer(0.8, false).timeout
 		if is_instance_valid(mat) and rules.running():
 			mat.hand.hand_discard()
 

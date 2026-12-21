@@ -34,7 +34,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 		row_y = _add_viewer(row_y + DisplayMatScreen.ROW + 6 + mat.buttons.cap_room())
 	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
 		_ending = true
-		get_tree().create_timer(0.9).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.check_flow.auto_lock_in())  # no node captured: a freed one errors
+		get_tree().create_timer(0.9, false).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.check_flow.auto_lock_in())  # no node captured: a freed one errors
 	var top_y := row_y + DisplayMatScreen.PICKS
 	if not mat.keep(mat.hand_view):
 		mat.hand_view = HandView.new()
@@ -420,7 +420,7 @@ func hand_play() -> void:
 			for c in mat.hand_view.get_children():
 				if c.has_meta("hand") and played.has(c.get_meta("hand")):
 					MatCount.bounce(c)
-		await get_tree().create_timer(0.9 if Juice.calm() else 1.5).timeout
+		await get_tree().create_timer(0.9 if Juice.calm() else 1.5, false).timeout
 		if not is_instance_valid(mat):
 			return
 		banner.queue_free()

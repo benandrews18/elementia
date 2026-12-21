@@ -122,7 +122,7 @@ title screen and in History.
 
 | Decision | Choice | Why | Revisit when |
 |---|---|---|---|
-| When modes appear | New Game opens a pick of mode cards, only after the first normal game is finished | New players learn Classic first | a mode is meant for beginners |
+| When modes appear | New Game opens a pick of mode cards once 2 challenges of a Classic game are played (turn 6; the user, 2026-12-20: was a finished game), and a window says they opened | New players learn Classic first | a mode is meant for beginners |
 | First mode built | Hard Mode, then Missions | Smallest rule change, easiest to tune with the simulator | |
 | Hard Mode uses | Every item breaks after 3 uses as a craft part | 200 simulated runs: 3 uses ~13 re-crafts a run (Water ~3, Furnace/Tree/Tools ~2, Glass/Wire/Sugar 1; mid-tier items like Clay and Steel sit right on the line); 2 uses ~26, close to single-use tedium | play tests say it's too soft or too harsh |
 | Broken item | Gone everywhere (Inventory, challenge deck, Display Mat) until crafted again; a re-craft starts at 3/3 | Simple and easy to feel | |
