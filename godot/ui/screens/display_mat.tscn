@@ -20,7 +20,7 @@
 [ext_resource type="StyleBox" path="res://ui/theme/styles/tile.tres" id="tile"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f900"]
 
-[ext_resource type="Script" path="res://ui/components/editor_sample.gd" id="sample"]
+[ext_resource type="Script" path="res://ui/theme/editor_sample.gd" id="sample"]
 [ext_resource type="PackedScene" path="res://ui/screens/mat/mat_sample.tscn" id="mat_sample"]
 
 [sub_resource type="StyleBoxFlat" id="drawer"]

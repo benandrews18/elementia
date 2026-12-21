@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/windows/shared/parch_dialog.gd" id="s"]
+[ext_resource type="Script" path="res://ui/pieces/parch_dialog.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="r1"]
 [ext_resource type="Texture2D" path="res://assets/emoji/emoji_u1f4dc.png" id="r2"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="r3"]

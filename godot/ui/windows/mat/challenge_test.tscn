@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/windows/shared/parch_dialog.gd" id="s"]
+[ext_resource type="Script" path="res://ui/pieces/parch_dialog.gd" id="s"]
 [ext_resource type="PackedScene" path="res://ui/pieces/dim.tscn" id="dim"]
 [ext_resource type="PackedScene" path="res://ui/pieces/parchment_window.tscn" id="win"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="pill"]
