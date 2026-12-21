@@ -1,5 +1,7 @@
 # Elementia
 
+Programmers: start at `godot/README.md` (folders, autoloads, house rules).
+
 A chemistry crafting game for kids, played on phones and tablets in
 portrait mode (design size 390x844; iPads get the same layout, scaled).
 

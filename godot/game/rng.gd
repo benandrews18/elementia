@@ -1,5 +1,5 @@
-## Every random number the rules use comes from here (PLAN.md,
-## "Randomness"). Tests feed recorded numbers with feed(); otherwise it's
+## Every random number the rules use comes from here (README.md,
+## "House rules"). Tests feed recorded numbers with feed(); otherwise it's
 ## Godot's own random. Visual effects use randf() directly, never this.
 extends Node
 
