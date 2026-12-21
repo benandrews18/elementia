@@ -3,22 +3,23 @@
 ## meter and display down; both counted at once on two full-width meters, the station's combo
 ## icons over its meter, the player's under theirs; then the player's pushes it back up. finished(won) once the higher score shows (a tie is the player's).
 ## The station's side is a second DisplayMatScreen (rival), hidden, its mat and meter lent here.
+## The scene holds the fixed parts (the halves, the plates, the scores and VS, the winner box); this
+## script places them, since they slide with the displays, and lends the displays in.
 class_name Showdown
 extends Control
 
 signal finished(won: bool)
 signal tick  # both counts' beats, together
 
+const SCENE := "res://ui/windows/mat/showdown.tscn"
 const SLIDE := 0.45
 const GAP := 4.0
 const HOLD := 1.1  # the result, a moment, before the rewards
-## The arena split (the user, 2026-12-18): their half red on top, the player's blue below, a plate each, the scores and VS between.
+## The arena split (the user, 2026-12-18): their half red on top, the player's blue below, a plate each, the scores and VS between (the colours: the scene).
 const PLATE := 48.0
 const S_H := 38.0
 const TRAY := 36.0  # each side's combo icons' band
 const BADGE_ROOM := 10.0  # under the player's page: its badges peek out
-const RED := Color("#c0392b")
-const BLUE := Color("#2471c8")
 
 var foe: Dictionary
 var _mat: DisplayMatScreen
@@ -33,23 +34,21 @@ var _theirs: Control
 var _rq: QuarkMeter
 var _mine: Control
 var _qm: QuarkMeter
-var _bg: ColorRect
-var _red: ColorRect
-var _seam: ColorRect
-var _scores: Control
-var _you: Control
-var _nums: Array = []  # the station's big score, the player's
-var _backs: Array = []  # a pill behind each meter, its side's colour
+@onready var _bg: ColorRect = %Bg
+@onready var _red: ColorRect = %Red
+@onready var _seam: ColorRect = %Seam
+@onready var _scores: Control = %Scores
+@onready var _you: Control = %You
+@onready var _nums: Array = [$Scores/Theirs/Num, $Scores/Mine/Num]  # the station's big score, the player's
+@onready var _backs: Array = [%BackTheirs, %BackMine]  # a pill behind each meter, its side's colour
 var _hid: Array = []  # the player's nodes hidden here, shown again after
 
 
 static func play(app: App, station: Dictionary, done: Callable) -> Showdown:
-	var s := Showdown.new()
+	var s: Showdown = Tok.make(SCENE)
 	s.foe = station
 	s._mat = app.panel_node
 	s.size = app.size
-	s.mouse_filter = MOUSE_FILTER_STOP
-	s.set_meta("cmp", "showdown")
 	s.finished.connect(func(won: bool): done.call(won))
 	app.hub.greyed = true
 	app.hub._build()
@@ -60,27 +59,10 @@ static func play(app: App, station: Dictionary, done: Callable) -> Showdown:
 func _ready() -> void:
 	var w := size.x
 	var hub_top := size.y  # the hub under the showdown, covered: its room is the displays' (the user, 2026-12-18: never shrink them unless they can't fit)
-	var bg := ColorRect.new()
-	bg.color = Color("#16324f")  # muted halves (the user, 2026-12-18)
+	var bg := _bg  # muted halves (the user, 2026-12-18)
 	bg.size = size
-	bg.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(bg)
-	_red = ColorRect.new()
-	_red.color = Color("#3f2030")
 	_red.size = Vector2(size.x, 0)
-	_red.mouse_filter = MOUSE_FILTER_IGNORE
-	bg.add_child(_red)
-	_seam = ColorRect.new()
-	_seam.color = Tok.GOLD
 	_seam.size = Vector2(size.x, 4)
-	_seam.mouse_filter = MOUSE_FILTER_IGNORE
-	bg.add_child(_seam)
-	for c in [RED, BLUE]:
-		var b := Panel.new()
-		b.add_theme_stylebox_override("panel", Tok.box(c.darkened(0.45), 999, 2, c.lightened(0.2)))
-		b.mouse_filter = MOUSE_FILTER_IGNORE
-		bg.add_child(b)
-		_backs.append(b)
 	_mat.playing = true
 	var qm := _mat._qm
 	var mine := _lend(_mat, qm.position.y + qm.size.y + 2, _mat.page.position.y + _mat.page.size.y, true)
@@ -130,11 +112,12 @@ func _ready() -> void:
 	theirs.scale = Vector2.ONE * _lay.pt[1]
 	var ghost: Dictionary = foe.get("ghost", {})
 	var their_key: String = Data.t("ITEM_EMOJI").get(ghost.get("cap", ""), "👻") if foe.has("ghost") else Catalog.station(foe.station).emoji
-	_band = _plate(their_key, str(foe.get("nick", Catalog.station(foe.station).name)), RED, w)
-	add_child(_band)
-	_you = _plate(Data.t("ITEM_EMOJI").get(str(Game.state.get("draft", {}).get("cap", "")), "🔬"), "You", BLUE, w)
+	_band = %Band
+	_plate(_band, their_key, str(foe.get("nick", Catalog.station(foe.station).name)), w)
+	move_child(_band, -1)  # over the displays
+	_plate(_you, Data.t("ITEM_EMOJI").get(str(Game.state.get("draft", {}).get("cap", "")), "🔬"), "You", w)
 	_you.position.y = you_y
-	add_child(_you)
+	move_child(_you, -1)
 	_trays = [_tray_row(t_chips, w), _tray_row(m_chips, w)]
 	var tiers := Orders.tiers(Orders.check_round(Game.state))
 	rq.size = Vector2(mw, H)
@@ -148,8 +131,8 @@ func _ready() -> void:
 	_mine = mine
 	_qm = qm
 	_from = [qm.position, qm.size, mine.position, m_tray0]
-	_scores = _score_row(w)
-	add_child(_scores)
+	_score_row(w)
+	move_child(_scores, -1)
 	_push(0.0)
 	bg.modulate.a = 0
 	_you.modulate.a = 0
@@ -160,7 +143,6 @@ func _ready() -> void:
 	tw.parallel().tween_method(_push, 0.0, 1.0, t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func(): qm.show_score(qm._score, tiers))  # laid out at its new width
 	tw.tween_callback(_count)
-	_bg = bg
 
 
 ## Where a display's holder goes so its page fills the slot top..bottom (shrunk only when taller), centred
@@ -260,76 +242,41 @@ func _process(_d: float) -> void:
 		_nums[1].text = Util.thousands(int(_qm._score))
 
 
-## A side's plate: its picture in a gold ring, its name on a pill of its colour.
-func _plate(key: String, text: String, col: Color, w: float) -> Control:
-	var c := Control.new()
-	c.mouse_filter = MOUSE_FILTER_IGNORE
+## A side's plate (Band or You): its picture in the gold Ring, its name on the Pill of its colour.
+func _plate(c: Control, key: String, text: String, w: float) -> void:
 	c.size = Vector2(w, PLATE)
 	var px := Tok.fit_px(text, Tok.font(900), 22, w - PLATE - 120)
 	var tw := Tok.font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var pill_w := tw + 34 + PLATE * 0.5
 	var x := (w - PLATE - pill_w + PLATE * 0.5) / 2
-	var pill := Panel.new()
-	pill.add_theme_stylebox_override("panel", Tok.box(col, 999, 3, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.4)))
+	var pill: Panel = c.get_node("Pill")
 	pill.position = Vector2(x + PLATE * 0.5, 7)
 	pill.size = Vector2(pill_w, PLATE - 14)
-	c.add_child(pill)
-	var l := Tok.label(text, px, Color.WHITE, 900)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var l: Label = pill.get_node("Name")
+	l.text = text
+	l.add_theme_font_size_override("font_size", maxi(Tok.MIN_TEXT, int(round(px))))
 	l.position = Vector2(PLATE * 0.5 + 14, 0)
 	l.size = Vector2(tw + 4, pill.size.y)
-	pill.add_child(l)
-	var ring := Panel.new()
-	ring.add_theme_stylebox_override("panel", Tok.box(col.darkened(0.35), 999, 4, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.4)))
+	var ring: Panel = c.get_node("Ring")
 	ring.position = Vector2(x, 0)
 	ring.size = Vector2(PLATE, PLATE)
-	ring.set_meta("cmp", "showdown:ring")
-	c.add_child(ring)
 	var ic := Tok.icon(key, PLATE - 16)
 	ic.position = Vector2(8, 8)
 	ring.add_child(ic)
 	Juice._ignore_mouse(c)
-	return c
 
 
 ## Their score (red), VS, the player's (blue), big, on the seam.
-func _score_row(w: float) -> Control:
-	var c := Control.new()
-	c.mouse_filter = MOUSE_FILTER_IGNORE
-	c.size = Vector2(w, S_H)
-	var vs := 50.0
-	var pw := (w - 2 * _mat.side - vs - 8) / 2
+func _score_row(w: float) -> void:
+	_scores.size = Vector2(w, S_H)
+	var v: Panel = _scores.get_node("VS")
+	var pw := (w - 2 * _mat.side - v.size.x - 8) / 2
 	for i in 2:
-		var col: Color = [RED, BLUE][i]
-		var pill := Panel.new()
-		pill.add_theme_stylebox_override("panel", Tok.box(col, 999, 3, col.lightened(0.35), 4, 3, Color(0, 0, 0, 0.45)))
+		var pill: Panel = _nums[i].get_parent()
 		pill.size = Vector2(pw, S_H)
 		pill.position.x = _mat.side if i == 0 else w - _mat.side - pw
-		c.add_child(pill)
-		var n := Tok.label("0", 28, Color.WHITE, 900)
-		n.add_theme_color_override("font_outline_color", col.darkened(0.5))
-		n.add_theme_constant_override("outline_size", 6)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		n.size = pill.size
-		n.set_meta("cmp", "showdown:score%d" % i)
-		pill.add_child(n)
-		_nums.append(n)
-	var v := Panel.new()
-	v.add_theme_stylebox_override("panel", Tok.box(Color("#7a4a1c"), 999, 4, Tok.GOLD, 6, 3, Color(0, 0, 0, 0.5)))
-	v.size = Vector2(vs, vs)
-	v.position = Vector2((w - vs) / 2, (S_H - vs) / 2)
-	c.add_child(v)
-	var t := Tok.label("VS", 21, Tok.GLOW, 900)
-	t.add_theme_color_override("font_outline_color", Color("#3a2008"))
-	t.add_theme_constant_override("outline_size", 6)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	t.size = v.size
-	v.add_child(t)
-	return c
+		_nums[i].size = pill.size
+	v.position = Vector2((w - v.size.x) / 2, (S_H - v.size.y) / 2)
 
 
 ## Both counted at once, beat for beat (the user, 2026-12-17); the station's sounds wait while the player's play.
@@ -388,29 +335,20 @@ func _end(i: int) -> void:
 ## "Winner" over the display that scored higher; OK goes on (the user, 2026-12-17).
 func _winner(over: Control, text: String) -> void:
 	var r := Rect2(over.global_position - global_position, over.size * over.get_global_transform().get_scale())
-	var box := Panel.new()
-	box.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), 16, 3, Tok.GOLD, 10, 4, Color(0, 0, 0, 0.5)))
+	var box: Panel = %Winner
 	box.size = Vector2(minf(260, size.x - 40), 70 + RoundButton.D / 2)
 	box.position = (r.get_center() - box.size / 2).round()
-	box.set_meta("cmp", "showdown:winner")
-	add_child(box)
-	var t := Tok.label(text, 28, Tok.GLOW, 900)
-	t.add_theme_color_override("font_shadow_color", Color.BLACK)
-	t.add_theme_constant_override("shadow_offset_y", 3)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.size = Vector2(box.size.x, 40)
-	t.position.y = 14
-	box.add_child(t)
-	var ok := RoundButton.make("OK", Color("#1f7a45"), RoundButton.D)
-	ok.name = "Close"  # Android's Back presses it
-	ok.set_meta("cmp", "showdown:ok")
+	var t: Label = box.get_node("Title")
+	t.text = text
+	t.size.x = box.size.x
+	var ok: RoundButton = box.get_node("Close")  # named Close: Android's Back presses it
 	ok.position = Vector2((box.size.x - ok.size.x) / 2, box.size.y - ok.size.y / 2 - 6)
-	box.add_child(ok)
+	move_child(box, -1)
+	box.visible = true
 	Juice.pop_in(box)
 	Sfx.play("chime")
 	await ok.pressed
-	remove_child(box)
-	box.queue_free()
+	box.visible = false
 
 
 ## The nodes of a mat's display (its combo chips to its page's foot, under its meter), into a
