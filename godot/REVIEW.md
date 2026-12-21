@@ -343,11 +343,68 @@ player come from the tables but one (#31).
     cards made directly with Water (`Mat.direct_items`), so a card with
     Water deeper in its recipe doesn't count. *Recommend:* change the
     text to "each card made with Water" (the rule stays). Cost S.
-33. **(Found in A3) A Showdown tray's combo count is 9.2px.** The tray
-    shrinks a long row of combo chips together, and a chip's count goes
-    under `Tok.MIN_TEXT` (`race_showdown`). For R11 (text and layout).
-    *Recommend:* floor the counts after the shrink (`Tok.floor_text`), or
-    two rows when they don't fit. Cost S.
+33. **(Found in A3, widened in R6) A combo chip's count goes under 11px
+    when a row of chips shrinks:** the Showdown's trays (7.1-9.2px,
+    `race_showdown`, `draft_showdown`, `_big`) and a full Combo Lab row
+    (8.8px, `chips_full`). These are the scan's only small texts on the
+    phone. *Recommend:* floor the counts after the shrink
+    (`Tok.floor_text`), or two rows when they don't fit. Cost S.
+
+### R6 Screens, menus, UI rules (2026-12-20)
+
+The scan (`shot_diff.py shoot`) at phone and iPad size, 229 screens each,
+read as contact sheets; its notes: 21 small texts on the phone, 12 on the
+iPad (all combo counts, #33, and #41), 51 "no X" (all but one are windows
+that ask for a choice or a tip with Got it, which the rules allow).
+godot-prompter godot-ui, responsive-ui.
+
+34. **Two How to Plays, and the old one is dark.** Before a Classic, Hard
+    or Zen game (until hidden), and from Tutorial Messages' "How to play",
+    `HowToPlay` shows 3 navy slides with a Hide pill
+    (`windows/menu/how_to_play.gd`, `howto0-2`): not parchment, no X, its
+    own words for things Quick Rules says. Settings' How to Play already
+    opens Quick Rules. *Recommend (UI, the user's call):* both open Quick
+    Rules too, and HowToPlay (scene, script, its tip id) is deleted.
+    Cost S.
+35. **Collections' last line is cut off** when opened during a run
+    (`coll_run`): "73 more to discover: finish one on your mat, or" and the
+    rest under the window's edge (`collections_window.gd:116`, one label,
+    no wrap). *Recommend:* "73 more to discover" and a "?" for the how
+    (CLAUDE.md: a count or a "?", no sentences). Cost S.
+36. **∞ drawn as text** after "Passive Ability" on every capstone's
+    ability box (`pieces/ability.gd:109`; `draft_start`,
+    `draft_capstone_full`). *Recommend:* the Noto ♾️ image (`Tok.icon`).
+    Cost S.
+37. **A Back button beside the X.** A rival's order window in Draft &
+    Craft (`draft_ask`: Eclipse) has a round Back and the X, both closing
+    it (`order_info.gd:141`). *Recommend:* drop Back (the X stays).
+    Capstone Choice's "Back" stays: it returns to the list, it doesn't close
+    the window. Cost S.
+38. **"Nice" looks two ways.** "Market item made!" closes with a green
+    pill "Nice!" (`row_reward`); every other reward (bonus dice, prizes,
+    unlocks, medals) with the round Nice button. *Recommend:* the round
+    button there too. Cost S.
+39. **Dark boxes inside parchment.** The badge choice (`draft_badges`,
+    `draft_swap`) prints each badge's effect on a dark panel inside the
+    parchment tray. *Recommend (UI, the user's call):* the effect in
+    parchment ink under the badge, no box, as the pack choices do. Cost S.
+40. **Tutorial Messages' X is named Back** (`tutorial_messages.tscn`), so
+    the scan counts it as no X and Android's Back key, which presses a
+    window's `Close`, doesn't find it. *Recommend:* rename it Close.
+    Cost S.
+41. **The iPad Showdown is small.** On an iPad both displays shrink to
+    about a third of the screen's width with the sides empty, and the cards'
+    numbers go under 11px (9.9-10.2px, `draft_showdown_big`): the
+    Showdown's slots are sized for the phone only. *Recommend:* its plates,
+    scores, trays and the room for each display grow with `Tok.up()` as
+    the mat's do; check phone shots unchanged. Cost M.
+42. **The scan keeps old pictures.** `build/lint` held `draft_over.png`
+    from a state that no longer exists (an empty screen that looked like a
+    bug). *Recommend:* `shot_diff.py shoot` empties its folder first when
+    it shoots every state. Cost S.
+43. **(Fixed in this pass) `history_dev`'s shot crashed:**
+    `shot_states.gd` still used `_chip_nodes`, renamed in A2. Now
+    `chip_nodes`; no other old name is left (checked all 30 A2 renames).
 
 ---
 

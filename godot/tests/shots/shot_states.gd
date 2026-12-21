@@ -915,7 +915,7 @@ func _ready() -> void:
 					break
 			Game._changed()
 			var mat2 := app.panel_node as DisplayMatScreen
-			var combos: Array = mat2._chip_nodes.keys().filter(func(k): return k != "order")
+			var combos: Array = mat2.chip_nodes.keys().filter(func(k): return k != "order")
 			if not combos.is_empty():
 				ComboInfo.open_for(app, combos[0])
 		"together_all":  # the play's own combos window, every kind of line
