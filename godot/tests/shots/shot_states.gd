@@ -544,6 +544,7 @@ func _ready() -> void:
 						pile.erase(n)
 				Game.state.mat = ["Tree", "Deer"]
 				Game.state.capsOn = ["Ecosystem"]
+				Game.state.draft.badges = ["spare_battery", "constellation", "ice_cream", "bedrock"]
 				app.panel_node._redraw()
 			elif state == "draft_caps_tab":  # the run's capstone, one big card
 				Game.start_draft_check()
@@ -561,13 +562,11 @@ func _ready() -> void:
 					Game.state.elements[su] = Catalog.count(Game.state, su) + 1.0
 				app.panel_node._redraw()
 				if state == "draft_capstone_ask":  # its window: Activate and the missing suit faded
-					CapConfirm.show_for(app, nm)
+					app.panel_node.buttons._capstone_tap(nm)
 				if state == "draft_capstone_full":  # its full card, both abilities under it
 					app.show_card(nm)
 				if not short:
 					app.panel_node.activate(nm)
-				if state == "draft_capstone_on":
-					app.get_children().filter(func(c): return c is CardPop)[0].queue_free()
 			elif state in ["draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown"]:  # no single elements anywhere (the user, 2026-12-12)
 				Game.start_draft_check()
 				Game.state.emptyElements = 1

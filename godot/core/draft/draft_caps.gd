@@ -36,7 +36,7 @@ static func of(c: Dictionary, station: String) -> bool:
 
 ## Coral Reef: +1 a card made with Water. Ecosystem: +1 a tier 1 card in the discard pile (the user, 2026-12-20; was a Forest card discarded).
 ## Robot's button pressed: +1 a silver card, +2 a gold one (played after too).
-static func mult(s: Dictionary, cards: Array) -> int:
+static func mult(s: Dictionary, cards: Array) -> int:  # mult_kind(): which ability it's from
 	match cap(s):
 		"Coral Reef": return cards.filter(func(c): return Mat.direct_items(c).has("Water")).size()
 		"Ecosystem": return pile_tier1(s)
@@ -45,6 +45,11 @@ static func mult(s: Dictionary, cards: Array) -> int:
 			if Mat.caps_on(s).has("Robot"):
 				return cards.reduce(func(a, c): return a + Mat.level(s, c.name), 0)
 	return 0
+
+
+## The ability ("always" or "button") mult() comes from.
+static func mult_kind(name: String) -> String:
+	return "button" if name == "Robot" else "always"
 
 
 static func pile_tier1(s: Dictionary) -> int:

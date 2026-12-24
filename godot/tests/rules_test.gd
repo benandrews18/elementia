@@ -1370,6 +1370,8 @@ func _badge_tests() -> void:
 	var every_sc := Mat.score(Mat.on_mat(every), every, {})
 	var sum := func(k: String) -> float: return beats.reduce(func(a, b): return a + b[k], 0.0)
 	check(is_equal_approx(sum.call("points"), every_sc.base + every_sc.colBonus) and is_equal_approx(sum.call("mult"), every_sc.mult - 1), "badges: the count's beats add up to the score")
+	var shares: Dictionary = every_sc.get("badges", {})
+	check(not shares.is_empty() and shares.values().reduce(func(a, n): return a + n, 0) == Badges.mult(every, Mat.on_mat(every), every_sc.cols.size(), Badges.groups(Mat.groups(Mat.on_mat(every)), every)) and not shares.values().has(0), "badges: each one's own multiplier, on its icon (%s)" % shares)
 	var quiet := []
 	for b in Data.t("BADGES"):
 		var one: Dictionary = base.duplicate(true)

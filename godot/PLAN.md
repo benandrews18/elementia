@@ -29,9 +29,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 3. Ability rules**: done 2026-12-24 (log), with Forest's and Greenhouse's Tier III packs filled up. To watch in step 8: Robot's x3 (a shiny card in 28% of early choices, 74% of late ones), Layer Cake's x3.
 
-**Step 4. The capstone button and numbers**
-- [ ] A tap on it shows the capstone in the item viewer, like any hand card. Not active yet: a small window over the button too, with what it does, its cost and Activate. Activate: the window shrinks and flies to the icon at the mat's top left; the button lights as now. Active: the viewer only. Replaces `CapConfirm`.
-- [ ] The capstone's and the badges' icons over the mat show the multiplier they add now, as combo icons do. `Badges.mult` has to give each badge's share (their sum unchanged). Badges that give points, not multiplier, show none.
+**Step 4. The capstone button and numbers**: done 2026-12-24 (log).
 
 **Step 5. The station header's colour**: walnut (the user, 2026-12-24): background rgb(74,46,24), light text rgb(255,236,200) (mock-up B: `godot/build/header_colours.png`, not in git). The station shop's header and the map's station preview (`MapScreen.station_card`, also behind the capstone confirm), with light text. The element names and "Tap on items to start crafting" are hard to read today: fixed with it.
 
@@ -442,6 +440,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-24: step 4 of the batch: the capstone's button shows it in the viewer (`last_tap`), `CapConfirm` is a small window over the button that flies onto the capstone's icon (`land_on`, moved from `CardPop`); each badge's own multiplier (`Badges.shares`, the score's `badges` and `capMult`) in a bubble on its icon (`MatChips.mult_on`). Badges that only make a combo bigger (Small School) show none: the combo does. Seen as stills, the flight not on a phone.
 - 2026-12-24: step 3 of the batch: ability rules (`DraftCaps.regrowth`, `layer_cake`, `shine_odds`, `discards`), save version 15 (a half-made choice of a button that no longer has one is dropped); Tier III fill-ins (`DraftPacks._tier3_pool`). Ecosystem played through a whole challenge in `ui_play.gd` `_draft_ecosystem`; its own card counts in the Forest combo once pressed. The rules lock didn't move. Not measured: the balance.
 - 2026-12-24: step 2 of the batch: `DraftPath.full` counts to the finish wherever the run stands; Best Display laid out by `Mat.pack` (`end_game.gd` `_display`), Mirrors in it too; Tier III packs all tier 3 (`DraftPacks.ODDS`, `pack_pool`), Top Cards from 25 points (`TOP_LEAST`). To watch: late cards are stronger; tier 3 cards a station has: Ocean 4, Power Plant 3, Greenhouse 2, Deep Mine 3, Forest 1, Bakery 5, City 5, Observatory 7, so Forest and Greenhouse packs never came at Tier III (filled up in step 3) (a pack needs 3).
 - 2026-12-24: step 1 of the batch: ability icons swapped (passive = station, active = capstone); Back on the hub in the deck view; the capstone tops every deck list and can't be sold; the deck's size (`Mat.deck_size`, no capstone) by each one; the combo pop-out in 2 lines, then smaller (`MatHand.chip_lines`); parts always on one row but Planet's, a long recipe without its "+" (`CardPop._parts`; the user likes it); badge texts on dark panels; badges full: the held ones framed, "Tap a Badge to Replace". The user's 4 answers are in steps 3, 5 and 8.

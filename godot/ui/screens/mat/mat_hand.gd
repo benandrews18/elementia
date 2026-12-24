@@ -80,8 +80,8 @@ func _add_viewer(y: float, inset := 0.0) -> float:
 	return y + mat.viewer.size.y
 
 
-## The viewer's row: the hand card picked last; in the deck (and Capstones)
-## the last card tapped; between checks the one selected. Or nothing. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
+## The viewer's row: the hand card picked last; in the deck (and Capstones, or its button
+## tapped) the last card tapped; between checks the one selected. Or nothing. shortcut: Planet's row wraps taller than the slot; it spills over the buttons under it.
 func _show_viewer() -> void:
 	if not is_instance_valid(mat.viewer):
 		return
@@ -90,7 +90,7 @@ func _show_viewer() -> void:
 	var n: String = mat.picks.back() if not mat.picks.is_empty() else ""
 	if Game.check_hand() == null:
 		n = mat.selected
-	elif mat.browsing or mat.view == "caps" and Data.t("ITEM_TIER").get(mat.last_tap) == "CAPSTONE":
+	elif mat.browsing or (mat.view == "caps" or Draft.on(Game.state)) and Data.t("ITEM_TIER").get(mat.last_tap) == "CAPSTONE":
 		n = mat.last_tap
 	if n == "" or Catalog.entry(n) == null:
 		return  # nothing yet: no empty box (the user, 2026-12-16: it looked like a stray bar)
@@ -354,6 +354,7 @@ func hand_discard() -> void:
 		mat.show_toast("Select the cards to discard from your hand first.")
 		return
 	var tossed := mat.picks.duplicate()
+	mat.last_tap = ""
 	var from := _hand_rects(tossed)
 	var msg := Hand.discard(h, mat.picks, Game.state)
 	if msg != "":
@@ -388,6 +389,7 @@ func hand_play() -> void:
 		hand_pass()
 		return
 	var played := mat.picks.duplicate()
+	mat.last_tap = ""  # the capstone looked at goes from the viewer
 	var gain = Hand.gain(Game.state, Game.ctx, played)
 	if gain == null:
 		mat.show_toast(Hand.play(h, Game.state, played))  # why not (changes nothing)

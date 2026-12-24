@@ -165,6 +165,26 @@ static func _chip(circle: Control, label: String, alpha := 1.0, color := Tok.GOL
 	return c
 
 
+## The multiplier an icon over the mat adds now, a bubble on its top-right corner as a
+## combo's count; 0: none. The icon stays between redraws, so its bubble is changed, not added.
+static func mult_on(c: Control, n: int) -> void:
+	var num: Label = c.get_node_or_null("Mult")
+	if num == null:
+		if n == 0:
+			return
+		num = Tok.label("", 11, Tok.CARD_INK, 900)
+		num.name = "Mult"
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		num.add_theme_stylebox_override("normal", Tok.box(Tok.GOLD, 9, 1.5))
+		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(num)
+	num.visible = n != 0
+	num.text = "+%d" % n
+	num.size = Vector2(maxf(17, Tok.font(900).get_string_size(num.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 7), 17)
+	num.position = Vector2(c.size.x + 3 - num.size.x, -4)
+
+
 ## A chip whose icon carries a count badge on its top-right corner.
 static func _counted(circle: Control, n: int, bg := Tok.GOLD, ink := Tok.CARD_INK) -> Control:
 	return _chip(circle, str(n), 1.0, bg, ink)

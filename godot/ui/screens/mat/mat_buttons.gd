@@ -76,7 +76,7 @@ const CAP_STEP := deg_to_rad(46)  # between its suits, round it
 ## Draft & Craft's Capstone Activation button (the user, 2026-12-11), in the
 ## challenge's place in the middle, over the mat's bottom edge: the capstone's icon in
 ## the hub's brass rim, the suits it costs curved round its foot, a little over the rim, those not all held faded. Active: it and its
-## suits glow gold, no tick (the user, 2026-12-20: on the board, its elements count too). A tap opens its window (CapConfirm): Activate there.
+## suits glow gold, no tick (the user, 2026-12-20: on the board, its elements count too). A tap shows it in the viewer and, not active yet, opens its window (CapConfirm).
 func _capstone(y: float) -> void:
 	var nm := DraftPay.button_cap(Game.state)
 	var active := Mat.caps_on(Game.state).has(nm)
@@ -131,10 +131,16 @@ func cap_room() -> float:
 func _capstone_tap(nm: String) -> void:
 	if mat.playing or App.current == null:
 		return
-	var d := CapConfirm.show_for(App.current, nm)  # a look first, Activate to confirm (the user, 2026-12-15)
-	d.pressed.connect(func(b): if b == "Activate" and d.short.is_empty() and not Mat.caps_on(Game.state).has(nm):
-		d.close()
-		if not mat.activate(nm):
+	mat.last_tap = nm
+	mat.hand._show_viewer()
+	if Mat.caps_on(Game.state).has(nm):
+		Sfx.play("pick")
+		return
+	var at := DisplayMatScreen.find_cmp(mat.body, "mat:capstone")
+	var d := CapConfirm.show_for(App.current, nm, App.current.local_rect(at.get_global_rect()).position.y)
+	d.pressed.connect(func(b): if b == "Activate" and d.short.is_empty():
+		if not mat.activate(nm, d):
+			d.close()
 			mat.show_toast("Nothing for %s to do right now." % nm))
 
 

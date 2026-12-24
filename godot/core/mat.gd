@@ -373,7 +373,9 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	crops += cards.filter(func(c): return c.get("mark") == "quasar").size()  # a galactic pack's Quasar: +1 each
 	crops += gravity(s)
 	var held := held_mult(s, g)
-	var mult := 1 + combo + coral + eco + voyage + mission + crops + Badges.mult(s, cards, cols.size(), g) + DraftCaps.mult(s, cards) + int(held.values().reduce(func(a, x): return a + x, 0))
+	var cap_mult := DraftCaps.mult(s, cards)
+	var badges := Badges.shares(s, cards, cols.size(), g)
+	var mult := 1 + combo + coral + eco + voyage + mission + crops + int(badges.values().reduce(func(a, x): return a + x, 0)) + cap_mult + int(held.values().reduce(func(a, x): return a + x, 0))
 	var layered: bool = classic and has(cards, "Fruit Cake") and Data.t("ELEMENT_SUIT_LABEL").keys().all(
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult
@@ -398,6 +400,10 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		"combos": {"station": all_groups(g.st), "suit": all_groups(g.su), "component": all_groups(g.cp)},
 		"cols": cols, "completeNames": complete, "sigs": sigs, "together": tg, "held": held,
 		"total": Util.js_round((pre * 2 if layered else pre) * order_mult)}
+	if cap_mult > 0:
+		out.capMult = cap_mult
+	if not badges.is_empty():
+		out.badges = badges  # {id: +n}, on their icons
 	if cake:
 		out.recipeX = 3  # what the count shows a complete recipe adding (MatCount.score_beats)
 	return out

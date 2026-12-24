@@ -16,6 +16,8 @@
 - Ecosystem: 1 more discard each challenge. Its button now counts the Forest cards in your discard pile in your Forest combo. Wormhole is no longer offered with it.
 - Fruit Cake's new button, Layer Cake: complete recipes score x3 instead of x2 for that challenge.
 - Space Station's button never offers Cruise Ship.
+- The capstone button: a tap shows your capstone like any hand card, with a small window over the button to activate it. Activated, the window flies to its icon on the display.
+- Your badges and capstone show the multiplier they add right now, on their icons over the display.
 - The results show your best display as it lay on the mat.
 - Item pictures are sharper on the big cards.
 - While the game loads you see the Elementia logo (was the Godot robot).

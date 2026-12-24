@@ -538,7 +538,10 @@ func _draft(app: App) -> void:
 			check(_find_meta(app.panel_node, "mat:capstone:suit2").modulate.a == 1.0 and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a < 1.0, "draft: the capstone button's suits, those short faded")
 			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
 			var conf: CapConfirm = app.get_children().filter(func(c): return c is CapConfirm)[-1]
-			check(conf.get_node("Window/Content/ActRow/Activate").modulate.a < 1.0 and conf.get_node("Window/Content/Suits").get_child(0).modulate.a < 1.0, "draft: its window, Activate and the short suits faded")
+			check(conf.get_node("Window/Content/ActRow/Activate").modulate.a < 1.0 and conf.get_node("Window/Content/ActRow/Suits").get_child(0).modulate.a < 1.0, "draft: its window, Activate and the short suits faded")
+			await get_tree().process_frame
+			await get_tree().process_frame
+			check(_find_meta(app.panel_node, "hand:viewer:" + cap) != null and conf.get_node("Window").get_global_rect().end.y <= _find_meta(app.panel_node, "mat:capstone").get_global_rect().position.y, "draft: the capstone in the viewer, its window over the button")
 			conf.get_node("Window/Content/ActRow/Activate").gui_input.emit(_release())
 			check(Mat.caps_on(Game.state).is_empty(), "draft: short of elements, Activate does nothing")
 			conf.free()
@@ -555,11 +558,17 @@ func _draft(app: App) -> void:
 			check(Mat.caps_on(Game.state) == [cap] and Game.state.elements.is_empty(), "draft: the capstone activated, its elements paid (%s)" % cap)
 			for c in app.get_children().filter(func(c): return c is CardPick):  # its button's choice, not made
 				c.free()
-			check(app.get_children().any(func(c): return c is CardPop), "draft: its card shows")
+			check(app.get_children().any(func(c): return c is CapConfirm), "draft: its window flies")
 			app.panel_node._redraw()
 			check(app.panel_node.chip_nodes["cap:" + cap].modulate.a == 0.0, "draft: its icon on the mat waits for it")
-			check(await _until(func(): return not app.get_children().any(func(c): return c is CardPop)), "draft: the card flies off")
+			check(await _until(func(): return not app.get_children().any(func(c): return c is CapConfirm)), "draft: the window gone")
 			check(app.panel_node.chip_nodes["cap:" + cap].modulate.a == 1.0, "draft: onto its icon on the mat")
+			app.panel_node.last_tap = ""
+			_find_meta(app.panel_node, "mat:capstone").gui_input.emit(_release())
+			check(_find_meta(app.panel_node, "hand:viewer:" + cap) != null and not app.get_children().any(func(c): return c is CapConfirm), "draft: active, a tap only shows it in the viewer")
+			app.panel_node.hand._lift(Game.state.hand.hand[0])
+			check(_find_meta(app.panel_node, "hand:viewer:" + cap) == null, "draft: a hand card tapped, the viewer shows that")
+			app.panel_node.hand._lift("")
 			await get_tree().process_frame
 			check(_find_meta(app.panel_node, "mat:capstone:glow") != null and _find_meta(app.panel_node, "mat:capstone:suitglow0") != null and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a == 1.0, "draft: active, it and its suits glow")
 			var ab := _find_meta(app.panel_node, "mat:ability:button")
@@ -946,6 +955,8 @@ func _draft_ecosystem(app: App) -> void:
 	var m3: Dictionary = now.call()
 	check(forest.call(m3) == 6 and m3.sigs[0].label == "+2" and m3.mult > m2.mult and m2.mult > m1.mult, "Ecosystem: a third, tier 2: the combo grows, the passive doesn't (%s)" % [m3.combos.station])
 	check(h.tosses == int(Data.t("DRAFT_DISCARDS")) - 1, "Ecosystem: both discards used")
+	var bub: Label = _find_meta(dm, "mat:ability").get_node_or_null("Mult")
+	check(bub != null and bub.visible and bub.text == "+2", "Ecosystem: its +2 on its icon")
 	check(dm.chip_nodes.has("station:Old Growth Forest"), "Ecosystem: the Forest combo on the mat (%s)" % [dm.chip_nodes.keys()])
 	var beats := MatCount.score_beats(Mat.on_mat(s), m3)
 	check(beats.reduce(func(a, b): return a + b.mult, 0.0) == m3.mult - 1 and m3.total > m0.total, "Ecosystem: the count adds up to its multiplier")

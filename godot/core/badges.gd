@@ -155,9 +155,14 @@ static func flat(s: Dictionary) -> float:
 
 ## The multiplier the badges add (`g`: the combos as scored, groups()).
 static func mult(s: Dictionary, cards: Array, cols: int, g := {}) -> int:
+	return shares(s, cards, cols, g).values().reduce(func(a, n): return a + n, 0)
+
+
+## Each badge's share of it, {id: +n}: the number on its icon over the mat. None that add nothing.
+static func shares(s: Dictionary, cards: Array, cols: int, g := {}) -> Dictionary:
 	var bs := held(s)
 	if bs.is_empty():
-		return 0
+		return {}
 	var h = s.get("hand")
 	var plays: Array = Util.get_or(s, "matPlays", [])
 	var pk := Mat.pack(cards, Mat.stage(s), Mat.mods(s))
@@ -166,22 +171,25 @@ static func mult(s: Dictionary, cards: Array, cols: int, g := {}) -> int:
 	for c in cards:
 		for x in c.stations:
 			stations[x] = true
-	var out := 0
-	if bs.has("ice_cream"): out += count(s, "ice_cream") * maxi(0, ICE_CREAM - int(s.draft.get("melt", 0)))
-	if bs.has("sprout"): out += count(s, "sprout") * (int(s.draft.get("stop", 0)) - int(s.draft.get("sprout", 0)))  # +1 for each station beaten since, nothing at first (the user, 2026-12-16)
-	if bs.has("chain_reaction"): out += count(s, "chain_reaction") * (plays.size())  # no limit (the user, 2026-12-16)
-	if bs.has("power_surge") and plays.any(func(p): return p.size() >= 5): out += count(s, "power_surge") * (3)
-	if bs.has("spare_battery") and h is Dictionary: out += count(s, "spare_battery") * 2 * int(h.tosses)  # +2 each (the user, 2026-12-20; was +1)
-	if bs.has("under_pressure"): out += count(s, "under_pressure") * (pk.slot.filter(func(x): return x.kind == "full" and x.get("stack", []).size() >= pk.L.perSlot).size())
-	if bs.has("quiet_forest") and s.items.size() <= 12: out += count(s, "quiet_forest") * (3)
-	if bs.has("sugar_rush") and full and plays.size() <= 2: out += count(s, "sugar_rush") * (4)
-	if bs.has("rush_hour") and full: out += count(s, "rush_hour") * (3)
-	if bs.has("grand_opening"): out += count(s, "grand_opening") * (2 * cols)
-	if bs.has("constellation"): out += count(s, "constellation") * (stations.size())
-	if bs.has("high_rise"): out += count(s, "high_rise") * (cards.filter(func(c): return c.tier == "CREATION").size())
-	if bs.has("booster") and not g.is_empty() and Mat.combo_tier(int(g.su.get("reactive", 0))) > 0: out += count(s, "booster") * (1)
-	if bs.has("cross_pollination") and not g.is_empty(): out += count(s, "cross_pollination") * (g.cp.values().filter(func(n): return Mat.combo_tier(int(n)) > 0).size())
-	if bs.has("layers") and Data.t("ELEMENT_SUIT_LABEL").keys().all(func(su): return cards.any(func(c): return c.pips.has(su))): out += count(s, "layers") * (2)
+	var out := {}
+	if bs.has("ice_cream"): out.ice_cream = count(s, "ice_cream") * maxi(0, ICE_CREAM - int(s.draft.get("melt", 0)))
+	if bs.has("sprout"): out.sprout = count(s, "sprout") * (int(s.draft.get("stop", 0)) - int(s.draft.get("sprout", 0)))  # +1 for each station beaten since, nothing at first (the user, 2026-12-16)
+	if bs.has("chain_reaction"): out.chain_reaction = count(s, "chain_reaction") * (plays.size())  # no limit (the user, 2026-12-16)
+	if bs.has("power_surge") and plays.any(func(p): return p.size() >= 5): out.power_surge = count(s, "power_surge") * (3)
+	if bs.has("spare_battery") and h is Dictionary: out.spare_battery = count(s, "spare_battery") * 2 * int(h.tosses)  # +2 each (the user, 2026-12-20; was +1)
+	if bs.has("under_pressure"): out.under_pressure = count(s, "under_pressure") * (pk.slot.filter(func(x): return x.kind == "full" and x.get("stack", []).size() >= pk.L.perSlot).size())
+	if bs.has("quiet_forest") and s.items.size() <= 12: out.quiet_forest = count(s, "quiet_forest") * (3)
+	if bs.has("sugar_rush") and full and plays.size() <= 2: out.sugar_rush = count(s, "sugar_rush") * (4)
+	if bs.has("rush_hour") and full: out.rush_hour = count(s, "rush_hour") * (3)
+	if bs.has("grand_opening"): out.grand_opening = count(s, "grand_opening") * (2 * cols)
+	if bs.has("constellation"): out.constellation = count(s, "constellation") * (stations.size())
+	if bs.has("high_rise"): out.high_rise = count(s, "high_rise") * (cards.filter(func(c): return c.tier == "CREATION").size())
+	if bs.has("booster") and not g.is_empty() and Mat.combo_tier(int(g.su.get("reactive", 0))) > 0: out.booster = count(s, "booster") * (1)
+	if bs.has("cross_pollination") and not g.is_empty(): out.cross_pollination = count(s, "cross_pollination") * (g.cp.values().filter(func(n): return Mat.combo_tier(int(n)) > 0).size())
+	if bs.has("layers") and Data.t("ELEMENT_SUIT_LABEL").keys().all(func(su): return cards.any(func(c): return c.pips.has(su))): out.layers = count(s, "layers") * (2)
+	for id in out.keys():
+		if out[id] == 0:
+			out.erase(id)
 	return out
 
 

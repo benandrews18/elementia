@@ -210,9 +210,9 @@ func _draw_mat() -> void:
 			draft._choice(page)
 		else:
 			_slots(cards, sc, page, room.row, open)
-		_place_ability(page, _edge_ability(choosing))
+		_place_ability(page, _edge_ability(choosing), sc)
 		_place_caps(page)
-		place_badges(page, _edge_badges(choosing), choosing)
+		place_badges(page, _edge_badges(choosing), choosing, sc.get("badges", {}))
 		y += page.size.y + 6  # the line right under it: the rest is the mat's (the user, 2026-11-28)
 		if choosing:
 			_draw_choosing(y)
@@ -663,8 +663,6 @@ func _caps(page: Control) -> void:
 	var on := Mat.caps_on(Game.state)
 	var most := int(Data.t("MAT_CAPSTONE_SLOTS"))
 	var head := "Pick up to %d capstones (%d of %d)" % [most, on.size(), most]
-	if Draft.on(Game.state):  # activated with elements in a challenge (the user, 2026-12-10)
-		head = "Activate up to %d with their elements (%d of %d)" % [most, on.size(), most]
 	var l := Tok.label("Capstones you craft show here. Pick up to %d for your mat." % most if owned.is_empty() else head, 13, Tok.CARD_INK, 800)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -701,9 +699,6 @@ func _caps(page: Control) -> void:
 				show_toast(msg)
 				hand._show_viewer())
 		list.add_child(card)
-		if Draft.on(Game.state) and not on.has(nm):
-			card.modulate = Color(0.72, 0.72, 0.72)
-			_activate_button(card, nm, cell)
 		if on.has(nm):
 			card.add_child(selected_ring(-Vector2(2, 2), cell + Vector2(4, 4)))
 			var t := Tok.tick(Color.WHITE, 24, Tok.OK, Tok.CARD)
@@ -751,28 +746,15 @@ func _run_cap(page: Control) -> void:
 	page.add_child(tap)
 
 
-## Activate on a capstone, for this challenge (DraftPay.activate).
-func _activate_button(card: Control, nm: String, cell: Vector2) -> void:
-	var b := Button.new()
-	b.theme_type_variation = &"ReadyButton"
-	b.add_theme_font_size_override("font_size", 14)
-	b.text = "Activate"
-	b.size = Vector2(84, 30)
-	b.position = Vector2((cell.x - b.size.x) / 2, cell.y - b.size.y - 4)
-	b.disabled = not DraftPay.can_activate(Game.state, nm)
-	b.set_meta("cmp", "caps:act:" + nm)
-	b.pressed.connect(func(): if App.current: activate(nm))
-	card.add_child(b)
-
-
-## Activates a capstone for this challenge (DraftPay.activate): its full
-## card shows, then shrinks onto its icon on the page's top edge (the user, 2026-12-11).
-func activate(nm: String) -> bool:
+## Activates a capstone for this challenge (DraftPay.activate): its button's window
+## shrinks and flies onto its icon on the page's top edge (the user, 2026-12-24).
+func activate(nm: String, win: CapConfirm = null) -> bool:
 	if not Game.draft_do(DraftPay.activate, [nm]):
 		return false
 	_redraw()
-	CardPop.open(App.current, nm).land_on(chip_nodes.get("cap:" + nm))
-	if Game.state.draft.has("press"):  # its button's cards to choose, over its card
+	if win:
+		win.land_on(chip_nodes.get("cap:" + nm))
+	if Game.state.draft.has("press"):  # its button's cards to choose
 		CardPick.show_on(App.current, "", "press")
 	return true
 
@@ -915,7 +897,7 @@ var _ability_w := 0.0  # the room it takes, the capstones after it
 ## The abilities first on the page's top edge, peeking out as the capstones
 ## do (the user, 2026-12-15): the always-on one (its station's icon), then
 ## the button's once activated (the capstone's picture); a tap pops that effect.
-func _place_ability(page: Control, cap: String) -> void:
+func _place_ability(page: Control, cap: String, sc: Dictionary) -> void:
 	_ability_w = 0.0
 	if cap == "":
 		return
@@ -937,6 +919,7 @@ func _place_ability(page: Control, cap: String) -> void:
 		if not keep(chip):
 			body.add_child(chip)
 		body.move_child(chip, page.get_index())
+		MatChips.mult_on(chip, int(sc.get("capMult", 0)) if kind == DraftCaps.mult_kind(cap) else 0)
 		chip_nodes["cap:" + cap] = chip  # the activated card lands on the button's; the count's bounces too
 		_ability_w += CAP_PX + 4
 
@@ -952,7 +935,7 @@ func _edge_badges(choosing: bool) -> Array:
 ## The badges peeking out from behind the page's top edge, from its right
 ## corner leftwards (the capstones start at the left; the user, 2026-12-05),
 ## closer together when there are more than fit beside the capstones. A tap: the Badges tab.
-func place_badges(page: Control, held: Array, choosing := false) -> void:
+func place_badges(page: Control, held: Array, choosing := false, mults := {}) -> void:
 	if held.is_empty():
 		return
 	for i in held.size():
@@ -972,6 +955,7 @@ func place_badges(page: Control, held: Array, choosing := false) -> void:
 		if not keep(b):
 			body.add_child(b)
 		body.move_child(b, page.get_index())
+		MatChips.mult_on(b, 0 if choosing else int(mults.get(id, 0)))
 
 
 var badge_chips := {}  # id: its BadgeView on the page's edge, kept between redraws
