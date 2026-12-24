@@ -1,5 +1,5 @@
 ## A station: the station's art behind
-## everything; the dark header (icon, name, its six elements, the crafted
+## everything; the walnut header (icon, name, its six elements, the crafted
 ## items folded into a bar); then the shop as cards with a pin and a Craft
 ## button under each. The page scrolls under the Quark bar.
 ## This file, top to bottom:
@@ -30,7 +30,7 @@ const TOP := QuarkTopBar.H
 var open_card := ""  # the shop card whose row is on the Crafting Bench (stationCardOpen); the side card's in the list view
 const NAME_PX := 18  # the names under the shop's cards (the user, 2026-11-27: 1.5x the Market's)
 const NAME_H := 42.0  # room for two lines
-const HEAD_H := 295.0  # the header's dark blue: the shop's title, then the crafted-items bar, to its foot
+const HEAD_H := 295.0  # the header: the shop's title, then the crafted-items bar, to its foot
 static var list_mode := false  # 📋: the shop as compact rows across the screen (the user, 2026-11-26: no side card; card view on every arrival)
 var _down := 0.0  # how far the header's lower part sits under its place in the scene
 var _seen := ""  # open_card at the last redraw
@@ -191,7 +191,7 @@ func _arrive_slide(c: Control, from: Vector2, delay: float) -> void:
 
 # ---- the header
 
-## The dark header: icon and name, the element chips, the crafted-items bar.
+## The walnut header: icon and name, the element chips, the crafted-items bar.
 ## Returns where the shop starts (page coordinates).
 func _header(page: Control, st: Dictionary, w: float) -> float:
 	_name(st, w)
@@ -239,6 +239,8 @@ func _elements(st: Dictionary, w: float) -> void:
 		var chip: Control = row[i]
 		chip.position.y = 98.8
 		chip.get_child(0).set_meta("cmp", "st:chip%d" % i)
+		if not Tok.wide():  # a tablet's is black, inside the white square
+			chip.get_node("Name").add_theme_color_override("font_color", Tok.WALNUT_INK)
 		var sym: String = Catalog.sorted_dice(st)[i]
 		chip.mouse_filter = MOUSE_FILTER_PASS  # a tap opens the Convert tray on it; a drag still scrolls
 		chip.gui_input.connect(_on_tap.bind(func(): if App.current: App.current.open_convert(sym)))  # the user: convert into it
@@ -259,8 +261,8 @@ static func title(l: Label, text: String, w: float) -> void:
 
 
 ## A white line, "ITEM SHOP", the crafted-items bar, then "TAP ON ITEMS TO
-## START CRAFTING" under it on the header's dark blue (the user, 2026-11-26;
-## all placed in the scene). Returns the blue's foot.
+## START CRAFTING" under it on the header's walnut (the user, 2026-11-26;
+## all placed in the scene). Returns its foot.
 func _shop_title(y: float) -> float:
 	$Scroll/Page/Head.offset_bottom = y  # anchored across: size.y would warn
 	return y

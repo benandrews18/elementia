@@ -382,7 +382,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	var em := Tok.icon(st.emoji, 31 * k)
 	em.position = Vector2(19, y + 0.8)
 	card.add_child(em)
-	var h2 := Tok.label(name, 19 * k, Tok.PARCH_INK, 800)
+	var h2 := Tok.label(name, 19 * k, Tok.WALNUT_INK, 800)
 	h2.position = Vector2(30 + 31 * k, y + 1 + 4 * (k - 1))
 	card.add_child(h2)
 	var tname = Game.ctx.get("tracked")
@@ -405,7 +405,8 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 		chip.position = Vector2(19 + i * (cw + 4), y)
 		chip.set_meta("sym", dice[i])  # the opening flies these to the Inventory
 		_opens(chip, "", dice[i])
-		chip.get_node("Name").add_theme_color_override("font_color", Tok.PARCH_TEXT)  # on parchment (the user, 2026-12-19)
+		if k <= 1:  # a tablet's is black, inside the white square
+			chip.get_node("Name").add_theme_color_override("font_color", Tok.WALNUT_INK)
 		card.add_child(chip)
 	y += (cw if k > 1 else cw + 13.8) + 11
 	if elements_only:  # Quick Rules: the card down to its elements
@@ -421,7 +422,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	rule.position = Vector2(19, y)
 	rule.size = Vector2(w - 38, 1)
 	rule.mouse_filter = MOUSE_FILTER_IGNORE
-	rule.draw.connect(func(): rule.draw_dashed_line(Vector2.ZERO, Vector2(rule.size.x, 0), Tok.LINE, 1, 4))
+	rule.draw.connect(func(): rule.draw_dashed_line(Vector2.ZERO, Vector2(rule.size.x, 0), Color(Tok.WALNUT_INK, 0.4), 1, 4))
 	card.add_child(rule)
 	var cap: Array = st.capstone
 	var done := Catalog.owns(Game.state, cap[1])
@@ -430,7 +431,7 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	cem.position = Vector2(19, y + 10 + 1.4)
 	card.add_child(cem)
 	_opens(cem, cap[1])
-	var cn := Tok.label(cap[1], 20, Tok.OK if done else Tok.PARCH_INK, 700)
+	var cn := Tok.label(cap[1], 20, Tok.OK if done else Tok.WALNUT_INK, 700)
 	_opens(cn, cap[1])
 	cn.visible = not boxed
 	cn.position = Vector2(19 + 28.5 + 12, y + 10 + 2)
@@ -441,9 +442,9 @@ static func station_card(name: String, w: float, boxed := false, flat_top := fal
 	return card
 
 
-## The card's parchment; hung: at the screen's top edge, its top corners square.
+## The card's walnut; hung: at the screen's top edge, its top corners square.
 static func _card_wood(card: Control, hung: bool) -> void:
-	var sb := Tok.box(Tok.PARCH_WINDOW, 16, 3, Tok.GOLD, 10, 6, Color(0, 0, 0, 0.45))  # parchment (the user, 2026-12-19; was wood)
+	var sb := Tok.box(Tok.WALNUT, 16, 3, Tok.GOLD, 10, 6, Color(0, 0, 0, 0.45))
 	if hung:
 		sb.border_width_top = 0
 		sb.corner_radius_top_left = 0

@@ -18,6 +18,8 @@ extends Resource
 @export var sunken := Color("#1c4257")  ## inset boxes
 @export var parchment := Color("#f2e6cc")  ## item card faces
 @export var parch_window := Color("#fcdf98")  ## a box drawn as the parchment windows' paper (panel_parchment.webp)
+@export var walnut := Color("#4a2e18")  ## the station header and the map's station card
+@export var walnut_ink := Color("#ffecc8")  ## the text on it
 @export var line := Color("#2a5a72")  ## borders
 @export var line2 := Color("#1c4257")
 

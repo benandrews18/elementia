@@ -18,6 +18,7 @@
 - Space Station's button never offers Cruise Ship.
 - The capstone button: a tap shows your capstone like any hand card, with a small window over the button to activate it. Activated, the window flies to its icon on the display.
 - Your badges and capstone show the multiplier they add right now, on their icons over the display.
+- Stations have a dark walnut header with light text, on the map's station card too: the element names are easy to read.
 - The results show your best display as it lay on the mat.
 - Item pictures are sharper on the big cards.
 - While the game loads you see the Elementia logo (was the Godot robot).
