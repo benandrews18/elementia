@@ -16,13 +16,18 @@ cut short by --quit-after prints nothing and must never count.
       the screens the last run shot are the new "before" (after an intended
       visual change)
 
-Exit code 0 only when everything passed.
+The tests that don't mind company run at the same time, each with its own
+user:// folder; the tutorial section and the redraw budget run alone (their
+timing slips). Exit code 0 only when everything passed.
 """
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 GODOT = r"C:/Users/benan/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
@@ -33,19 +38,37 @@ BEFORE, AFTER = ROOT / "build/before", ROOT / "build/after"
 def godot_test(name: str, scene: str, pass_re: str, frames: int, extra=()) -> bool:
     t = time.time()
     cmd = [GODOT, "--headless", "--path", str(ROOT), "--quit-after", str(frames), scene, *extra]
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)  # check lines carry emoji
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:  # its user:// is in here, not the PC's own save
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",  # check lines carry emoji
+                           timeout=900, env={**os.environ, "APPDATA": home})
     out = r.stdout + r.stderr
     # A node freed inside its own tap: a crash or freeze on phones (the to-do details, 2026-11-28)
     errors = [l for l in out.splitlines() if "SCRIPT ERROR" in l or l.startswith("FAIL") or "while a signal is being emitted" in l
               or "Resource file not found" in l]  # a picture gone (map_tablet, 2026-12-20: its name is built in code)
     ok = r.returncode == 0 and re.search(pass_re, out, re.M) is not None and not errors
-    print(f"{'PASS' if ok else 'FAIL'}  {name}  ({time.time() - t:.0f}s)")
-    if errors:
-        for l in errors[:8]:
-            print("      " + l)
-    elif not ok:
-        print(f"      no pass line (exit {r.returncode}): it stopped early, at the frame limit or on a wait that never ended")
+    lines = [f"{'PASS' if ok else 'FAIL'}  {name}  ({time.time() - t:.0f}s)"] + ["      " + l for l in errors[:8]]
+    if not ok and not errors:
+        lines.append(f"      no pass line (exit {r.returncode}): it stopped early, at the frame limit or on a wait that never ended")
+    print("\n".join(lines), flush=True)  # one print: tests end side by side
     return ok
+
+
+def together(tests: list) -> bool:
+    with ThreadPoolExecutor(6) as pool:
+        return all(list(pool.map(lambda t: godot_test(*t), tests)))
+
+
+def play_test(sections: list) -> tuple:
+    return (f"play test ({', '.join(sections)})", "res://tests/ui_play.tscn", r"^ui_play: PASS", 20000, ["--", "--only", ",".join(sections)])
+
+
+def play_groups() -> list:
+    """Every section of ui_play.gd but the tutorial, in 4 groups that take about as long; a new one joins the last."""
+    line = re.search(r'var parts: Array = \[(.*?)\]', (ROOT / "tests/ui_play.gd").read_text(encoding="utf-8")).group(1)
+    groups = [["run", "final_score", "market", "todo"], ["cards", "items", "settings", "welcome", "quick", "pins", "tips"],
+              ["draft"], ["layouts", "collections", "missions", "dev"]]
+    groups[-1] += [p for p in re.findall(r'"(\w+)"', line) if p != "tutorial" and not any(p in g for g in groups)]
+    return groups
 
 
 LAST = ROOT / "build/after/last_shot.txt"  # the states the last run shot (what accept takes)
@@ -90,8 +113,18 @@ def main() -> int:
         print(__doc__)
         return 2
     only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else ""
-    ok = godot_test("rules parity", "res://tests/parity.tscn", r"^parity: (\d+)/\1 steps match, 0 differ", 600)
-    ok &= godot_test("rule tests", "res://tests/rules_test.tscn", r"^rules_test: PASS", 600)
+    tests = [("rules parity", "res://tests/parity.tscn", r"^parity: (\d+)/\1 steps match, 0 differ", 600),
+             ("rule tests", "res://tests/rules_test.tscn", r"^rules_test: PASS", 600)]
+    everything = mode in ("full", "release")
+    if everything:
+        tests += [play_test(g) for g in play_groups()]
+        tests.append(("ability boxes fit", "res://tests/ability_fit.tscn", r"^ability_fit: PASS", 3000))
+    elif only:
+        tests.append(play_test(only.split(",")))
+    ok = together(tests)
+    if everything:
+        ok &= godot_test(*play_test(["tutorial"]))
+        ok &= godot_test("redraw budget", "res://tests/perf.tscn", r"^perf: PASS", 3000)
     if mode == "release":
         ok &= screens()
     elif "--screens" in sys.argv:
@@ -100,13 +133,6 @@ def main() -> int:
         ok &= screens(tuple(n for n in names.split(",") if n))
     else:
         print("SKIP  screens (add --screens [names] when a look changed; all of them: release)")
-    if mode in ("full", "release") or only:
-        label = "play test" + (f" ({only})" if only and mode == "fast" else "")  # full / release: all of it
-        ok &= godot_test(label, "res://tests/ui_play.tscn", r"^ui_play: PASS", 20000,
-                         ["--", "--only", only] if only and mode == "fast" else [])
-    if mode in ("full", "release"):
-        ok &= godot_test("redraw budget", "res://tests/perf.tscn", r"^perf: PASS", 3000)
-        ok &= godot_test("ability boxes fit", "res://tests/ability_fit.tscn", r"^ability_fit: PASS", 3000)
     print("ALL PASSED" if ok else "SOMETHING FAILED")
     return 0 if ok else 1
 
