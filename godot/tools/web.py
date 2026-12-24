@@ -11,6 +11,7 @@ master to the same GitHub repo's `source` branch as the source backup
 (never master to main). Stops before changing anything if the checks fail
 or either repo has uncommitted work.
 """
+import hashlib
 import re
 import shutil
 import subprocess
@@ -56,6 +57,7 @@ def build() -> None:
         data.write_bytes(src)
     if not (OUT / "index.pck").exists():  # Godot can exit 0 after a failed export
         sys.exit("Export failed: no index.pck (read Godot's errors above)")
+    shutil.copyfile(ROOT / "assets/app_icon/loading.png", OUT / "index.png")  # Godot writes it six times bigger
     stamp(OUT, time.strftime("%Y%m%d%H%M%S"))
     (OUT / "sw.js").write_text(SW_OFF, encoding="utf-8")
     print(f"Built {OUT} ({sum(f.stat().st_size for f in OUT.iterdir()) / 1e6:.1f} MB)")
@@ -65,14 +67,20 @@ def stamp(out: Path, v: str) -> None:
     """Every file but index.html renamed index-<v>.* and the page pointed at
     them: a device that opened an older build can't keep running its cached
     files (the user, 2026-11-28). index.html itself is re-checked by browsers
-    (GitHub Pages: 10 minutes)."""
-    for f in out.iterdir():
-        if f.name != "index.html" and f.name.startswith("index."):
-            f.rename(out / ("index-" + v + f.name[len("index"):]))
+    (GitHub Pages: 10 minutes). The engine's own files (.js, .wasm: over half
+    of the download) are index-e<their hash>.*, so an update downloads only
+    the game's again (2026-12-24)."""
+    engine = [out / "index.js", out / "index.wasm", *sorted(out.glob("index.audio*.js"))]
+    e = "e" + hashlib.sha256(b"".join(f.read_bytes() for f in engine)).hexdigest()[:12]
+    for f in list(out.iterdir()):
+        if f.name.startswith("index.") and f.name != "index.html":
+            f.rename(out / (f"index-{e if f in engine else v}" + f.name[len("index"):]))
     page = (out / "index.html").read_text(encoding="utf-8")
-    page = re.sub(r"""(["'])index\.""", lambda m: m.group(1) + "index-" + v + ".", page)
-    page = page.replace('"executable":"index"', f'"executable":"index-{v}"')
-    assert f'"executable":"index-{v}"' in page and f'src="index-{v}.js"' in page, "the export's page changed shape: check stamp()"
+    page = re.sub(r"""(["'])index\.(js|wasm)(?=["'])""", rf"\1index-{e}.\2", page)
+    page = re.sub(r"""(["'])index\.""", rf"\1index-{v}.", page)
+    page = page.replace('"executable":"index"', f'"executable":"index-{e}","mainPack":"index-{v}.pck"')
+    for part in (f'"executable":"index-{e}"', f'src="index-{e}.js"', f'"index-{e}.wasm":', f'"index-{v}.pck":'):
+        assert part in page, f"the export's page changed shape: check stamp() ({part})"
     (out / "index.html").write_text(page, encoding="utf-8")
 
 

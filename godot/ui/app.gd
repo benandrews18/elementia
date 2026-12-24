@@ -873,7 +873,8 @@ func _final_check() -> void:
 ## the new screen, dims, then the dark lifts off it. Nothing waits: taps go to the new screen.
 ## Once a frame (a panel closing as the screen changes: one dip).
 func dip() -> void:
-	if not Juice.on() or not is_inside_tree() or DisplayServer.get_name() == "headless" or Engine.get_process_frames() == _dip_frame:
+	if not Juice.on() or not is_inside_tree() or DisplayServer.get_name() == "headless" or Engine.get_process_frames() == _dip_frame \
+			or Engine.get_frames_drawn() == 0:  # the launch: nothing on screen to fade from
 		return
 	_dip_frame = Engine.get_process_frames()
 	var img := get_viewport().get_texture().get_image()
