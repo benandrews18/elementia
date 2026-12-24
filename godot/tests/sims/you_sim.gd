@@ -1,14 +1,23 @@
-## Quick Draft played the way the user plays it (habits read from their shared runs in playtests/,
-## 2026-12-20): Tier IV and galactic packs always taken, cards and packs that suit the deck, the
-## weakest 2-3 cards sold after each station, the hardest station of the 3 more than half the time,
-## the capstone's button whenever it can be paid.
-##   Godot_console.exe --headless --path godot --quit-after 400000 res://tests/sims/you_sim.tscn -- --runs 40 --seed 1
-##     [--cap Robot] [--stops 1000,3500,...] [--grow 1,2,3] [--full]
-## One JSON line a run: {cap, q: each score, st: [challenge, to beat, scored], at: the challenge each stop was passed}.
+## Draft & Craft played the way the user plays it, from all their shared runs (playtests/, 2026-12-24;
+## you_habits.json: tools/read_runs.py). A challenge: the capstone's button when it can be paid, the cards that don't
+## fit the plan discarded, one card drawn with an element, then everything that scores together in one play.
+## Between them: the card that makes the deck score most (their matching cards, silver and gold), the cards the deck
+## doesn't use sold, badges and galactic effects as often as they take them, each of the 3 stations alike.
+##   Godot_console.exe --headless --path godot --quit-after 400000 res://tests/sims/you_sim.tscn -- --runs 8 --seed 1
+##     [--cap Robot] [--badge layers: held from the start, never swapped out] [--stops 1000,3500,...] [--grow 1,2,3]
+## One JSON line a run: {cap, q: each score, st: [challenge, to beat, scored], at: the challenge each stop was passed,
+## press: button presses, deck, badges, el: elements left, cards: {played: [times, share of the score lost without it]},
+## worth: {badge: [times, gain, times, gain]} to challenge 6 and after: how much more the same display scores with it
+## (0.25: a quarter more), button: the same for an active Robot's, Fruit Cake's or Ecosystem's button}. Next to the real runs: read_runs.py <output>.
 extends "res://tests/sims/draft_sim.gd"
 
-const STATION_ODDS := [0.2, 0.25, 0.55]  # easiest to hardest: 19 choices in 4 runs
-const KEEP := 12  # their decks end at 13 to 16 cards
+const KEEP := 12  # their decks end at 10 to 20 cards
+const WEAK := 0.06  # a card adding less than this share of the play is discarded for a new one
+const AFTER := ["Homestead", "Ecosystem"]  # buttons pressed once the cards are down: they need the display or the discards
+
+var habits: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/sims/you_habits.json"))
+var forced := ""  # --badge
+var pressed := 0
 
 
 func _ready() -> void:
@@ -17,7 +26,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	seed(int(_arg(args, "--seed", "1")))
 	skill = "good"
-	P.whole_play = true
+	forced = _arg(args, "--badge", "")
 	for k in [["--stops", "DRAFT_STOPS"], ["--grow", "DRAFT_GROW_AT"]]:
 		var v := _arg(args, k[0], "")
 		if v != "":
@@ -33,7 +42,10 @@ func _ready() -> void:
 		while Draft.phase(s) == "packs":
 			DraftPacks.open_start_pack(s)
 		Draft.welcome(s)
-		var out := {"cap": mine, "q": [], "st": [], "at": []}
+		if forced != "":
+			Badges.add(s, forced)
+		pressed = 0
+		var out := {"cap": mine, "q": [], "st": [], "at": [], "cards": {}, "worth": {}, "button": []}
 		while not s.ended and int(s.draft.n) <= 45:
 			_settle()
 			if s.ended:  # past the finish at a station: the board ends it
@@ -42,9 +54,8 @@ func _ready() -> void:
 			var stop := int(s.draft.get("stop", 0))
 			Game.start_draft_check()
 			Game.deal_hand()
-			for i in 2:  # the button before the cards or, if it needs some down or discarded, after
-				_press()
-				_play_hand(false)
+			_play_hand(false)
+			_measure(out)
 			var total: float = Game.mat_score().total
 			var foe = DraftStations.rival(s, int(s.visits))
 			if foe != null:
@@ -55,22 +66,163 @@ func _ready() -> void:
 				out.at.append(n)
 		out.won = s.draft.get("won", false)
 		out.deck = s.items.size()
-		out.o = s.draft.rounds.map(func(r): return r.o.id)
+		out.press = pressed
+		out.badges = Badges.held(s)
+		out.el = s.elements.values().reduce(func(a, n): return a + int(n), 0)
 		print("RUN ", JSON.stringify(out))
 	print("you_sim: DONE")
 	get_tree().quit(0)
 
 
-func _press() -> void:
+## The button, if it can be paid: before the cards, or `after` them.
+func _press(after: bool) -> void:
 	for c in Mat.caps_owned(s):
-		if DraftPay.activate(s, c):
-			for i in 4:
-				var opts: Array = DraftCaps.press_cards(s)
-				if opts.is_empty():
-					break
-				opts.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
-				DraftCaps.press_pick(s, opts[0])
-			DraftCaps.press_done(s)
+		if AFTER.has(c) != after or not DraftPay.activate(s, c):
+			continue
+		pressed += 1
+		for i in 4:
+			var opts: Array = DraftCaps.press_cards(s)
+			if opts.is_empty():
+				break
+			var on: Array = opts.filter(func(n): return s.mat.has(n))
+			var of: Array = opts if on.is_empty() else on
+			of.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
+			DraftCaps.press_pick(s, of[0])
+		DraftCaps.press_done(s)
+
+
+## The best single play of these cards on `st`'s display, [cards, score]: cards added one by one, the best first,
+## starting from nothing or from a station's or colour's cards (3 of a kind score only once all 3 are there).
+func _plan(st: Dictionary, pool: Array) -> Array:
+	var cards: Array = pool.filter(func(n): return Mat.card(st, n) != null)
+	var by := {}
+	for n in cards:
+		var c: Dictionary = Mat.card(st, n)
+		for k in c.stations + c.pips:
+			if not by.get(k, []).has(n):  # a card with two icons of a colour: once
+				by[k] = by.get(k, []) + [n]
+	var seeds: Array = by.values().filter(func(g): return g.size() >= 3)
+	seeds.sort_custom(func(a, b): return a.size() > b.size())
+	var best := [[], float(Mat.score(Mat.on_mat(st), st, {}).total)]
+	var seen := {}  # the same cards from another start: the rest would be the same too
+	for g in [[]] + seeds.slice(0, 2):
+		var cur: Array = g.duplicate()
+		cur.sort_custom(func(a, b): return Mat.card(st, a).points > Mat.card(st, b).points)
+		while not cur.is_empty() and not Hand.fits(st, cur):
+			cur.pop_back()
+		var total: float = Hand.score_after(st, {}, cur).total if not cur.is_empty() else best[1]
+		if total > best[1]:
+			best = [cur.duplicate(), total]
+		var worse := 0
+		for k in cards.size():
+			var key := cur.duplicate()
+			key.sort()
+			if seen.has(key) or worse > 2:
+				break
+			seen[key] = true
+			var pick := ""
+			var top := -1.0
+			for n in cards:
+				var sc = null if cur.has(n) else Hand.score_after(st, {}, cur + [n])
+				if sc != null and sc.total > top:
+					pick = n
+					top = sc.total
+			if pick == "":
+				break
+			cur.append(pick)
+			worse = 0 if top > total else worse + 1
+			total = maxf(total, top)
+			if top > best[1]:
+				best = [cur.duplicate(), top]
+	return best
+
+
+func _play_hand(_final: bool) -> void:
+	Game.deal_hand()
+	var h: Dictionary = s.hand
+	_press(false)
+	for guard in 30:
+		var plan := _plan(s, h.hand)
+		if h.tosses > 0 and not h.deck.is_empty():  # what the play doesn't need, for new cards
+			var out: Array = h.hand.filter(func(n):
+				if not plan[0].has(n):
+					return true
+				var less = Hand.score_after(s, {}, plan[0].filter(func(x): return x != n)) if plan[0].size() > 1 else null
+				return less != null and plan[1] - less.total < WEAK * plan[1])
+			if not out.is_empty() and Hand.discard(h, out, s) == "":
+				continue
+		if Hand.pulls(h, s) > 0 and h.hand.size() < Hand.most():  # an element for the card that helps most
+			var best := ["", "", plan[1] * (1.0 + WEAK)]
+			for sym in s.elements.keys():
+				for n in Hand.suit_cards(h, sym, s) if Catalog.count(s, sym) >= 1 else []:
+					var sc = Hand.score_after(s, {}, plan[0] + [n])
+					if sc != null and sc.total > best[2]:
+						best = [sym, n, sc.total]
+			if best[0] != "" and Hand.suit_draw(h, s, best[0], best[1]) == "":
+				continue
+		if plan[0].is_empty() or Hand.play(h, s, plan[0]) != "":
+			break
+	_press(true)
+
+
+## How often gathering there gives a colour the button still needs.
+func _brings(station: String, short: Array) -> int:
+	return DraftPay.station_suits(station).filter(func(su): return short.has(su)).size()
+
+
+## What each card, badge and the button add to the display just made.
+func _measure(out: Dictionary) -> void:
+	var on := func(t: Dictionary) -> float: return Mat.score(Mat.on_mat(t), t, {}).total
+	var total: float = on.call(s)
+	if total <= 0:
+		return
+	for c in s.mat:
+		var t := s.duplicate()
+		t.mat = s.mat.filter(func(n): return n != c)
+		t.matPlays = s.matPlays.map(func(p): return p.filter(func(n): return n != c))
+		var k: Array = out.cards.get(c, [0, 0.0])
+		out.cards[c] = [k[0] + 1, snappedf(k[1] + 1.0 - on.call(t) / total, 0.001)]
+	var held: Array = Badges.held(s)
+	var late := 0 if int(s.draft.n) <= 6 else 2
+	for b in Data.t("BADGES").filter(func(x): return x.kind == "score").map(func(x): return x.id):
+		var t := s.duplicate()
+		t.draft = s.draft.duplicate()
+		t.draft.badges = held.filter(func(x): return x != b) if held.has(b) else held + [b]
+		var other: float = on.call(t)
+		if minf(other, total) <= 0:
+			continue
+		var k: Array = out.worth.get(b, [0, 0.0, 0, 0.0])
+		k[late] += 1
+		k[late + 1] = snappedf(k[late + 1] + (total / other if held.has(b) else other / total) - 1.0, 0.001)
+		out.worth[b] = k
+	if not Mat.caps_on(s).is_empty() and ["Robot", "Fruit Cake", "Ecosystem"].has(DraftCaps.cap(s)):
+		var t := s.duplicate()
+		t.capsOn = []
+		out.button.append(snappedf(total / maxf(1.0, on.call(t)) - 1.0, 0.001))
+
+
+## What the deck scores with all its cards at hand, `add` taken (or a level up).
+func _deck_score(add := "") -> float:
+	var st := s.duplicate(true)
+	st.mat = []
+	st.matPlays = []
+	st.capsOn = []
+	st.order = null
+	st.erase("hand")
+	if add != "":
+		Draft.add_card(st, add)
+	return _plan(st, st.items.filter(func(n): return not DraftCaps.is_cap(st, n)))[1]
+
+
+## One of `of`, as often as the user takes it when it's offered.
+func _by_habit(kind: String, of: Array) -> String:
+	var odds: Array = of.map(_rate.bind(kind))
+	var r: float = randf() * odds.reduce(func(a, x): return a + x, 0.0)
+	for i in of.size():
+		r -= odds[i]
+		if r <= 0:
+			return of[i]
+	return of[-1]
 
 
 ## How well a pack suits the deck.
@@ -89,7 +241,11 @@ func _settle() -> void:
 		if s.ended:
 			return
 		if not DraftPay.gathering(s).is_empty():
-			DraftPay.gather(s, DraftPay.gathering(s).opts[0])
+			var short: Array = DraftPay.lacks(s, DraftPay.cap_price(DraftCaps.cap(s)))
+			var of: Array = DraftPay.gathering(s).opts.duplicate()
+			of.shuffle()
+			of.sort_custom(func(a, b): return _brings(a, short) > _brings(b, short))
+			DraftPay.gather(s, of[0])
 			continue
 		if not DraftPath.prize(s).is_empty():  # the board's finds: every card
 			DraftPath.take_prize(s)
@@ -101,17 +257,23 @@ func _settle() -> void:
 				DraftPacks.choose_pack(s, ps[0].name)
 			"sell":
 				var out := []
-				var deck: Array = s.items.filter(func(n): return DraftPay.sellable(s, n))
+				var st := s.duplicate(true)
+				st.merge({"mat": [], "matPlays": [], "order": null, "capsOn": []}, true)
+				st.erase("hand")
+				var used: Array = _plan(st, s.items.filter(func(n): return DraftPay.sellable(s, n)))[0]
+				var deck: Array = s.items.filter(func(n): return DraftPay.sellable(s, n) and not used.has(n))
 				deck.sort_custom(func(a, b): return _worth(a) < _worth(b))
-				for n in deck.slice(0, mini(DraftPay.most_sold(s), maxi(0, deck.size() - KEEP))):
-					if DraftPay.sale_fits(out + [n]):
+				var most := mini(DraftPay.most_sold(s), maxi(0, s.items.size() - 1 - KEEP))
+				for n in deck:
+					if out.size() < most and DraftPay.sale_fits(out + [n]):
 						out.append(n)
 				DraftPay.sell(s, out)
 				if Draft.phase(s) == "sell":
 					DraftPay.sell(s, [])
 			"stations":
-				var r := randf()
-				DraftStations.choose_station(s, s.draft.opts[0 if r < STATION_ODDS[0] else 1 if r < STATION_ODDS[0] + STATION_ODDS[1] else -1])
+				var odds: Array = habits.station
+				var r: float = randf() * (odds[0] + odds[1] + odds[2])
+				DraftStations.choose_station(s, s.draft.opts[mini(0 if r < odds[0] else 1 if r < odds[0] + odds[1] else 2, s.draft.opts.size() - 1)])
 			"ready":
 				return
 			_:
@@ -123,22 +285,34 @@ func _one() -> void:
 	match Draft.phase(s):
 		"map": Draft.advance(s)
 		"badges":
-			var sc: Array = s.draft.opts.filter(func(b): return Data.t("BADGE_BY_ID")[b].kind == "score")
-			for b in sc + s.draft.opts:
-				if DraftStations.choose_badge(s, b, str(Badges.held(s)[0]) if Badges.full(s) else ""):
+			var of: Array = s.draft.opts.duplicate()
+			while not of.is_empty() and not (Badges.full(s) and randf() < habits.pass_full):
+				var b := _by_habit("badge", of)
+				of.erase(b)
+				var held: Array = Badges.held(s).filter(func(x): return x != forced)
+				held.sort_custom(func(x, y): return _rate(x) < _rate(y))
+				if DraftStations.choose_badge(s, b, held[0] if Badges.full(s) else ""):
 					return
 			DraftStations.choose_badge(s, "")
 		"galactic":
-			DraftGalactic.choose_galactic(s, s.draft.opts[0])
+			DraftGalactic.choose_galactic(s, _by_habit("galactic", s.draft.opts))
 			while s.draft.has("cosmic") and not DraftGalactic.cosmic_cards(s).is_empty():
 				var cs: Array = DraftGalactic.cosmic_cards(s)
 				cs.sort_custom(func(a, b): return _worth(a) > _worth(b))
 				DraftGalactic.cosmic_card(s, cs[-1] if s.draft.cosmic.id == "black_hole" else cs[0])
 			DraftGalactic.cosmic_done(s)
 		"cards":
-			var best: Array = s.draft.opts.filter(func(c): return DraftPay.can_buy(s, c))
-			best.sort_custom(func(a, b): return _worth(a) > _worth(b))
-			if best.is_empty():
+			var best := ["", _deck_score()]
+			for c in s.draft.opts.filter(func(c): return DraftPay.can_buy(s, c)):
+				var v := _deck_score(c) + 0.1 * _worth(c)
+				if v > best[1]:
+					best = [c, v]
+			if best[0] == "":
 				DraftPacks.skip(s)
 			else:
 				DraftPacks.choose_card(s, best[0])
+
+
+func _rate(b: String, kind := "badge") -> float:
+	var h: Array = habits[kind].get(b, [0, 1])
+	return (h[0] + 0.5) / (h[1] + 1.0)
