@@ -222,17 +222,16 @@ func open_card(name: String) -> void:
 		screen.select(name)
 
 
-## A named collection complete on the mat that
-## was never found: "New collection!", once nothing else is on screen (not
-## during a Lock-In or the Market's moment); the next one after it's added.
+## Collections complete on the mat that were never found: their window, once
+## nothing else is on screen (not during a Lock-In or the Market's moment).
 func _collection_found() -> void:
 	if Game.state.get("mode") in [null, "mission"] or Game.ctx.get("lockInCommitted") or market_playing or Game.ctx.get("comboLab") or Game.ctx.get("demo"):
 		return
 	if window_open():
 		return  # something's open; the next change tries again
-	var c = Progress.undiscovered_on_mat()
-	if c != null:
-		CollectionFound.show_on(self, c)
+	var cols := Progress.undiscovered_on_mat()
+	if not cols.is_empty():
+		CollectionFound.show_on(self, cols)
 
 
 # ---- Back and windows

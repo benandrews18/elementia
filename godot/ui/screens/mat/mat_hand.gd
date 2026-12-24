@@ -394,21 +394,22 @@ func hand_play() -> void:
 	if gain == null:
 		mat.show_toast(Hand.play(h, Game.state, played))  # why not (changes nothing)
 		return
-	var found: Array = Util.get_or(Progress.prefs, "everUnlockedMatCollections", [])
-	var fresh: Array = Hand.score_after(Game.state, Game.ctx, played).cols.filter(func(c): return not found.has(c.id))
-	if not fresh.is_empty() and App.current and not Game.ctx.get("demo"):  # a collection found: its reveal first, then the count
-		mat.playing = true
-		for col in fresh:
-			await CollectionFound.show_on(App.current, col).closed
-			if not is_instance_valid(mat):
-				return
-			await get_tree().process_frame  # its Add discovers it after closing
-			if not is_instance_valid(mat):
-				return
-		mat.playing = false
-		if not is_same(Game.check_hand(), h):
-			return
 	var tg := Mat.together(Mat.on_mat({"mat": played}), {"matPlays": [played]})
+	if App.current and not Game.ctx.get("demo"):  # the collections it completes: their window first, then the count
+		var had := Mat.completed_in(Mat.on_mat(Game.state)).map(func(c): return c.id)
+		var made: Array = Hand.score_after(Game.state, Game.ctx, played).cols.filter(func(c): return not had.has(c.id) or not Progress.is_found(c.id))
+		if not made.is_empty():
+			mat.playing = true
+			await CollectionFound.show_on(App.current, made, tg.cols.map(func(c): return c.id)).closed
+			if not is_instance_valid(mat):
+				return
+			await get_tree().process_frame
+			if not is_instance_valid(mat):
+				return
+			mat.playing = false
+			if not is_same(Game.check_hand(), h):
+				return
+		tg.cols = []  # shown already; Quick Rules has no window: its banner says them
 	if not (tg.combos.is_empty() and tg.complete.is_empty() and tg.cols.is_empty()):
 		mat.playing = true  # the reveal: no redraws, no second Play
 		var banner := _together_banner(tg)
@@ -455,7 +456,7 @@ func hand_play() -> void:
 ## The window a play's own combos show in, in the middle of the screen: each
 ## line the icons it's made of, then its name, like a card hand's: a station's
 ## set ("Triple" ... "Decuple"), a shared component ("3 of a Kind"), a suit
-## ("Flush"); a whole recipe or collection by its own. The fewest icons on top;
+## ("Flush"); a whole recipe (in Quick Rules a collection too) by its own. The fewest icons on top;
 ## the lines come in one after another (the user, 2026-12-03).
 func _together_banner(tg: Dictionary) -> Control:
 	const ICON := 32.0

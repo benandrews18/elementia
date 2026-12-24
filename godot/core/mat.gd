@@ -300,6 +300,17 @@ static func completed_in(cards: Array) -> Array:
 	return out
 
 
+## The station whose whole set this collection is ("Bakery Complete"), or "".
+static func station_of(col: Dictionary) -> String:
+	if not String(col.name).ends_with(" Complete"):
+		return ""
+	var nm := String(col.name).trim_suffix(" Complete")
+	for st in Data.t("STATION_BG"):
+		if String(st).trim_prefix("The ") == nm:
+			return st
+	return ""
+
+
 ## What the check's plays made by themselves ("anything you make in one
 ## play counts twice", the user 2026-11-23): for each play in s.matPlays
 ## whose cards are all in `cards`, its combos, the items complete within it

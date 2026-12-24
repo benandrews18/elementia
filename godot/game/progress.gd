@@ -323,13 +323,14 @@ func _found() -> Array:
 	return prefs.everUnlockedMatCollections
 
 
-## A collection complete on the mat that hasn't been discovered yet (the
-## screen shows "New collection!"), or null.
-func undiscovered_on_mat() -> Variant:
-	for c in Mat.completed_in(Mat.on_mat(Game.state)):
-		if not _found().has(c.id):
-			return c
-	return null
+func is_found(id: String) -> bool:
+	return _found().has(id)
+
+
+## The collections complete on the mat that haven't been discovered yet
+## (CollectionFound shows them).
+func undiscovered_on_mat() -> Array:
+	return Mat.completed_in(Mat.on_mat(Game.state)).filter(func(c): return not is_found(c.id))
 
 
 ## "Add to Collections": discovered for good, one Star.

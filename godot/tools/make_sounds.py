@@ -202,6 +202,11 @@ def main():
         save(f"hub_map{i + 1}", lowpass(mix(*[(at * k, much, brush(0.035, 400, 1500 + 120 * j, 0.002, 110)) for j, (at, much) in enumerate(crinkle)],
                                             (0, 0.25, brush(0.22, 250, 800, 0.05, 14))), 1800))
         save(f"hub_draw{i + 1}", lowpass(mix((0, 1, brush(0.09, 300, 1200 * k, 0.02, 45)), (0.03, 0.6, wood(294 * k, 0.07, 55, 0))), 1600))
+    # A station's whole set: the fanfare's bars, a longer run up to a held chord.
+    # (Last: its noise comes after the others', which stay as they were.)
+    save("station_set", mix((0, 0.5, thump), *[(i * 0.085, 0.8, wood(f, 0.26, 15)) for i, f in enumerate([C5, E5, G5, A5])],
+                            (0.36, 0.7, thump), *[(0.36 + i * 0.012, 0.7, wood(f, 0.95, 4.5)) for i, f in enumerate([C5, G5, C6, E6])],
+                            *[(0.46 + i * 0.075, 0.1, twinkle(f * 2, 0.2, 18)) for i, f in enumerate([C6, E6, C6 * 1.5])]))
     print("sounds:", ", ".join(sorted(p.stem for p in OUT.glob("*.wav"))))
 
 

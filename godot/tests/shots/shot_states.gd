@@ -15,7 +15,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"welcome", "welcome_new", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
 	"mouse_bl", "mouse_tl", "mouse_c", "mouse_br", "hint_badge", "hint_open", "tut_intro", "tut_elements", "tut_coach",
-	"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_preview_full", "hand_flood", "hand_full", "viewer_big", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "mat_cave", "mat_grand", "chips_full",
+	"layouts", "coll_run", "coll_menu", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_preview_full", "hand_flood", "hand_full", "viewer_big", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "made_new", "made_many", "made_known", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "mat_cave", "mat_grand", "chips_full",
 	"dev_tools", "dev_jump", "dev_inv", "dev_snaps", "history_dev"]
 
 
@@ -806,7 +806,7 @@ func _ready() -> void:
 		"tut_coach":  # the first-play tutorial's Roll step: Mouse docked away from it, Skip under him
 			await get_tree().process_frame
 			app.mouse.coach(3, "Every visit you roll the station's dice. Tap [b]Roll[/b]!", app.hub.button("home"), false, false)
-		"layouts", "coll_run", "coll_menu", "coll_found", "clue_box", "clue_card":  # from tests/fixtures/collections_prefs.json
+		"layouts", "coll_run", "coll_menu", "clue_box", "clue_card":  # from tests/fixtures/collections_prefs.json
 			Progress.prefs.merge(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/collections_prefs.json")), true)
 			match state:
 				"layouts":  # the Combo Lab's (the run's mat is locked in)
@@ -818,9 +818,6 @@ func _ready() -> void:
 					CollectionsWindow.from_button(DisplayMatScreen.find_cmp(app.panel_node.body, "hand:collections").get_global_rect())
 				"coll_menu":
 					CollectionsWindow.show_on(app, true)
-				"coll_found":  # Alloys complete on the mat, never found
-					Progress.prefs.everUnlockedMatCollections = ["bedrock", "fruits"]
-					Game.state_changed.emit()
 				"clue_box", "clue_card":  # a gift (a clue to People Power: Canoe known, Bicycle new)
 					var c: Dictionary = Mat.collections().filter(func(x): return x.id == "people-power")[0]
 					var co := ClueOpen.show_on(app, [{"c": c, "item": "Bicycle", "known": ["Canoe", "Bicycle"], "discovered": true}])
@@ -918,6 +915,17 @@ func _ready() -> void:
 				{"kind": "component", "name": "Steel", "k": 3}, {"kind": "suit", "name": su0, "k": 10}],
 				"complete": ["Bridge"], "cols": [Mat.collections()[0]]})
 			await get_tree().create_timer(1.0).timeout
+		"made_new", "made_many", "made_known":  # the collections a play completed
+			app.lab_flow.open_combo_lab()
+			app.lab_flow.start_challenge_test(12)
+			for c in app.get_children():
+				if c is OrderInfo:
+					c.queue_free()
+			var ids: Array = {"made_new": ["fruits", "old-growth-complete"], "made_known": ["fruits"], "made_many": ["fruits", "alloys", "bedrock", "beach-town", "metal-works", "greenhouse-complete"]}[state]
+			var cols := Mat.collections().filter(func(c): return ids.has(c.id))
+			Progress.prefs.everUnlockedMatCollections = ["fruits", "bedrock"]
+			CollectionFound.show_on(app, cols)
+			await get_tree().create_timer(0.7 if state == "made_known" else 2.0).timeout
 		"play_together", "hand_preview":  # a station's three cards picked: the preview's combo and score (hand_preview); Play: their own combo shows before they fly
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))

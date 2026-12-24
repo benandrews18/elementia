@@ -311,6 +311,9 @@ func _craft_and_pins() -> void:
 			s.elements[el] = Catalog.count(s, el) + 5
 	check(not Game.craft(costly), "%s: craft() refuses without paying its suit cost" % costly)
 
+	var sets := Mat.collections().map(Mat.station_of).filter(func(st): return st != "")
+	check(sets.size() == 8 and Data.t("STATION_BG").keys().all(func(st): return sets.has(st)), "each station has its Complete collection")
+
 	# Collections: discovery pays a Star; clues cost Stars and can discover
 	s = fresh()
 	s.visits = 19
@@ -319,9 +322,9 @@ func _craft_and_pins() -> void:
 	s.mat = col.items.duplicate()
 	Progress.prefs.everUnlockedMatCollections = []
 	Progress.prefs.stars = 0
-	check(Progress.undiscovered_on_mat() != null and Progress.undiscovered_on_mat().id == col.id, "a completed collection waits to be discovered")
+	check(Progress.undiscovered_on_mat().map(func(c): return c.id) == [col.id], "a completed collection waits to be discovered")
 	Progress.discover_collection(col.id)
-	check(Progress.undiscovered_on_mat() == null and Progress.prefs.stars == int(Data.t("STARS_DISCOVERY")), "discovered, one Star")
+	check(Progress.undiscovered_on_mat().is_empty() and Progress.prefs.stars == int(Data.t("STARS_DISCOVERY")), "discovered, one Star")
 	Progress.prefs.stars = int(Data.t("CLUE_COST")) * 2 + 1
 	var clues := Progress.buy_clues(5)
 	check(clues.size() == 2 and Progress.prefs.stars == 1, "two clues bought with the Stars there were")

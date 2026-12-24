@@ -23,6 +23,7 @@
 - Item pictures are sharper on the big cards.
 - While the game loads you see the Elementia logo (was the Godot robot).
 - Updates download about half as much.
+- Collections: all the ones a play completes show in one window, new ones in gold. Completing a station's whole set gets its picture and its own fanfare.
 
 ## 2026-12-21
 

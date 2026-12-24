@@ -33,9 +33,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 5. The station header's colour**: done 2026-12-24 (log).
 
-**Step 6. Collections window**
-- [ ] Every collection a play completes shows in one window, the look of "New collection!"; new ones in gold with a "New" mark. It takes the place of the one-at-a-time reveal and of the collection lines in the play's banner. Tap to hurry.
-- [ ] A "<Station> Complete" (8 of them, 7-8 cards) gets a bigger moment in it: the station's art, its own fanfare. Kept subtle otherwise: no hints added (the user: knowing the game is the point).
+**Step 6. Collections window**: done 2026-12-24 (log).
 
 **Step 7. Confirm the station picked on the board**
 - [ ] A window: the badges it can give (its 6-7, less those held) and the cards it can give (`DraftStations.beaten_cards`: its display's, those you can take), icon and name only; a tap opens the details. Then Go, or X to choose again.
@@ -192,6 +190,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-24 (the user): every collection a play completes, known or new, shows in one window; new ones gold with "New"; a station's whole set bigger, with its picture and fanfare. No hints toward them. Known ones only: the window goes by itself; a new one waits for "Nice!".
 - 2026-12-24 (the user): a total of 50,000 ends the run at once, stations not faced yet are skipped (stations still chain below it).
 - 2026-12-24 (the user): Tier III packs hold only tier 3 cards (20-29 points) of the suit or station on the pack; Top Cards every 25-29 point card and Cruise Ship (13), which is in no other pack.
 - 2026-12-24 (the user): a station with fewer than 3 tier 3 cards (Old Growth Forest, Greenhouse) fills its Tier III pack with its highest-point tier 2 cards.
@@ -440,6 +439,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-24: step 6 of the batch: `CollectionFound` takes every collection a play completes (`ui/pieces/collection_made.tscn` each; `Mat.station_of`: a station's whole set), before the combos' banner, which has no collection lines any more (Quick Rules keeps them: no window there). Sound `station_set`. Shot states `made_new`, `made_many`, `made_known`. Looked at on phone and iPad sizes.
 - 2026-12-24: step 5 of the batch: the station header and the map's station card are walnut with light text (`Tok.WALNUT`, `WALNUT_INK`; the same two in `station.tscn`). Looked at on phone and iPad sizes.
 - 2026-12-24: step 4 of the batch: the capstone's button shows it in the viewer (`last_tap`), `CapConfirm` is a small window over the button that flies onto the capstone's icon (`land_on`, moved from `CardPop`); each badge's own multiplier (`Badges.shares`, the score's `badges` and `capMult`) in a bubble on its icon (`MatChips.mult_on`). Badges that only make a combo bigger (Small School) show none: the combo does. Seen as stills, the flight not on a phone.
 - 2026-12-24: step 3 of the batch: ability rules (`DraftCaps.regrowth`, `layer_cake`, `shine_odds`, `discards`), save version 15 (a half-made choice of a button that no longer has one is dropped); Tier III fill-ins (`DraftPacks._tier3_pool`). Ecosystem played through a whole challenge in `ui_play.gd` `_draft_ecosystem`; its own card counts in the Forest combo once pressed. The rules lock didn't move. Not measured: the balance.

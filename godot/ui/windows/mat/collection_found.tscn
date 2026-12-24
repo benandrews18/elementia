@@ -40,6 +40,11 @@ mouse_filter = 2
 theme_override_constants/margin_top = 6
 theme_override_constants/margin_bottom = 14
 
+[node name="Rows" type="VBoxContainer" parent="Window/Content/CardHolder"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
 [node name="Add" parent="Window/Content" instance=ExtResource("pill")]
 custom_minimum_size = Vector2(210, 44.3)
 layout_mode = 2
