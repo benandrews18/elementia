@@ -875,7 +875,7 @@ Unchanged: hand size, plays per challenge, capstone abilities, the run ending th
 | Modes | One Draft & Craft: the full run is cut, Quick's length is the one. Its card in New Game: Play, Race a Ghost | The user |
 | The board | Station 0 (the opening one), stations 1-6, the finish flag: `DRAFT_STOPS` 1,000 / 3,500 / 6,000 / 12,000 / 22,000 / 35,000, finish 50,000 | The user (the flag's 50,000 and 6 stations); the stops between: assumed |
 | The clock | `DRAFT_TIERS` holds the real rows (12, then the last stays); middle stage from challenge 4, late from 7; the mat grows after stations 1, 2, 3 | Quick's, written out |
-| A stop | ONE challenge, shown above the 3 stations; the player picks which to face it at, then visits it. A tap on a station takes it | The user |
+| A stop | ONE challenge, shown above the 3 stations; the player picks which to face it at, then visits it. A tap on a station shows what beating it could give (its badges not held, the cards that can be offered; not the display's score), a tap on one its details; Go takes it, X looks at another (2026-12-24). In a race only the badges: the cards would be the ghost's display | The user |
 | Between stations | Every turn has its own challenge: requests most right after a station, harder ones toward the next, and harder further along the board | The user |
 | The pool | All 22 types. Stations 0-2 from the gentle 8 (the 7 requests, Low Branches); stations 3-6 from the other 14 in any order, none twice | The user: 3-6 mixed, not in bands |
 | Where they come from | The run's seed and the place on the board alone (`DraftChallenges`), never the player's cards; the least seen so far first, so each type shows about once a run | So both racers have the same |

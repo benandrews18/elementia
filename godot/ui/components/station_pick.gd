@@ -16,6 +16,7 @@ const SUIT := 0.255  # a suit's size, of the icon's
 const ARC := 0.46  # how far from the icon's middle the suits stand: on its border (the user, 2026-12-13)
 
 var burst_at := Vector2.ZERO  # where it popped, in its parent
+var ask := Callable()  # (station, go): asked before one pops; go() pops it
 var _popped := false
 var each := false  # a beaten station's activities: each tapped in turn, the others stay (the user, 2026-12-16)
 var picked_i := -1  # the one that popped, of `stations`
@@ -65,7 +66,10 @@ static func make(stations: Array, w: float, ink: Color, actions: Array = []) -> 
 		c.set_meta("cmp", "station:" + st)
 		c.set_meta("i", i)
 		c.gui_input.connect(func(ev): if Tap.tap(ev):
-			p._pop(c, st))
+			if p.ask.is_valid() and not p._popped:
+				p.ask.call(st, p._pop.bind(c, st))
+			else:
+				p._pop(c, st))
 		p.add_child(c)
 	return p
 

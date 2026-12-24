@@ -35,9 +35,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 6. Collections window**: done 2026-12-24 (log).
 
-**Step 7. Confirm the station picked on the board**
-- Only in Draft & Craft, when a new station stop offers its 3 stations and the player taps one (the user, 2026-12-24); never for a tap on any other station. It informs the choice before the station's challenge: which badges and which new cards beating it could give.
-- [ ] A window: the badges it can give (its 6-7, less those held) and the cards it can give (`DraftStations.beaten_cards`: its display's, those you can take), icon and name only; a tap opens the details. Then Go, or X to choose again.
+**Step 7. Confirm the station picked on the board**: done 2026-12-24 (log).
 
 **Step 8. The runs, read**
 - [ ] The user, 2026-12-24: get them from the server, no codes by hand. `npx wrangler@4.177.0 kv key list` (npm, about 120 MB, approved; read only; keys start `run:`), then each run. If Cloudflare asks to sign in, the user does.
@@ -440,6 +438,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-24: step 7 of the batch: a station tapped among the 3 on the board opens `StationGives` (`StationPick.ask`), Go or X; what it lists is `DraftStations.gives()`: the badges it can give and its display's cards, plus the station's others when those can fall short of a full choice. A race shows only the badges. Shot states `draft_gives`, `draft_gives_late`. Looked at on phone and iPad sizes.
 - 2026-12-24: step 6 of the batch: `CollectionFound` takes every collection a play completes (`ui/pieces/collection_made.tscn` each; `Mat.station_of`: a station's whole set), before the combos' banner, which has no collection lines any more (Quick Rules keeps them: no window there). Sound `station_set`. Shot states `made_new`, `made_many`, `made_known`. Looked at on phone and iPad sizes.
 - 2026-12-24: step 5 of the batch: the station header and the map's station card are walnut with light text (`Tok.WALNUT`, `WALNUT_INK`; the same two in `station.tscn`). Looked at on phone and iPad sizes.
 - 2026-12-24: step 4 of the batch: the capstone's button shows it in the viewer (`last_tap`), `CapConfirm` is a small window over the button that flies onto the capstone's icon (`land_on`, moved from `CardPop`); each badge's own multiplier (`Badges.shares`, the score's `badges` and `capMult`) in a bubble on its icon (`MatChips.mult_on`). Badges that only make a combo bigger (Small School) show none: the combo does. Seen as stills, the flight not on a phone.

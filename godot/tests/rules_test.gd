@@ -845,6 +845,19 @@ func _draft_tests() -> void:
 	check(DraftPath.station_coming(ds), "draft: a station comes next, known before the score is on the board")
 	Draft.advance(ds, DraftStations.displays(ds))
 	check(Draft.phase(ds) == "stations" and Draft.waiting(ds) and ds.draft.opts.size() == 3 and DraftPath.board_at(ds) == 1, "draft: the total at the next stop: 3 stations to choose from")
+	var g_ok := true  # the window before the choice: all a win can offer is in it, at every stage
+	for n in [4, 10, 16]:
+		var gs: Dictionary = ds.duplicate(true)
+		gs.draft.n = n
+		var foe_st: String = gs.draft.opts[0]
+		gs.draft.rivals[foe_st] = StationDisplay.new(gs, foe_st).best()
+		var g := DraftStations.gives(gs, foe_st)
+		gs.draft.rival = gs.draft.rivals[foe_st].merged({"station": foe_st})
+		gs.draft.n = n + 1  # beaten
+		for k in 10:
+			DraftStations.offer_display_cards(gs)
+			g_ok = g_ok and gs.draft.opts.all(func(c): return g.cards.has(c) or not Draft.can_take(gs, c)) and Badges.offer(gs, foe_st).all(func(b): return g.badges.has(b))
+	check(g_ok, "draft: a station's window before the choice has every badge and card a win can offer")
 	check(DraftStations.choose_station(ds, ds.draft.opts[1]) and DraftStations.rival(ds, int(ds.visits)) != null and Draft.phase(ds) == "ready", "draft: chosen, then its challenge")
 	var r_ok := true
 	for n in 4:

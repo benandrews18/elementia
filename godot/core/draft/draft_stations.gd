@@ -110,8 +110,28 @@ static func offer_display_cards(s: Dictionary) -> void:
 ## capstone (the user, 2026-12-18: capstones are never a card choice).
 static func beaten_cards(s: Dictionary) -> Array:
 	var at := Draft.stage(s)
-	return s.draft.rival.cards.filter(func(c): return (Data.t("ITEM_TIER")[c] != "CAPSTONE" and Draft.can_take(s, c) and (at == 1 or not Mat.is_tier1(Catalog.mat_card(c))) and DraftPacks.open_at(c, at)
+	return s.draft.rival.cards.filter(func(c): return (_can_win(s, c, at)
 		and (at != 2 or Data.t("ITEM_TIER")[c] != "CREATION" or Rng.next() < DraftPacks.ODDS[1][2])))
+
+
+static func _can_win(s: Dictionary, c: String, at: int) -> bool:
+	return Data.t("ITEM_TIER")[c] != "CAPSTONE" and Draft.can_take(s, c) and (at == 1 or not Mat.is_tier1(Catalog.mat_card(c))) and DraftPacks.open_at(c, at)
+
+
+## What beating a station on offer could give (the window before it's chosen):
+## {badges, cards}: its display's cards first, then, when those can fall short of
+## a full choice, its others (offer_display_cards() fills up with them); most
+## points first. No cards in a race: they'd be the ghost's display, the same at
+## every station.
+static func gives(s: Dictionary, station: String) -> Dictionary:
+	var at := Draft.stage_at(int(s.draft.n))  # Draft.stage() once this challenge is played
+	var cards: Array = s.draft.rivals.get(station, {}).get("cards", []).filter(func(c): return _can_win(s, c, at))
+	var more := []
+	if s.draft.rivals.has(station) and cards.filter(func(c): return at != 2 or Data.t("ITEM_TIER")[c] != "CREATION").size() < DraftPacks.choice_size(s):  # stage 2's tier 3 cards come only by chance
+		more = DraftPacks.pack_pool(s, {"kind": "station", "name": station}, at, true).filter(func(c): return Draft.can_take(s, c) and not cards.has(c))
+	for of in [cards, more]:
+		of.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
+	return {"badges": Badges.can_give(s, station), "cards": cards + more}
 
 
 ## The next stop reached: 1 of 3 stations to face, one challenge for them all (s.draft.order).

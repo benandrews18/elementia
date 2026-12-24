@@ -530,6 +530,7 @@ func _offer() -> void:
 	var card := _challenge_card(Game.state.draft.order, minf(size.x - 32, 400 * _k))
 	card.position = Vector2((size.x - card.size.x) / 2, t.position.y - card.size.y - 26).round()
 	over.add_child(card)
+	pick.ask = func(st: String, go: Callable): StationGives.show_on(App.current, st).pressed.connect(func(_b): go.call())
 	pick.picked.connect(func(st: String):
 		Game.draft_do(DraftStations.choose_station, [st])
 		_choosing = false

@@ -213,7 +213,12 @@ static func permit(s: Dictionary, cards: Array, rule: String) -> String:
 	return best
 
 
-## The badges a beaten station offers: 3 of its own not held yet. Never Wormhole to Ecosystem: no discard pile.
+## The badges a beaten station offers: 3 of those it can give.
 static func offer(s: Dictionary, station: String) -> Array:
+	return Draft.pick_some(can_give(s, station), 3)
+
+
+## The badges a station can give: its own not held yet. Never Wormhole to Ecosystem: no discard pile.
+static func can_give(s: Dictionary, station: String) -> Array:
 	var bs := held(s)
-	return Draft.pick_some(Data.t("BADGES").filter(func(b): return b.station == station and not bs.has(b.id) and (b.id != "carbon_copy" or bs.any(doubles)) and not (b.id == "wormhole" and DraftCaps.is_cap(s, "Ecosystem"))).map(func(b): return b.id), 3)  # Carbon Copy: with something to copy
+	return Data.t("BADGES").filter(func(b): return b.station == station and not bs.has(b.id) and (b.id != "carbon_copy" or bs.any(doubles)) and not (b.id == "wormhole" and DraftCaps.is_cap(s, "Ecosystem"))).map(func(b): return b.id)  # Carbon Copy: with something to copy

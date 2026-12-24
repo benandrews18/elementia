@@ -794,7 +794,22 @@ func _draft(app: App) -> void:
 			var pick: String = Game.state.draft.opts[0]
 			check(_find_meta(board, "board:challenge") != null and DraftChallenges.GENTLE.has(Game.state.draft.order.id), "draft 3: its challenge above them")
 			var asked: String = Game.state.draft.order.id
-			_find_meta(board, "station:" + pick).gui_input.emit(_release())
+			var gives := DraftStations.gives(Game.state, pick)
+			check(not gives.cards.is_empty() and gives.badges.size() >= 6, "draft 3: what the station could give")
+			for step in ["Close", "Go"]:  # looked at and closed; again, and taken
+				_find_meta(board, "station:" + pick).gui_input.emit(_release())
+				await get_tree().process_frame
+				var ask: StationGives = app.get_children().filter(func(c): return c is StationGives and not c.is_queued_for_deletion())[0]
+				check(ask.get_node("Window/Content/Badges").get_child_count() == gives.badges.size() and ask.get_node("Window/Content/Cards").get_child_count() == gives.cards.size(), "draft 3: a station tapped, its badges and cards")
+				ask.get_node("Window/Content/Cards").get_child(0).gui_input.emit(_release())
+				await get_tree().process_frame
+				var card: Array = app.get_children().filter(func(c): return c is CardPop and not c.is_queued_for_deletion())
+				check(card.size() == 1 and card[0].entry.name == gives.cards[0] and card[0].get_index() > ask.get_index(), "draft 3: a card tapped, its details over the window")
+				for c in card:
+					c.free()
+				check(Draft.phase(Game.state) == "stations", "draft 3: not chosen yet")
+				ask.find_child(step, true, false).gui_input.emit(_release())
+				await get_tree().process_frame
 			check(await _until(func(): return Draft.phase(Game.state) in ["ready", "check"]) and Game.state.draft.rival.station == pick and Game.state.draft.rival.order.id == asked, "draft 3: tapped, it's the next challenge's rival, on that challenge")
 	check(await _until(func(): return Draft.phase(Game.state) == "check" and int(Game.state.draft.n) == 4), "draft: then the next challenge")
 	check(not app.get_children().any(func(c): return c is OrderInfo), "draft 4: its challenge, read already, not shown again")

@@ -171,7 +171,12 @@ func _step() -> void:
 				await _frames(12)
 		app.on_hub("home")
 	elif w is DraftBoard:
-		w._tap()
+		if w.find_children("*", "StationPick", true, false).is_empty():
+			w._tap()
+		else:
+			_meta(w, "station:" + Game.state.draft.opts[0]).gui_input.emit(_release())
+	elif w is StationGives:
+		w.find_child("Go", true, false).gui_input.emit(_release())
 	elif w is CardPrize:
 		w._take()
 	elif w is Showdown:
