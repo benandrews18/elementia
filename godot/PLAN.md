@@ -37,10 +37,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 7. Confirm the station picked on the board**: done 2026-12-24 (log).
 
-**Step 8. The runs, read**
-- [ ] The user, 2026-12-24: get them from the server, no codes by hand. `npx wrangler@4.177.0 kv key list` (npm, about 120 MB, approved; read only; keys start `run:`), then each run. If Cloudflare asks to sign in, the user does.
-- [ ] Fetch every run on the server into `godot/playtests/`; with the 6 already there, one report: by capstone (turns, scores, stations won and lost, where runs stall), cards, badges and abilities taken, passed on and never used.
-- [ ] Numbered balance proposals. Fixed numbers only, never scaled to the player.
+**Step 8. The runs, read**: done 2026-12-24: `playtests/2026-12-24_report.md` (17 codes fetched, 11 runs on the current board). Its 4 proposals wait for the user. All played before this batch: Robot's x3 and Layer Cake's x3 still to watch in new runs.
 
 **Step 9. The simulator plays like the user** (asked for in this batch, so simulations are allowed for steps 8-9)
 - [ ] `tests/sims/you_sim.gd` has the habits of 4 runs: read them again from all of them, check it against the real runs, then all 8 capstones. A long run: say so before starting.
@@ -438,6 +435,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-24: step 8 of the batch: the runs on the server listed with Wrangler (still signed in, read only) and fetched by code from the service; report and proposals in `playtests/2026-12-24_report.md`. No game change.
 - 2026-12-24: step 7 of the batch: a station tapped among the 3 on the board opens `StationGives` (`StationPick.ask`), Go or X; what it lists is `DraftStations.gives()`: the badges it can give and its display's cards, plus the station's others when those can fall short of a full choice. A race shows only the badges. Shot states `draft_gives`, `draft_gives_late`. Looked at on phone and iPad sizes.
 - 2026-12-24: step 6 of the batch: `CollectionFound` takes every collection a play completes (`ui/pieces/collection_made.tscn` each; `Mat.station_of`: a station's whole set), before the combos' banner, which has no collection lines any more (Quick Rules keeps them: no window there). Sound `station_set`. Shot states `made_new`, `made_many`, `made_known`. Looked at on phone and iPad sizes.
 - 2026-12-24: step 5 of the batch: the station header and the map's station card are walnut with light text (`Tok.WALNUT`, `WALNUT_INK`; the same two in `station.tscn`). Looked at on phone and iPad sizes.
