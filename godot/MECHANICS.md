@@ -900,6 +900,16 @@ Length (`you_sim`, 24 runs with the user's habits, 2026-12-20): about 17 challen
 - Proposed: the player picks which leader to face; a badge also gives a power for
   the rest of the run (the Catalysts above); 8 badges open a final champion.
 
+### H. Trick Taking mode (the user's notes, 2026-12-24; brainstorm, nothing decided or built)
+- **Players:** open. 2 feels like cribbage, 4 like euchre.
+- **Deal:** 6 cards each from the whole item card deck; 1 mulligan of any number of them.
+- **Play:** one card at a time, in turns, onto one shared center stack. You score the combos your card makes with the
+  cards before it, your opponent's or your own, over 2, 3, 4, 5... cards in a row (cribbage's runs and 15s): suit
+  flushes, collections, complete items, every combo.
+- **Count:** then each player scores their own 6 cards as a small Display Mat.
+- **To settle:** the players (proposed: 2, against the computer first); how long a game is and what wins it; whether the
+  6 cards are enough to make a collection or a recipe often; how a combo across the stack is shown; new screens.
+
 ### Missions and ghosts
 - Missions and set pieces are one thing: built, see "Missions" above.
 - Ghosts: Draft & Craft's Ghost Race, see "F12" and "F14". Live head-to-head last.

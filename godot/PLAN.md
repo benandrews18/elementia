@@ -19,6 +19,69 @@ In this order unless the user says otherwise. Only what is open: finished
 steps are in the log, MECHANICS.md and git (this file before commit "Review
 R13", 2026-12-24).
 
+### The 2026-12-24 batch (the user's notes; first in the queue)
+
+One step at a time, in this order. "Found" is what the code does today.
+
+**Step 1. Quick fixes** (looks only, no rule changes)
+- [ ] Ability icons swapped back: passive = the station's icon, active = the capstone's (`Ability.icon_key`; it was the other way since 2026-12-16).
+- [ ] Deck view in a challenge: the hub's middle button says Back, not Hand (`app.gd` `show_state("hand")`).
+- [ ] The capstone's card at the top of every deck list; never sellable. Today it is filtered out (`MatChoice._deck_list`); also the opening's deck, the sell page, the challenge's deck view, the results' list.
+- [ ] A deck size count wherever a full deck shows, every mode (one shared head: `MatChoice.deck_head`). The capstone isn't counted.
+- [ ] The combo pop-out over the mat stays on the screen (`MatHand._show_preview`: found, it never wraps or shrinks): a second row first, then smaller.
+- [ ] Parts on one row on every card, the capstone choice first; only Planet may take two.
+- [ ] Badge choice: each description on its own dark panel, the badge outside it (`MatChoice.effect_text`, `_swap_row`). Check every key word's colour on it.
+- [ ] Badge slots full: a new badge tapped lights the "Your Badges" area and asks for the one to replace.
+
+**Step 2. The end of a run** (Draft & Craft)
+- [ ] A total of 50,000 ends the run at once: no rewards, the board fills to the flag, the results. Found: `DraftPath.full` also wants all 6 stations behind you, so a big score before or at the 6th still gave rewards. **Changes "stations chain" (2026-12-20):** past 50,000 the stations left are skipped. A lost station's score counts too. Check the Ghost Race (`DraftRace` uses the same test) and older saves.
+- [ ] "Best Display" laid out as on the mat (`Mat.pack`: big cards, tier 1 cards stacked), not all one shape (`end_game.gd` `_display`).
+
+**Step 3. Ability rules** (`DraftCaps`, `DRAFT_CAPS`; a test for each; the rules lock re-recorded if it moves)
+- [ ] Robot's passive: any station's card on offer is 3 times as likely to be silver or gold (`DraftPacks.roll_shine`); no more silver for Power Plant cards. A choice of 3 has a shiny one about 28% of the time early (10% without Robot), 74% late (32%). Opening packs stay plain. The x3 is a first guess. Its button (+1 a silver card, +2 a gold one) gets weaker with it: watch.
+- [ ] Deep Mine's (Maglev Train's) passive: 3 to a slot only. Found: the bonus is +2 points a tier 1 card, not a multiplier; that goes.
+- [ ] Ecosystem's passive: also +1 discard (`Hand.discards`).
+- [ ] Ecosystem's button: Old Growth Forest icons in the discard pile count in the display's Forest combo, for the rest of that challenge, cards discarded later too (was: take back 3 cards). Limit: a combo tops out at 6 cards (+6).
+- [ ] Both checked in a real challenge, not only by reading. Read so far: the passive counts tier 1 cards in the pile, Short Circuit's too, never Flood. **Hole:** Wormhole puts discards under the deck, so with it both give 0; its text should say so, or it isn't offered to Ecosystem.
+- [ ] Space Station's button. Checked: it picks from tier 3 only, which is exactly the 20-29 point cards plus Cruise Ship (40, at 35% of the usual chance); only cards that fit and aren't in the deck. Sailboat (21) is tier 2, so never. Cruise Ship in or out: question 4.
+- [ ] Fruit Cake's new button: question 2.
+
+**Step 4. The capstone button and numbers**
+- [ ] A tap on it shows the capstone in the item viewer, like any hand card. Not active yet: a small window over the button too, with what it does, its cost and Activate. Activate: the window shrinks and flies to the icon at the mat's top left; the button lights as now. Active: the viewer only. Replaces `CapConfirm`.
+- [ ] The capstone's and the badges' icons over the mat show the multiplier they add now, as combo icons do. `Badges.mult` has to give each badge's share (their sum unchanged). Badges that give points, not multiplier, show none.
+
+**Step 5. The station header's colour**: question 1 (mock-up: `godot/build/header_colours.png`, not in git). The station shop's header and the map's station preview (`MapScreen.station_card`, also behind the capstone confirm), with light text. The element names and "Tap on items to start crafting" are hard to read today: fixed with it.
+
+**Step 6. Collections window**
+- [ ] Every collection a play completes shows in one window, the look of "New collection!"; new ones in gold with a "New" mark. It takes the place of the one-at-a-time reveal and of the collection lines in the play's banner. Tap to hurry.
+- [ ] A "<Station> Complete" (8 of them, 7-8 cards) gets a bigger moment in it: the station's art, its own fanfare. Kept subtle otherwise: no hints added (the user: knowing the game is the point).
+
+**Step 7. Confirm the station picked on the board**
+- [ ] A window: the badges it can give (its 6-7, less those held) and the cards it can give (`DraftStations.beaten_cards`: its display's, those you can take), icon and name only; a tap opens the details. Then Go, or X to choose again.
+
+**Step 8. The runs, read** (needs question 3)
+- [ ] Fetch every run on the server into `godot/playtests/`; with the 6 already there, one report: by capstone (turns, scores, stations won and lost, where runs stall), cards, badges and abilities taken, passed on and never used.
+- [ ] Numbered balance proposals. Fixed numbers only, never scaled to the player.
+
+**Step 9. The simulator plays like the user** (asked for in this batch, so simulations are allowed for steps 8-9)
+- [ ] `tests/sims/you_sim.gd` has the habits of 4 runs: read them again from all of them, check it against the real runs, then all 8 capstones. A long run: say so before starting.
+
+**Step 10. Classic: a deck of 20, and the capstones' abilities.** Talk first (godot-grill), then build. Decided by the user: 20 cards at most, the capstone apart (21); over it, the player chooses the 20; no limit in Draft & Craft; one capstone chosen for its passive and active, fixed during a challenge; the same abilities and the active button as Draft & Craft. To settle:
+  - One capstone at a time replaces today's two (and ends the parked Mega Projects pairs)?
+  - Robot: Classic has no silver or gold cards. Metropolis and the costs: Classic pays with 16 elements, not 4 colours.
+  - When the 20 are chosen. Proposed: a window before a challenge, last time's deck kept, new cards marked.
+  - Hard, Zen and Missions too?
+
+**Step 11. Trick Taking mode.** Brainstorm only, nothing built: MECHANICS.md "H".
+
+**Questions for the user**
+1. Header colour: A night navy (recommended: the map discs' colour, and all 4 element colours stand out on it), B walnut, C forest, D the station's own suit colour (as Draft & Craft's banner; the elements of that colour blend in).
+2. Fruit Cake's button. a) Layer Cake: this challenge, each complete recipe displayed +2 multiplier (recommended: it goes with its passive, nothing to pick). b) Second Slice: complete recipes score x3, not x2. c) Leftovers: the ingredients of one complete recipe displayed come back to your hand as copies for this challenge. The numbers wait for step 8: in run P27SW8 Fruit Cake beat stations 2.6 to 14 times over, so the capstone as a whole isn't weak.
+3. Reading the server's list of runs needs Cloudflare's tool, no longer on this PC: `wrangler` 4.177.0 from npm, about 120 MB unpacked for its two main parts, more with the small ones. Or the user sends the runs' 6-letter codes, no download.
+4. Cruise Ship (40 points) in Space Station's 3 cards: out (recommended, it's then exactly 20-29), or in at its lower chance.
+
+### After the batch
+
 1. **The phone check** (closes the review), on the user's phone over adb: the
    feel of the motions and tap to hurry, the menus' pause and Continue, the
    Share button, the new Draft & Craft, loading time and memory.
@@ -37,9 +100,6 @@ R13", 2026-12-24).
    balance, `tools/make_sounds.py` makes the files). Music: the user brings
    their own; then a Music switch in Settings.
 4. **To talk through first, then build:**
-   - Classic gets the capstones' always-on and button abilities (the user,
-     2026-12-16): several capstones a run, costs in Classic's elements,
-     Hard/Zen/Missions.
    - A station banner in Draft & Craft while at a station but not playing a hand
      (the user, 2026-12-16): the station's icon, name and its elements, like
      Classic's. Choices after a station have one (`MatChoice.station_head`).
@@ -400,6 +460,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-24: the user's batch of 2026-12-24 checked against the code and sorted into 11 steps (Work queue); Trick Taking's notes in MECHANICS.md "H". Nothing built yet.
 - 2026-12-24: R13 (docs): the review's lessons are rules in CLAUDE.md, explained in README.md; this file trimmed to what is open; `check.py` runs its tests at the same time.
 - 2026-12-24: R12 (speed, web): item pictures 256 px, the game's own loading screen, the engine's files named by content, no dip at launch. Measured: REVIEW.md "R12".
 - 2026-12-21: the Fruit Cake run P27SW8 read (`playtests/2026-12-21_fruit_cake.json`): 13 turns, stations beaten 2.6 to 14 times over, 43 elements unspent at the end. Opening collections and the ghost rule changed (MECHANICS.md F14).
