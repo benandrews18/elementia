@@ -8,6 +8,9 @@
 - The combos shown over the display before you play never run off the screen.
 - Ability icons: the passive one is the station's icon, the active one the capstone's.
 - Looking through your deck in a challenge, the middle button says Back.
+- Draft & Craft: reaching 50,000 Quarks ends the run right away, even with stations left.
+- Draft & Craft: Tier III packs hold only Tier 3 cards (20-29 points). Top Cards packs hold every card of 25-29 points, and Cruise Ship.
+- The results show your best display as it lay on the mat.
 - Item pictures are sharper on the big cards.
 - While the game loads you see the Elementia logo (was the Godot robot).
 - Updates download about half as much.

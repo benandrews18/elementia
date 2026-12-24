@@ -109,7 +109,7 @@ static func _best_display(s: Dictionary) -> Dictionary:
 			best = {"cards": e.m.duplicate(), "q": float(e.q)}
 	if Draft.on(s):
 		best.cards = best.cards.filter(func(n): return n != s.draft.get("cap"))
-	best.cards = best.cards.filter(func(n): return Data.t("ITEM_TIER").has(n))
+	best.cards = best.cards.filter(func(n): return Mat.card(s, n) != null)
 	return best
 
 
@@ -172,29 +172,28 @@ func _capstone(n: String) -> Control:
 	return holder
 
 
-## The best display on the mat's dark cloth, its score on a gold chip; the
-## cards in rows like the mat's (3 places a row, 4 past 6, 5 past 12; a capstone takes 1.5).
+## The best display as it lay on the mat (Mat.pack): the big cards, the tier 1 cards stacked in a
+## place; its score on a gold chip, a Classic run's capstones by the title (beside the mat there too).
 func _display(best: Dictionary) -> Control:
-	var caps: Array = Data.t("CAPSTONES")
-	var units := func(n): return 1.5 if caps.has(n) else 1.0
-	var total := 0.0
-	for n in best.cards:
-		total += units.call(n)
-	var per := 3.0 if total <= 6 else 4.0 if total <= 12 else 5.0
-	var rows: Array = [[]]
-	var used := 0.0
-	for n in best.cards:
-		if used + units.call(n) > per + 0.01 and not rows[-1].is_empty():
-			rows.append([])
-			used = 0.0
-		rows[-1].append(n)
-		used += units.call(n)
+	var s := Game.state
+	var cards: Array = best.cards.map(func(n): return Mat.card(s, n))
+	var mods := Mat.mods(s)
+	mods.erase("caved")
+	var laid := Mat.pack(cards, 3, mods)
+	for corner in [1, 2]:  # an extra place it had then (a badge since replaced, Metropolis' button)
+		if not laid.overflow.is_empty():
+			laid = Mat.pack(cards, 3, mods.merged({"corner": corner}, true))
+	var slots: Array = laid.slot + laid.overflow.map(func(c): return {"stack": [{"card": c}]} if Mat.is_tier1(c) else {"card": c})
+	var used := range(slots.size()).filter(func(i): return slots[i].has("card") or slots[i].has("stack"))
+	var across: int = laid.L.cols
+	var cols: int = used.reduce(func(m, i): return maxi(m, i % across + 1), 1)
+	var rows: int = used.reduce(func(m, i): return maxi(m, i / across + 1), 0)
 	var gap := 6.0
-	var cw := minf(floorf((inner - 20 - gap * (ceilf(per) - 1)) / per), CARD_MAX)
-	var ch := cw * 1.15
+	var cw := minf(floorf((inner - 20 - gap * (cols - 1)) / cols), CARD_MAX)
+	var ch := floorf(cw * 1.4)  # the mat's cards' shape
 	var box := Panel.new()
 	box.add_theme_stylebox_override("panel", Tok.box(MAT, 12, 2, Color("#a67c4a")))
-	box.custom_minimum_size = Vector2(inner, rows.size() * (ch + gap) + 32)
+	box.custom_minimum_size = Vector2(inner, rows * (ch + gap) + 32)
 	box.set_meta("cmp", "end:display")
 	var head := Tok.label("BEST DISPLAY", 11, INK, 900)
 	head.position = Vector2(10, 4)
@@ -208,21 +207,28 @@ func _display(best: Dictionary) -> Control:
 	chip.add_child(crow)
 	box.add_child(chip)
 	_late.append(func(): chip.position = Vector2(inner - chip.size.x - 8, 3))
+	var at := 94.0
+	for c in cards.filter(Mat.is_capstone):
+		var cap := _round_icon(c.name, 22)
+		cap.size = Vector2(22, 22)
+		cap.position = Vector2(at, 2)
+		box.add_child(cap)
+		at += 26
+	var x0 := (inner - cols * cw - (cols - 1) * gap) / 2
 	var k := 0
-	for ri in rows.size():
-		var rw := 0.0
-		for n in rows[ri]:
-			rw += cw * units.call(n) + gap
-		var x := (inner - rw + gap) / 2
-		for n: String in rows[ri]:
-			var wide: bool = caps.has(n)
-			var c := ItemCard.make(n, {"in_grid": false, "no_name": true, "wide": wide})
-			c.size = Vector2(cw * units.call(n), ch)
-			c.position = Vector2(x, 26 + ri * (ch + gap))
+	for i in used:
+		var pos := Vector2(x0 + i % across * (cw + gap), 26 + i / across * (ch + gap))
+		var stack: Array = slots[i].get("stack", [])
+		var per: int = laid.L.perSlot
+		var mh := (ch - (per - 1) * 2) / per
+		for j in maxi(1, stack.size()):
+			var mini: bool = j < stack.size()
+			var c := ItemCard.make(stack[j].card.name if mini else slots[i].card.name, {"in_grid": false, "no_name": true, "mini": mini})
+			c.size = Vector2(cw, mh if mini else ch)
+			c.position = pos + Vector2(0, j * (mh + 2))
 			box.add_child(c)
 			_pop(c, 0.15 + k * 0.05)  # dealt in, one after another
 			k += 1
-			x += c.size.x + gap
 	return box
 
 

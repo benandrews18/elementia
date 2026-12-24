@@ -69,7 +69,7 @@ const PLAIN := ["MATERIAL", "COMPONENT", "CREATION"]
 
 ## Chances of a tier 1, 2 and 3 card, by the pack's tier: the run's stage
 ## (the user, 2026-12-14; by the breakpoint reached before).
-const ODDS := [[0.6, 0.4, 0.0], [0.3, 0.6, 0.1], [0.15, 0.45, 0.4], [0.15, 0.45, 0.4]]
+const ODDS := [[0.6, 0.4, 0.0], [0.3, 0.6, 0.1], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]  # tier III: tier 3 only (the user, 2026-12-24)
 const FIRST_MOST := 10  # points: the most a tier I pack's tier 2 cards have
 const MIDDLE_MOST := 21  # points: the most a tier II pack's tier 3 cards have
 
@@ -111,12 +111,15 @@ static func open_at(name: String, at: int) -> bool:
 	return true
 
 
-## What a pack of this tier (1-4) can hold.
+## What a pack of this tier (1-4) can hold. Tier III: every tier 3 card of its suit or station
+## (20-29 points; Cruise Ship's only in Top Cards). Tier 4 (no pack's own): all of them.
 static func pack_pool(s: Dictionary, pack: Dictionary, tier: int, owned := false) -> Array:
-	if pack.kind == "top":  # Tier IV: the top quarter of tier 3 cards by points, those opened later too
+	if pack.kind == "top":
 		return top_cards().filter(func(n): return owned or not s.items.has(n))
 	if pack.kind == "galactic":
 		return []
+	if tier == 3:
+		return pool(s, ["CREATION"], "", owned).filter(func(n): return shows(n, pack) and not Data.t("DRAFT_RARE").has(n))
 	return pool(s, PLAIN, "", owned).filter(func(n): return shows(n, pack) \
 		and (open_at(n, tier) or pack.kind == "item" and Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= ITEM_MOST))
 
@@ -136,7 +139,7 @@ static func packs(s: Dictionary, tier: int, least := 3) -> Array:
 	var draw := func(kind: String) -> Dictionary:  # the next with enough cards to hold (checking them all was felt on a phone)
 		while not left[kind].is_empty():
 			var p := {"kind": kind, "name": left[kind].pop_back()}
-			if pack_pool(s, p, tier).size() >= least:
+			if pack_pool(s, p, tier, tier == 3).filter(func(n): return Draft.can_take(s, n)).size() >= least:  # tier III: few cards, so those to upgrade count too
 				return p
 		return {}
 	var out := []
@@ -299,17 +302,17 @@ static func reroll(s: Dictionary) -> bool:
 	return true
 
 
-# ---- Tier IV and galactic packs (MECHANICS.md "F2")
+# ---- Top Cards ("Tier IV") and galactic packs (MECHANICS.md "F2")
 
 const TOP := {"kind": "top", "name": "Tier IV"}
 const TOP_ODDS := [[Draft.LATE, 0.45], [10, 1.0]]  # [from the challenge just played, the chance], once a run
 
 
-## The tier 3 cards with the most points: the top quarter.
+const TOP_LEAST := 25  # points: 25-29, and Cruise Ship (the user, 2026-12-24)
+
+## The tier 3 cards with the most points.
 static func top_cards() -> Array:
-	var all: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and Catalog.mat_card(n) != null)
-	all.sort_custom(func(a, b): return Catalog.mat_card(a).points > Catalog.mat_card(b).points)
-	return all.slice(0, ceili(all.size() / 4.0))
+	return Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and Catalog.mat_card(n) != null and Catalog.mat_card(n).points >= TOP_LEAST)
 
 
 ## Now and then one of the packs on offer is Tier IV's or a galactic one.

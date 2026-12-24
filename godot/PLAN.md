@@ -25,9 +25,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 1. Quick fixes**: done 2026-12-24 (log).
 
-**Step 2. The end of a run** (Draft & Craft)
-- [ ] A total of 50,000 ends the run at once: no rewards, the board fills to the flag, the results. Found: `DraftPath.full` also wants all 6 stations behind you, so a big score before or at the 6th still gave rewards. **Changes "stations chain" (2026-12-20):** past 50,000 the stations left are skipped. A lost station's score counts too. Check the Ghost Race (`DraftRace` uses the same test) and older saves.
-- [ ] "Best Display" laid out as on the mat (`Mat.pack`: big cards, tier 1 cards stacked), not all one shape (`end_game.gd` `_display`).
+**Step 2. The end of a run**: done 2026-12-24 (log), with the Tier III and Top Cards packs.
 
 **Step 3. Ability rules** (`DraftCaps`, `DRAFT_CAPS`; a test for each; the rules lock re-recorded if it moves)
 - [ ] Robot's passive: any station's card on offer is 3 times as likely to be silver or gold (`DraftPacks.roll_shine`); no more silver for Power Plant cards. A choice of 3 has a shiny one about 28% of the time early (10% without Robot), 74% late (32%). Opening packs stay plain. The x3 is a first guess. Its button (+1 a silver card, +2 a gold one) gets weaker with it: watch.
@@ -37,7 +35,6 @@ One step at a time, in this order. "Found" is what the code does today.
 - [ ] Both checked in a real challenge, not only by reading. Read so far: the passive counts tier 1 cards in the pile, Short Circuit's too, never Flood. **Hole:** Wormhole puts discards under the deck, so with it both give 0; its text should say so, or it isn't offered to Ecosystem.
 - [ ] Space Station's button. Checked: it picks from tier 3 only, which is exactly the 20-29 point cards plus Cruise Ship (40, at 35% of the usual chance); only cards that fit and aren't in the deck. Sailboat (21) is tier 2, so never. The user, 2026-12-24: Cruise Ship comes out, so exactly 20-29.
 - [ ] Fruit Cake's new button, "Layer Cake" (the user, 2026-12-24): complete recipes score x3 instead of x2 this challenge (`Mat.score`, `is_complete`). Step 8 may change the number: in run P27SW8 Fruit Cake beat stations 2.6 to 14 times over.
-- [ ] The "Top Cards" pack (the user, 2026-12-24): every tier 3 card of 25-29 points, and Cruise Ship: 13 cards (`DraftPacks.top_cards`; today the top quarter, 8 cards). Two tests in `rules_test.gd` lean on it.
 
 **Step 4. The capstone button and numbers**
 - [ ] A tap on it shows the capstone in the item viewer, like any hand card. Not active yet: a small window over the button too, with what it does, its cost and Activate. Activate: the window shrinks and flies to the icon at the mat's top left; the button lights as now. Active: the viewer only. Replaces `CapConfirm`.
@@ -204,6 +201,8 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-24 (the user): a total of 50,000 ends the run at once, stations not faced yet are skipped (stations still chain below it).
+- 2026-12-24 (the user): Tier III packs hold only tier 3 cards (20-29 points) of the suit or station on the pack; Top Cards every 25-29 point card and Cruise Ship (13), which is in no other pack.
 - 2026-12-21 (the user): a station lost to a ghost gives no badge or cards. Every station's opening packs hold one whole collection (`DRAFT_START_SETS`); new collections only as a last resort.
 - 2026-12-20 (the user): one Draft & Craft mode, no full or Quick. Station 0, stations 1-6, a finish flag at 50,000. A challenge every turn; one shared challenge a stop, 1 of 3 stations to face it at. Any finished run can be shared as a ghost; a race shows the ghost's board every turn, on the same challenges. Old ghosts were dropped.
 - 2026-12-20: **Runs are shared by a 6-letter code** (the user), as ghosts are: History's share button sends the run to the ghost service (`POST /run`, `GET /run/CODE`), `tools/run_code.py CODE` reads it.
@@ -448,6 +447,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-24: step 2 of the batch: `DraftPath.full` counts to the finish wherever the run stands; Best Display laid out by `Mat.pack` (`end_game.gd` `_display`), Mirrors in it too; Tier III packs all tier 3 (`DraftPacks.ODDS`, `pack_pool`), Top Cards from 25 points (`TOP_LEAST`). To watch: late cards are stronger; tier 3 cards a station has: Ocean 4, Power Plant 3, Greenhouse 2, Deep Mine 3, Forest 1, Bakery 5, City 5, Observatory 7, so Forest and Greenhouse packs never come at Tier III (a pack needs 3).
 - 2026-12-24: step 1 of the batch: ability icons swapped (passive = station, active = capstone); Back on the hub in the deck view; the capstone tops every deck list and can't be sold; the deck's size (`Mat.deck_size`, no capstone) by each one; the combo pop-out in 2 lines, then smaller (`MatHand.chip_lines`); parts always on one row but Planet's, a long recipe without its "+" (`CardPop._parts`; the user likes it); badge texts on dark panels; badges full: the held ones framed, "Tap a Badge to Replace". The user's 4 answers are in steps 3, 5 and 8.
 - 2026-12-24: the user's batch of 2026-12-24 checked against the code and sorted into 11 steps (Work queue); Trick Taking's notes in MECHANICS.md "H". Nothing built yet.
 - 2026-12-24: R13 (docs): the review's lessons are rules in CLAUDE.md, explained in README.md; this file trimmed to what is open; `check.py` runs its tests at the same time.

@@ -129,7 +129,7 @@ static func _draft_v9(s: Dictionary) -> void:
 ## Draft & Craft ends at the board's finish, not at challenge 24 (2026-12-13): a
 ## run at its Grand Exhibition stays there, one past the finish goes to it.
 static func _draft_v10(s: Dictionary) -> void:
-	if int(s.draft.get("n", 1)) >= 24 and s.draft.get("phase") in ["ready", "check"] or s.draft.get("phase") == "ready" and DraftPath.finish_due(s):
+	if int(s.draft.get("n", 1)) >= 24 and s.draft.get("phase") in ["ready", "check"] or s.draft.get("phase") == "ready" and int(s.draft.get("stop", 0)) >= DraftPath.STATIONS - 1 and DraftPath.finish_due(s):
 		s.draft.grand = true
 
 

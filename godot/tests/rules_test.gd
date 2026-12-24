@@ -54,6 +54,14 @@ func _board(s: Dictionary) -> void:
 	fin.checkLog = Util.get_or(fin, "checkLog", [])
 	fin.draft.merge({"phase": "check", "stop": DraftPath.STATIONS - 1, "n": 10, "leg": {"from": 0.0, "to": Draft.quarks(fin) + 50.0}}, true)
 	check(Draft.ends(fin, 60.0) and not Draft.ends(fin, 40.0), "board: the count that fills it ends the run")
+	var early := fin.duplicate(true)  # stations still ahead: 50,000 ends it all the same (the user, 2026-12-24)
+	early.draft.merge({"stop": 2, "leg": {"from": 3500.0, "to": 6000.0}}, true)
+	var short: float = Data.t("DRAFT_STOPS")[-1] - Draft.quarks(early)
+	check(Draft.ends(early, short) and not Draft.ends(early, short - 1), "board: the finish reached with stations left ends the run")
+	early.checkLog.append({"v": Draft.round_of(10), "q": short})
+	early.draft.erase("gather")
+	Draft.finish(early, 0)
+	check(early.ended and early.draft.won and DraftPath.board_at(early) == DraftPath.STATIONS and early.draft.opts.is_empty(), "board: won there, no rewards, no more stations")
 	fin.checkLog.append({"v": Draft.round_of(10), "q": 60.0})
 	fin.draft.erase("gather")
 	Draft.finish(fin, 2)
@@ -708,7 +716,7 @@ func _draft_tests() -> void:
 				if o.any(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE"):  # late: 2 of the places (tested below)
 					continue
 				if o.size() != 3 or o[0] == o[1] or o[1] == o[2] or o[0] == o[2] or not o.any(func(n): return Draft.can_take(ds, n)) or o.any(func(n): return not DraftPacks.shows(n, p) \
-						or not DraftPacks.open_at(n, pack_tier)):
+						or not DraftPacks.open_at(n, pack_tier) or pack_tier == 3 and (Catalog.mat_card(n).points < 20 or Catalog.mat_card(n).points > 29)):
 					check(false, "draft: a tier %d pack %s holds %s" % [pack_tier, p, o])
 	ds.draft.n = 2
 	check([1, 3, 4, 6, 7].map(Draft.stage_at) == [1, 1, 2, 2, 3] and not DraftPacks.open_at("Computer", 1) and DraftPacks.open_at("Computer", 2) and not DraftPacks.open_at("Rocket", 2) and DraftPacks.open_at("Rocket", 3)
@@ -1445,6 +1453,9 @@ func _badge_tests() -> void:
 	var tops := DraftPacks.top_cards()
 	check(not tops.is_empty() and tops.all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION") and DraftPacks.pack_pool(hs.call([]), DraftPacks.TOP, 4) == tops.filter(func(n): return not deck.has(n)),
 		"packs: Tier IV holds the top tier 3 cards")
+	check(tops.size() == 13 and tops.has("Cruise Ship") and tops.all(func(n): return n == "Cruise Ship" or Catalog.mat_card(n).points >= 25 and Catalog.mat_card(n).points <= 29), "packs: Top Cards: 25-29 points and Cruise Ship %s" % [tops])
+	for su in Data.t("ELEMENT_SUIT_LABEL"):  # how many tier 3 cards a pack can show
+		check(DraftPacks.pack_pool({"mode": "draft", "items": []}, {"kind": "suit", "name": su}, 3).size() >= 4, "packs: tier III %s has enough cards" % su)
 	var late: Dictionary = hs.call([])
 	late.draft.n = 20
 	var offer := [{"kind": "suit", "name": "earth"}, {"kind": "suit", "name": "metal"}, {"kind": "suit", "name": "organic"}]
