@@ -742,51 +742,19 @@ would help; left), 0.5 building the app and the title, the rest the engine.
     bar's colour in the Web preset's head_include).
 85. (Done 2026-12-24) The launch copied and dimmed a screen with nothing on it.
 
-## For CLAUDE.md (collected as we go, written up in R13)
+### R13 The docs (2026-12-24)
 
-The user, 2026-12-20: CLAUDE.md gets the project's own best practices after
-this review. Add a line here when a pass or a fix teaches one; R13 turns the
-list into short rules in CLAUDE.md and explains them in README.md. One that
-would prevent mistakes in work still ahead goes into CLAUDE.md at once.
+The lessons collected during the review are now rules in `CLAUDE.md` ("Code
+rules", "Checks") and explained in `README.md` ("How things are done here").
 
-- **Speed is measured in a browser, not guessed:** the website in a separate
-  Chrome at a phone's size; `perf` alone, nothing else running (R12).
-- **A picture is kept in memory once shown:** size it for its largest use on
-  a phone (design width x 2-3), no more; 256 px for items (62).
-- **`web.py` names the engine's files by content, the game's by date** (82).
-- **Pause, don't guard.** A menu over a run uses `App.hold_run(menu)`; no
-  flow checks for itself whether a window is up (69).
-- **Waits are pausable:** `create_timer(x, false)`, and after every `await`
-  check that the node and the run are still the same ones (23, 69).
-- **A run ends only when the next one starts,** never on the way to a menu (72).
-- **Whatever is half done must survive a relaunch:** save it in `Game.state`
-  when it begins, erase it when it ends (70, 73).
-- **`Game.state` is saved, `Game.ctx` isn't;** a new key goes in game.gd's list (11).
-- **Rules know no nodes** (`core/`, `game/`); tables in `game_data.json`,
-  numbers in text read from the table (12, 31).
-- **A scene holds what is fixed, its script what changes** (18). Nothing
-  reaches into another script's `_private` names (5, 16).
-- **`components/` = small and reusable, `windows/` by where they open** (20).
-- **Tests are gates, tools or sims, each in its own folder** (24); a new flow
-  gets a play-test section, and each section runs alone.
-- **Run independent test parts at the same time,** each with its own
-  `APPDATA`; the `tutorial` section and `perf` alone (their timing slips).
-- **Motion goes through `Juice`:** a window opens with `Juice.window_in` and
-  closes with `window_out` (sound and all), a tray `slide_in` / `slide_out`, a
-  thing growing on `Juice.pop`, a full-screen change `app.dip()`. What is
-  leaving fires `tree_exited` twice: connect with `CONNECT_ONE_SHOT` (53-55, 60).
-- **A show over about a second takes `Hurry.on(show)`** so a tap speeds it up,
-  and big motion checks `Juice.calm()` (56, 58).
-- **Before deleting an asset, look for names built in code** (`"map_%s.webp"`),
-  not just its own name, and run the checks: they fail on a missing file (68).
-- **A finding of a check may be older than the change:** run the same check on
-  the last commit (a git worktree) before chasing it.
-- **A comment says why, in the present;** no history, no mention of the old
-  HTML game (10, 13).
-- **One word per thing, and Quick Rules' word wins** (44): turn, challenge,
-  suit, parts, Quarks, craft.
-- **Motion goes through `Juice`** (it knows Low motion); sounds have their
-  level in `data/sounds.json` (58-60, 65).
+86. (Done) **PLAN.md's queue was 340 lines, mostly finished work.** Now only
+    what is open; the rest is in git (before commit "Review R13").
+87. (Done) **Rules written two ways:** PLAN.md still said the phone gets every
+    release and to ask before publishing. Each rule now has one home: how to
+    work in CLAUDE.md, how the code works in README.md, facts and decisions in
+    PLAN.md.
+88. (Done) **`check.py full` took minutes, one test after another.** Its parts
+    run at the same time now: the same tests in about 1.5 minutes.
 
 ---
 

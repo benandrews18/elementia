@@ -1,4 +1,4 @@
-## The first-play tutorial (work queue 9; decisions 2026-11-23): a real run
+## The first-play tutorial: a real run
 ## on known dice, stepped through by Professor Mouse up to the first Lock
 ## In. Each step points at one thing; only it takes taps (and the bubble,
 ## with Skip); a tap on it, Next, or the step's done_if moves on. The steps

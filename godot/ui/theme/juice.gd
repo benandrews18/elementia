@@ -1,4 +1,4 @@
-## UI feedback (PLAN.md work queue 6; decisions 2026-11-23): a light
+## UI feedback: a light
 ## squish-and-spring under the finger on every button, card and menu press,
 ## windows popping in and out, trays rising, a played card's flight, the
 ## map's dust, and a short buzz on the game's key moments. Every number is

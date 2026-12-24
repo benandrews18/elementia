@@ -58,7 +58,7 @@ godot/
   tests/                the checks check.py runs: parity (+ goldens/), rules_test, ui_play, perf, ability_fit, fixtures/
     shots/              screenshots and mock screens
     sims/               balance simulations (run only when asked)
-    manual/             run by hand: ghost_live (needs the internet), restart_audit
+    manual/             run by hand: ghost_live, share_live (need the internet), flow_audit, restart_audit
   tools/                check, web, phone, view, shot_diff, fetch_icons, make_sounds, recolour, sim, run_code, add_ghost
     art/                one-off art cutters (icon sheets, mouse poses, badges)
 ```
@@ -85,6 +85,9 @@ the printed cards, old experiments), `art_reference/` (source art sheets),
   never copied into code. A change to the save's shape needs a step in
   `game/save_upgrade.gd`.
 - **Randomness:** rules use `Rng` only.
+- **Private names:** a `_name` is used only in its own script; what others need
+  gets a public name or a signal.
+- **Comments** say why, in the present. What it used to be is in git.
 - **Screen size:** 390x844, stretch `canvas_items`, aspect `expand`; the App
   sits inside the safe area (`App.local_rect()` for global rects). On a
   tablet, `Tok.wide()` is true and `Tok.up(k)` gives a size k times as big
@@ -92,6 +95,55 @@ the printed cards, old experiments), `art_reference/` (source art sheets),
   with `tools/shot_diff.py`, look at `--size=820x1180`).
 - **Types:** never infer a type from an untyped value
   (`var n: int = d.count`, not `var n := d.count`).
+
+## How things are done here
+
+The habits that keep this game out of trouble, each learned from a bug or a
+slow afternoon (REVIEW.md has the cases).
+
+**The run and its state**
+- *`Game.state` or `Game.ctx`?* `state` is the run: saved, restored after a
+  relaunch, compared by the rules lock. `ctx` is where the player is looking
+  (the open screen, the tracked item) and starts fresh. Every key is listed,
+  with what it means, in `Game.fresh_state()`: those a run starts with, then
+  those set later.
+- *Half-done things are saved.* Phones close games at any moment. If a pack is
+  open or a reward is owed, the state says so from the moment it begins; else
+  the player loses it, or gets it twice.
+- *The run ends when the next one starts.* Going to the title screen or to
+  "Choose a Mode" keeps it, so backing out costs nothing.
+- *Pause, don't guard.* `App.hold_run(menu)` pauses the run's nodes while that
+  menu shows. Before it, each flow asked "is a window up?", and each new window
+  broke one of them.
+- *After an `await`, the world may have changed.* The player can leave the run
+  while a timer waits. Use `create_timer(x, false)`, which stops with the pause,
+  and check `is_instance_valid(node)` and `is_same(Game.state, s)` before
+  going on.
+
+**What moves**
+- `Juice` holds every shared motion, so that windows all open alike and Low
+  motion calms all of them: `window_in` / `window_out` (with their sound),
+  `slide_in` / `slide_out` for trays, `pop` for a thing growing into place.
+  A full-screen change is `app.dip()`, never a hard cut.
+- `Hurry.on(show)` lets a tap speed a long show up; nothing is skipped.
+- A thing sliding out moves to another parent first, so it leaves the tree
+  twice: connect to `tree_exited` with `CONNECT_ONE_SHOT`.
+
+**Pictures and speed**
+- A picture stays in memory once it has shown. Size it for its largest use on
+  a phone (design width x 2-3; items are 256 px), no more.
+- Some names are built in code (`"map_%s.webp"`), so a search for a file's own
+  name can miss its use. The checks fail on a missing file.
+- Guesses about speed were wrong more often than right. `tests/perf.gd` has a
+  budget for each redraw (run it with nothing else going); loading is measured
+  on the website, in a separate Chrome at a phone's size.
+- `tools/web.py` names the engine's files by their content and the game's by
+  date, so an update downloads only the game (about 10 MB, not 20).
+
+**Text**
+- One word per thing, and Quick Rules' word wins: turn, challenge, suit, parts,
+  Quarks, craft. A number in a sentence is read from the table it comes from, so
+  the two can't disagree.
 
 ## Words you'll meet
 
@@ -117,7 +169,11 @@ python godot/tools/check.py release   # before a big release (+ every screen)
 python godot/tools/check.py fast --screens <state>   # a look that changed
 ```
 
-It must print `ALL PASSED`. The rules lock (`tests/goldens`) fails when a
+It must print `ALL PASSED`. The parts run at the same time, each with its own
+save folder, except the two whose timing slips in company (the tutorial, the
+redraw budget). A new flow gets a section in `tests/ui_play.gd`, able to run
+alone. If a check fails on something you didn't touch, run it on the last
+commit (a git worktree) first: it may be older than your change. The rules lock (`tests/goldens`) fails when a
 rule changes; after an intended change, re-record it with
 `parity.tscn -- --accept`. Godot from a script: the `_console.exe` with
 `--quit-after <frames>` (a script error hangs Godot instead of quitting).

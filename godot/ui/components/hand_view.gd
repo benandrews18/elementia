@@ -1,4 +1,4 @@
-## The hand at a check (card playing, PLAN.md work queue 5): its cards
+## The hand at a challenge: its cards
 ## fanned like a card game's hand, in two rows of up to 5 (the user,
 ## 2026-11-23: portrait has the height, and fewer cards a row show more of
 ## each), each tilted along an arc. Each card overlaps the next one's left

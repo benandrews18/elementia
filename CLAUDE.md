@@ -83,11 +83,48 @@ Rules, then Classic).
   screen, ~5 min: only for a UI review) writes `ui_lint.txt` (emoji as text,
   windows with no X) and `small_text.txt`. A list to review, not to clear.
 
+## Code rules (from the 2026-12 review; the why of each: README.md "How things are done here")
+
+- **State:** `Game.state` is saved, `Game.ctx` isn't; a new key goes in
+  `fresh_state()` in game.gd (or its "Set later" list). Anything half done (a pack open,
+  a count running) is written to the state when it begins and erased when it
+  ends, so it survives a relaunch.
+- **A run ends only when the next one starts,** never on the way to a menu.
+- **Menus over a run:** `App.hold_run(menu)` pauses it. Flows don't check for
+  themselves whether a window is up.
+- **Waits:** `create_timer(x, false)` (stops with the pause); after every
+  `await`, check that the node and the run (`is_same(Game.state, s)`) are
+  still there.
+- **Motion goes through `Juice`** (it knows Low motion): `window_in` /
+  `window_out`, `slide_in` / `slide_out`, `pop`; a full-screen change
+  `app.dip()`. A show over about a second gets `Hurry.on(show)`. Connect to
+  `tree_exited` with `CONNECT_ONE_SHOT`.
+- **Sounds:** `Sfx.play(name)`, the level in `data/sounds.json`.
+- **Numbers in a text** are read from the table, never typed into the text.
+- **Scenes hold what is fixed, scripts what changes.** Never use another
+  script's `_private` names.
+- **Where a UI file goes:** `components/` widgets with their own logic,
+  `pieces/` small building blocks, `windows/` by where they open.
+- **Comments** say why, in the present: no dates, no history.
+- **One word per thing,** Quick Rules' word: turn, challenge, suit, parts,
+  Quarks, craft.
+- **Pictures:** sized for their largest use on a phone (design width x 2-3;
+  items 256 px): each stays in memory once shown. Before deleting one, search
+  for names built in code (`"map_%s.webp"`) too.
+
 ## Checks
 
 - `python godot/tools/check.py fast` after a change (add `--only <section>`
   for the play-test part that changed); `full` at the end of a step and
-  `release` before a big release. It must print `ALL PASSED`.
+  `release` before a big release. It must print `ALL PASSED`. It runs its
+  parts at the same time (full: ~1.5 min); nothing else heavy meanwhile.
+- A new flow gets a section in `tests/ui_play.gd` that also runs alone.
+  `tests/` holds the gates, `tests/manual/` tools run by hand, `tests/sims/`
+  simulations.
+- A check fails on something you didn't touch: run it on the last commit (a
+  git worktree) before chasing it.
+- Speed is measured, not guessed: `tests/perf.gd` alone, and the website in a
+  browser at a phone's size.
 - Screens only for a look that changed, only that part:
   `--screens <prefix>`. A small text/layout tweak: just its screens.
 - No balance simulations (`draft_sim`, `sim.py`, `missions_sim`) unless the

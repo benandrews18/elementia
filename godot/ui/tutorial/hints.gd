@@ -1,4 +1,4 @@
-## Later plays' hints (work queue 9 part 3; decisions 2026-11-23): very
+## Later plays' hints: very
 ## subtle, not like the tutorial. A tiny 💡 (HintBadge) on the thing a hint
 ## is about, one at a time; a tap on it and Professor Mouse says it, with
 ## "Don't show again" (Progress.hide_tip). Each once a run (state.hintsSeen:

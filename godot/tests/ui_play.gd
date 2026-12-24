@@ -2597,7 +2597,7 @@ func _decoys(app: App, at: int) -> void:
 		check(after == before, "step %d (%s, %s): a tap at %s off what Mouse asks changes nothing %s" % [at, st.target, st.until, pos, diff])
 
 
-## The first-play tutorial (work queue 9), played with real taps through
+## The first-play tutorial, played with real taps through
 ## the viewport (so its lock is tested too): the first New Game starts it,
 ## each step's target shows and a tap on it moves on; taps elsewhere are
 ## swallowed; free steps are played like a player would; it ends after the

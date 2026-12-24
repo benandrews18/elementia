@@ -1,4 +1,4 @@
-## The end of a run, every mode (PLAN.md work queue 8; the user, 2026-12-19): one
+## The end of a run, every mode: one
 ## parchment window, the title on its banner; on top a race's VS line, Draft &
 ## Craft's capstone or a mission's stars; the run's BEST DISPLAY; the icon row
 ## (capstones made, badges or the mission's goal); the stats (a small label over

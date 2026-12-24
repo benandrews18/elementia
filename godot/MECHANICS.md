@@ -1,6 +1,6 @@
 # Draft & Craft: the design (begun as mechanics ideas, 2026-11-27)
 
-This draft is the input for queue step 6. godot-grill settles the open
+This draft is the input for a later step (PLAN.md, "To talk through first"). godot-grill settles the open
 decisions first; the outcome goes into PLAN.md's Decisions. The user's lead:
 choosing between 2-4 options gives players a strong sense of control, even
 when the choice is to take on more difficulty.
