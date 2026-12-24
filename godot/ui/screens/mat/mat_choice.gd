@@ -106,7 +106,7 @@ const PASS_D := 58.0  # Pass, smaller than Take, on the mat's top-right corner
 ## "Your Item Card Deck" over the deck's list (the user, 2026-12-17); its height.
 const DECK_HEAD := 28.0
 static func deck_head(at: Vector2, w: float) -> Label:
-	var l := Tok.label("Your Item Card Deck", 18, Color.WHITE, 900)
+	var l := Tok.label("Your Item Card Deck  %d" % Mat.deck_size(Game.state), 18, Color.WHITE, 900)
 	l.add_theme_color_override("font_shadow_color", Color.BLACK)
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -133,7 +133,7 @@ func take_choice() -> void:
 		elif _no_twin(mat.choice) and not mat.playing:
 			mat.show_toast("That badge can't count twice.")
 		elif swapping() and mat.choice != "" and not mat.playing:
-			mat.show_toast("Tap a badge below to replace.")
+			mat.show_toast("Tap one of your badges to replace.")
 		return
 	if selling():
 		_sell()
@@ -354,7 +354,7 @@ static func galactic_tile(id: String, sz: Vector2) -> Panel:
 
 ## A badge's or galactic effect's text in box: the size they share, or smaller till it fits (the user, 2026-12-16).
 ## most: at most this size (Your Badges: the offer's, _offer_px).
-static func effect_text(text: String, box: Rect2, most := 0, ink := Color.WHITE) -> Control:
+static func effect_text(text: String, box: Rect2, most := 0, ink := Color.WHITE) -> RichTextLabel:
 	var common := EffectText.common_px(box.size.x, box.size.y)
 	var px := EffectText.fit_px(text, box.size.x, box.size.y, mini(common, most) if most > 0 else common)
 	var t := Tok.label(text, px, ink, 700)
@@ -372,7 +372,7 @@ const COST := 26.0
 const NAME_H := 16.0  # a badge on offer's name under it
 
 ## A badge on offer (the user, 2026-12-16): just the badge, its price down its top-right
-## corner (those short faded); under it what it does, in ink on the parchment.
+## corner (those short faded); under it what it does, light on its own dark panel.
 static func badge_tile(id: String, sz: Vector2) -> Panel:
 	var row: Dictionary = Data.t("BADGE_BY_ID")[id]
 	var p := Panel.new()
@@ -394,10 +394,27 @@ static func badge_tile(id: String, sz: Vector2) -> Panel:
 	Tok.centre_name(nm, sz.x, px + 1, NAME_H)
 	nm.set_meta("cmp", "badge:name")
 	p.add_child(nm)
-	var box := Rect2(4, px + NAME_H + 5, sz.x - 8, sz.y - px - NAME_H - 8)
+	var back := text_back(Rect2(0, px + NAME_H + 3, sz.x, sz.y - px - NAME_H - 3))
+	p.add_child(back)
+	var box := back.get_rect().grow_individual(-5, -4, -5, -4)
 	_offer_px = EffectText.common_px(box.size.x, box.size.y)
-	p.add_child(effect_text(row.text, box, 0, Tok.PARCH_INK))
+	p.add_child(centred(effect_text(row.text, box)))
 	return p
+
+
+## A badge's text's own background: dark on the mat and on the page alike.
+static func text_back(r: Rect2) -> Panel:
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Tok.box(Color("#0b1d27"), 8))
+	p.position = r.position
+	p.size = r.size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+static func centred(t: RichTextLabel) -> RichTextLabel:
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return t
 
 
 static var _offer_px := 0  # the badges on offer's text size: Your Badges' under them no bigger (the user, 2026-12-18)
@@ -584,6 +601,9 @@ func _pays(of: Dictionary) -> void:
 func pick_sale(n: String) -> void:
 	if mat.playing:
 		return
+	if not DraftPay.sellable(Game.state, n):
+		mat.show_toast("Your capstone can't be sold.")
+		return
 	if n in sale:
 		sale.erase(n)
 		Sfx.play("unpick")
@@ -736,6 +756,10 @@ func _swap_row(y: float) -> void:
 	var room := maxi(Badges.room(Game.state), held.size())
 	var head := deck_head(Vector2(0, y), mat.size.x)
 	head.text = "Your Badges  %d/%d" % [held.size(), Badges.room(Game.state)]
+	var replace := swapping() and mat.choice != "" and mat.swap_out == ""  # a new one picked, no room: which goes?
+	if replace:
+		head.text = "Tap a Badge to Replace"
+		head.add_theme_color_override("font_color", Tok.GLOW)
 	head.set_meta("cmp", "badges:head")
 	mat.body.add_child(head)
 	y += DECK_HEAD
@@ -751,6 +775,8 @@ func _swap_row(y: float) -> void:
 		var px := EffectText.fit_px(tx, cw - 8, text_h - 6, mini(common, _offer_px) if _offer_px > 0 else common)
 		fit_h = maxf(fit_h, EffectText.text_h(tx, cw - 8, px) + 10)
 	text_h = minf(text_h, fit_h)
+	if swapping() and mat.choice != "":  # the badges to choose from, framed as the page of new ones is
+		_replace_frame(Rect2(3, y - DECK_HEAD - 2, mat.size.x - 6, text_y + text_h + 6 - (y - DECK_HEAD - 2)), replace)
 	for i in room - held.size():  # room for more: an empty place
 		var empty := DisplayMatScreen.dashed(Rect2(8 + (held.size() + i) * (cw + gap) + (cw - SWAP_PX) / 2, y + 6, SWAP_PX, SWAP_PX), SWAP_PX * 0.25)
 		if i == 0:
@@ -758,7 +784,8 @@ func _swap_row(y: float) -> void:
 		mat.body.add_child(empty)
 	for id: String in held:
 		if text_h > 30:
-			var t := effect_text(Data.t("BADGE_BY_ID")[id].text, Rect2(x + 4, text_y + 3, cw - 8, text_h - 6), _offer_px)
+			mat.body.add_child(text_back(Rect2(x, text_y, cw, text_h)))
+			var t := centred(effect_text(Data.t("BADGE_BY_ID")[id].text, Rect2(x + 4, text_y + 3, cw - 8, text_h - 6), _offer_px))
 			Juice._ignore_mouse(t)
 			t.set_meta("cmp", "swap:text:" + id)
 			mat.body.add_child(t)
@@ -790,9 +817,32 @@ func _swap_row(y: float) -> void:
 		x += cw + gap
 
 
+## The gold frame round Your Badges, pulsing till one is tapped.
+func _replace_frame(r: Rect2, pulse: bool) -> void:
+	var f := Panel.new()
+	var glow := Tok.box(Color.TRANSPARENT, 14, 4, Tok.GLOW, 12, 0, Color(Tok.GOLD_BRIGHT, 0.6))
+	glow.draw_center = false  # round them, not over them
+	f.add_theme_stylebox_override("panel", glow)
+	f.position = r.position
+	f.size = r.size
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	f.set_meta("cmp", "swap:frame")
+	mat.body.add_child(f)
+	mat.body.move_child(f, DisplayMatScreen.find_cmp(mat.body, "badges:head").get_index())  # behind them all
+	if pulse and Juice.on():
+		var tw := f.create_tween().set_loops(4)
+		tw.tween_property(f, "modulate:a", 0.35, 0.35)
+		tw.tween_property(f, "modulate:a", 1.0, 0.35)
+
+
 # ---- the deck's list
 
-## The deck under them, as rows by points, lowest first (the user, 2026-12-03).
+## The deck under them, as rows: the capstone, then by points, lowest first (the user, 2026-12-03).
+static func deck_cards() -> Array:
+	var out: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null)
+	return Util.stable_sort(out, func(a, b): return int(Mat.is_capstone(b)) - int(Mat.is_capstone(a)) if Mat.is_capstone(a) != Mat.is_capstone(b) else a.points - b.points if b.points != a.points else a.name.nocasecmp_to(b.name))
+
+
 func _deck_list(y: float) -> void:
 	mat.selected = ""
 	mat._scroll.position = Vector2(0, y)
@@ -801,8 +851,7 @@ func _deck_list(y: float) -> void:
 	if key == mat.inv_key:
 		_lit_rows()
 		return
-	var inv: Array = Game.state.items.map(func(n): return Mat.card(Game.state, n)).filter(func(c): return c != null and not Mat.is_capstone(c))  # capstones: off the board
-	inv = Util.stable_sort(inv, func(a, b): return a.points - b.points if b.points != a.points else a.name.nocasecmp_to(b.name))
+	var inv := deck_cards()
 	if mat.inv_key.begins_with("deck|") and mat.inv_key.get_slice("|", 2) == key.get_slice("|", 2):  # a card taken or upgraded: the other rows stay
 		var looks := inv.map(func(c): return MatInventory.look(c.name))
 		var kept := {}
@@ -922,7 +971,7 @@ func _take() -> void:
 	_deck_list(mat._scroll.position.y)
 	mat.inventory.flush()  # its row may be far down
 	var row: Control = mat.inv_cards.get(n)
-	if row == null:  # a capstone: not in the deck's list, its own card shows instead
+	if row == null:  # not a card of the list's
 		fly.queue_free()
 		App.current.draft_flow.draft_got(n, false)
 		return

@@ -210,16 +210,10 @@ func _show_preview() -> void:
 			var box := Panel.new()
 			box.add_theme_stylebox_override("panel", Tok.box(Color(1, 0.953, 0.839, 0.96), 12, 2, Tok.GOLD, 0, 3, Color(0, 0, 0, 0.35)))
 			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var x := 8.0
-			var ch := 0.0
-			for c in chips:
-				c.position = Vector2(x, 4)  # its count badge rides 6px up
-				c.size = c.custom_minimum_size
-				Juice._ignore_mouse(c)
-				box.add_child(c)
-				x += c.size.x + 2
-				ch = maxf(ch, c.size.y)
-			box.size = Vector2(x + 6, maxf(ch + 6, 32))
+			var inner := chip_lines(chips, mat.size.x - 8 - 14)
+			inner.position = Vector2(8, 4)  # a count badge rides 6px up
+			box.add_child(inner)
+			box.size = Vector2(inner.size.x * inner.scale.x + 14, maxf(inner.size.y * inner.scale.y + 6, 32))
 			box.position = Vector2((mat.page.size.x - box.size.x) / 2, 10 - box.size.y)
 			box.set_meta("cmp", "hand:preview")
 			shown = box
@@ -509,3 +503,30 @@ func _together_banner(tg: Dictionary) -> Control:
 	mat.body.add_child(box)
 	Juice.pop_in(box)
 	return box
+
+
+## The chips in one line when they fit w, else in two, both drawn smaller if those don't either.
+static func chip_lines(chips: Array, w: float) -> Control:
+	var inner := Control.new()
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sum: float = chips.reduce(func(a, c): return a + c.custom_minimum_size.x + 2, -2.0)
+	var per := chips.size() if sum <= w else ceili(chips.size() / 2.0)
+	var at := Vector2.ZERO
+	var line_h := 0.0
+	for i in chips.size():
+		if i > 0 and i % per == 0:
+			at = Vector2(0, at.y + line_h + 4)
+			line_h = 0.0
+		var c: Control = chips[i]
+		c.position = at
+		c.size = c.custom_minimum_size
+		Juice._ignore_mouse(c)
+		inner.add_child(c)
+		at.x += c.size.x + 2
+		line_h = maxf(line_h, c.size.y)
+		inner.size = Vector2(maxf(inner.size.x, at.x - 2), at.y + line_h)
+	var k := minf(1.0, w / maxf(1.0, inner.size.x))
+	inner.scale = Vector2(k, k)
+	if k < 1.0:
+		MatChips.floor_counts(inner, k)
+	return inner

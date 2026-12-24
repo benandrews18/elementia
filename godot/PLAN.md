@@ -23,15 +23,7 @@ R13", 2026-12-24).
 
 One step at a time, in this order. "Found" is what the code does today.
 
-**Step 1. Quick fixes** (looks only, no rule changes)
-- [ ] Ability icons swapped back: passive = the station's icon, active = the capstone's (`Ability.icon_key`; it was the other way since 2026-12-16).
-- [ ] Deck view in a challenge: the hub's middle button says Back, not Hand (`app.gd` `show_state("hand")`).
-- [ ] The capstone's card at the top of every deck list; never sellable. Today it is filtered out (`MatChoice._deck_list`); also the opening's deck, the sell page, the challenge's deck view, the results' list.
-- [ ] A deck size count wherever a full deck shows, every mode (one shared head: `MatChoice.deck_head`). The capstone isn't counted.
-- [ ] The combo pop-out over the mat stays on the screen (`MatHand._show_preview`: found, it never wraps or shrinks): a second row first, then smaller.
-- [ ] Parts on one row on every card, the capstone choice first; only Planet may take two.
-- [ ] Badge choice: each description on its own dark panel, the badge outside it (`MatChoice.effect_text`, `_swap_row`). Check every key word's colour on it.
-- [ ] Badge slots full: a new badge tapped lights the "Your Badges" area and asks for the one to replace.
+**Step 1. Quick fixes**: done 2026-12-24 (log).
 
 **Step 2. The end of a run** (Draft & Craft)
 - [ ] A total of 50,000 ends the run at once: no rewards, the board fills to the flag, the results. Found: `DraftPath.full` also wants all 6 stations behind you, so a big score before or at the 6th still gave rewards. **Changes "stations chain" (2026-12-20):** past 50,000 the stations left are skipped. A lost station's score counts too. Check the Ghost Race (`DraftRace` uses the same test) and older saves.
@@ -43,14 +35,15 @@ One step at a time, in this order. "Found" is what the code does today.
 - [ ] Ecosystem's passive: also +1 discard (`Hand.discards`).
 - [ ] Ecosystem's button: Old Growth Forest icons in the discard pile count in the display's Forest combo, for the rest of that challenge, cards discarded later too (was: take back 3 cards). Limit: a combo tops out at 6 cards (+6).
 - [ ] Both checked in a real challenge, not only by reading. Read so far: the passive counts tier 1 cards in the pile, Short Circuit's too, never Flood. **Hole:** Wormhole puts discards under the deck, so with it both give 0; its text should say so, or it isn't offered to Ecosystem.
-- [ ] Space Station's button. Checked: it picks from tier 3 only, which is exactly the 20-29 point cards plus Cruise Ship (40, at 35% of the usual chance); only cards that fit and aren't in the deck. Sailboat (21) is tier 2, so never. Cruise Ship in or out: question 4.
-- [ ] Fruit Cake's new button: question 2.
+- [ ] Space Station's button. Checked: it picks from tier 3 only, which is exactly the 20-29 point cards plus Cruise Ship (40, at 35% of the usual chance); only cards that fit and aren't in the deck. Sailboat (21) is tier 2, so never. The user, 2026-12-24: Cruise Ship comes out, so exactly 20-29.
+- [ ] Fruit Cake's new button, "Layer Cake" (the user, 2026-12-24): complete recipes score x3 instead of x2 this challenge (`Mat.score`, `is_complete`). Step 8 may change the number: in run P27SW8 Fruit Cake beat stations 2.6 to 14 times over.
+- [ ] The "Top Cards" pack (the user, 2026-12-24): every tier 3 card of 25-29 points, and Cruise Ship: 13 cards (`DraftPacks.top_cards`; today the top quarter, 8 cards). Two tests in `rules_test.gd` lean on it.
 
 **Step 4. The capstone button and numbers**
 - [ ] A tap on it shows the capstone in the item viewer, like any hand card. Not active yet: a small window over the button too, with what it does, its cost and Activate. Activate: the window shrinks and flies to the icon at the mat's top left; the button lights as now. Active: the viewer only. Replaces `CapConfirm`.
 - [ ] The capstone's and the badges' icons over the mat show the multiplier they add now, as combo icons do. `Badges.mult` has to give each badge's share (their sum unchanged). Badges that give points, not multiplier, show none.
 
-**Step 5. The station header's colour**: question 1 (mock-up: `godot/build/header_colours.png`, not in git). The station shop's header and the map's station preview (`MapScreen.station_card`, also behind the capstone confirm), with light text. The element names and "Tap on items to start crafting" are hard to read today: fixed with it.
+**Step 5. The station header's colour**: walnut (the user, 2026-12-24): background rgb(74,46,24), light text rgb(255,236,200) (mock-up B: `godot/build/header_colours.png`, not in git). The station shop's header and the map's station preview (`MapScreen.station_card`, also behind the capstone confirm), with light text. The element names and "Tap on items to start crafting" are hard to read today: fixed with it.
 
 **Step 6. Collections window**
 - [ ] Every collection a play completes shows in one window, the look of "New collection!"; new ones in gold with a "New" mark. It takes the place of the one-at-a-time reveal and of the collection lines in the play's banner. Tap to hurry.
@@ -59,7 +52,8 @@ One step at a time, in this order. "Found" is what the code does today.
 **Step 7. Confirm the station picked on the board**
 - [ ] A window: the badges it can give (its 6-7, less those held) and the cards it can give (`DraftStations.beaten_cards`: its display's, those you can take), icon and name only; a tap opens the details. Then Go, or X to choose again.
 
-**Step 8. The runs, read** (needs question 3)
+**Step 8. The runs, read**
+- [ ] The user, 2026-12-24: get them from the server, no codes by hand. `npx wrangler@4.177.0 kv key list` (npm, about 120 MB, approved; read only; keys start `run:`), then each run. If Cloudflare asks to sign in, the user does.
 - [ ] Fetch every run on the server into `godot/playtests/`; with the 6 already there, one report: by capstone (turns, scores, stations won and lost, where runs stall), cards, badges and abilities taken, passed on and never used.
 - [ ] Numbered balance proposals. Fixed numbers only, never scaled to the player.
 
@@ -73,12 +67,6 @@ One step at a time, in this order. "Found" is what the code does today.
   - Hard, Zen and Missions too?
 
 **Step 11. Trick Taking mode.** Brainstorm only, nothing built: MECHANICS.md "H".
-
-**Questions for the user**
-1. Header colour: A night navy (recommended: the map discs' colour, and all 4 element colours stand out on it), B walnut, C forest, D the station's own suit colour (as Draft & Craft's banner; the elements of that colour blend in).
-2. Fruit Cake's button. a) Layer Cake: this challenge, each complete recipe displayed +2 multiplier (recommended: it goes with its passive, nothing to pick). b) Second Slice: complete recipes score x3, not x2. c) Leftovers: the ingredients of one complete recipe displayed come back to your hand as copies for this challenge. The numbers wait for step 8: in run P27SW8 Fruit Cake beat stations 2.6 to 14 times over, so the capstone as a whole isn't weak.
-3. Reading the server's list of runs needs Cloudflare's tool, no longer on this PC: `wrangler` 4.177.0 from npm, about 120 MB unpacked for its two main parts, more with the small ones. Or the user sends the runs' 6-letter codes, no download.
-4. Cruise Ship (40 points) in Space Station's 3 cards: out (recommended, it's then exactly 20-29), or in at its lower chance.
 
 ### After the batch
 
@@ -460,6 +448,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-24: step 1 of the batch: ability icons swapped (passive = station, active = capstone); Back on the hub in the deck view; the capstone tops every deck list and can't be sold; the deck's size (`Mat.deck_size`, no capstone) by each one; the combo pop-out in 2 lines, then smaller (`MatHand.chip_lines`); parts always on one row but Planet's, a long recipe without its "+" (`CardPop._parts`; the user likes it); badge texts on dark panels; badges full: the held ones framed, "Tap a Badge to Replace". The user's 4 answers are in steps 3, 5 and 8.
 - 2026-12-24: the user's batch of 2026-12-24 checked against the code and sorted into 11 steps (Work queue); Trick Taking's notes in MECHANICS.md "H". Nothing built yet.
 - 2026-12-24: R13 (docs): the review's lessons are rules in CLAUDE.md, explained in README.md; this file trimmed to what is open; `check.py` runs its tests at the same time.
 - 2026-12-24: R12 (speed, web): item pictures 256 px, the game's own loading screen, the engine's files named by content, no dip at launch. Measured: REVIEW.md "R12".

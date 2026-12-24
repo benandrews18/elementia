@@ -913,8 +913,8 @@ var _ability_w := 0.0  # the room it takes, the capstones after it
 
 
 ## The abilities first on the page's top edge, peeking out as the capstones
-## do (the user, 2026-12-15): the always-on one (the capstone's picture), then
-## the button's once activated (its station's icon); a tap pops that effect.
+## do (the user, 2026-12-15): the always-on one (its station's icon), then
+## the button's once activated (the capstone's picture); a tap pops that effect.
 func _place_ability(page: Control, cap: String) -> void:
 	_ability_w = 0.0
 	if cap == "":

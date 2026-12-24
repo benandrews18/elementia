@@ -73,6 +73,11 @@ static func is_capstone(c: Dictionary) -> bool:
 	return c.tier == "CAPSTONE"
 
 
+## The cards in the player's deck; the capstone isn't counted (it's never drawn).
+static func deck_size(s: Dictionary) -> int:
+	return s.items.filter(func(n): return Catalog.mat_card(n) != null and not is_capstone(Catalog.mat_card(n))).size()
+
+
 static func is_tier1(c: Dictionary) -> bool:
 	return c.tier == "MATERIAL"
 

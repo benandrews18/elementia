@@ -530,11 +530,11 @@ static func _cost_badge(su: String) -> Panel:
 
 
 ## The components (elements first, then items by points; "+" between), in
-## one row (the user, 2026-11-22): every card at FIT of full size when its
-## row fits (most do), else shrunk to fit; Planet's 16 elements in a 4x4
+## one row, always (the user, 2026-12-24): at FIT of full size when it
+## fits (most do), else without its "+", then shrunk to fit; Planet's 16 elements in a 4x4
 ## grid of even chips, no "+", a suit a row (the user, 2026-11-28). Returns
 ## their height. Each opens its own card.
-const FIT := 0.91  # the shared size; a recipe too long for one row at it takes two (Car, Fruit Cake, Cruise Ship)
+const FIT := 0.91  # the shared size; a recipe too long for one row at it drops its "+" (Car, Fruit Cake, Cruise Ship)
 const SIDE_FIT := 1.4  # the side card is drawn small: its parts bigger, as many as fit one row
 var last_scale := 1.0  # the row's scale on the card shown (tests)
 
@@ -550,54 +550,55 @@ func _parts(w: float, _cap: bool) -> float:
 		return 0.0
 	var lots := toks.size() >= 10  # Planet: small chips, no "+"
 	var k := FIT if lots or not side else SIDE_FIT
-	var wraps := lots or _row(toks, k, false, null, 0.0) > w  # too long: a second row, never smaller (the user, 2026-11-26: Car, Cruise Ship)
+	var plus := not lots
+	if not lots:
+		k = _fit(toks, k, w, true)
+		if k < FIT:  # its pictures bigger without them
+			plus = false
+			k = _fit(toks, FIT, w, false)
 	last_scale = k
-	return _row(toks, k, lots, holder, w, wraps)
+	return _row(toks, k, lots, holder, w, plus)
+
+
+## k, or the smaller scale at which the parts fit one row w wide.
+func _fit(toks: Array, k: float, w: float, plus: bool) -> float:
+	var row_w := _row(toks, k, false, null, 0.0, plus)
+	return k if row_w <= w else k * w / row_w * 0.98  # 0.98: an element's text doesn't shrink evenly
 
 
 ## Lays the parts out at scale k into holder (or only measures: holder
-## null); one row, or wrapping at w when lots. Returns the width measured,
+## null); one row, or a grid when lots. Returns the width measured,
 ## or the height laid out.
-func _row(toks: Array, k: float, lots: bool, holder: Control, w: float, wraps := false) -> float:
+func _row(toks: Array, k: float, lots: bool, holder: Control, w: float, plus_on := true) -> float:
 	var gap := 4.0 if lots else part_gap * k
 	var icon_px := 32.0 * k
 	var row_h := icon_px
 	var x := 0.0
-	var y := 0.0
 	if lots and holder:
 		return _grid(toks, holder, w, gap)
 	for i in toks.size():
 		var r: Dictionary = toks[i]
 		var parts: Array[Control] = []
-		if i > 0 and not lots:
+		if i > 0 and plus_on and not lots:
 			var plus := Tok.label("+", 14 * k, Color("#5a5548"), 700)
-			plus.size = Vector2(9.9 * k, row_h)
+			plus.size = Vector2(maxf(10, 9.9 * k), row_h)  # 10: what the text needs at least
 			plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			parts.append(plus)
 		parts.append(_element(r.name, lots, k) if r.kind == "element" else _item(r.name, icon_px))
 		parts.back().set_meta("cmp", "cp:ing%d" % i)
 		parts.back().set_meta("part", r.name)  # what it is (Quick Rules rings what cards share)
-		var group_w := 0.0
-		for c in parts:
-			group_w += c.size.x + gap
-		if wraps and x > 0 and x + group_w - gap > w:  # the next part on a new row; its "+" stays behind
-			x = 0
-			y += row_h + gap
-			if parts.size() > 1:
-				parts[0].free()
-				parts.remove_at(0)
 		for c in parts:
 			var cw := c.size.x
 			if holder:
-				c.position = Vector2(x, y + (row_h - c.size.y) / 2)
+				c.position = Vector2(x, (row_h - c.size.y) / 2)
 				holder.add_child(c)
 			else:
 				c.free()
 			x += cw + gap
 	if holder == null:
 		return x - gap
-	holder.size = Vector2(w, y + row_h)
-	return y + row_h
+	holder.size = Vector2(w, row_h)
+	return row_h
 
 
 ## Planet's elements: GRID to a row, every chip as wide as the widest,

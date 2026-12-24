@@ -116,7 +116,10 @@ func _inventory(width: float) -> Control:
 	search.add_theme_stylebox_override("normal", ssb)
 	search.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	search.position = Vector2(pad, y)
-	search.size = Vector2(w - 2 * (38 + 8), 38)
+	var count := deck_count(Mat.deck_size(Game.state))
+	search.size = Vector2(w - 2 * (38 + 8) - count.size.x - 8, 38)
+	count.position = Vector2(pad + search.size.x + 8, y)
+	list.add_child(count)
 	search.set_meta("cmp", "inv:search")
 	list.add_child(search)
 	var ic := Tok.icon("📋", 20)  # the list view and back (Collections moved above, the user 2026-11-28)
@@ -149,7 +152,7 @@ func _inventory(width: float) -> Control:
 		list.add_child(none)
 		list.custom_minimum_size = Vector2(width, y + 200)
 		return list
-	inv = Util.stable_sort(inv, func(a, b): return b.points - a.points if b.points != a.points else a.name.nocasecmp_to(b.name))
+	inv = Util.stable_sort(inv, func(a, b): return int(Mat.is_capstone(b)) - int(Mat.is_capstone(a)) if Mat.is_capstone(a) != Mat.is_capstone(b) else b.points - a.points if b.points != a.points else a.name.nocasecmp_to(b.name))
 	if mat.list_on():
 		return _inv_list(list, inv, pad, w, y, width)
 	var col_w := (w - 3 * 8) / 4
@@ -189,6 +192,28 @@ func _inventory(width: float) -> Control:
 	list.move_child(mat.inv_ring, 0)
 	list.custom_minimum_size = Vector2(width, y + 150)  # room to scroll clear of the hub
 	return list
+
+
+## The deck's icon and how many cards it has (Mat.deck_size), as tall as the search bar.
+static func deck_count(n: int) -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := TextureRect.new()
+	ic.texture = preload("res://assets/icons/v2/card_deck.png")
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.position.y = 6
+	ic.size = Vector2(26, 26)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(ic)
+	var l := Tok.label(str(n), 16, Color.WHITE, 900)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.position.x = 30
+	l.size = Vector2(l.get_minimum_size().x, 38)
+	l.set_meta("cmp", "deck:count")
+	c.add_child(l)
+	c.size = Vector2(30 + l.size.x, 38)
+	return c
 
 
 ## A button beside the search bar, gold-edged while it's on.

@@ -403,6 +403,8 @@ func _draft_sells(app: App) -> void:
 	of.erase("Wire")
 	of.push_front("Wire")  # tier 1: its own station gives 1 of its elements
 	var tap := func(n: String): _find_meta(dm, "inv:" + n).gui_input.emit(_release())
+	tap.call(s.items[0])  # the capstone, on top of the list
+	check(Mat.is_capstone(Mat.card(s, s.items[0])) and dm.draft.sale.is_empty() and is_instance_valid(dm.toast), "sell: never the capstone")
 	var pays := DraftPay.sale(s, [of[0]])
 	tap.call(of[0])
 	await get_tree().process_frame
@@ -489,7 +491,7 @@ func _draft(app: App) -> void:
 		await get_tree().process_frame
 	var _ok_begin: bool = await _until(func(): return app.home_face() == "begin")
 	check(_ok_begin, "draft: then the deck, Start on the middle button")
-	check(app.screen is DraftScreen and app.screen._rows.size() == 3 * DraftPacks.START, "draft: the whole deck listed")
+	check(app.screen is DraftScreen and app.screen._rows.size() == 1 + 3 * DraftPacks.START, "draft: the whole deck listed")
 	for t in get_tree().get_processed_tweens():
 		t.custom_step(10)
 	app.on_hub("home")
@@ -561,7 +563,7 @@ func _draft(app: App) -> void:
 			await get_tree().process_frame
 			check(_find_meta(app.panel_node, "mat:capstone:glow") != null and _find_meta(app.panel_node, "mat:capstone:suitglow0") != null and _find_meta(app.panel_node, "mat:capstone:suit0").modulate.a == 1.0, "draft: active, it and its suits glow")
 			var ab := _find_meta(app.panel_node, "mat:ability:button")
-			check(ab != null and app.panel_node.chip_nodes["cap:" + cap] == ab, "draft: active, its station's icon on the mat's edge")
+			check(ab != null and app.panel_node.chip_nodes["cap:" + cap] == ab, "draft: active, its capstone's icon on the mat's edge")
 			if ab:
 				ab.gui_input.emit(_release())
 				var pops := app.get_children().filter(func(c): return _find_meta(c, "ability:pop") != null)
@@ -746,10 +748,12 @@ func _draft(app: App) -> void:
 			app.on_hub("home")
 			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == 16.0 - cost.values().reduce(func(a, b): return a + b, 0), "draft %d: paid" % (n + 1))
 			check(Game.state.items.size() == 1 + 3 * DraftPacks.START + n + kept, "draft %d: one taken" % (n + 1))
-			var rows: Array = app.panel_node.inv_cards.keys().map(func(x): return Mat.card(Game.state, x).points)
+			var in_list: Array = app.panel_node.inv_cards.keys()
+			check(Mat.is_capstone(Mat.card(Game.state, in_list[0])), "draft %d: the capstone tops the deck's list" % (n + 1))
+			var rows: Array = in_list.slice(1).map(func(x): return Mat.card(Game.state, x).points)
 			var sorted := rows.duplicate()
 			sorted.sort()
-			check(rows.size() == 3 * DraftPacks.START + n + kept and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
+			check(rows.size() == 3 * DraftPacks.START + n + kept and rows.size() == Mat.deck_size(Game.state) and rows == sorted, "draft %d: it's in the deck's list, lowest points first" % (n + 1))
 			await get_tree().create_timer(1.9).timeout  # it flies into the deck, then the board
 		check(await _until(func(): return _find_meta(app, "draft:board") != null), "draft %d: the rewards taken, then the board" % (n + 1))
 		check(app.panel_node.draft._draft_cards() == false, "draft %d: no card choice before the board" % (n + 1))
@@ -1415,21 +1419,29 @@ func _cards(app: App) -> void:
 	open.call(ElementCard)[0].get_node("Card").gui_input.emit(_release())
 	await get_tree().process_frame
 	check(open.call(ElementCard).is_empty(), "a tap closes the element card")
-	# Every card's components in one row at the shared size, bar the two
-	# outliers (smaller) and Planet (its 16 elements wrap).
+	# Every card's components in one row inside the card, the longest smaller, bar Planet (its 16 elements wrap).
 	var odd := []
-	var two := []
+	var small := []
 	for n in Data.t("CORE_ITEM_NAMES"):
 		app.show_card(n)
 		var cp: CardPop = open.call(CardPop)[0]
-		if cp.last_scale != CardPop.FIT:
+		var row: Control = cp.get_node("Card/Parts")
+		if n != "Planet" and (row.size.y > 32 * CardPop.FIT + 1 or row.get_children().any(func(c): return not c.is_queued_for_deletion() and c.position.x + c.size.x > row.size.x + 1)):
 			odd.append(n)
-		if n != "Planet" and cp.get_node("Card/Parts").size.y > 32 * CardPop.FIT + 1:
-			two.append(n)
+		if cp.last_scale < CardPop.FIT:
+			small.append(n)
 		cp.free()
-	# What wraps depends on what this run owns (owned parts are marked): a few more may.
-	check(odd.is_empty() and two.has("Car") and two.has("Cruise Ship") and two.size() <= 6,
-		"card views: every recipe at the shared size; the long ones on two rows %s" % [two])
+	check(odd.is_empty() and small == ["Cruise Ship"],
+		"card views: every recipe on one row %s; only the longest smaller %s" % [odd, small])
+	# The combo pop-out: any number of combos stays inside its width, in 2 lines at most.
+	for many in [3, 12, 40]:
+		var pop_chips: Array = range(many).map(func(_i): return MatChips._counted(MatChips._icon_circle("⚡", Color.WHITE, Color.TRANSPARENT, 0, true), 3))
+		var lines := MatHand.chip_lines(pop_chips, 368)
+		var tops := {}
+		for c: Control in lines.get_children():
+			tops[c.position.y] = true
+		check(lines.size.x * lines.scale.x <= 368.5 and tops.size() == (1 if many == 3 else 2), "combo pop-out: %d combos fit" % many)
+		lines.free()
 	app.show_card("Bridge")
 	var pop: CardPop = open.call(CardPop)[0]
 	check(not pop.get_node("Actions/Back").visible, "a fresh card has no Back")

@@ -2,6 +2,12 @@
 
 ## 2026-12-24
 
+- Your capstone's card is at the top of your deck list, and each deck list shows how many cards you have (the capstone isn't counted).
+- Badges: what each one does is easier to read. With all your badge slots full, tapping a new badge lights up yours so you can pick the one to replace.
+- A card's parts are always on one row (only Planet needs more).
+- The combos shown over the display before you play never run off the screen.
+- Ability icons: the passive one is the station's icon, the active one the capstone's.
+- Looking through your deck in a challenge, the middle button says Back.
 - Item pictures are sharper on the big cards.
 - While the game loads you see the Elementia logo (was the Godot robot).
 - Updates download about half as much.

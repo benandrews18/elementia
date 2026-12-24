@@ -58,7 +58,7 @@ func _redraw() -> void:
 	elif review:
 		for c in $Packs/Title.get_children():
 			c.free()
-		$Packs/Title.text = "Your Deck!"
+		$Packs/Title.text = "Your Deck  %d" % Mat.deck_size(Game.state)
 		_deck_list($Packs/Title.get_rect().end.y + 10, 56)  # its title says it; clear of the element counters
 	StationScreen.corner_buttons($Corners, true, phase != "start")
 
@@ -87,6 +87,10 @@ func _capstones() -> void:
 		var k := minf((size.x - 2 * PAD) / card.size.x, (cell_h - 10) / card.size.y)  # Metropolis' buildings: only in its ability box (the user, 2026-12-17)
 		c.scale = Vector2.ONE * k
 		Tok.floor_text(c, k)
+		var lab: Label = c.get_node("Card/Components")  # its text grown: clear of the parts under it
+		var more := maxf(0.0, lab.get_theme_font("font").get_height(lab.get_theme_font_size("font_size")) - 14.8)
+		lab.position.y -= more / 3
+		c.get_node("Card/Parts").position.y += more / 2
 		c.position = Vector2((size.x - card.size.x * k) / 2, TOP + i * cell_h + (cell_h - card.size.y * k) / 2)
 		var hit := Control.new()  # the card takes no taps of its own (a side card)
 		hit.position = c.position
@@ -174,7 +178,7 @@ func _packs() -> void:
 	_deck_list(TOP + MatChoice.DECK_HEAD, size.y - HubBar.H - 30 - $Packs/Title.position.y + 4)
 
 
-## The deck as rows by points, lowest first, as on the mat's choices.
+## The deck as rows, the capstone on top, then by points, lowest first, as on the mat's choices.
 func _deck_list(y: float, under := 0.0) -> void:
 	var scroll := ScrollContainer.new()
 	_list = scroll
@@ -182,8 +186,7 @@ func _deck_list(y: float, under := 0.0) -> void:
 	scroll.position = Vector2(0, y)
 	scroll.size = Vector2(size.x, size.y - HubBar.H - 30 - y - under)
 	var list := Control.new()
-	var names: Array = Game.state.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))
-	names = Util.stable_sort(names, func(a, b): return Mat.card(Game.state, a).points - Mat.card(Game.state, b).points if Mat.card(Game.state, a).points != Mat.card(Game.state, b).points else a.nocasecmp_to(b))
+	var names: Array = MatChoice.deck_cards().map(func(c): return c.name)
 	_rows.clear()
 	var ry := 0.0
 	for n in names:

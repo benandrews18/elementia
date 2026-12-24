@@ -37,7 +37,7 @@ const SOUNDS := {"hub:jobs": "hub_list", "hub:inv": "hub_bag", "hub:market": "hu
 @export var faces := {
 	"roll": ["🎲", "Roll", "#3fb46c"], "shop": ["🛒", "Shop", "#122e3c"], "start": ["🛒", "Start", "#1f7a45"], "travel": ["🥾", "Travel", "#3aa9a0"],
 	"lockin": ["🔒", "Lock In", "#8a5ce0"], "final": ["🏁", "End", "#e2b25a"], "map": ["🗺️", "Map", "#4d7cf2"],
-	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1fb85a"], "hand": ["ui:play", "Hand", "#1f7a45"],
+	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1fb85a"], "hand": ["ui:play", "Back", "#1f7a45"],
 	"pass": ["ui:pass", "Pass", "#35566b"], "pass_lit": ["ui:pass", "Pass", "#8a5ce0"],  # Play with nothing picked; lit: nothing left to fill the mat with
 	 "gather": ["🧺", "Gather", "#3fb46c"], "wait": ["ui:play", "Next", ""],  # wait: the activities on the mat, inert
 	"open": ["🎁", "Open", "#8a5ce0"], "choose": ["🃏", "Choose", "#8a5ce0"], "add": ["🃏", "Take", "#8a5ce0"], "visit": ["🗺️", "Go", "#8a5ce0"], "begin": ["ui:play", "Start", "#1fb85a"], "next": ["ui:play", "Next", "#1f7a45"], "sell": ["🃏", "Sell", "#8a5ce0"], "done": ["✅", "Done", "#1f7a45"],  # Draft & Craft

@@ -1,6 +1,6 @@
 ## A Draft & Craft capstone's two abilities (the user, 2026-12-15): each an icon in
-## a gold ring on navy (always-on: the capstone's own picture; the button: its
-## station's icon, swapped by the user, 2026-12-16) and its name. A row adds "?" (a tap says what it does); the box
+## a gold ring on navy (always-on: its station's icon; the button: the capstone's
+## own picture) and its name. A row adds "?" (a tap says what it does); the box
 ## (the choice screen's, the full card's) says it under the name.
 class_name Ability
 
@@ -13,7 +13,7 @@ static func has(cap: String) -> bool:
 
 
 static func icon_key(cap: String, kind: String) -> String:
-	return Data.t("ITEM_EMOJI")[cap] if kind == "always" else Catalog.station(Catalog.entry(cap).station).emoji
+	return Catalog.station(Catalog.entry(cap).station).emoji if kind == "always" else Data.t("ITEM_EMOJI")[cap]
 
 
 ## The icon in its ring, px across.

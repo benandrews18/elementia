@@ -262,9 +262,9 @@ func _stats(s: Dictionary, m: Dictionary) -> Control:
 		if m.has("score"):
 			st.append(["QUARKS", Mat.score(Mat.on_mat(s), s, {}).total])
 	elif DraftRace.on(s):
-		st = [["TURNS", s.draft.rounds.size()], ["CARDS", s.items.size()]]
+		st = [["TURNS", s.draft.rounds.size()], ["CARDS", Mat.deck_size(s)]]
 	elif Draft.on(s):
-		st = [["QUARKS", q], ["CARDS", s.items.size()], ["TURNS", int(s.draft.get("n", 0))]]
+		st = [["QUARKS", q], ["CARDS", Mat.deck_size(s)], ["TURNS", int(s.draft.get("n", 0))]]
 	else:
 		var pts: Dictionary = Data.t("ITEM_POINTS")
 		var item_score := 0.0
@@ -399,14 +399,15 @@ func _foot(s: Dictionary, m: Dictionary, g: Dictionary) -> Control:
 	return foot
 
 
-## A deck's window: every card 3 a row, most points first; the X closes it.
+## A deck's window: every card 3 a row, the capstone, then most points first; the X closes it.
 func _open_deck(title: String, cards: Array) -> void:
 	var d := ParchDialog.open(get_parent(), DECK_LIST)
 	d.get_node("Window").title = title
 	var pts: Dictionary = Data.t("ITEM_POINTS")
 	var list := cards.duplicate()
-	list.sort_custom(func(a, b): return pts.get(a, 0) > pts.get(b, 0))
-	d.get_node("Window/Content/Count").text = "%d cards" % list.size()
+	var cap := func(n): return Data.t("ITEM_TIER").get(n) == "CAPSTONE"
+	list.sort_custom(func(a, b): return cap.call(a) if cap.call(a) != cap.call(b) else pts.get(a, 0) > pts.get(b, 0))
+	d.get_node("Window/Content/Count").text = "%d cards" % list.filter(func(n): return not cap.call(n)).size()
 	var cw := floorf((minf(d.max_width, d.size.x - d.side_margin * 2) - 44 - 16) / 3)
 	var grid: GridContainer = d.get_node("Window/Content/Scroll/Grid")
 	for n in list:
