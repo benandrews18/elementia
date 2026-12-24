@@ -1868,7 +1868,7 @@ func _collections(app: App) -> void:
 	await get_tree().process_frame
 	var made := cf.get_node("Window/Content/CardHolder/Rows").get_children()
 	check(cf.collections == [col, bakery] and made.size() == 2 and not made[0].get_node("Over/New").visible and made[1].get_node("Over/New").visible, "one window: the new one marked, a station's set last")
-	check(made[1].get_node("Box/Art").visible and not made[0].get_node("Box/Art").visible and made[0].get_node("Box/Head/Bonus").text == "+%d" % (int(col.bonus) * 2), "a station's set has its picture; made in one play, the bonus twice")
+	check(made[1].get_node("Art").visible and not made[0].get_node("Art").visible and made[0].get_node("Pad/Box/Plate/Head/Bonus").text == "+%d" % (int(col.bonus) * 2), "a station's set has its picture; made in one play, the bonus twice")
 	check(Progress.is_found(bakery.id) and cf.get_node("Window/Content/Add").visible, "the new one found, waits for Nice")
 	cf.get_node("Window/Content/Add").gui_input.emit(_release())
 	CollectionFound.show_on(app, [col])

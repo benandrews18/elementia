@@ -36,6 +36,7 @@ One step at a time, in this order. "Found" is what the code does today.
 **Step 6. Collections window**: done 2026-12-24 (log).
 
 **Step 7. Confirm the station picked on the board**
+- Only in Draft & Craft, when a new station stop offers its 3 stations and the player taps one (the user, 2026-12-24); never for a tap on any other station. It informs the choice before the station's challenge: which badges and which new cards beating it could give.
 - [ ] A window: the badges it can give (its 6-7, less those held) and the cards it can give (`DraftStations.beaten_cards`: its display's, those you can take), icon and name only; a tap opens the details. Then Go, or X to choose again.
 
 **Step 8. The runs, read**
@@ -190,7 +191,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
-- 2026-12-24 (the user): every collection a play completes, known or new, shows in one window; new ones gold with "New"; a station's whole set bigger, with its picture and fanfare. No hints toward them. Known ones only: the window goes by itself; a new one waits for "Nice!".
+- 2026-12-24 (the user): every collection a play completes, known or new, shows in one window; new ones gold with "New"; a station's whole set bigger, its picture the card's background, with its own fanfare. No hints toward them. Known ones only: the window goes by itself; a new one waits for "Nice!".
 - 2026-12-24 (the user): a total of 50,000 ends the run at once, stations not faced yet are skipped (stations still chain below it).
 - 2026-12-24 (the user): Tier III packs hold only tier 3 cards (20-29 points) of the suit or station on the pack; Top Cards every 25-29 point card and Cruise Ship (13), which is in no other pack.
 - 2026-12-24 (the user): a station with fewer than 3 tier 3 cards (Old Growth Forest, Greenhouse) fills its Tier III pack with its highest-point tier 2 cards.

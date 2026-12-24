@@ -4,10 +4,6 @@
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f9"]
 
 [sub_resource type="StyleBoxFlat" id="card"]
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 10.0
 bg_color = Color(0.95, 0.9, 0.8, 1)
 border_width_left = 2
 border_width_top = 2
@@ -20,10 +16,6 @@ corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
 [sub_resource type="StyleBoxFlat" id="new"]
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 10.0
 bg_color = Color(1, 0.8, 0.28, 1)
 border_width_left = 3
 border_width_top = 3
@@ -65,6 +57,19 @@ corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
 
+[sub_resource type="StyleBoxEmpty" id="bare"]
+
+[sub_resource type="StyleBoxFlat" id="plate"]
+content_margin_left = 9.0
+content_margin_top = 1.0
+content_margin_right = 9.0
+content_margin_bottom = 2.0
+bg_color = Color(1, 0.96, 0.86, 0.94)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
 [sub_resource type="StyleBoxFlat" id="frame"]
 bg_color = Color(0, 0, 0, 1)
 corner_radius_top_left = 9
@@ -80,21 +85,16 @@ theme_override_styles/panel = SubResource("card")
 script = ExtResource("1")
 new_style = SubResource("new")
 tile_style = SubResource("tile")
+plate_style = SubResource("plate")
 
-[node name="Box" type="VBoxContainer" parent="."]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Art" type="Panel" parent="Box"]
+[node name="Art" type="Panel" parent="."]
 visible = false
 clip_children = 1
-custom_minimum_size = Vector2(0, 124)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("frame")
 
-[node name="Picture" type="TextureRect" parent="Box/Art"]
+[node name="Picture" type="TextureRect" parent="Art"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -103,27 +103,52 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Head" type="HBoxContainer" parent="Box"]
+[node name="Pad" type="MarginContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Box" type="VBoxContainer" parent="Pad"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Plate" type="PanelContainer" parent="Pad/Box"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("bare")
+
+[node name="Head" type="HBoxContainer" parent="Pad/Box/Plate"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Name" type="Label" parent="Box/Head"]
+[node name="Name" type="Label" parent="Pad/Box/Plate/Head"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.0941176, 0.0862745, 0.0784314, 1)
 theme_override_fonts/font = ExtResource("f9")
 theme_override_font_sizes/font_size = 20
 text = "Collection"
 
-[node name="Bonus" type="Label" parent="Box/Head"]
+[node name="Bonus" type="Label" parent="Pad/Box/Plate/Head"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.0862745, 0.396078, 0.207843, 1)
 theme_override_fonts/font = ExtResource("f9")
 theme_override_font_sizes/font_size = 18
 text = "+5"
 
-[node name="Icons" type="HFlowContainer" parent="Box"]
+[node name="View" type="Control" parent="Pad/Box"]
+visible = false
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Icons" type="HFlowContainer" parent="Pad/Box"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 6
@@ -136,10 +161,10 @@ mouse_filter = 2
 
 [node name="New" type="Label" parent="Over"]
 layout_mode = 0
-offset_left = -16.0
-offset_top = -19.0
-offset_right = 30.0
-offset_bottom = 1.0
+offset_left = -9.0
+offset_top = -14.0
+offset_right = 37.0
+offset_bottom = 6.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("f9")
 theme_override_font_sizes/font_size = 13

@@ -72,7 +72,7 @@ func _show() -> void:
 			Sfx.play("station_set")
 			Juice.buzz(true)
 			if Juice.on():
-				var art: Control = rows[i].get_node("Box/Art")
+				var art: Control = rows[i].get_node("Art")
 				Juice.firework(self, art.get_global_transform() * (art.size / 2) - global_position)
 	if not _new.is_empty():  # waits for its button: nothing left to hurry
 		hurry.queue_free()
