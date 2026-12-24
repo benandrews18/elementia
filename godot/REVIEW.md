@@ -704,6 +704,44 @@ and it felt fair: leave them (79). Its capstone's button was never pressed.
 81. **A Mirror couldn't be sold** to a beaten station (its name isn't in the item table).
     Fixed (`DraftPay.sellable`).
 
+### R12 Speed and the web build (2026-12-24)
+
+Measured on the live site and an instrumented copy of it, in a Chrome of its
+own at a phone's size (1072x2321 real pixels) on the user's laptop (about a
+mid-range phone's speed); no phone was connected. **Good, leave:** 60 frames
+a second through a scripted tour (map, Inventory, Market, To-Do, Items and
+its scroll, a station, a card, Draft & Craft's choices and board); the slowest
+single frame is a screen's first opening, 125-185 ms; memory about 175 MB
+for the engine and 205 MB of pictures; `perf` within its budgets when it
+runs alone.
+
+A first visit downloads 19.6 MB (engine 10.3, game 9.3), then stands still
+about 9 s before the title on a Windows PC, 3 s on the next visit. Of the
+9: about 5 the engine's 3D shaders (83), 1.3 reading all our scripts (every
+script names another, so they load together: only fewer or less tied scripts
+would help; left), 0.5 building the app and the title, the rest the engine.
+
+61. (Closed: measured, left) `dip()`'s copy takes 14-20 ms where opening the
+    same screen takes 85-185. A phone may differ; only then look again.
+62. (Done 2026-12-24) Item pictures 128 -> 256 px (`fetch_icons.py`, pinned
+    to Noto v2.047: the newest one has redrawn 5 of ours); the five
+    oversized drawings down to 384. 256, not 384: every picture stays in
+    memory, 384 would add about 65 MB there, 256 adds about 25. Download +0.7 MB.
+82. (Done 2026-12-24) **Every update downloaded the engine again.** All files
+    were renamed at each publish. Now the engine's are named by their
+    content (`web.py stamp()`): an update is about 10 MB, was 20.
+83. **Half of a first visit's wait on a Windows PC is 3D the game never
+    uses.** Two of the engine's 3D shaders take 2.6 s each to prepare in
+    Windows browsers (remembered after that; phones prepare them another way,
+    not measured). Only an engine built without 3D avoids it (and is a few MB
+    smaller): a compiler to download, about an hour of building, again at each
+    Godot update. *Recommend:* not now; before a wider release.
+84. (Done 2026-12-24) **The loading screen was Godot's robot.** Now the
+    game's logo on dark wood, where the title screen has it, and a gold bar
+    (`assets/app_icon/loading.png`, `boot_splash` in project.godot, the
+    bar's colour in the Web preset's head_include).
+85. (Done 2026-12-24) The launch copied and dimmed a screen with nothing on it.
+
 ## For CLAUDE.md (collected as we go, written up in R13)
 
 The user, 2026-12-20: CLAUDE.md gets the project's own best practices after
@@ -711,6 +749,11 @@ this review. Add a line here when a pass or a fix teaches one; R13 turns the
 list into short rules in CLAUDE.md and explains them in README.md. One that
 would prevent mistakes in work still ahead goes into CLAUDE.md at once.
 
+- **Speed is measured in a browser, not guessed:** the website in a separate
+  Chrome at a phone's size; `perf` alone, nothing else running (R12).
+- **A picture is kept in memory once shown:** size it for its largest use on
+  a phone (design width x 2-3), no more; 256 px for items (62).
+- **`web.py` names the engine's files by content, the game's by date** (82).
 - **Pause, don't guard.** A menu over a run uses `App.hold_run(menu)`; no
   flow checks for itself whether a window is up (69).
 - **Waits are pausable:** `create_timer(x, false)`, and after every `await`

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24
+
+- Item pictures are sharper on the big cards.
+- While the game loads you see the Elementia logo (was the Godot robot).
+- Updates download about half as much.
+
 ## 2026-12-21
 
 - Draft & Craft: your opening packs always hold one whole collection, whichever station you start at (like the Bakery's Micro Sugars).
