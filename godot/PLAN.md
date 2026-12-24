@@ -22,6 +22,9 @@ R13", 2026-12-24).
 1. **The phone check** (closes the review), on the user's phone over adb: the
    feel of the motions and tap to hurry, the menus' pause and Continue, the
    Share button, the new Draft & Craft, loading time and memory.
+   Also: the redraw budget's "draft: choice tap" sits on its limit (28-31 ms of
+   30, 2026-12-24: 2 of 5 runs fail by under 1 ms). See how that tap feels on
+   the phone, then make `MatChoice`'s redraw cheaper or set the limit anew.
 2. **Draft & Craft's balance**, from the user's next runs (codes read with
    `tools/run_code.py`). Fixed numbers only: `DRAFT_STOPS`, `DRAFT_TIERS`.
    - Asked 2026-12-21: make the stations tougher now, or after a run with the
