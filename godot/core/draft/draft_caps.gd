@@ -52,21 +52,40 @@ static func pile_tier1(s: Dictionary) -> int:
 	return (h.get("discards", []) as Array).filter(func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))).size() if h is Dictionary else 0
 
 
-## Maglev Train: tier 1 cards +2 each.
-static func points(s: Dictionary, c: Dictionary) -> float:
-	return 2.0 if is_cap(s, "Maglev Train") and Mat.is_tier1(c) else 0.0
+## Ecosystem's button pressed: the Old Growth Forest icons in the discard pile, counted in the
+## display's Forest combo till the challenge ends (cards discarded later too).
+static func regrowth(s: Dictionary) -> int:
+	if not is_cap(s, "Ecosystem") or not Mat.caps_on(s).has("Ecosystem"):
+		return 0
+	return _pile_forest(s)
+
+
+static func _pile_forest(s: Dictionary) -> int:
+	var h = s.get("hand")
+	if not h is Dictionary:
+		return 0
+	var pile: Array = h.get("discards", []).map(func(n): return Mat.card(s, n)).filter(func(c): return c != null)
+	return int(Mat.groups(pile).st.get("Old Growth Forest", 0))
+
+
+## Fruit Cake's button pressed: complete recipes x3, not x2, this challenge.
+static func layer_cake(s: Dictionary) -> bool:
+	return is_cap(s, "Fruit Cake") and Mat.caps_on(s).has("Fruit Cake")
+
+
+## Robot: cards on offer are this many times as likely to be silver or gold (never the opening packs').
+static func shine_odds(s: Dictionary) -> float:
+	return 3.0 if is_cap(s, "Robot") else 1.0
+
+
+## Discards a challenge its passive adds: Ecosystem's 1.
+static func discards(s: Dictionary) -> int:
+	return 1 if is_cap(s, "Ecosystem") else 0
 
 
 ## Fruit Cake: Water, Sugar and Furnace count as there for any recipe.
 static func pantry(s: Dictionary) -> Array:
 	return PANTRY if is_cap(s, "Fruit Cake") else []
-
-
-## Robot: a Power Plant card joins the deck silver at least.
-static func join_level(s: Dictionary, name: String, lv: int) -> int:
-	if is_cap(s, "Robot") and not s.items.has(name) and Catalog.mat_card(name) != null and of(Catalog.mat_card(name), "The Power Plant"):
-		return maxi(lv, 1)
-	return lv
 
 
 ## Metropolis' rent, right after the count, won or lost (the user, 2026-12-20; was 1 random
@@ -124,9 +143,7 @@ static func sig(s: Dictionary, cards: Array, complete: Array) -> Dictionary:
 			label = "+%d" % n
 			on = n > 0
 		"Maglev Train":
-			var n := cards.filter(Mat.is_tier1).size()
-			label = "+%d" % (2 * n)
-			on = n > 0
+			on = cards.any(Mat.is_tier1)
 		"Fruit Cake":
 			on = cards.any(func(c): return complete.has(c.name) and Mat.direct_items(c).any(func(i): return PANTRY.has(i)))
 		"Metropolis":
@@ -139,10 +156,9 @@ static func sig(s: Dictionary, cards: Array, complete: Array) -> Dictionary:
 
 
 # The button (MECHANICS.md "F10" step 3): paid by DraftPay.activate, once a challenge.
-const PICKS := {"Homestead": 1, "Ecosystem": 3, "Fruit Cake": 1, "Space Station": 1}  # its cards chosen in CardPick ("press")
+const PICKS := {"Homestead": 1, "Space Station": 1}  # its cards chosen in CardPick ("press")
 const HARVEST := 5  # Homestead's button: +5 for good
 const EXPRESS := 3  # Maglev Train's: tier 1 cards drawn
-const SHOPPING := 2  # Fruit Cake's: ingredients taken from the card chosen
 
 
 ## Would its button do anything now? (Not pressed otherwise: the elements stay.)
@@ -154,8 +170,7 @@ static func can_press(s: Dictionary, name: String) -> bool:
 	match name:
 		"Maglev Train": return room and h.deck.any(_tier1)
 		"Homestead": return not _crops(s).is_empty()
-		"Ecosystem": return room and not h.discards.is_empty()
-		"Fruit Cake": return room and not _fetchable(s, h).is_empty()
+		"Ecosystem": return _pile_forest(s) > 0 or int(h.tosses) > 0  # a discard left: there may be some yet
 		"Space Station": return not visitors(s).is_empty()
 	return true
 
@@ -183,37 +198,20 @@ static func press(s: Dictionary, name: String) -> void:
 ## The cards its button lets the player choose from now.
 static func press_cards(s: Dictionary) -> Array:
 	var p: Dictionary = s.draft.get("press", {})
-	var h: Dictionary = s.get("hand", {})
 	match p.get("id", ""):
 		"Homestead": return _crops(s)
-		"Ecosystem": return _unique(h.discards) if h.hand.size() < Hand.most() else []
-		"Fruit Cake": return (p.opts.filter(func(n): return _takeable(s, h, n)) if h.hand.size() < Hand.most() else []) if p.has("of") else _fetchable(s, h)
 		"Space Station": return p.opts.filter(func(n): return _fits(s, n))
 	return []
 
 
-## One of them chosen: Homestead's +5 for good, Ecosystem's back in the hand, Fruit Cake's
-## ingredients fetched from the deck, Space Station's played at once (in s.mat, never s.items).
+## One of them chosen: Homestead's +5 for good, Space Station's played at once (in s.mat, never s.items).
 static func press_pick(s: Dictionary, name: String) -> bool:
 	if not press_cards(s).has(name):
 		return false
-	var h: Dictionary = s.hand
 	match s.draft.press.id:
 		"Homestead":
 			s.grow = Util.get_or(s, "grow", {})
 			s.grow[name] = int(s.grow.get(name, 0)) + HARVEST
-		"Ecosystem":
-			h.discards.erase(name)
-			h.hand.append(name)
-		"Fruit Cake":
-			if not s.draft.press.has("of"):  # the card chosen: its ingredients next, 2 of them (the user, 2026-12-18)
-				s.draft.press = {"id": "Fruit Cake", "left": SHOPPING, "of": name, "opts": _ingredients(s, h, name)}
-				return true
-			for pile in [h.deck, h.discards]:  # the deck's own, from where it is; one not in the deck: only for this challenge
-				if pile.has(name):
-					pile.erase(name)
-					break
-			h.hand.append(name)
 		"Space Station":
 			s.mat.append(name)
 	s.draft.press.left -= 1
@@ -243,11 +241,11 @@ static func own_on_mat(s: Dictionary) -> Array:
 	return _unique(Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n)))
 
 
-## Space Station's 3: tier III cards (the user, 2026-12-20; was any), not the deck's, that fit on the mat now.
+## Space Station's 3: tier 3 cards of 20-29 points (never Cruise Ship; the user, 2026-12-24), not the deck's, that fit on the mat now.
 ## Played this challenge only, never kept.
 static func visitors(s: Dictionary) -> Array:
 	var on: Array = Util.get_or(s, "mat", [])
-	var all: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and DraftPacks.rare_ok(n) and Catalog.mat_card(n) != null and not s.items.has(n) and not on.has(n))
+	var all: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and not Data.t("DRAFT_RARE").has(n) and Catalog.mat_card(n) != null and not s.items.has(n) and not on.has(n))
 	var out := []
 	for n in Hand._shuffled(all):
 		if out.size() == 3:
@@ -259,23 +257,6 @@ static func visitors(s: Dictionary) -> Array:
 
 static func _fits(s: Dictionary, name: String) -> bool:
 	return Mat.fits(Mat.on_mat(s) + [Catalog.mat_card(name)], Mat.stage(s), Mat.mods(s))
-
-
-## Fruit Cake's: hand cards with an ingredient to take.
-static func _fetchable(s: Dictionary, h: Dictionary) -> Array:
-	return _unique(h.hand.filter(func(n): return not _ingredients(s, h, n).is_empty()))
-
-
-## A card's ingredients Fruit Cake's button can put in the hand: any (in the deck or not; one not in it
-## is played this challenge only: the next hand is dealt from the deck), not in the hand or on the mat already.
-static func _ingredients(s: Dictionary, h: Dictionary, name: String) -> Array:
-	var c = Catalog.mat_card(name)
-	return [] if c == null else _unique(Mat.direct_items(c).filter(func(i): return _takeable(s, h, i)))
-
-
-static func _takeable(s: Dictionary, h: Dictionary, n: String) -> bool:
-	var c = Catalog.mat_card(n)
-	return c != null and not Mat.is_capstone(c) and not h.hand.has(n) and not Util.get_or(s, "mat", []).has(n)
 
 
 static func _tier1(n: String) -> bool:

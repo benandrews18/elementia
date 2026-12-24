@@ -332,6 +332,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var robot := classic and has(cards, "Robot")
 	var homestead := classic and has(cards, "Homestead")
 	var pantry: Array = DraftCaps.pantry(s)
+	var cake := DraftCaps.layer_cake(s)
 	var tg := together(cards, s)
 	var rule := DraftStations.rule(s)
 	var k := Badges.context(s, cards)
@@ -340,9 +341,9 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var base := Badges.flat(s)
 	var each := []  # every card's points, for Telescope
 	for c in cards:
-		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0) + DraftCaps.points(s, c)
+		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
 		if is_complete(c, cards, spare, pantry):
-			p *= (3 if homestead else 2) + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
+			p *= (3 if homestead or cake else 2) + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
 		var v := _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule, s)
 		base += v
 		if not is_capstone(c) and v > 0:  # a card a rule sets to 0 stays 0
@@ -350,6 +351,9 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	if Badges.has(s, "telescope") and each.size() >= 2:  # the lowest card scores as much as the highest
 		base += each.max() - each.min()
 	var g := Badges.groups(_ruled(groups(cards), rule), s)
+	var regrown := DraftCaps.regrowth(s)
+	if regrown > 0:
+		g.st["Old Growth Forest"] = int(g.st.get("Old Growth Forest", 0)) + regrown
 	var combo: int = combo_bonus(g.st) + combo_bonus(g.su) + combo_bonus(g.cp) + tg.combo
 	var cols := completed_in(cards)
 	var col_bonus := 0.0
@@ -390,10 +394,13 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	if has(cards, "Metropolis"): sigs.append({"name": "Metropolis", "label": "+2", "on": true})
 	if has(cards, "Cruise Ship"): sigs.append({"name": "Cruise Ship", "label": "+%d" % voyage, "on": voyage > 0})
 	if has(cards, "Space Station"): sigs.append({"name": "Space Station", "label": "+%d" % mission, "on": mission > 0})
-	return {"base": base, "colBonus": col_bonus, "mult": mult, "layered": layered, "orderMult": order_mult,
+	var out := {"base": base, "colBonus": col_bonus, "mult": mult, "layered": layered, "orderMult": order_mult,
 		"combos": {"station": all_groups(g.st), "suit": all_groups(g.su), "component": all_groups(g.cp)},
 		"cols": cols, "completeNames": complete, "sigs": sigs, "together": tg, "held": held,
 		"total": Util.js_round((pre * 2 if layered else pre) * order_mult)}
+	if cake:
+		out.recipeX = 3  # what the count shows a complete recipe adding (MatCount.score_beats)
+	return out
 
 
 ## Draft & Craft's elements held (the user, 2026-12-20): every 3 of a colour, +1 multiplier for

@@ -887,7 +887,81 @@ func _draft(app: App) -> void:
 	check(await _until(func(): return _find_meta(app, "draft:board") != null), "galactic: then the board, never stuck on the mat")
 	app.end_run()
 	await get_tree().process_frame
+	await _draft_ecosystem(app)
 	finished.draft = true
+
+
+## Ecosystem's two abilities in a challenge played through the screen: 1 more discard, its button
+## pressed first, Forest cards discarded after it, the mat's combo, the count and the Quarks written down.
+func _draft_ecosystem(app: App) -> void:
+	Game.start_draft()
+	Game.state.draft.opts[0] = "Ecosystem"
+	Draft.begin(Game.state, "Ecosystem")
+	while Draft.phase(Game.state) == "packs":
+		Game.draft_do(DraftPacks.open_start_pack)
+	Draft.welcome(Game.state)
+	var s := Game.state
+	s.draft.merge({"nodes": [], "badges": []}, true)
+	var woods: Array = ["Sand", "Clay", "Tree", "Deer", "Canoe"]
+	s.items = ["Ecosystem"] + woods + ["Water", "Glass", "Steel", "Wire", "Sugar", "Tools", "Rubber"]
+	Game.start_draft_check()
+	app.open_panel("drawer")
+	await _until(func(): return app.hand_mat() != null and not _busy(app))
+	for c in app.get_children().filter(func(c): return c is OrderInfo or c is ParchDialog or c is Shutter):
+		c.queue_free()
+	await get_tree().process_frame
+	s.erase("order")
+	s.draft.rival.score = 1.0
+	var h: Dictionary = Game.check_hand()
+	h.hand = woods.duplicate()
+	h.deck = ["Water", "Glass", "Steel", "Wire", "Sugar", "Tools", "Rubber"]
+	h.discards = []
+	var dm: DisplayMatScreen = app.panel_node
+	check(int(h.tosses) == int(Data.t("DRAFT_DISCARDS")) + 1, "Ecosystem: 1 more discard in a real challenge")
+	dm._redraw()
+	dm.picks = ["Tree", "Deer"]
+	await dm.hand.hand_play()
+	check(await _until(func(): return not dm.playing), "Ecosystem: 2 Forest cards played")
+	var now := func() -> Dictionary: return Mat.score(Mat.on_mat(s), s, Game.ctx)
+	var forest := func(sc: Dictionary) -> int:
+		var g: Array = sc.combos.station.filter(func(x): return x.name == "Old Growth Forest")
+		return 0 if g.is_empty() else int(g[0].k)
+	var m0: Dictionary = now.call()
+	s.elements = {}
+	for su in Data.t("ITEM_SUIT_COST_TABLE")["Ecosystem"]:
+		s.elements[su] = s.elements.get(su, 0.0) + 1.0
+	check(dm.activate("Ecosystem") and not s.draft.has("press") and not app.get_children().any(func(c): return c is CardPick), "Ecosystem: its button pressed, no window to choose from")
+	for c in app.get_children().filter(func(c): return c is CardPop):
+		c.queue_free()
+	await get_tree().process_frame
+	var m1: Dictionary = now.call()
+	dm.picks = ["Sand", "Clay"]
+	dm.hand.hand_discard()
+	await get_tree().process_frame
+	var m2: Dictionary = now.call()
+	check(h.discards == ["Sand", "Clay"] and m2.sigs[0].label == "+2" and forest.call(m1) == 3 and forest.call(m2) == 5, "Ecosystem: 2 tier 1 Forest cards discarded: +2, and on top of the mat's 2 and its own card, 5 in the Forest combo (%s, %s)" % [m2.sigs, m2.combos.station])
+	dm.picks = ["Canoe"]
+	dm.hand.hand_discard()
+	await get_tree().process_frame
+	var m3: Dictionary = now.call()
+	check(forest.call(m3) == 6 and m3.sigs[0].label == "+2" and m3.mult > m2.mult and m2.mult > m1.mult, "Ecosystem: a third, tier 2: the combo grows, the passive doesn't (%s)" % [m3.combos.station])
+	check(h.tosses == int(Data.t("DRAFT_DISCARDS")) - 1, "Ecosystem: both discards used")
+	check(dm.chip_nodes.has("station:Old Growth Forest"), "Ecosystem: the Forest combo on the mat (%s)" % [dm.chip_nodes.keys()])
+	var beats := MatCount.score_beats(Mat.on_mat(s), m3)
+	check(beats.reduce(func(a, b): return a + b.mult, 0.0) == m3.mult - 1 and m3.total > m0.total, "Ecosystem: the count adds up to its multiplier")
+	app.draft_flow._draft_lock_in(true)
+	for i in 30:  # the showdown, its winner's OK
+		if _showdown_ok(app) != null:
+			_showdown_ok(app).pressed.emit()
+		if await _until(func(): return _showdown_ok(app) != null or app.get_children().any(func(c): return c is LockInReward)) and _showdown_ok(app) == null:
+			break
+	check(app.get_children().any(func(c): return c is LockInReward), "Ecosystem: counted, the station beaten, its reward")
+	Game.finish_draft_check()  # as the reward's Nice does
+	check(not s.checkLog.is_empty() and int(s.checkLog[-1].q) == int(m3.total), "Ecosystem: the Quarks written down are the count's (%s, %s)" % [s.checkLog, m3.total])
+	app.end_run()
+	for c in app.get_children().filter(func(c): return c is Showdown or c is LockInReward or c is EndGame or c is ParchDialog or c is Shutter):
+		c.queue_free()
+	await get_tree().process_frame
 
 
 ## Missions (core/missions.gd): picked from the list, out of turns, tried again, won.

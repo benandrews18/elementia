@@ -253,7 +253,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | Station rules | Ocean Flood (only ingredient combos count); Power Plant High Voltage (Reactive cards +5); Greenhouse Crop Rotation (no colour combos; +1 multiplier per colour); Deep Mine Cave-In (2 slots blocked); Forest Low Branches (tier 3 cards score half); Bakery Oven Timer (2 plays); City Keep Off the Grass (Organic and Reactive cards score half); Observatory Eclipse (tier 1 cards score 0) | Each station's cards dodge its own rule | |
 | Badges | All 49 (6 per station, 7 at The Observatory with Steady Hands: the user, 2026-12-20; the list below); held for the rest of the run | The user | |
 | A station lost to | 1 of its activities (2 elements) and it still buys cards; a miss elsewhere: nothing (the user, 2026-12-20) |
-| Tier III pack | Only tier 3 cards (20-29 points) of the suit or station on it; never Cruise Ship (the user, 2026-12-24; was 40% tier 3) | The user | |
+| Tier III pack | Only tier 3 cards (20-29 points) of the suit or station on it; never Cruise Ship; a station with fewer than 3 (Forest, Greenhouse) adds its highest-point tier 2 cards (the user, 2026-12-24; was 40% tier 3) | The user | |
 | Top Cards pack ("Tier IV" in the code) | Every tier 3 card of 25-29 points, and Cruise Ship at its own lower chance (the user, 2026-12-24; was the top quarter). Never before challenge 7; rare at 7-12; likely at 13-18; certain from 19 if not seen yet; once a run | The user | |
 | Galactic packs | Rare among the pack choices, free; they change the deck, after Balatro's Tarot cards; card removal is one of them | The user | |
 | Space Station | Mission Control: +1 multiplier for each tier 3 card on your mat, in every mode | The user disliked Orbit | |
@@ -685,13 +685,13 @@ Draft & Craft only. Until a step is built, the older rows above (F2 on) say what
 | Capstone | Always on | Button |
 |---|---|---|
 | Coral Reef | Each card made with Water: +1 multiplier. | The tide turns: your hand goes back into the deck, then draw 10. |
-| Robot | Power Plant cards join your deck silver. | This challenge, each silver card on your mat: +1 multiplier, each gold one +2. |
+| Robot | Any card on offer is 3 times as likely to be silver or gold, never the opening packs' (the user, 2026-12-24; was Power Plant cards join silver). | This challenge, each silver card on your mat: +1 multiplier, each gold one +2. |
 | Homestead, "Love and Care" | Every card on your display gains +1 for good, right after the count (the user, 2026-12-20; was Greenhouse cards only). | One card on your mat gains +5 for good. |
-| Maglev Train | Tier 1 cards stack 3 to a slot and score +2 each (as today). | Draw 3 tier 1 cards from your deck. |
-| Ecosystem | Each tier 1 card in your discard pile: +1 multiplier (the user, 2026-12-20; was each Forest card discarded). | Take back up to 3 discarded cards. |
-| Fruit Cake | [Water], [Sugar] and [Furnace] are always included in recipes (all recipes; the icons in the text). | Pick a card in your hand, then 2 of its ingredients into your hand: the deck's own from the deck (or discards), any other only for this challenge, like Space Station's (the user, 2026-12-18; was all its ingredients from the deck). |
+| Maglev Train | Tier 1 cards stack 3 to a slot (the user, 2026-12-24: no +2 points any more). | Draw 3 tier 1 cards from your deck. |
+| Ecosystem | Each tier 1 card in your discard pile: +1 multiplier (the user, 2026-12-20; was each Forest card discarded). +1 discard each challenge (2026-12-24). Never offered Wormhole: it leaves no discard pile. | The discard pile's Forest icons count in the display's Forest combo for the rest of the challenge, cards discarded later too (the user, 2026-12-24; was take back 3). |
+| Fruit Cake | [Water], [Sugar] and [Furnace] are always included in recipes (all recipes; the icons in the text). | "Layer Cake": complete recipes score x3 instead of x2 this challenge (the user, 2026-12-24; was 2 ingredients into the hand). |
 | Metropolis, "Rent" | Each building on your mat pays every element on its card, right after the count, won or lost (the user, 2026-12-20; was 1). | 1 extra slot this challenge. |
-| Space Station, "Magnetic" | After your first hand, Metal cards are drawn first; +1 multiplier for each Metal card displayed (the user, 2026-12-20: it scored far too little). | Choose 1 of 3 Tier III cards to play this challenge, never kept (was any card). |
+| Space Station, "Magnetic" | After your first hand, Metal cards are drawn first; +1 multiplier for each Metal card displayed (the user, 2026-12-20: it scored far too little). | Choose 1 of 3 Tier III cards (20-29 points, never Cruise Ship) to play this challenge, never kept (was any card). |
 
 - **Homestead's growth** is added after silver or gold, never multiplied by them (a complete recipe still doubles it).
 - **Rent**: Log Cabin, Building, Lighthouse, Skyscraper, Library, Museum, University; no limit (the user: a board of buildings isn't

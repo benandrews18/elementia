@@ -3,7 +3,7 @@
 ## bumps VERSION and adds a step here (tested in tests/rules_test.gd).
 class_name SaveUpgrade
 
-const VERSION := 14  # bump with a step in upgrade() when a save needs changing to load
+const VERSION := 15  # bump with a step in upgrade() when a save needs changing to load
 
 
 ## A saved run brought up to VERSION, one step per version (saves from
@@ -37,6 +37,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v13(s)
 	if v < 14 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v14(s)
+	if v < 15 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v15(s)
 	s.erase("saveVersion")
 	return s
 
@@ -178,3 +180,10 @@ static func _draft_v14(s: Dictionary) -> void:
 		DraftPath.next_leg(s)
 	if d.get("phase") == "stations":
 		DraftStations.offer_stations(s)
+
+
+## Ecosystem's and Fruit Cake's buttons choose no cards any more (the user, 2026-12-24): a choice
+## still open goes; the button, paid for, counts as it does now.
+static func _draft_v15(s: Dictionary) -> void:
+	if s.draft.get("press", {}).get("id") in ["Ecosystem", "Fruit Cake"]:
+		s.draft.erase("press")

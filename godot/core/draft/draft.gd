@@ -209,7 +209,7 @@ static func can_take(s: Dictionary, name: String) -> bool:
 ## offer: what it's from, if not the choice on the mat (a DraftPath.prize()).
 static func next_level(s: Dictionary, name: String, offer := {}) -> int:
 	var shine := int(Util.get_or(s.draft if offer.is_empty() else offer, "shine", {}).get(name, 0)) if on(s) else 0
-	return mini(GOLD, DraftCaps.join_level(s, name, (Mat.level(s, name) + 1 if s.items.has(name) else 0) + shine))  # Robot: Power Plant cards silver
+	return mini(GOLD, (Mat.level(s, name) + 1 if s.items.has(name) else 0) + shine)
 
 
 ## Into the deck, or a level up there; offer: as next_level()'s.

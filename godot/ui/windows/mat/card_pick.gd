@@ -169,10 +169,6 @@ func _take(name: String) -> void:
 			await reveal.done
 			if not is_instance_valid(self):
 				return
-		if deck == "press" and Game.state.draft.get("press", {}).get("of") == name:  # Fruit Cake's card chosen: its ingredients to pick
-			queue_free()
-			CardPick.show_on(App.current, "", "press")
-			return
 		for slot in find_children("*", "Control", true, false).filter(func(c): return c.get_meta("card", "") == name):
 			slot.queue_free()
 		if not Game.state.draft.has(deck):

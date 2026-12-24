@@ -716,7 +716,7 @@ func _draft_tests() -> void:
 				if o.any(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE"):  # late: 2 of the places (tested below)
 					continue
 				if o.size() != 3 or o[0] == o[1] or o[1] == o[2] or o[0] == o[2] or not o.any(func(n): return Draft.can_take(ds, n)) or o.any(func(n): return not DraftPacks.shows(n, p) \
-						or not DraftPacks.open_at(n, pack_tier) or pack_tier == 3 and (Catalog.mat_card(n).points < 20 or Catalog.mat_card(n).points > 29)):
+						or not DraftPacks.open_at(n, pack_tier) or pack_tier == 3 and (Catalog.mat_card(n).points > 29 or Catalog.mat_card(n).points < 20 and not p.name in ["Greenhouse", "Old Growth Forest"])):
 					check(false, "draft: a tier %d pack %s holds %s" % [pack_tier, p, o])
 	ds.draft.n = 2
 	check([1, 3, 4, 6, 7].map(Draft.stage_at) == [1, 1, 2, 2, 3] and not DraftPacks.open_at("Computer", 1) and DraftPacks.open_at("Computer", 2) and not DraftPacks.open_at("Rocket", 2) and DraftPacks.open_at("Rocket", 3)
@@ -1454,6 +1454,11 @@ func _badge_tests() -> void:
 	check(not tops.is_empty() and tops.all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION") and DraftPacks.pack_pool(hs.call([]), DraftPacks.TOP, 4) == tops.filter(func(n): return not deck.has(n)),
 		"packs: Tier IV holds the top tier 3 cards")
 	check(tops.size() == 13 and tops.has("Cruise Ship") and tops.all(func(n): return n == "Cruise Ship" or Catalog.mat_card(n).points >= 25 and Catalog.mat_card(n).points <= 29), "packs: Top Cards: 25-29 points and Cruise Ship %s" % [tops])
+	var fill := func(st: String) -> Array:
+		var of := DraftPacks.pack_pool({"mode": "draft", "items": []}, {"kind": "station", "name": st}, 3)
+		of.sort()
+		return of
+	check(fill.call("Old Growth Forest") == ["Dinosaur", "Fossil", "Salmon"] and Data.t("STATION_BY_NAME").keys().all(func(st): return fill.call(st).size() >= 3), "packs: a station short of tier 3 cards filled with its best tier 2 (%s, %s)" % [fill.call("Old Growth Forest"), fill.call("Greenhouse")])
 	for su in Data.t("ELEMENT_SUIT_LABEL"):  # how many tier 3 cards a pack can show
 		check(DraftPacks.pack_pool({"mode": "draft", "items": []}, {"kind": "suit", "name": su}, 3).size() >= 4, "packs: tier III %s has enough cards" % su)
 	var late: Dictionary = hs.call([])
@@ -1642,10 +1647,16 @@ func _badge_tests() -> void:
 		and Mat.score(dry.map(row), reef, {}).mult == Mat.score(dry.map(row), cp.call(""), {}).mult, "capstone: Coral Reef, +1 multiplier a Water card")
 	var maglev: Dictionary = cp.call("Maglev Train")
 	var t1: Dictionary = Catalog.mat_card(Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n)))[0])
-	check(Mat.score([t1], maglev, {}).base == Mat.score([t1], cp.call(""), {}).base + 2 and Mat.mods(maglev).stack == 3, "capstone: Maglev Train, tier 1 +2, 3 to a slot")
+	check(Mat.score([t1], maglev, {}).base == Mat.score([t1], cp.call(""), {}).base and Mat.mods(maglev).stack == 3, "capstone: Maglev Train, tier 1 3 to a slot, no points of its own")
 	var robo: Dictionary = cp.call("Robot")
 	var pp: String = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and Catalog.mat_card(n).stations.has("The Power Plant") and not robo.items.has(n) and Data.t("ITEM_TIER")[n] != "CAPSTONE")[0]
-	check(Draft.next_level(robo, pp) == 1 and Draft.next_level(cp.call(""), pp) == 0, "capstone: Robot, Power Plant cards join silver")
+	var shone := {"Robot": 0, "": 0}
+	for who in shone:
+		var sh: Dictionary = cp.call(who)
+		sh.draft.n = Draft.LAST
+		for i in 3000:
+			shone[who] += mini(1, DraftPacks.roll_shine(sh, ["a"]).get("a", 0))
+	check(Draft.next_level(robo, pp) == 0 and shone.Robot > 2.3 * shone[""] and shone.Robot < 3.9 * shone[""], "capstone: Robot, cards on offer silver or gold 3 times as often, none for sure %s" % shone)
 	var home: Dictionary = cp.call("Homestead")
 	var gh: String = plain_cards.filter(func(n): return row.call(n).stations.has("Greenhouse"))[0]
 	home.items.append(gh)
@@ -1704,16 +1715,15 @@ func _badge_tests() -> void:
 		for su in Data.t("ITEM_SUIT_COST_TABLE")[cap]:
 			c.elements[su] = c.elements.get(su, 0.0) + 1.0
 		return c
-	var fc: Dictionary = press.call("Fruit Cake")  # a hand card, then 2 of its ingredients, ones not owned for this challenge only
-	var parts_of := func(n: String) -> Array: return Mat.direct_items(Catalog.mat_card(n)).filter(func(i): return Catalog.mat_card(i) != null and not Mat.is_capstone(Catalog.mat_card(i)))
-	var dish: String = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and parts_of.call(n).size() >= 2 and not parts_of.call(n).any(func(i): return fc.items.has(i)))[0]
-	fc.hand = {"hand": [dish], "deck": [], "discards": []}
-	DraftCaps.press(fc, "Fruit Cake")
-	check(DraftCaps.press_cards(fc) == [dish] and DraftCaps.press_pick(fc, dish) and fc.draft.press.of == dish and DraftCaps.press_cards(fc) == parts_of.call(dish), "capstone: Fruit Cake, a hand card, then its ingredients")
-	var two: Array = parts_of.call(dish).slice(0, 2)
-	DraftCaps.press_pick(fc, two[0])
-	DraftCaps.press_pick(fc, two[1])
-	check(fc.hand.hand == [dish] + two and not fc.draft.has("press") and not fc.items.has(two[0]) and not Hand.deal(fc).hand.has(two[0]), "capstone: Fruit Cake, 2 taken, not the deck's: this challenge only")
+	var fc: Dictionary = press.call("Fruit Cake")
+	var baked: Dictionary = Catalog.mat_card(Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)) and Mat.direct_items(Catalog.mat_card(n)).size() == 2 and Mat.direct_items(Catalog.mat_card(n)).all(func(i): return Catalog.mat_card(i) != null))[0])
+	var dish: Array = [baked] + Mat.direct_items(baked).map(func(i): return Catalog.mat_card(i))
+	var plain_dish := Mat.score(dish, fc, {})
+	check(DraftPay.activate(fc, "Fruit Cake") and not fc.draft.has("press") and Mat.score(dish, fc, {}).base >= plain_dish.base + baked.points and Mat.score([t1], fc, {}).base == Mat.score([t1], cp.call(""), {}).base, "capstone button: Fruit Cake, a complete recipe x3, not x2")
+	var beat_pts := 0.0
+	for b in MatCount.score_beats(dish, Mat.score(dish, fc, {})):
+		beat_pts += b.points
+	check(beat_pts == Mat.score(dish, fc, {}).base + Mat.score(dish, fc, {}).colBonus and plain_dish.completeNames.has(baked.name), "capstone button: Fruit Cake, the count shows it all")
 	var rb: Dictionary = press.call("Robot")
 	var silver: String = rb.items[0]
 	rb.ups = {silver: 1}
@@ -1733,10 +1743,28 @@ func _badge_tests() -> void:
 	Draft.drop_card(hm, grown)
 	check(not hm.grow.has(grown), "capstone button: Homestead's growth goes with the card")
 	var ec: Dictionary = press.call("Ecosystem")
-	Hand.discard(ec.hand, ec.hand.hand.slice(0, 2), ec)
-	var back: String = ec.hand.discards[0]
-	check(DraftPay.activate(ec, "Ecosystem") and DraftCaps.must_pick(ec) and DraftCaps.press_pick(ec, back) and ec.hand.hand.has(back) and ec.draft.press.left == 2
-		and not DraftCaps.must_pick(ec), "capstone button: Ecosystem, a discard back (one must be taken), 2 more to take")
+	check(Hand.discards(ec) == Hand.discards(cp.call("")) + 1 and int(ec.hand.tosses) == Hand.discards(ec), "capstone: Ecosystem, 1 more discard")
+	var woods: Array = plain_cards.filter(func(n): return row.call(n).stations.has("Old Growth Forest"))
+	woods.sort_custom(func(a, b): return int(Mat.is_tier1(row.call(a))) > int(Mat.is_tier1(row.call(b))))
+	var shown_w: Array = [row.call(woods[0]), row.call(woods[1])]
+	ec.hand.hand = woods.slice(2, 4)
+	ec.hand.tosses = 0
+	ec.hand.discards = []
+	check(not DraftPay.can_activate(ec, "Ecosystem"), "capstone button: Ecosystem, no Forest card discarded, no discard left: not pressed")
+	ec.hand.tosses = 2
+	check(DraftPay.activate(ec, "Ecosystem") and not ec.draft.has("press"), "capstone button: Ecosystem, pressed before discarding")
+	Hand.discard(ec.hand, [woods[2]], ec)
+	var g3: Array = Mat.score(shown_w, ec, {}).combos.station.filter(func(x): return x.name == "Old Growth Forest")
+	Hand.discard(ec.hand, [woods[3]], ec)
+	var g4: Array = Mat.score(shown_w, ec, {}).combos.station.filter(func(x): return x.name == "Old Growth Forest")
+	check(g3.size() == 1 and g4.size() == 1 and int(g3[0].k) == 3 and int(g4[0].k) == 4, "capstone button: Ecosystem, Forest cards discarded count in the display's combo, later ones too %s %s" % [g3, g4])
+	ec.capsOn = []
+	check(not Mat.score(shown_w, ec, {}).combos.station.any(func(x): return x.name == "Old Growth Forest" and int(x.k) > 2), "capstone button: Ecosystem, only while it's on")
+	for i in 30:
+		if Badges.offer(ec, "The Observatory").has("wormhole"):
+			check(false, "badges: Wormhole offered to Ecosystem")
+	var old_press := SaveUpgrade.upgrade({"mode": "draft", "saveVersion": 14, "draft": {"press": {"id": "Fruit Cake", "left": 2, "of": "Glass", "opts": []}}})
+	check(not old_press.draft.has("press"), "save: a button's choice that's gone is dropped")
 	var mt: Dictionary = press.call("Maglev Train")
 	mt.items = mt.items + [t1.name]
 	mt.hand = Hand.deal(mt)
@@ -1747,7 +1775,7 @@ func _badge_tests() -> void:
 	var me_slots: int = Mat.layout([], 0, Mat.mods(me)).kinds.count("full")
 	check(DraftPay.activate(me, "Metropolis") and Mat.layout([], 0, Mat.mods(me)).kinds.count("full") == me_slots + 1, "capstone button: Metropolis, 1 extra slot")
 	var ss: Dictionary = press.call("Space Station")
-	check(DraftPay.activate(ss, "Space Station") and DraftCaps.press_cards(ss).size() == 3 and DraftCaps.press_cards(ss).all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION"), "capstone button: Space Station, 3 tier III cards to choose")
+	check(DraftPay.activate(ss, "Space Station") and DraftCaps.press_cards(ss).size() == 3 and DraftCaps.press_cards(ss).all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and Catalog.mat_card(n).points <= 29), "capstone button: Space Station, 3 tier III cards to choose")
 	var vis: String = DraftCaps.press_cards(ss)[0]
 	check(DraftCaps.press_pick(ss, vis) and ss.mat == [vis] and not ss.items.has(vis) and Mat.on_mat(ss).any(func(c): return c.name == vis), "capstone button: Space Station, played at once, never the deck's")
 	# Step 4: late-game cards once seen in Classic or Hard, whatever the capstone; element draws at random, no tier 1.

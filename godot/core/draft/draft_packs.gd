@@ -119,9 +119,23 @@ static func pack_pool(s: Dictionary, pack: Dictionary, tier: int, owned := false
 	if pack.kind == "galactic":
 		return []
 	if tier == 3:
-		return pool(s, ["CREATION"], "", owned).filter(func(n): return shows(n, pack) and not Data.t("DRAFT_RARE").has(n))
+		return _tier3_pool(s, pack).filter(func(n): return owned or not s.items.has(n))
 	return pool(s, PLAIN, "", owned).filter(func(n): return shows(n, pack) \
 		and (open_at(n, tier) or pack.kind == "item" and Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= ITEM_MOST))
+
+
+## A station short of tier 3 cards (Old Growth Forest has 1, Greenhouse 2): its tier 2 cards of
+## the most points fill the pack up (the user, 2026-12-24), all of those that tie.
+static func _tier3_pool(s: Dictionary, pack: Dictionary) -> Array:
+	var out := pool(s, ["CREATION"], "", true).filter(func(n): return shows(n, pack) and not Data.t("DRAFT_RARE").has(n))
+	var short := PACK - out.size()
+	if pack.kind == "station" and short > 0:
+		var more: Array = pool(s, ["COMPONENT"], "", true).filter(func(n): return shows(n, pack))
+		var pts: Array = more.map(func(n): return Catalog.mat_card(n).points)
+		pts.sort()
+		if pts.size() >= short:
+			out.append_array(more.filter(func(n): return Catalog.mat_card(n).points >= pts[-short]))
+	return out
 
 
 ## The packs to choose from (OFFER; fewer, or none, once nearly every card is owned).
@@ -183,12 +197,12 @@ const GOLDEN := [0.005, 0.02]
 const OWNED_ODDS := 0.35  # a card the deck has stays in a pack's pool this often (the user, 2026-12-10)
 
 
-## The upgrades these cards come with, {name: 1 silver, 2 gold}.
+## The upgrades these cards come with, {name: 1 silver, 2 gold}; Robot's 3 times as often.
 static func roll_shine(s: Dictionary, names: Array) -> Dictionary:
 	var k := clampf((int(s.draft.n) - 2) / float(Draft.LAST - 1), 0, 1)  # n is the next challenge's: the one just played's odds
 	var out := {}
 	for n in names:
-		var r := Rng.next()
+		var r := Rng.next() / DraftCaps.shine_odds(s)
 		if r < lerpf(GOLDEN[0], GOLDEN[1], k):
 			out[n] = Draft.GOLD
 		elif r < lerpf(GOLDEN[0], GOLDEN[1], k) + lerpf(SILVER[0], SILVER[1], k):
@@ -239,10 +253,6 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 	if s.draft.opts.is_empty():  # a run saved before they had names
 		s.draft.opts = start_packs(s, Rng.pick(Data.t("STATION_BY_NAME").keys()))
 	var got: Array = s.draft.opts.pop_at(i).cards
-	for n in got:  # Robot's Power Plant cards come silver
-		if DraftCaps.join_level(s, n, 0) > 0:
-			s.ups = Util.get_or(s, "ups", {})
-			s.ups[n] = DraftCaps.join_level(s, n, 0)
 	s.items.append_array(got)
 	if s.draft.opts.is_empty():  # then the opening's elements (Draft.welcome()), the deck, and its challenge, the first (the user, 2026-12-11/18)
 		var cap: Array = s.items.filter(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE")

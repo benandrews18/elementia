@@ -131,10 +131,10 @@ static func _toss(h: Dictionary, names: Array, s: Dictionary) -> void:
 	h.tossed = h.get("tossed", []) + names  # Message in a Bottle looks at them
 
 
-## Discards a challenge: Draft & Craft 1, +1 for each Low Tide (the user, 2026-12-20; was 3, +2).
+## Discards a challenge: Draft & Craft 1, +1 for each Low Tide (the user, 2026-12-20; was 3, +2), +1 with Ecosystem.
 static func discards(s: Dictionary) -> int:
 	if Draft.on(s):
-		return int(Data.t("DRAFT_DISCARDS")) + Badges.count(s, "low_tide")
+		return int(Data.t("DRAFT_DISCARDS")) + Badges.count(s, "low_tide") + DraftCaps.discards(s)
 	return int(Data.t("HAND_DISCARDS")) + 2 * Badges.count(s, "low_tide")
 
 
