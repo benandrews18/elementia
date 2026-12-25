@@ -24,6 +24,7 @@
 - While the game loads you see the Elementia logo (was the Godot robot).
 - Updates download about half as much.
 - Collections: all the ones a play completes show in one window, new ones in gold. Completing a station's whole set gets its picture and its own fanfare.
+- Draft & Craft: the 3 higher dice marks of a challenge take more Quarks to reach, the top one most of all. Stations score more up to challenge 9.
 - Draft & Craft: when you choose your next station, tapping one shows the badges and cards you could get there. Go takes it, X lets you look at another.
 
 ## 2026-12-21
