@@ -337,6 +337,7 @@ func _gold_show(mat: DisplayMatScreen) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.set_meta("cmp", "gold:say")
 	app.add_child(l)
+	Hurry.on(l)
 	Juice.pop(l, 0.0, 0.6)
 	await get_tree().create_timer(1.2, false).timeout
 	if is_instance_valid(l):

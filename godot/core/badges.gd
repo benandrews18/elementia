@@ -228,7 +228,13 @@ static func offer(s: Dictionary, station: String) -> Array:
 	return Draft.pick_some(can_give(s, station), 3)
 
 
-## The badges a station can give: its own not held yet. Never Wormhole or Overload to Ecosystem: no discard pile.
-static func can_give(s: Dictionary, station: String) -> Array:
+## Every badge the run could still get. Never Wormhole or Overload to Ecosystem: no discard pile.
+static func open_to(s: Dictionary) -> Array:
 	var bs := held(s)
-	return Data.t("BADGES").filter(func(b): return b.station == station and not b.get("gone") and not bs.has(b.id) and (b.id != "carbon_copy" or bs.any(doubles)) and not (b.id in ["wormhole", "overload"] and DraftCaps.is_cap(s, "Ecosystem"))).map(func(b): return b.id)  # Carbon Copy: with something to copy
+	var never := ["wormhole", "overload"] if DraftCaps.is_cap(s, "Ecosystem") else []
+	return Data.t("BADGES").filter(func(b): return not b.get("gone") and not bs.has(b.id) and not never.has(b.id))
+
+
+## Those a station can give; Carbon Copy only with something to copy.
+static func can_give(s: Dictionary, station: String) -> Array:
+	return open_to(s).filter(func(b): return b.station == station and (b.id != "carbon_copy" or held(s).any(doubles))).map(func(b): return b.id)

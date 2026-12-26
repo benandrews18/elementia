@@ -1442,6 +1442,8 @@ func _new_badges(hs: Callable, row: Callable, cards: Array, two_parts: String) -
 	var eco_s: Dictionary = hs.call([])
 	eco_s.draft.cap = "Ecosystem"
 	check(Badges.can_give(hs.call([]), "The Power Plant").has("overload") and not Badges.can_give(eco_s, "The Power Plant").has("overload"), "badges: Overload never offered to Ecosystem")
+	var eco_open := Badges.open_to(eco_s).map(func(b): return b.id)
+	check(Badges.open_to(hs.call([])).size() == eco_open.size() + 2 and not eco_open.has("wormhole") and not eco_open.has("overload"), "badges: nor Wormhole, by a Comet either")
 	check(Data.t("STATION_BY_NAME").keys().all(func(st): return Badges.can_give(hs.call([]), st).all(func(b): return not Data.t("BADGE_BY_ID")[b].get("gone"))), "badges: a gone one is never offered")
 	var mu: Dictionary = hs.call(["mulch"])
 	var mh := Hand.deal(mu)
