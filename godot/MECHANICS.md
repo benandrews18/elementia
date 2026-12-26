@@ -893,7 +893,7 @@ Length (`you_sim`, 24 runs with the user's habits, 2026-12-20): about 17 challen
 | Prices | Set by what the pack is (`DraftPay.pack_price`). Tier I: 1 element of any colour (the one most is left of, the capstone's button set aside). Tier II: 1 of its colour (a station's: its main one). Tier III: 2 of its colour (a station's: 1 of each of its two). Tier IV and galactic: 1 of each colour. Badges: their own 2 |
 | Nothing to pay for | When none of the packs drawn can be paid for, a random tier I pack takes one's place (`DraftPacks._payable`). With no elements at all the packs still show (the user, 2026-12-25) |
 | After an ordinary challenge | Only packs. Once one was bought and no other can be paid for, the run goes on by itself |
-| After a station | Elements, 1 of 3 of its cards free (both only if beaten; lost: 2 elements), then the Station Shop: sell cards (once), 3 of its badges, packs. Each opens its own screen and comes back |
+| After a station | Elements, 1 of 3 of its cards free (both only if beaten; lost: 2 elements), then the Station Shop: sell cards (once), 3 of its badges, packs. Each opens its own screen and comes back (a back arrow left of the header; it asks first in an opened pack, which is paid for) |
 | A station lost | The same shop: losing costs only the free card and 2 elements, so nobody falls behind |
 
 Badges replaced 2026-12-25 (the list: BALANCE.md "Badges"): the old ones are marked `gone` in the data, never offered, kept by a run that has them. Mulch's icons: `s.homes` {card: [stations]}, read by `Mat.card()`. Metal Detector's card comes as a find (`DraftPath.prize()`). Overload is never offered to Ecosystem (it lives off its discards).
@@ -909,7 +909,7 @@ Code: `core/draft/draft_shop.gd` (`s.draft.shop`), its screen `ui/screens/mat/ma
 | x2 | Once a run: the first display with the whole set and the button on. Turned gold with the button off, the x2 still waits for the next time the set is shown |
 | Space Station | Its Supply Drop's card is silver for that challenge only (`s.draft.guests`, read by `Mat.level`) |
 | Metropolis | 2 slots; with Corner Lot 3, a second extra column |
-| Shown | The capstone's picture in a small rim on the set's cards (deck, hand, display, offers; never packs); the set ticked on the capstone's full card; gold: its card, its button and the stronger ability's icon |
+| Shown | Nothing on the set's own cards (the user, 2026-12-26); the set ticked on the capstone's full card; gold: its card, its button and the stronger ability's icon |
 
 State: `s.draft.gold`, `s.draft.doubled` (the challenge each happened in), noted when the score is recorded (`DraftCaps.after`), so the count and the Quarks written down agree.
 

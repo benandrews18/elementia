@@ -96,15 +96,15 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {
 	bar.size = Vector2(w, bottom)
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(ghost.get("ghost", {}).get("cap", ""), "👻") if not ghost.is_empty() else Catalog.station(st).emoji, 44)
 	var text: String = str(ghost.nick) if not ghost.is_empty() else Draft.short(st) + " Shop" if Draft.phase(Game.state) == "shop" else Catalog.station(st).name
-	var room := 0.0
-	var px := Tok.fit_px(text, Tok.font(900), 31, w - 76 - StationScreen.GEAR_ROOM - 6 - room)
+	var left := 16.0 + (BACK_W if from_shop() else 0.0)
+	var px := Tok.fit_px(text, Tok.font(900), 31, w - 60 - left - StationScreen.GEAR_ROOM - 6)
 	var l := Tok.label(text, px, Color.WHITE, 900)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var mid := clampf(r.get_center().y, 26, bottom - 26)
 	var tw := Tok.font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var x := maxf(16, minf((w - 58 - tw - room) / 2, w - StationScreen.GEAR_ROOM - 6 - 58 - tw - room))  # centred, clear of the gear
+	var x := maxf(left, minf((w - 58 - tw) / 2, w - StationScreen.GEAR_ROOM - 6 - 58 - tw))  # centred, clear of the gear
 	ic.position = Vector2(x, mid - 22)
 	l.position = Vector2(x + 58, mid - 22)
 	l.size = Vector2(tw + 4, 44)
@@ -113,6 +113,41 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {
 	Juice._ignore_mouse(bar)
 	bar.set_meta("cmp", "draft:beaten")
 	return bar
+
+
+## One of the Station Shop's own screens: its badges, a pack opened from it, the sale.
+static func from_shop() -> bool:
+	var s := Game.state
+	return DraftShop.on(s) and s.draft.shop.station != "" and Draft.phase(s) in ["badges", "galactic", "cards", "sell"] and not s.draft.get("from", {}).get("won")
+
+
+const BACK_W := 40.0  # what the arrow takes off the header's left
+
+## Back to the shop, left of its header's name. A pack is paid for: leaving its cards asks first.
+func back_arrow(r: Rect2, bottom: float) -> Control:
+	var b := Control.new()
+	b.size = Vector2(BACK_W + 12, bottom)
+	b.set_meta("cmp", "shop:back")
+	var ic := Tok.icon("⬅️", 36)
+	ic.position = Vector2(10, clampf(r.get_center().y, 26, bottom - 26) - 18)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(ic)
+	b.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing and App.current:
+		if Draft.phase(Game.state) in ["cards", "galactic"] or Game.state.draft.has("twin"):
+			ConfirmDialog.ask(App.current, "Leave this pack without taking anything?", _to_shop)
+		else:
+			_to_shop())
+	return b
+
+
+func _to_shop() -> void:
+	mat.choice = ""
+	if selling():
+		sale.clear()
+		Game.draft_do(DraftPay.sell, [[]])
+		App.current.draft_flow._draft_next()
+	else:
+		App.current.draft_flow.draft_skip()
 
 
 func selling() -> bool:

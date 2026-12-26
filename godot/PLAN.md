@@ -49,7 +49,7 @@ One step at a time, in this order. "Found" is what the code does today.
   - When the 20 are chosen. Proposed: a window before a challenge, last time's deck kept, new cards marked.
   - Hard, Zen and Missions too?
 
-**Step 11. Trick Taking mode.** Brainstorm only, nothing built: MECHANICS.md "H".
+**Step 11. Trick Taking mode.** Paused by the user (2026-12-26). Brainstorm only, nothing built: MECHANICS.md "H".
 
 ### The animation overhaul (asked 2026-12-26)
 
@@ -466,6 +466,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-26: Station Shop: `MatChoice.back_arrow` (`from_shop`), Sell Items a `GlossButton`; the capstone's mark gone from its set's cards (`ItemCard.goal_mark` deleted). Open: a new "any element" icon (mockups shown to the user).
 - 2026-12-26: the balance talk's step 8: Ripples +8 a card, Tall Tree x2, Botanical Beach +8; `Badges.open_to` (a Comet gave Ecosystem the Wormhole); `you_sim --aim` (goes for the gold set) and its Space Station plays like the user's run F8BZ7F.
 - 2026-12-26: the balance talk's step 7: gold capstones (MECHANICS.md "F16"), `DraftCaps.goal/is_gold/doubles`, `Mat.look`, `ItemCard.goal_mark`, `Ability._goal_box`. Tests: `_gold_tests`, `_draft_gold`; shot states `draft_parts`, `draft_gold` (and `_full`). Not tested on a phone, the balance not measured.
 - 2026-12-26: the animation overhaul's step 2: `PlayShow` (`MatHand.power`: 0 to 3 by share of the goal), `QuarkMeter.count_from`; the combo banner no longer blocks; a full mat locks in after 1.3 s (was 0.9). A flying card keeps the hand's shape and lands with an even bounce, never stretched (the user, same day). A redraw or the next play ends a landing at once. Shot `play_together` holds the strongest one mid-way.

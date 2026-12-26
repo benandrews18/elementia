@@ -214,10 +214,6 @@ func _show_picture(card: Dictionary) -> void:
 		star.name = "Star"
 		star.position = Vector2(icon_px - star.size.x * 0.6, icon_px * 0.35 if opts.get("hand") else -star.size.x * 0.3)  # in the hand: under the name
 		ic.add_child(star)
-	elif not _shop and opts.get("goal", DraftCaps.in_goal(Game.state, item)):  # the star's place
-		var gm := goal_mark(minf(18.0 if _mini else 26.0, icon_px * 0.6))
-		gm.position = Vector2(icon_px - gm.size.x * 0.6, icon_px * 0.35 if opts.get("hand") else -gm.size.x * 0.3)
-		ic.add_child(gm)
 	if opts.get("hand"):  # a galactic effect's icon in the picture's middle, only shown (the user, 2026-12-17)
 		var fb := FxBadge.make(item, icon_px * 0.45)
 		if fb:
@@ -375,18 +371,6 @@ func _name_box(text: String, one_line: bool, width: float) -> Control:
 static func card_star(px: float) -> Control:
 	var b := round_star(px)
 	b.set_meta("cmp", "card:star")
-	b.mouse_filter = MOUSE_FILTER_IGNORE
-	return b
-
-
-## On a card of the set that turns the run's capstone gold (DraftCaps.goal): the capstone's picture in the star's rim.
-static func goal_mark(px: float) -> Control:
-	var b := round_rim(px)
-	var ic := Tok.icon(Data.t("ITEM_EMOJI")[DraftCaps.cap(Game.state)], px * 0.62)
-	ic.position = (b.size - Vector2.ONE * px * 0.62) / 2
-	ic.mouse_filter = MOUSE_FILTER_IGNORE
-	b.add_child(ic)
-	b.set_meta("cmp", "card:goal")
 	b.mouse_filter = MOUSE_FILTER_IGNORE
 	return b
 

@@ -15,10 +15,15 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	var w := page.size.x
 	var room := page.size.y - 3 * (BAND + 10) - 16
 	var y := 8.0
-	# Sell: the pictures of what could go, the cards of fewest points first.
 	var can := DraftShop.can_sell(s)
 	var sell_h := room * 0.13
-	var sell := _section(page, "Sell Items", y, sell_h, func():
+	var sell: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
+	sell.text = "Sell Items"
+	sell.font_size = 24
+	sell.position = Vector2(GAP, y)
+	sell.size = Vector2(w - 2 * GAP, BAND + sell_h)
+	page.add_child(sell)
+	sell.gui_input.connect(func(ev): if Tap.tap(ev):
 		if not can:
 			mat.show_toast("You already sold here." if s.draft.shop.sold else "Your deck keeps at least %d cards." % DraftPay.LEAST)
 			return
@@ -26,15 +31,6 @@ static func fill(page: Control, choice: MatChoice) -> void:
 		Game.draft_do(DraftShop.open_sale))
 	sell.set_meta("cmp", "shop:sell")
 	sell.modulate.a = 1.0 if can else SOLD
-	var cards: Array = MatChoice.deck_cards().map(func(c): return c.name).filter(func(n): return DraftPay.sellable(s, n))
-	var px := minf(sell_h, 44 * Tok.up(1.35))
-	cards = cards.slice(0, int((w - 2 * GAP) / (px + 6)))
-	for i in cards.size():
-		var ic := Tok.icon(Catalog.mat_card(cards[i]).emoji, px)
-		ic.position = Vector2((w - cards.size() * (px + 6) + 6) / 2 + i * (px + 6), BAND + 6 + (sell_h - px) / 2)
-		sell.add_child(ic)
-	Juice._ignore_mouse(sell)
-	sell.mouse_filter = Control.MOUSE_FILTER_STOP
 	y += BAND + 10 + sell_h + 4
 	# Badges: a tap opens the choice, the one tapped picked.
 	var badge_h := room * 0.45
