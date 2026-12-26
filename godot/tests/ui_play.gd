@@ -942,6 +942,14 @@ func _draft(app: App) -> void:
 	for r in app.get_children().filter(func(c): return c is GalacticReveal):
 		r._close()
 	check(await _until(func(): return _find_meta(app, "draft:board") != null), "galactic: then the board, never stuck on the mat")
+	Game.state.draft.merge({"phase": "galactic", "opts": ["stargaze"]}, true)  # a station's icon added
+	DraftGalactic.choose_galactic(Game.state, "stargaze")
+	var star: String = DraftGalactic.cosmic_cards(Game.state)[0]
+	var rv := GalacticReveal.open(app, "stargaze", star)
+	DraftGalactic.cosmic_card(Game.state, star)
+	rv.play([])
+	check(await _until(func(): return rv._end_ok) and rv._card._stations.get_child(-1).get_meta("st") == "The Observatory", "galactic: a station card's icon shown on its card")
+	rv._close()
 	app.end_run()
 	await get_tree().process_frame
 	await _draft_core(app)

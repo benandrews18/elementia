@@ -19,7 +19,7 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
 - [x] **4. Robot** (33% silver for every card of the run: offered, the starting packs', the board's) and **Ecosystem** (discards at half) (done 2026-12-25; numbers below).
 - [x] **5. Space Station** (done 2026-12-26; numbers in "Space Station simulated"): paying any 3 elements (a picker by the button that shows what the mix will do), the 4 effects,
   3 of a kind.
-- [ ] **6. Galactic station cards:** one for each station.
+- [x] **6. Galactic station cards** (done 2026-12-26): one for each station.
 - [ ] **7. Blueprints:** (goal: the capstone's own station's set, displayed together) parts marked on cards, the To-Do list with ticks, the gold capstones, the x2 display. First
   measure how often they're finished with steps 1-6 in; never a nudge.
 - [ ] **8. The last pass:** all 8 capstones against each other, Ripples and Small School, the marks; a review of the code.
@@ -149,6 +149,9 @@ For step 8: Tall Tree may be too strong, Botanical Beach weak (the simulated pla
 
 ## Galactic station cards
 Decided (the user, 2026-12-25): as the planets that change colours, but the station's icon is added, none lost, to up to 2 chosen cards.
+Built: Splashdown (Ocean), Electrify (Power Plant), Terraform (Greenhouse), Excavate (Deep Mine), Overgrow (Forest), Caramelize (Bakery),
+Urbanize (City), Stargaze (Observatory). Only cards without that icon can be picked. As likely as any other effect, so about 3 in 10 of
+the effects on offer are now station cards. Not simulated (about 4 galactic packs a run; the simulator takes the first cards it can): look in step 8.
 
 ## Step 1 simulated (2026-12-25)
 64 runs before (`marks`) and 64 after, 8 a capstone, the button's price kept back when buying packs.

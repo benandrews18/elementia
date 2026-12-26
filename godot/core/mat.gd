@@ -22,7 +22,7 @@ static func level(s: Dictionary, name: String) -> int:
 ## (Draft & Craft, the user 2026-12-04): points with any bonus (Fertilizer,
 ## Pulsar: s.cardBonus) and mark (s.marks), doubled (silver) or tripled
 ## (gold); any suit icons gained (s.gains) and
-## stations (s.homes: Mulch's). `lv`: at another level (a card
+## stations (s.homes: Mulch's, the galactic station cards'). `lv`: at another level (a card
 ## on offer). Nothing of these in the state: the plain row.
 static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	var c = Catalog.mat_card(name)

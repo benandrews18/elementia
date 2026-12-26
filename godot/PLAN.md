@@ -41,7 +41,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 9. The simulator plays like the user**: done 2026-12-24: `playtests/2026-12-24_simulations.md` (80 runs, all 8 capstones). New runs: their codes in `playtests/`, then `tools/read_runs.py` (habits; or a simulation next to the real runs).
 
-**The balance talk** (under way): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. Building since 2026-12-25: steps 1 to 5 (the buying rules, the Station Shop, the 9 new badges, Robot and Ecosystem, Space Station) are done; **next: step 6, the galactic station cards**.
+**The balance talk** (under way): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. Building since 2026-12-25: steps 1 to 6 (the buying rules, the Station Shop, the 9 new badges, Robot and Ecosystem, Space Station, the galactic station cards) are done; **next: step 7, Blueprints**.
 
 **Step 10. Classic: a deck of 20, and the capstones' abilities.** Talk first (godot-grill), then build. Decided by the user: 20 cards at most, the capstone apart (21); over it, the player chooses the 20; no limit in Draft & Craft; one capstone chosen for its passive and active, fixed during a challenge; the same abilities and the active button as Draft & Craft. To settle:
   - One capstone at a time replaces today's two (and ends the parked Mega Projects pairs)?

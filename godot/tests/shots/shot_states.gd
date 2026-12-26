@@ -618,7 +618,7 @@ func _ready() -> void:
 				if state == "draft_galactic":  # its 2 effects
 					Game.state.draft.opts[0] = DraftGalactic.GALACTIC.duplicate()
 					DraftPacks.choose_pack(Game.state, "Galactic Pack")
-					Game.state.draft.opts = ["nebula", "lucky_star", "mercury"]
+					Game.state.draft.opts = ["electrify", "overgrow", "mercury"]
 				if state == "draft_cards":  # one to upgrade, and a gold one
 					Game.state.draft.opts[0] = Game.state.items[2]  # [0]: a capstone
 					Game.state.draft.opts[2] = Game.state.items[1]

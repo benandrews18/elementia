@@ -1705,6 +1705,18 @@ func _badge_tests() -> void:
 		ven.draft.cosmic.left = 2
 		DraftGalactic.cosmic_card(ven, ven_t1[0])
 		check(Mat.card(ven, ven_t1[0]).pips == ["organic"], "galactic: a tier 1 card converted gets the icon")
+	var homes: Array = Data.t("GALACTIC").filter(func(x): return x.has("home"))
+	check(homes.size() == 8 and homes.all(func(x): return Catalog.station(x.home) != null and x.emoji == Catalog.station(x.home).emoji), "galactic: a card for each station")
+	for hg in homes:
+		var hm: Dictionary = gal.call(hg.id)
+		var on: Array = DraftGalactic.cosmic_cards(hm).slice(0, 2)
+		check(on.all(func(n): return not row.call(n).stations.has(hg.home)), "galactic: %s, only cards without its icon" % hg.name)
+		for n in on:
+			DraftGalactic.cosmic_card(hm, n)
+		check(on.all(func(n): return Mat.card(hm, n).stations == row.call(n).stations + [hg.home]) and Draft.phase(hm) != "galactic" and DraftGalactic.effects(hm, on[0]).is_empty(), "galactic: %s, its icon added, none lost, then on" % hg.name)
+	var few: Dictionary = gal.call("urbanize")
+	few.items = few.items.filter(func(n): return Mat.is_capstone(row.call(n))) + [DraftGalactic.cosmic_cards(few)[0]]
+	check(DraftGalactic.cosmic_card(few, few.items[-1]) and Draft.phase(few) != "galactic" and not DraftGalactic.usable(few, "urbanize"), "galactic: no card left to change: on, and not offered")
 	var pul: Dictionary = gal.call("pulsar")
 	DraftGalactic.cosmic_card(pul, c0)
 	check(Mat.card(pul, c0).points == row.call(c0).points + 10, "galactic: Pulsar, +10 for good")

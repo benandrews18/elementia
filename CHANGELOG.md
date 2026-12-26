@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+- Draft & Craft: 8 new effects in Galactic Packs, one for each station. Each adds its station's icon to up to 2 of your cards, and they keep the icons they had.
 - Playing cards feels stronger the more they add. The cards land on the display with weight, "+X" flies into the Quark Meter and the score counts up. Bigger plays shake the display, make the other cards hop and throw sparks; the strongest landing is for your best play of the challenge.
 - The combos in a play ("Triple", "Flush") show as the cards land, so you no longer wait for them.
 

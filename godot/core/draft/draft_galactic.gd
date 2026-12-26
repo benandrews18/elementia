@@ -53,12 +53,19 @@ static func cosmic_cards(s: Dictionary) -> Array:
 	var c = s.draft.get("cosmic")
 	if c == null:
 		return []
+	var to := home(c.id)
 	return s.items.filter(func(n): return not Mat.is_capstone(Catalog.mat_card(n)) \
+		and (to == "" or not Mat.card(s, n).stations.has(to)) \
 		and (c.id != "lucky_star" or Mat.level(s, n) < Draft.GOLD) \
 		and (c.id != "nebula" or Catalog.mat_card(n).tier != "CREATION" and not _nova(s, n).is_empty()) and (c.id != "supernova" or not _nova(s, n).is_empty()) and (c.id != "big_bang" or not _parts(s, n).is_empty()))
 
 
 const PLANETS := {"mercury": "metal", "venus": "organic", "earth": "earth", "jupiter": "reactive"}
+
+
+## The station whose icon this effect adds to its cards, none lost (the user, 2026-12-25); "": another effect.
+static func home(id: String) -> String:
+	return Data.t("GALACTIC_BY_ID").get(id, {}).get("home", "")
 
 
 ## A card changed by the effect being used; the pack's done when no more are left.
@@ -101,11 +108,14 @@ static func cosmic_card(s: Dictionary, name: String) -> bool:
 		"quasar", "prism", "meteorite", "echo", "gravity", "asteroid_mine":
 			s.marks = Util.get_or(s, "marks", {})
 			s.marks[name] = id
+		_ when home(id) != "":
+			s.homes = Util.get_or(s, "homes", {})
+			s.homes[name] = s.homes.get(name, []) + [home(id)]
 		_:  # a planet: its colour's icon
 			s.gains = Util.get_or(s, "gains", {})
 			s.gains[name] = s.gains.get(name, []) + [PLANETS[id]]
 	s.draft.cosmic.left -= 1
-	if s.draft.cosmic.left <= 0:
+	if s.draft.cosmic.left <= 0 or cosmic_cards(s).is_empty():
 		cosmic_done(s)
 	return true
 
@@ -128,7 +138,7 @@ static func effects(s: Dictionary, name: String) -> Array:
 	if not Draft.on(s):
 		return out
 	for e in s.draft.get("log", []):
-		if e.get("got") == name and Data.t("GALACTIC_BY_ID").has(e.k) and not e.k in SEEN and not PLANETS.has(e.k) and not out.has(e.k):
+		if e.get("got") == name and Data.t("GALACTIC_BY_ID").has(e.k) and not e.k in SEEN and not PLANETS.has(e.k) and home(e.k) == "" and not out.has(e.k):
 			out.append(e.k)
 	if Util.get_or(s, "mirrors", {}).has(name):
 		out.append("mirror")
@@ -144,7 +154,7 @@ static func _parts(s: Dictionary, name: String) -> Array:
 static func usable(s: Dictionary, id: String) -> bool:
 	if id == "collapse":
 		return Badges.held(s).any(Badges.doubles)
-	if id in ["big_bang", "mirror", "nebula"]:
+	if id in ["big_bang", "mirror", "nebula"] or home(id) != "":
 		s.draft.cosmic = {"id": id}
 		var ok := not cosmic_cards(s).is_empty()
 		s.draft.erase("cosmic")

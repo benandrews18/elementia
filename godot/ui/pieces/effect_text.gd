@@ -6,7 +6,8 @@ class_name EffectText
 
 const SUITS := ["metal", "earth", "reactive", "organic"]
 const ITEMS := ["Water", "Sugar", "Furnace"]  # Fruit Cake's and Coral Reef's, by their picture
-const STATIONS := {"Power Plant": "The Power Plant", "Greenhouse": "Greenhouse", "Forest": "Old Growth Forest"}
+const STATIONS := {"Power Plant": "The Power Plant", "Greenhouse": "Greenhouse", "Forest": "Old Growth Forest",
+	"Ocean": "The Ocean", "Deep Mine": "Deep Mine", "Bakery": "The Bakery", "City": "The City", "Observatory": "The Observatory"}
 
 static var _re: RegEx
 
@@ -15,7 +16,7 @@ static var _re: RegEx
 static func bb(text: String, px: int, dark: bool) -> String:
 	if _re == null:
 		_re = RegEx.create_from_string("(?:[+x×]\\d+ multiplier)|(?:[+x×]?\\d+ points?)|(?:Gold|Silver)-Plated|Tier \\d"
-			+ "|\\b(?:Metal|Earth|Reactive|Organic|Water|Sugar|Furnace|Power Plant|Greenhouse|Forest)\\b"
+			+ "|\\b(?:Metal|Earth|Reactive|Organic|Water|Sugar|Furnace|Power Plant|Greenhouse|Forest|Ocean|Deep Mine|Bakery|City|Observatory)\\b"
 			+ "|(?i:\\bdiscard pile\\b|\\b(?:upgrade|convert|draw|discard)(?:s|ed|n)?\\b|\\bplays?\\b|\\bcollections?\\b)")
 	var pts := Color("#7ee08a") if dark else Color("#23803a")
 	var mult := Color("#c7a4ff") if dark else Color("#6a3fc0")

@@ -339,6 +339,8 @@ func play(parts: Array) -> void:
 	await get_tree().create_timer(0.25, false).timeout
 	if DraftGalactic.PLANETS.has(id):
 		await _planet()
+	elif DraftGalactic.home(id) != "":
+		await _home()
 	elif id == "big_bang":
 		await _big_bang(parts)
 		_close()
@@ -628,6 +630,17 @@ func _planet() -> void:
 		t.tween_property(p, "scale", Vector2.ONE * 2.2, 0.08)
 		t.tween_property(p, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		await get_tree().create_timer(0.09, false).timeout
+
+
+## A station's icon added after the card's own.
+func _home() -> void:
+	await _shake(_card, 0.3)
+	var b: Control = _swap()._stations.get_child(-1)
+	b.pivot_offset = b.size / 2
+	Juice.firework(self, get_global_transform().affine_inverse() * b.get_global_rect().get_center())
+	Sfx.play("mult")
+	b.scale = Vector2.ONE * 2.2
+	await b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).finished
 
 
 func _big_bang(parts: Array) -> void:
