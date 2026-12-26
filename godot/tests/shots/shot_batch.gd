@@ -39,6 +39,7 @@ func _ready() -> void:
 		StationScreen.list_mode = false
 		ItemsScreen.sort_mode = 0
 		Engine.time_scale = 1.0
+		get_tree().paused = false
 		Game.load_snapshot(JSON.parse_string(FileAccess.get_file_as_string(job.save)))
 		var screen: Control = load("res://tests/shots/shot_states.gd").new()
 		screen.state = job.state

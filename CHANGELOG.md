@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26
+
+- Playing cards feels stronger the more they add. The cards land on the display with weight, "+X" flies into the Quark Meter and the score counts up. Bigger plays shake the display, make the other cards hop and throw sparks; the strongest landing is for your best play of the challenge.
+- The combos in a play ("Triple", "Flush") show as the cards land, so you no longer wait for them.
+
 ## 2026-12-25
 
 - Draft & Craft: packs cost elements now, and the card you pick from one is free. Tier I: 1 element of any colour. Tier II: 1 of the pack's colour. Tier III: 2. Top Cards and Galactic: 1 of each colour.

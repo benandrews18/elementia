@@ -1884,7 +1884,18 @@ func _collections(app: App) -> void:
 	dm = app.panel_node as DisplayMatScreen
 	check(flying.call() == 1 and dm.mat_nodes[first].modulate.a == 0.0, "the played card flies to its slot (hidden there until it lands)")
 	check(HandView._arrive.has(hd.hand[-1]), "the refill rises from below")
+	var counted: float = dm._sc.total
+	check(dm._qm.score() < counted, "the score waits for the cards to land")
+	dm.hand._lift(hd.hand[0])
+	check(dm._qm.score() == counted and is_instance_valid(dm.play_show), "picking the next card meanwhile: the score is whole at once, the landing goes on")
+	dm.hand._lift(hd.hand[0])
+	check(MatHand.power(50, 1000, 0) == 0 and MatHand.power(100, 1000, 0) == 1 and MatHand.power(250, 1000, 0) == 2 and MatHand.power(500, 1000, 0) == 3, "a play lands by its share of the goal")
+	check(MatHand.power(600, 1000, 700) == 2 and MatHand.power(-5, 1000, 0) == 0, "the strongest only for the best play so far")
 	check(await _until(func(): return flying.call() == 0 and dm.mat_nodes[first].modulate.a == 1.0), "the flight ends: its copy freed, the card shows in its slot")
+	PlayShow.start(dm, [first], {first: Rect2(20, 600, 90, 120)}, 0.0, 3, {"combos": [], "complete": [], "cols": []})
+	await get_tree().create_timer(0.4, false).timeout
+	dm._redraw()
+	check(flying.call() == 0 and dm.play_show == null and dm.mat_nodes[first].modulate.a == 1.0 and dm.mat_nodes[first].offset_transform_scale == Vector2.ONE and dm.page.offset_transform_position == Vector2.ZERO and dm._qm.score() == counted, "a redraw mid-landing: everything in its place, the score whole")
 	dm._redraw()
 	var afresh := DisplayMatScreen.make()
 	app.add_child(afresh)

@@ -1,6 +1,6 @@
 ## UI feedback: a light
 ## squish-and-spring under the finger on every button, card and menu press,
-## windows popping in and out, trays rising, a played card's flight, the
+## windows popping in and out, trays rising, the
 ## map's dust, and a short buzz on the game's key moments. Every number is
 ## here, tunable in the Inspector: ui/theme/juice.tscn, which the App loads.
 ## It hooks every Control as it enters the tree, so new buttons press
@@ -40,9 +40,6 @@ extends Node
 @export var grow_time := 0.35  # a thing growing on from small, a little past its size
 
 @export_group("Card play")
-@export var fly_time := 0.3  # hand to slot
-@export var settle_from := 1.08  # the landed card's bounce
-@export var settle_time := 0.25
 @export var drop_distance := 90.0  # a replaced card falls this far,
 @export var drop_turn := 0.25  # turning (radians),
 @export var drop_time := 0.32  # and fading
@@ -50,6 +47,23 @@ extends Node
 @export var toss_lift := 60.0  # rising this far,
 @export var toss_turn := -0.6  # turning (radians)
 @export var toss_stagger := 0.05  # one after another
+
+@export_group("Play")  # a play on the mat (PlayShow); a list: small, good, big, huge
+@export var play_shares: Array[float] = [0.1, 0.25, 0.5]  # of the goal: from here good, big, huge
+@export var play_lift: Array[float] = [1.06, 1.14, 1.25, 1.4]  # grown over the board before it lands
+@export var play_land: Array[float] = [1.05, 1.12, 1.2, 1.3]  # squashed as it lands
+@export var play_jolt: Array[float] = [0, 2, 6, 11]  # px the board is knocked down
+@export var play_ripple: Array[float] = [0, 4, 9, 16]  # px the other cards hop
+@export var play_sparks: Array[int] = [0, 0, 12, 30]
+@export var play_text: Array[int] = [20, 28, 38, 52]  # "+X"
+@export var play_fly := 0.26  # hand to slot,
+@export var play_stagger := 0.05  # one after another
+@export var play_speed := 900.0  # the ripple's, px a second
+@export var play_jolt_time := 0.28
+@export var play_hold := 0.12  # "+X" waits,
+@export var play_to_meter := 0.22  # flies to the meter,
+@export var play_count := 0.18  # and the score counts up
+@export var play_banner := 0.7  # the combo banner stays, from the landing
 
 @export_group("Dust")
 @export var dust_count := 9
@@ -244,37 +258,6 @@ static func _hold(d: Control) -> Control:
 
 static func _free_after(holder: Control, time: float) -> void:
 	holder.get_tree().create_timer(time + 0.02).timeout.connect(holder.queue_free)  # not on the tween: it stops if what's in it is freed first
-
-
-## A played card's flight: `card` (a copy, not yet in the tree) goes over
-## everything from `from` (the lifted card, global) to where `to` sits,
-## then `to` shows and settles with a little bounce.
-static func fly(card: Control, from: Rect2, to: Control) -> void:
-	var app := App.current
-	if not on() or app == null or not from.has_area():
-		card.free()
-		return
-	var dest := app.local_rect(to.get_global_rect())
-	from = app.local_rect(from)
-	card.size = dest.size
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.position = from.position
-	card.scale = Vector2.ONE * (from.size.x / dest.size.x)
-	card.set_meta("flying", true)
-	app.add_child(card)
-	to.modulate.a = 0.0  # the card in its slot shows when the flight lands
-	var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "position", dest.position, cfg.fly_time)
-	tw.tween_property(card, "scale", Vector2.ONE, cfg.fly_time)
-	var to_ref: WeakRef = weakref(to)  # a redraw mid-flight frees `to`: a captured freed node errors when the lambda runs
-	tw.chain().tween_callback(func():
-		card.queue_free()
-		var slot: Control = to_ref.get_ref()
-		if slot:
-			slot.modulate.a = 1.0
-			slot.offset_transform_enabled = true
-			slot.offset_transform_scale = Vector2.ONE * cfg.settle_from
-			_tween(slot, "offset_transform_scale").tween_property(slot, "offset_transform_scale", Vector2.ONE, cfg.settle_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 
 
 ## A replaced card (a copy, not yet in the tree) drops away from `at`

@@ -6,6 +6,8 @@ extends Node
 @onready var mat: DisplayMatScreen = get_parent()
 var _preview: Control  # with cards picked: what playing them adds, over the mat
 var _fits := false  # the picked cards fit on the mat (_show_preview works it out once per change)
+var _best_in: Variant = null  # the check whose best play so far _best is
+var _best := 0.0
 var _ending := false  # the mat is full: its Lock In is on its way
 const WIDE_SIDE := 3 * DisplayMatScreen.ROW + 2 * 4 + 6  # the buttons at each end of it
 const SET_NAMES := {3: "Triple", 4: "Quadruple", 5: "Quintuple", 6: "Hextuple", 7: "Septuple", 8: "Octuple", 9: "Nonuple", 10: "Decuple"}
@@ -34,7 +36,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 		row_y = _add_viewer(row_y + DisplayMatScreen.ROW + 6 + mat.buttons.cap_room())
 	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
 		_ending = true
-		get_tree().create_timer(0.9, false).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.check_flow.auto_lock_in())  # no node captured: a freed one errors
+		get_tree().create_timer(1.3, false).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.check_flow.auto_lock_in())  # no node captured: a freed one errors
 	var top_y := row_y + DisplayMatScreen.PICKS
 	if not mat.keep(mat.hand_view):
 		mat.hand_view = HandView.new()
@@ -410,20 +412,8 @@ func hand_play() -> void:
 			if not is_same(Game.check_hand(), h):
 				return
 		tg.cols = []  # shown already; Quick Rules has no window: its banner says them
-	if not (tg.combos.is_empty() and tg.complete.is_empty() and tg.cols.is_empty()):
-		mat.playing = true  # the reveal: no redraws, no second Play
-		var banner := _together_banner(tg)
-		if is_instance_valid(mat.hand_view):
-			for c in mat.hand_view.get_children():
-				if c.has_meta("hand") and played.has(c.get_meta("hand")):
-					MatCount.bounce(c)
-		await get_tree().create_timer(0.9 if Juice.calm() else 1.5, false).timeout
-		if not is_instance_valid(mat):
-			return
-		banner.queue_free()
-		mat.playing = false
-		if not is_same(Game.check_hand(), h):
-			return
+	if is_instance_valid(mat.play_show):  # the last one still landing
+		mat.play_show.finish()
 	var from := {}
 	if is_instance_valid(mat.hand_view):
 		for c in mat.hand_view.get_children():
@@ -438,13 +428,15 @@ func hand_play() -> void:
 	_played_at = Time.get_ticks_msec()
 	mat.view = "mat"
 	mat.picks = []
+	var was := mat._qm.score()
 	Game._changed()
-	Juice.buzz()
 	Sfx.play("play")
-	for n in played:
-		var to := mat.mat_nodes.get(n) as ItemCard
-		if to and from.has(n):  # its look there: a small card stays small
-			Juice.fly(ItemCard.make(n, to.opts.duplicate()), from[n], to)
+	var added := mat._qm.score() - was
+	if not is_same(_best_in, h):
+		_best_in = h
+		_best = 0.0
+	PlayShow.start(mat, played, from, was, power(added, mat._qm.goal(), _best), tg)
+	_best = maxf(_best, added)
 	var lost: Array = held.filter(func(n): return not h.hand.has(n))  # Short Circuit's
 	if not lost.is_empty():
 		mat.show_toast("Short Circuit!")
@@ -453,7 +445,17 @@ func hand_play() -> void:
 			Juice.toss(ItemCard.make(lost[i], {"size": true}), at[lost[i]][0], at[lost[i]][1], i)
 
 
-## The window a play's own combos show in, in the middle of the screen: each
+## How strong a play lands, 0 to 3 (PlayShow): what it adds as a share of the goal. The strongest is only
+## for the challenge's best play so far: late in a run every play is over half the goal.
+static func power(added: float, goal: float, best: float) -> int:
+	var p := 0
+	for share in Juice.cfg.play_shares:
+		if goal > 0 and added >= goal * share:
+			p += 1
+	return p if added > best else mini(p, 2)
+
+
+## The banner of a play's own combos, over the mat's top as the cards land: each
 ## line the icons it's made of, then its name, like a card hand's: a station's
 ## set ("Triple" ... "Decuple"), a shared component ("3 of a Kind"), a suit
 ## ("Flush"); a whole recipe (in Quick Rules a collection too) by its own. The fewest icons on top;
@@ -475,7 +477,7 @@ func _together_banner(tg: Dictionary) -> Control:
 	lines = Util.stable_sort(lines, func(a, b): return a[0] - b[0])
 	var box := Panel.new()
 	box.add_theme_stylebox_override("panel", Tok.box(Color("#fff3d6"), 16, 3, Tok.GOLD, 8, 4, Color(0, 0, 0, 0.45)))
-	box.mouse_filter = Control.MOUSE_FILTER_STOP  # nothing under it while it shows
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE  # it holds up nothing
 	box.set_meta("cmp", "hand:together")
 	var widest := 0.0
 	for r in lines.size():
@@ -500,9 +502,11 @@ func _together_banner(tg: Dictionary) -> Control:
 		if Juice.on():
 			row.pivot_offset = Vector2(0, ROW_H / 2)
 			row.scale = Vector2.ZERO
-			row.create_tween().tween_property(row, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.1 + r * minf(0.12, 0.5 / lines.size()))
+			row.create_tween().tween_property(row, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(r * minf(0.12, 0.5 / lines.size()))
 	box.size = Vector2(widest + 2 * PAD, 20 + lines.size() * ROW_H)
 	box.position = (mat.size - box.size) / 2
+	if is_instance_valid(mat.page):
+		box.position.y = mat.page.position.y + 4
 	mat.body.add_child(box)
 	Juice.pop_in(box)
 	return box

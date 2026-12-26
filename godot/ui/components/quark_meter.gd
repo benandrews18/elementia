@@ -28,6 +28,9 @@ var _labels: Array[Label] = []
 var _bounds := [0.0, 0.0, 0.0, 0.0, 0.0]
 var _score := 0.0
 var _potential := 0.0
+var _tiers := {}
+var _counting: Tween  # count_from()'s
+var _count_to := 0.0
 var _passed := 0
 var _grand := false
 var _n := 4  # the segments showing
@@ -95,6 +98,40 @@ func _ready() -> void:
 
 ## total: the mat's Quarks; tiers: {one, two, three, four} for this round.
 func show_score(total: float, tiers: Dictionary) -> void:
+	if _counting:
+		_counting.kill()
+		_counting = null
+	_draw_score(total, tiers)
+
+
+## The score it shows, counted up to from `was`, after `wait` s, over `secs`.
+func count_from(was: float, wait: float, secs: float) -> void:
+	settle()
+	_count_to = _score
+	_draw_score(was, _tiers)
+	_counting = create_tween()
+	_counting.tween_interval(maxf(wait, 0.001))
+	_counting.tween_method(func(v: float): _draw_score(v, _tiers), was, _count_to, secs)
+	_counting.tween_callback(settle)
+
+
+## Still counting: at its end now.
+func settle() -> void:
+	if _counting:
+		show_score(_count_to, _tiers)
+
+
+func score() -> float:
+	return _score
+
+
+## The score that fills it: the top breakpoint, a station's goal.
+func goal() -> float:
+	return _bounds[4]
+
+
+func _draw_score(total: float, tiers: Dictionary) -> void:
+	_tiers = tiers
 	var o = Orders.current(Game.state)
 	_grand = o != null and o.id == "grand"
 	_bounds = [0.0, tiers.one, tiers.two, tiers.three, tiers.four]
@@ -127,6 +164,7 @@ func show_score(total: float, tiers: Dictionary) -> void:
 ## The score the picked cards would bring the mat to: lit on the meter, with
 ## the dice it would earn (the user, 2026-12-03). The score itself: nothing lit.
 func show_potential(total: float) -> void:
+	settle()
 	_potential = maxf(total, _score)
 	var d := roundi(total - _score) if total > 0 else 0
 	_gain.visible = d != 0 and not bare

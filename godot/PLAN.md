@@ -63,8 +63,8 @@ reward shows before its cause. A capstone's button only flies its window onto
 its icon (`CapConfirm.land_on`). The Lock-In count already has its bounces.
 
 **Steps** (one at a time, each released):
-1. **A preview page:** built 2026-12-26, `tools/play_feel.html` (the 4 sizes on a mock board, sliders, Copy). **Waits for the user's numbers**, which step 2 uses.
-2. **The play:** cards land with weight, the board reacts, "+X" flies from them into the meter, which counts up as it arrives. 4 sizes by share of the station's goal (Classic: the top breakpoint): under 10%, 10%, 25%, 50%; the biggest only for the best play of the challenge so far.
+1. **A preview page:** built 2026-12-26, `tools/play_feel.html` (the 4 sizes on a mock board, sliders, Copy). The user kept its starting numbers.
+2. **The play:** built 2026-12-26 (`ui/screens/mat/play_show.gd`, numbers in `Juice` "Play"). Cards land with weight, the board reacts, "+X" flies from them into the meter, which counts up as it arrives. 4 sizes by share of the station's goal (Classic: the top breakpoint): under 10%, 10%, 25%, 50%; the biggest only for the best play of the challenge so far.
 3. **The goal reached:** the play that crosses it lights the whole meter, once a challenge.
 4. **The buttons, 2 first:** Coral Reef (a wave takes the hand, the 10 new cards come in on it) and Robot (a scan line over the board, silver and gold cards light up as it passes).
 5. **The other 6:** Homestead (the card sprouts leaves, swells, +5), Maglev Train (3 cards streak in on a rail of light), Ecosystem (leaves rise from the discards into the Forest combo), Fruit Cake (complete recipes hop in layers, x2 turns to x3), Metropolis (the new slot rises like a building), Space Station (3 crates drop in; after its balance step).
@@ -466,6 +466,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-26: the animation overhaul's step 2: `PlayShow` (`MatHand.power`: 0 to 3 by share of the goal), `QuarkMeter.count_from`; the combo banner no longer blocks; a full mat locks in after 1.3 s (was 0.9). A redraw or the next play ends a landing at once. Shot `play_together` holds the strongest one mid-way.
 - 2026-12-25: BALANCE.md step 4: Robot's cards silver 33% of the time (`DraftCaps.shine_odds`, the opening packs and the board's cards too), Ecosystem's discard pile scores half its points (`DraftCaps.points`, `capPoints` in the score).
 - 2026-12-25: BALANCE.md step 3: 9 badges replaced (`core/badges.gd`; old ones `gone` in the data, kept by runs that hold them), Mulch's station icons in `s.homes`, Metal Detector's card shown as a find. Noto images till the art is made.
 - 2026-12-25: BALANCE.md steps 1-2: packs cost elements and their cards are free, several bought from one offer, the Station Shop (`core/draft/draft_shop.gd`, `ui/screens/mat/mat_shop.gd`: sell, badges, packs, each opening the screen it always had). Tier III costs 2.

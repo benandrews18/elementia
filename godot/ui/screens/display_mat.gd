@@ -75,6 +75,7 @@ var _cards := {}  # the mat's cards by how they look (_mat_card), kept from one 
 var _chip_key := ""  # what the combo chips were built for (_chips)
 var chip_row: Array = []  # and what was built
 var _growing: Tween  # grow()'s
+var play_show: PlayShow  # the last play still landing
 var rival := {}  # Draft & Craft: the station's display on the mat, before its challenge (DraftStations.rival)
 var tally: QuarkMeter  # its points, on that
 var browsing := false  # a check: the deck count tapped, the whole Inventory shown (the user, 2026-11-23)
@@ -104,6 +105,8 @@ func _ready() -> void:
 func _redraw() -> void:
 	if playing:
 		return
+	if is_instance_valid(play_show):
+		play_show.finish()
 	if _growing:
 		_growing.kill()
 	for g in glows:  # they ride on chips that may stay

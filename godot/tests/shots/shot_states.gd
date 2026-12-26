@@ -958,7 +958,7 @@ func _ready() -> void:
 			Progress.prefs.everUnlockedMatCollections = ["fruits", "bedrock"]
 			CollectionFound.show_on(app, cols)
 			await get_tree().create_timer(0.7 if state == "made_known" else 2.0).timeout
-		"play_together", "hand_preview":  # a station's three cards picked: the preview's combo and score (hand_preview); Play: their own combo shows before they fly
+		"play_together", "hand_preview":  # a station's three cards picked: the preview's combo and score (hand_preview); Play: they land, their own combo over the mat
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
 			app.lab_flow.start_challenge_test(12)
@@ -979,8 +979,11 @@ func _ready() -> void:
 			mat4.picks = Game.state.hand.hand.slice(0, 3)
 			mat4._redraw()
 			if state == "play_together":
+				Juice.cfg.play_shares.assign([0.0, 0.0, 0.0])  # the strongest landing, held mid-way
+				PlayShow._rng.seed = 1
 				mat4.hand.hand_play()
-				await get_tree().create_timer(0.5).timeout
+				await get_tree().create_timer(0.55).timeout
+				get_tree().paused = true
 		"mat_grand":  # the final check: one bar to the Grand Exhibition's target, no dice
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
