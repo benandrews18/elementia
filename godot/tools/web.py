@@ -27,9 +27,9 @@ OUT = ROOT / "build/web"
 sys.stdout.reconfigure(encoding="utf-8")  # an emoji in the message crashed the Windows console print mid-publish
 
 
-def run(cmd, cwd=REPO):
+def run(cmd, cwd=REPO, timeout=None):
     print("$", " ".join(cmd))
-    subprocess.run(cmd, cwd=cwd, check=True)
+    subprocess.run(cmd, cwd=cwd, check=True, timeout=timeout)
 
 
 # The HTML prototype's service worker (still registered on devices that
@@ -52,7 +52,12 @@ def build() -> None:
     # Settings shows DATA.version: the build's date, put in for the export only ("dev" in git)
     data.write_bytes(src.replace(b'"version": "dev"', b'"version": "' + time.strftime("%Y.%m.%d").encode() + b'"', 1))
     try:
-        run([GODOT, "--headless", "--path", str(ROOT), "--export-release", "Web", str(OUT / "index.html")])
+        export = [GODOT, "--headless", "--path", str(ROOT), "--export-release", "Web", str(OUT / "index.html")]
+        try:
+            run(export, timeout=300)
+        except subprocess.TimeoutExpired:  # Godot's console wrapper sometimes never exits: once more
+            print("The export hung; trying again.")
+            run(export, timeout=300)
     finally:
         data.write_bytes(src)
     if not (OUT / "index.pck").exists():  # Godot can exit 0 after a failed export
