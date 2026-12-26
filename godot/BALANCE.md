@@ -227,7 +227,7 @@ Watch: more than one pack a challenge makes turns longer. To play before tuning.
 
 - One run differs a lot from the next (7 to 34 challenges): 3 runs a capstone say nothing (Metropolis: 19 in 3 runs, 11.2 in 12).
 - Marks reached at ordinary challenges: 96 / 80 / 65 / 23%. The top one about 1 in 4, as meant.
-- Gold: 1 in 100 runs without aiming. Aiming: the whole set in 46%, at most one card short in 85%, displayed together in 12% (at least:
+- Gold: 1 in 100 runs without aiming. Aiming: the whole set in 46%, at most one card short in 83%, displayed together in 12% (at least:
   the simulator waits to hold the whole set at once, a player can play it in parts); the x2 in 2%.
 - Space Station with a better simulated player (the drop that fits best, mixes of 2 and 1 weighed), 12 runs each: 16.2. +1 multiplier
   already at 2 of a colour: 16.8, no help. The Supply Drop's card always silver: 14.6, 19% lost (for 30). Errors about 1.4: likely, not sure.
