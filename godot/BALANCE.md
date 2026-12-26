@@ -247,6 +247,8 @@ the marks, the other capstones. The gold rule: once the user has played it.
 **The user's Space Station run (F8BZ7F, `playtests/2026-12-26_space_station.txt`):** 13 challenges, 1 of 6 stations lost (273 for 276). The button in 10 of
 13 challenges (simulated: about half), Metal in 6 of the 10 (1 silver card at the start, 11 at the end), 3 of one colour in 5. The last 4 challenges
 scored 7,700 to 15,200. 15 Reactive left at the end. The simulated player now saves for that button and likes Metal.
+**Played that way (12 runs): 12.9 challenges, 7% of stations lost, the button in 94% of challenges** (16.2, 30% and 54% before; Ripples, Tall Tree and
+Botanical Beach changed in between too). Space Station is level with the others: it was the simulated player that was weak. Done, nothing to fix.
 
 ## Also measured
 - Elements: about 5 a turn earned, 2 to 4 spent; 5 held at challenges 1-3, 8 at 4-6, 11 at 7-9, 18 at 10-13.
