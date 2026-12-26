@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/windows/mat/card_pick.tscn" id="base"]
+[ext_resource type="Script" path="res://ui/windows/mat/deck_pick.gd" id="s"]
+[ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="pill"]
+
+[node name="DeckPick" instance=ExtResource("base")]
+script = ExtResource("s")
+dim_closes = false
+
+[node name="Message" parent="Window/Content" index="0"]
+text = "20 / 20"
+
+[node name="Start" parent="Window/Content" index="2" instance=ExtResource("pill")]
+custom_minimum_size = Vector2(140, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+metadata/button = true
+
+[node name="Text" parent="Window/Content/Start" index="0"]
+text = "Start"

@@ -127,6 +127,8 @@ func _ready() -> void:
 	_draft_save_tests()
 	_selling_tests()
 	_classic_mat_tests()
+	_classic_caps_tests()
+	_deck_tests()
 	_safe_area()
 	_challenge_tests()
 	_race_tests()
@@ -207,7 +209,8 @@ func _mat_tests() -> void:
 	for i in 8:
 		check(Game.toggle_mat_card(t2[i]) == "", "place card %d" % i)
 	check(Game.toggle_mat_card(t2[8]) == "The display mat is full.", "9th card refused")
-	check(Mat.has(Mat.on_mat(s), cap) and Mat.on_mat(s).size() == 9, "an owned capstone counts, beside the full mat")
+	s.mode = "mission"  # the older capstones: two at most, on or off
+	check(Mat.has(Mat.on_mat(s), cap) and Mat.on_mat(s).size() == 9, "a mission: an owned capstone counts, beside the full mat")
 	check(Mat.on_mat({"mat": [cap], "items": []}).is_empty(), "a capstone in an old save's mat, not owned: gone")
 	check(Game.toggle_mat_card(cap) == "" and not Mat.has(Mat.on_mat(s), cap) and not s.mat.has(cap), "a capstone taken off the mat")
 	check(Game.toggle_mat_card(cap) == "" and Mat.has(Mat.on_mat(s), cap), "and put back")
@@ -223,6 +226,7 @@ func _mat_tests() -> void:
 	Game.ctx.erase("challengeTest")
 	s.items = t2 + [cap]
 	s.erase("capsOn")
+	s.mode = "classic"
 	check(Game.toggle_mat_card(t2[0]) == "" and Game.toggle_mat_card(t2[1]) == "", "cards come off")
 
 
@@ -1363,6 +1367,7 @@ func _classic_mat_tests() -> void:
 	Rng.feed([])
 	check(not (Hand.deal(s).hand + Hand.deal(s).deck).has(capst), "hand: capstones are never in the deck")
 	s.mat = [big[0]]
+	s.capsOn = [capst]
 	check(Mat.score(Mat.on_mat(s), s, {}).base > Mat.score(Mat.on_mat({"mat": [big[0]]}), s, {}).base, "a capstone's points count without playing it")
 	# No limit on cards per play or discard.
 	s.visits = 20  # the whole mat
@@ -1417,6 +1422,133 @@ func _classic_mat_tests() -> void:
 
 
 ## The safe area (main.gd).
+## Classic's capstones: one in use, its passive always on, its button paid with elements once a challenge.
+func _classic_caps_tests() -> void:
+	var plain: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))
+	var with := func(su: String) -> Array: return plain.filter(func(n): return Catalog.mat_card(n).pips.has(su))
+	var ready := func(cap: String, mat := []) -> Dictionary:  # a challenge under way, every element held
+		var s := Game.fresh_state()
+		s.mode = "classic"
+		s.visits = 9
+		s.items = [cap] + mat
+		s.capRun = {"cap": cap}
+		for sym in Data.t("ELEMENT_SUIT"):
+			s.elements[sym] = 3
+		s.hand = {"hand": [], "deck": [], "discards": [], "fresh": [], "tosses": 1}
+		s.mat = mat.duplicate()
+		s.matPlays = [mat.duplicate()]
+		Game.state = s
+		return s
+	for mode in ["classic", "hard", "zen"]:
+		check(DraftCaps.works({"mode": mode}), "%s plays with the abilities" % mode)
+	check(not DraftCaps.works({"mode": "mission"}) and not DraftCaps.works({}), "a mission and a bare state don't")
+
+	# One in use: the first made at once, another picked before the first card only.
+	var s := Game.fresh_state()
+	s.mode = "classic"
+	Game.state = s
+	Game.ctx = Game.fresh_ctx()
+	for n in ["Robot", "Ecosystem"]:
+		var need := Catalog.needs_of(Catalog.entry(n).reqs)
+		s.items += need.items.map(func(it): return it.name).filter(func(x): return not s.items.has(x))
+		for sym in need.els:
+			s.elements[sym] = need.els[sym]
+		check(Game.craft_raw(n), "%s made" % n)
+	check(DraftCaps.cap(s) == "Robot" and Mat.caps_on(s).is_empty(), "the first capstone made is in use, its button off")
+	check(Game.toggle_capstone("Ecosystem") == "" and DraftCaps.cap(s) == "Ecosystem", "another picked instead")
+	s.hand = {"hand": [], "deck": [], "discards": [], "fresh": [], "tosses": 4}
+	Game.ctx.challengeTest = 12
+	check(Game.toggle_capstone("Robot") == "" and s.hand.tosses == 3 and Game.toggle_capstone("Ecosystem") == "" and s.hand.tosses == 4, "Ecosystem's discard comes and goes with it")
+	s.mat = [plain[0]]
+	check(Game.toggle_capstone("Robot") != "" and DraftCaps.cap(s) == "Ecosystem", "not once a card is played")
+
+	s = Game.fresh_state()
+	s.mode = "zen"
+	s.items = ["Robot", "Homestead"]
+	Game.state = s
+	Game.ctx = Game.fresh_ctx()
+	check(Game.toggle_capstone("Homestead") == "" and Mat.caps_on(s) == ["Homestead"], "Zen has no challenges: the one picked is always on")
+
+	# The button: its colours in elements, once, never "?".
+	s = ready.call("Robot", with.call("reactive").slice(0, 4))
+	var before: float = Mat.score(Mat.on_mat(s), s, {}).total
+	var held: int = s.elements.values().reduce(func(a, n): return a + n, 0)
+	check(DraftPay.suggest(s, DraftPay.cap_price("Robot")).size() == 3 and DraftPay.activate(s, "Robot"), "Robot's button pressed")
+	check(s.elements.values().reduce(func(a, n): return a + n, 0) == held - 3 and Mat.caps_on(s) == ["Robot"], "3 elements paid, it's on")
+	check(DraftCaps.mult(s, Mat.on_mat(s)) == 4 and Mat.score(Mat.on_mat(s), s, {}).total > before, "+1 multiplier for each Reactive card")
+	check(not DraftPay.activate(s, "Robot"), "once a challenge")
+	s = ready.call("Robot")
+	s.elements = {}
+	s.emptyElements = 5
+	check(not DraftPay.can_activate(s, "Robot"), "an Unknown Element pays for none")
+	s = ready.call("Robot")
+	check(not DraftPay.activate(s, "Robot", {Data.t("SUIT_CORE_ELEMENTS").earth[0]: 3}) and Mat.caps_on(s).is_empty(), "the wrong colours: refused, nothing on")
+	check(DraftCaps.kinds(s, "Robot") == ["button"], "Robot has no passive here")
+
+	# Space Station's Core paid with chosen elements: Metal's multiplier, no silver.
+	var metal: Array = with.call("metal").slice(0, 6)
+	var m: String = Data.t("SUIT_CORE_ELEMENTS").metal[0]
+	var e: String = Data.t("SUIT_CORE_ELEMENTS").earth[0]
+	for row in [[1, 2], [2, 3], [3, 6]]:
+		s = ready.call("Space Station", metal)
+		var mix := {m: row[0]}
+		if row[0] < 3:
+			mix[e] = 3 - row[0]
+		check(DraftPay.activate(s, "Space Station", mix) and DraftCaps.mult(s, Mat.on_mat(s)) == row[1], "%d Metal paid: +%d for 6 Metal cards" % row)
+		check(s.capRun.get("press", {}).get("id") != "Silver", "no silver in Classic")
+
+	# Metropolis pays elements, Homestead's points stay; each once a challenge.
+	s = ready.call("Metropolis", ["Log Cabin", "Building"])
+	held = s.elements.values().reduce(func(a, n): return a + n, 0)
+	var rent := DraftCaps.rent(s)
+	var got: int = rent.reduce(func(a, r): return a + r[1].size(), 0)
+	check(got > 0 and s.elements.values().reduce(func(a, n): return a + n, 0) == held + got and rent.all(func(r): return r[1].all(func(x): return Data.t("ELEMENT_SUIT").has(x))), "Metropolis: rent in elements")
+	check(DraftCaps.rent(s).is_empty(), "paid once a challenge")
+	s = ready.call("Homestead", metal.slice(0, 2))
+	var pts: float = Mat.card(s, metal[0]).points
+	DraftCaps.grow(s)
+	DraftCaps.after(s)
+	check(Mat.card(s, metal[0]).points == pts + 1, "Homestead: +1 for good")
+
+	# The next challenge starts with the button off.
+	s = ready.call("Robot")
+	DraftPay.activate(s, "Robot")
+	s.items += metal
+	Hand.deal(s)
+	check(Mat.caps_on(s).is_empty() and s.capRun == {"cap": "Robot"}, "the next challenge: the button off again")
+
+	# An older run with two on: the first stays.
+	var old := Game.fresh_state()
+	old.mode = "classic"
+	old.saveVersion = 16
+	old.items = ["Robot", "Homestead"]
+	old.capsOn = ["Homestead", "Robot"]
+	old.erase("capRun")
+	SaveUpgrade.upgrade(old)
+	check(DraftCaps.cap(old) == "Homestead" and Mat.caps_on(old).is_empty(), "an older run keeps the first of its two capstones")
+
+
+## Classic's deck: DECK_MAX cards at most, the player's choice.
+func _deck_tests() -> void:
+	var most := int(Data.t("DECK_MAX"))
+	var plain: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))
+	var s := Game.fresh_state()
+	s.mode = "classic"
+	s.items = plain.slice(0, most) + ["Robot"]
+	check(not Hand.must_choose(s) and Hand.deck_of(s).size() == most, "%d cards and a capstone: no choice" % most)
+	s.items = plain.slice(0, most + 6) + ["Robot"]
+	check(Hand.must_choose(s) and Hand.deck_of(s).size() == most, "more: %d of them" % most)
+	s.deckPick = plain.slice(6, most + 5)  # one of the last deck since sold: a free place
+	var d := Hand.deck_of(s)
+	var left: Array = s.items.filter(func(n): return Hand.cards_owned(s).has(n) and not d.has(n))
+	check(s.deckPick.all(func(n): return d.has(n)) and d.size() == most, "the last deck kept, topped up")
+	check(left.all(func(n): return Mat.card(s, n).points <= Mat.card(s, d[-1]).points), "with the most points")
+	var h := Hand.deal(s)
+	check(h.hand.size() + h.deck.size() == most and (h.hand + h.deck).all(func(n): return d.has(n)), "dealt from the deck only")
+	s.mode = "mission"
+	check(not Hand.must_choose(s) and Hand.deck_of(s).size() == most + 6, "a mission: every card")
+
+
 func _safe_area() -> void:
 	# The safe area (main.gd): a 1080x2400 phone drawn at 390 design pixels
 	# wide, a 96px notch strip and a 48px gesture bar -> the app moves in.

@@ -3,7 +3,7 @@
 ## bumps VERSION and adds a step here (tested in tests/rules_test.gd).
 class_name SaveUpgrade
 
-const VERSION := 16  # bump with a step in upgrade() when a save needs changing to load
+const VERSION := 17  # bump with a step in upgrade() when a save needs changing to load
 
 
 ## A saved run brought up to VERSION, one step per version (saves from
@@ -41,6 +41,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v15(s)
 	if v < 16 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v16(s)
+	if v < 17 and DraftCaps.classic(s):
+		_classic_v17(s)
 	s.erase("saveVersion")
 	return s
 
@@ -208,3 +210,13 @@ static func _draft_v16(s: Dictionary) -> void:
 			d.from.won = true
 		elif phase == "sell":
 			DraftShop.back(s)
+
+
+## One capstone at a time, with Draft & Craft's abilities (2026-12-26): the first of those on stays.
+## In the middle of a challenge (and always in Zen) its button counts as pressed, as its effect was on.
+static func _classic_v17(s: Dictionary) -> void:
+	var on = s.get("capsOn")
+	var owned := Mat.caps_owned(s)
+	var first: Array = (owned if on == null else on.filter(func(n): return owned.has(n))).slice(0, 1)
+	s.capRun = {} if first.is_empty() else {"cap": first[0]}
+	s.capsOn = first if s.get("hand") is Dictionary or s.mode == "zen" else []

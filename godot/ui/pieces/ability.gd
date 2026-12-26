@@ -1,15 +1,14 @@
-## A Draft & Craft capstone's two abilities (the user, 2026-12-15): each an icon in
+## A capstone's two abilities (the user, 2026-12-15): each an icon in
 ## a gold ring on navy (always-on: its station's icon; the button: the capstone's
 ## own picture) and its name. A row adds "?" (a tap says what it does); the box
 ## (the choice screen's, the full card's) says it under the name.
 class_name Ability
 
 const NAVY := Color("#122e3c")  # the map's station discs
-const KINDS := ["always", "button"]
 
 
 static func has(cap: String) -> bool:
-	return Draft.on(Game.state) and Data.t("DRAFT_CAPS").has(cap)
+	return DraftCaps.works(Game.state) and Data.t("DRAFT_CAPS").has(cap)
 
 
 static func icon_key(cap: String, kind: String) -> String:
@@ -66,7 +65,7 @@ static func row(cap: String, kind: String, h: float, ink: Color) -> Control:
 static func rows(cap: String, w: float, h: float, ink: Color) -> Control:
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rs: Array = KINDS.map(func(kind): return row(cap, kind, h, ink))
+	var rs: Array = DraftCaps.kinds(Game.state, cap).map(func(kind): return row(cap, kind, h, ink))
 	var x := maxf(0, (w - rs.map(func(r): return r.size.x).max()) / 2)
 	for i in rs.size():
 		rs[i].position = Vector2(x, i * (h + 6))
@@ -82,11 +81,11 @@ static func box(cap: String, w: float) -> Control:
 	var all := Control.new()
 	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	all.set_meta("cmp", "ability:box")
-	for kind in KINDS:
+	for kind in DraftCaps.kinds(Game.state, cap):
 		var p := _box_one(cap, kind, w)
 		all.add_child(p)
 		p.resized.connect(_stack.bind(all, GAP))
-	if not (DraftCaps.cap(Game.state) == cap and Game.state.draft.has("gold")):
+	if Draft.on(Game.state) and not (DraftCaps.cap(Game.state) == cap and Game.state.draft.has("gold")):
 		var g := _goal_box(cap, w)
 		all.add_child(g)
 		g.resized.connect(_stack.bind(all, GAP))
@@ -258,5 +257,5 @@ static func pop(icon: String, text: String, more := "") -> Control:
 static func pop_kind(cap: String, kind: String) -> Control:
 	var ab := DraftCaps.ability_now(Game.state, cap, kind)
 	if kind == "always" and not DraftCaps.core(Game.state).is_empty():  # powered: what it does now
-		ab[1] = "\n".join(DraftCaps.core_lines(DraftCaps.core(Game.state)))
+		ab[1] = "\n".join(DraftCaps.core_lines(DraftCaps.core(Game.state), Game.state))
 	return pop(icon_key(cap, kind), "%s: %s" % ab, EffectText.extra(cap, kind, 22))

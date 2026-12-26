@@ -65,7 +65,7 @@ func _hand_area(h: Dictionary, page: Panel) -> void:
 ## A tablet's room between the mat and the hand, and under the hand: its buttons and the last card's row.
 func block_h() -> float:
 	if not Draft.on(Game.state):
-		return DisplayMatScreen.WIDE_BLOCK
+		return DisplayMatScreen.WIDE_BLOCK + mat.buttons.cap_room()
 	return DisplayMatScreen.ROW + mat.buttons.cap_room() + StationScreen.WIDE_ROW_H
 
 
@@ -92,7 +92,7 @@ func _show_viewer() -> void:
 	var n: String = mat.picks.back() if not mat.picks.is_empty() else ""
 	if Game.check_hand() == null:
 		n = mat.selected
-	elif mat.browsing or (mat.view == "caps" or Draft.on(Game.state)) and Data.t("ITEM_TIER").get(mat.last_tap) == "CAPSTONE":
+	elif mat.browsing or (mat.view == "caps" or DraftCaps.works(Game.state)) and Data.t("ITEM_TIER").get(mat.last_tap) == "CAPSTONE":
 		n = mat.last_tap
 	if n == "" or Catalog.entry(n) == null:
 		return  # nothing yet: no empty box (the user, 2026-12-16: it looked like a stray bar)

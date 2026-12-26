@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+- Classic, Hard and Zen: capstones have the abilities from Draft & Craft, one always on and one on a button. You use one capstone at a time; change it on the Capstones tab before your first play. The button costs its 3 colours, paid with your own elements, once a challenge.
+- Classic's Robot: its button gives +1 multiplier for each Reactive card on your display. Space Station's Metal gives +1 multiplier for every 3, 2 or 1 Metal cards.
+- Classic and Hard: at most 20 cards in a challenge's deck. With more, you choose the 20 first; your last deck is already picked and new cards are marked.
 - Draft & Craft: gold capstones. Display every card of your capstone's own station together and the capstone turns gold for the rest of the run, with a stronger ability. The first time you do it with its button on, that display scores x2.
 - Your capstone's full card ticks off the cards of that set you have.
 - Station Shop: a back arrow, top left, returns you to the shop from its badges, an opened pack or the sale. Sell Items is one big button.

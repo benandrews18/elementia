@@ -36,7 +36,7 @@ func _ready() -> void:
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var only: String = load("res://tests/shots/shot.gd")._args().get("only", "")
-	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "missions", "dev"] if only == "" else Array(only.split(","))
+	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "missions", "dev", "abilities"] if only == "" else Array(only.split(","))
 	Progress.prefs.modesOpen = true  # no news of them over the other sections (_run plays till it shows)
 	for part in parts:
 		await call("_" + part, app)
@@ -127,6 +127,12 @@ func _run(app: App) -> void:
 		app.on_hub("home")  # map
 		await get_tree().process_frame
 		check(app.screen is MapScreen, "turn %d: on the map" % turns)
+		if Progress.prefs.get("modesNews"):  # said on a quiet map: the roll's window and the crafted cards gone first
+			await _until(func(): return not app.window_open())
+			app.sync()
+			await _until(func(): return not Progress.prefs.get("modesNews"))
+			for c in app.get_children().filter(func(c): return c is ModesOpen):
+				c.close()
 		if turns == 1:
 			check(app.screen._fresh.size() > 0, "the first trip to the map grows its neighbours (the opening didn't mark them seen)")
 			await _until(func(): return not app.screen.is_processing())
@@ -152,6 +158,7 @@ func _run(app: App) -> void:
 		if Game.state.get("finalCheckPending"):
 			check(await _until(func(): return app.panel == "drawer" and not _busy(app)), "the Final Score shutter opens the mat")
 			_dismiss(app)
+			await _choose_deck(app)
 			check(app.home_face() == "play" and Game.check_hand() != null, "the final check is played with a hand")
 			app.check_flow.hand_lock_in()
 			await _medal(app)
@@ -192,6 +199,7 @@ func _run(app: App) -> void:
 			if Orders.current(Game.state) != null:
 				check(await _until(func(): return app.get_children().any(func(c): return c is OrderInfo or c is MatExpand)), "turn %d: the challenge (or the expansion) shows" % turns)
 			_dismiss(app)
+			await _choose_deck(app)
 		if app.panel == "drawer":
 			var hd = Game.check_hand()
 			check(hd != null and hd.hand.size() == mini(Hand.start(), hd.hand.size() + hd.deck.size()) and app.home_face() == "play" and app.hub.hand, "turn %d: check turn: a hand (up to %d), Play in the middle" % [turns, Hand.start()])
@@ -2143,32 +2151,36 @@ func _collections(app: App) -> void:
 		await get_tree().process_frame
 		check(not is_instance_valid(big) or big.is_queued_for_deletion(), "a tap anywhere puts it back")
 	# An owned capstone: its chip beside the mat; a tap shows its card.
-	var cap: String = Data.t("CAPSTONES").filter(func(c): return not Catalog.owns(Game.state, c))[0]
+	var cap: String = Data.t("CAPSTONES").filter(func(c): return c != "Robot" and not Catalog.owns(Game.state, c))[0]  # Robot has no passive to show
 	Game.state.items.append(cap)
+	Game.state.capRun = {"cap": cap}
 	dm._redraw()
 	var cap_chip = dm.chip_nodes.get("cap:" + cap)
 	check(cap_chip != null and not dm.mat_nodes.has(cap), "an owned capstone: a chip beside the mat, no slot")
 	if cap_chip != null:
 		Tap._down = null
-		cap_chip.get_child(0).gui_input.emit(_release())
+		cap_chip.gui_input.emit(_release())
 	var pops: Array = app.get_children().filter(func(c): return _find_meta(c, "ability:pop") != null)
 	check(pops.size() == 1 and top.call(CardPop).is_empty(), "a capstone's chip tapped: its effect, not its card (the user, 2026-12-16)")
 	for c in pops:
 		c.free()
 	for c in top.call(CardPop):
 		c.queue_free()
-	# The Capstones tab: each capstone owned; a tap takes it off the mat (before the first play).
+	# The Capstones tab: two owned, a tap picks the one in use (before the first play).
 	dm.view = "caps"
 	var mat_then: Array = Game.state.mat
 	Game.state.mat = []
+	var other: String = Data.t("CAPSTONES").filter(func(n): return not Game.state.items.has(n))[0]
+	Game.state.items.append(other)
 	dm._redraw()
-	var cap_card := _find_meta(dm, "caps:" + cap) as Control
-	check(cap_card != null, "the Capstones tab shows an owned capstone")
+	var cap_card := _find_meta(dm, "caps:" + other) as Control
+	check(cap_card != null, "the Capstones tab shows the owned capstones")
 	if cap_card != null:
-		var was_on := Mat.caps_on(Game.state).has(cap)
 		Tap._down = null
 		cap_card.gui_input.emit(_release())
-		check(Mat.caps_on(Game.state).has(cap) != was_on, "a tap there puts it on the mat, or takes it off")
+		check(DraftCaps.cap(Game.state) == other, "a tap there picks the one in use")
+	Game.state.items.erase(other)
+	Game.state.capRun = {}
 	Game.state.erase("capsOn")
 	Game.state.mat = mat_then
 	dm.view = "mat"
@@ -3120,6 +3132,17 @@ func _dismiss(app: App) -> void:
 			c.queue_free()
 
 
+## More cards than a deck holds: its window, as it opens.
+func _choose_deck(app: App) -> void:
+	if Game.state.get("hand") != null or not Hand.must_choose(Game.state):
+		return
+	var windows := func(): return app.get_children().filter(func(c): return c is DeckPick)
+	check(await _until(func(): return not windows.call().is_empty()), "too many cards: the deck window")
+	if not windows.call().is_empty():
+		windows.call()[0].pressed.emit("Start")
+		await get_tree().process_frame
+
+
 ## Waits (up to ~600 frames) until cond() is true.
 func _until(cond: Callable) -> bool:
 	for i in 600:
@@ -3193,3 +3216,66 @@ func _find_texts(n: Node) -> Array:
 	for c in n.get_children():
 		out.append_array(_find_texts(c))
 	return out
+
+
+## Classic's capstone button and its deck of DECK_MAX: a challenge with too many cards asks which, then
+## the button is paid with chosen elements.
+func _abilities(app: App) -> void:
+	DisplayMatScreen.collapsed = false
+	Game.start_run("Robot")
+	await get_tree().process_frame
+	var top := func(cls): return app.get_children().filter(func(c): return is_instance_of(c, cls) and not c.is_queued_for_deletion())
+	var s := Game.state
+	var most := int(Data.t("DECK_MAX"))
+	var plain: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))
+	s.items = plain.slice(0, most + 4)
+	s.items.append("Robot")
+	for sym in Data.t("ELEMENT_SUIT"):
+		s.elements[sym] = 2
+	s.visits = 12
+	s.matChecked = true
+	s.sawMatRules = true
+	s.sawOrderTip = true
+	s.matExpandSeen = 9
+	app._travel(Game.ctx.current if Game.ctx.get("current") else "The Ocean")
+	check(await _until(func(): return not top.call(OrderInfo).is_empty()), "the challenge's window")
+	if top.call(OrderInfo).is_empty():
+		return
+	top.call(OrderInfo)[0].queue_free()
+	check(await _until(func(): return not top.call(DeckPick).is_empty()), "too many cards: the deck window")
+	if top.call(DeckPick).is_empty():
+		return
+	check(s.get("hand") == null, "nothing dealt before the deck is chosen")
+	var win: DeckPick = top.call(DeckPick)[0]
+	win.close()
+	check(is_instance_valid(win) and not win.is_queued_for_deletion(), "Back doesn't close it")
+	var out: String = win._in[0]
+	win._take(out)
+	win.pressed.emit("Start")
+	check(s.get("hand") == null, "Start does nothing with a card missing")
+	var other: String = Hand.cards_owned(s).filter(func(n): return n != out and not win._in.has(n))[0]
+	win._take(other)
+	win._take(out)
+	check(not win._in.has(out) and win._in.size() == most, "never over the most")
+	win.pressed.emit("Start")
+	check(await _until(func(): return s.get("hand") is Dictionary and top.call(DeckPick).is_empty()), "Start: the hand is dealt")
+	var all: Array = s.hand.hand + s.hand.deck
+	check(all.size() == most and all.has(other) and not all.has(out) and s.deckPick.has(other), "from the chosen deck")
+	# The button.
+	var dm := app.panel_node as DisplayMatScreen
+	check(dm != null and _find_meta(dm, "check:capstone") != null or dm.buttons.cap_room() > 0, "the capstone's button on the mat")
+	dm.view = "mat"
+	dm._redraw()
+	dm.buttons._capstone_tap("Robot")
+	await get_tree().process_frame
+	var ask: Array = top.call(CapConfirm)
+	check(ask.size() == 1 and ask[0].mix.size() == 3 and ask[0].short.is_empty(), "its window: elements that pay already in place")
+	if ask.size() == 1:
+		var held: int = s.elements.values().reduce(func(a, n): return a + n, 0)
+		ask[0].pressed.emit("Activate")
+		check(await _until(func(): return Mat.caps_on(s) == ["Robot"]), "Activate: it's on")
+		check(s.elements.values().reduce(func(a, n): return a + n, 0) == held - 3, "3 elements paid")
+	for c in top.call(ParchDialog):
+		c.queue_free()
+	app.on_hub("home")
+	finished.abilities = true

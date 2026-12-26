@@ -29,7 +29,9 @@ func open_combo_lab(from_run := false) -> void:
 	lab.bingoCenterChosen = true
 	lab.visits = 20
 	if from_run:
-		lab.capsOn = Mat.caps_on(Game.state).duplicate()
+		lab.capRun = {} if DraftCaps.cap(Game.state) == "" else {"cap": DraftCaps.cap(Game.state)}
+		lab.capsOn = Mat.caps_owned(Game.state).filter(func(n): return n == DraftCaps.cap(Game.state))  # its button on, to try it
+		lab.grow = Util.get_or(Game.state, "grow", {})
 		lab.ups = Util.get_or(Game.state, "ups", {})
 		lab.items = Game.state.items.duplicate()
 		lab.mat = Game.state.mat.duplicate()
@@ -143,6 +145,7 @@ func start_challenge_test(round: int) -> void:
 	s.runComplete = false
 	s.finalCheckPending = false
 	s.quickSavedMat = null
+	s.wholeDeck = true
 	Game.state = s
 	Game.ctx = Game.fresh_ctx()
 	Game.ctx.comboLab = true

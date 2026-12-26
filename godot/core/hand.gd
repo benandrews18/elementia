@@ -1,6 +1,6 @@
 ## Card playing at a Display Mat check (PLAN.md step 14, "the check
 ## reworked", the user 2026-11-23). The mat clears when the hand is dealt.
-## The deck is every owned mat card: the cards crafted since the last check
+## The deck is every owned mat card (Classic: at most DECK_MAX, the player's choice): the cards crafted since the last check
 ## first (the fresh side deck), then the rest, each part shuffled. A hand of
 ## 7. A play is any number of picked hand cards, packed onto the mat
 ## automatically (Mat.pack; where a card sits never changes the score), as
@@ -25,15 +25,14 @@ static func most() -> int:  # the most a hand holds
 ## A fresh check: the mat clears; the fresh side deck on top, the rest
 ## under it, each shuffled (Rng, so tests can feed it); deal 7.
 static func deal(s: Dictionary) -> Dictionary:
+	DraftCaps.begin(s)
 	s.mat = []
 	s.matPlays = []
-	var ok := func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)) and s.items.has(n)  # capstones: beside the mat
-	var fresh: Array = []
-	for v in Util.get_or(s, "visitLog", []).slice(maxi(0, int(s.visits) - int(Data.t("MAT_CHECK_EVERY"))), int(s.visits)):
-		for n in v.items:
-			if ok.call(n) and not fresh.has(n):
-				fresh.append(n)
-	var rest: Array = s.items.filter(func(n): return ok.call(n) and not fresh.has(n))
+	var pool := deck_of(s)
+	if limited(s):
+		s.deckPick = pool.duplicate()
+	var fresh := fresh_cards(s).filter(func(n): return pool.has(n))
+	var rest: Array = pool.filter(func(n): return not fresh.has(n))
 	var h := {"deck": _shuffled(fresh) + _shuffled(rest), "hand": [], "discards": [], "fresh": fresh,
 		"tosses": discards(s), "pulls": int(Data.t("DRAFT_DRAWS")) + Badges.count(s, "steady_hands") + DraftCaps.draws(s)}  # Steady Hands: +1 each (the user, 2026-12-20)
 	if Badges.has(s, "wishing_star") and not h.deck.is_empty():  # the highest card in the first hand (the user, 2026-12-14)
@@ -60,6 +59,46 @@ static func deal(s: Dictionary) -> Dictionary:
 	if Badges.has(s, "shooting_star") and not (h.hand + h.deck).is_empty():  # its x3 card, this challenge
 		h.star = Rng.pick(h.hand + h.deck)
 	return h
+
+
+## The owned cards that can be in a deck: never a capstone (beside the mat).
+static func cards_owned(s: Dictionary) -> Array:
+	return s.items.filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))
+
+
+## Those made since the last challenge.
+static func fresh_cards(s: Dictionary) -> Array:
+	var owned := cards_owned(s)
+	var out: Array = []
+	for v in Util.get_or(s, "visitLog", []).slice(maxi(0, int(s.visits) - int(Data.t("MAT_CHECK_EVERY"))), int(s.visits)):
+		for n in v.items:
+			if owned.has(n) and not out.has(n):
+				out.append(n)
+	return out
+
+
+## Classic, Hard and Zen: a deck holds DECK_MAX cards; the Challenge Test, every one.
+static func limited(s: Dictionary) -> bool:
+	return DraftCaps.classic(s) and not s.get("wholeDeck", false)
+
+
+## More cards than a deck holds: the player chooses (DeckPick).
+static func must_choose(s: Dictionary) -> bool:
+	return limited(s) and cards_owned(s).size() > int(Data.t("DECK_MAX"))
+
+
+## The deck of the next challenge: every card, or with too many the last deck's (s.deckPick),
+## its free places going to the cards of the most points.
+static func deck_of(s: Dictionary) -> Array:
+	var owned := cards_owned(s)
+	if not must_choose(s):
+		return owned
+	var most := int(Data.t("DECK_MAX"))
+	var last: Array = Util.get_or(s, "deckPick", [])
+	var out: Array = owned.filter(func(n): return last.has(n)).slice(0, most)
+	var more: Array = owned.filter(func(n): return not out.has(n))
+	more = Util.stable_sort(more, func(a, b): return int(Mat.card(s, b).points - Mat.card(s, a).points))
+	return out + more.slice(0, most - out.size())
 
 
 static func _shuffled(a: Array) -> Array:
@@ -145,7 +184,7 @@ static func discards(s: Dictionary) -> int:
 		return 0
 	if Draft.on(s):
 		return int(Data.t("DRAFT_DISCARDS")) + Badges.count(s, "low_tide") + DraftCaps.discards(s)
-	return int(Data.t("HAND_DISCARDS")) + 2 * Badges.count(s, "low_tide")
+	return int(Data.t("HAND_DISCARDS")) + 2 * Badges.count(s, "low_tide") + DraftCaps.discards(s)
 
 
 ## Element draws left this challenge: Draft & Craft one (the user, 2026-12-20); elsewhere no limit (-1).

@@ -94,7 +94,7 @@ func _ready() -> void:
 	_page_node.gui_input.connect(blank_tap)
 	resized.connect(_redraw)  # e.g. Safari's bar collapsing makes the screen wider
 	_redraw()
-	if Draft.on(Game.state) and Game.state.draft.has("press"):  # a capstone's button paid before the app closed: its pick again
+	if DraftCaps.box(Game.state).has("press") and Game.check_hand() != null:  # a capstone's button paid before the app closed: its pick again
 		(func(): if App.current: CardPick.show_on(App.current, "", "press")).call_deferred()
 
 
@@ -663,17 +663,18 @@ static func find_cmp(n: Node, tag: String) -> Control:
 # ---- capstones
 
 ## The Capstones tab: every capstone owned, two to a row,
-## scrolling; a tap puts it on the mat or takes it off (2 at most: the user,
-## 2026-12-03). Draft & Craft's are greyed till they're activated.
+## scrolling. With abilities: one is in use, a tap picks it (Draft & Craft has the one). In a mission a tap
+## puts it on the mat or takes it off (2 at most: the user, 2026-12-03).
 func _caps(page: Control) -> void:
-	if DraftCaps.cap(Game.state) != "":
+	var owned := Mat.caps_owned(Game.state)
+	var one := DraftCaps.classic(Game.state)
+	if DraftCaps.cap(Game.state) != "" and owned.size() == 1:
 		_run_cap(page)
 		return
-	var owned := Mat.caps_owned(Game.state)
-	var on := Mat.caps_on(Game.state)
+	var on := [DraftCaps.cap(Game.state)] if one else Mat.caps_on(Game.state)
 	var most := int(Data.t("MAT_CAPSTONE_SLOTS"))
-	var head := "Pick up to %d capstones (%d of %d)" % [most, on.size(), most]
-	var l := Tok.label("Capstones you craft show here. Pick up to %d for your mat." % most if owned.is_empty() else head, 13, Tok.CARD_INK, 800)
+	var head := "Pick 1 capstone to use" if one else "Pick up to %d capstones (%d of %d)" % [most, on.size(), most]
+	var l := Tok.label("Capstones you craft show here." if owned.is_empty() else head, 13, Tok.CARD_INK, 800)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -721,7 +722,7 @@ func _caps(page: Control) -> void:
 var _caps_at := 0  # how far the Capstones tab is scrolled, kept through a pick's redraw
 
 
-## Draft & Craft's Capstones tab: the run's one capstone, its full card as big as fits (the user,
+## The Capstones tab with one capstone, as in Draft & Craft: its full card as big as fits (the user,
 ## 2026-12-14); the card alone, activated from the mat's button (the user, 2026-12-15).
 func _run_cap(page: Control) -> void:
 	# its picture with the corner icons, and its two abilities' names; a tap: its full card (the user, 2026-12-19)
@@ -734,7 +735,7 @@ func _run_cap(page: Control) -> void:
 	page.add_child(card)
 	var x := card.position.x + card.size.x + 14
 	const D := 44.0
-	var kinds: Array = Ability.KINDS
+	var kinds := DraftCaps.kinds(Game.state, nm)
 	var gap := (h - kinds.size() * D) / (kinds.size() + 1)
 	for k in kinds.size():
 		var y := card.position.y + gap + k * (D + gap)
@@ -764,7 +765,7 @@ func activate(nm: String, win: CapConfirm = null, mix := {}) -> bool:  # mix: as
 	_redraw()
 	if win:
 		win.land_on(chip_nodes.get("cap:" + nm))
-	if Game.state.draft.has("press"):  # its button's cards to choose
+	if DraftCaps.box(Game.state).has("press"):  # its button's cards to choose
 		CardPick.show_on(App.current, "", "press")
 	return true
 
@@ -853,7 +854,7 @@ func _chips(sc: Dictionary, at: Vector2, w: float) -> float:
 	var chips := MatChips.combo_chips(sc, rival.is_empty())
 	_cap_chips = []
 	if not folded():  # the capstones go on the page's top edge (_place_caps)
-		var mine := DraftCaps.cap(Game.state)  # Draft & Craft's: its ability chips stand for it (_place_ability)
+		var mine := DraftCaps.cap(Game.state)  # its ability chips stand for it (_place_ability)
 		_cap_chips = chips.filter(func(c): return c.has_meta("cap") and c.get_meta("cap") != mine).map(func(c): return MatChips._bigger(c, CAP_PX / 27.0))
 		chips = chips.filter(func(c): return not c.has_meta("cap"))
 	if not chips.is_empty() and chips[0].get_meta("combo", "") == "order":
@@ -895,7 +896,7 @@ func _place_caps(page: Control) -> void:
 		x += CAP_PX
 
 
-## Draft & Craft's capstone, for its always-on ability on the page's top edge ("" for none).
+## The capstone in use, for its always-on ability on the page's top edge ("" for none).
 func _edge_ability(choosing: bool) -> String:
 	return "" if choosing or folded() or not rival.is_empty() else DraftCaps.cap(Game.state)
 
@@ -911,7 +912,7 @@ func _place_ability(page: Control, cap: String, sc: Dictionary) -> void:
 	_ability_w = 0.0
 	if cap == "":
 		return
-	var kinds := ["always"] + (["button"] if Mat.caps_on(Game.state).has(cap) else [])  # the button's only while it's on (the user, 2026-12-16)
+	var kinds := DraftCaps.kinds(Game.state, cap).filter(func(k): return k == "always" or Mat.caps_on(Game.state).has(cap))  # the button's only while it's on (the user, 2026-12-16)
 	for kind in kinds:
 		var key: String = cap + ":" + kind + (":gold" if Ability.gold_one(cap, kind) else "")
 		var chip = _ability_chips.get(kind)  # untyped: a freed one is still in the dict

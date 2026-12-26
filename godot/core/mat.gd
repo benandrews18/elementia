@@ -64,11 +64,13 @@ static func caps_owned(s: Dictionary) -> Array:
 
 
 ## The capstones on the mat, at most MAT_CAPSTONE_SLOTS (the user,
-## 2026-12-03): those picked (s.capsOn, Game.toggle_capstone()); with none
-## picked yet, the first ones made.
+## 2026-12-03): those picked (s.capsOn); with none picked yet, the first ones made. Where
+## capstones have abilities (DraftCaps.works()): the one whose button is on.
 static func caps_on(s: Dictionary) -> Array:
 	var owned := caps_owned(s)
 	var picked = s.get("capsOn")
+	if picked == null and DraftCaps.works(s):
+		return []
 	return owned.slice(0, int(Data.t("MAT_CAPSTONE_SLOTS"))) if picked == null else picked.filter(func(n): return owned.has(n))
 
 
@@ -104,7 +106,7 @@ static func stage(s: Dictionary) -> int:
 	return n
 
 
-## What changes the mat's slots in Draft & Craft (layout()'s `mods`):
+## What changes the mat's slots (layout()'s `mods`):
 ## {caved: slots a station rule blocks (Deep Mine's Cave-In), corner: the extra column's open slots
 ## (Corner Lot, Metropolis' button)}; {} otherwise.
 const CAVE_IN := 2
@@ -114,9 +116,9 @@ static func mods(s: Dictionary) -> Dictionary:
 		out.caved = CAVE_IN
 	if Badges.has(s, "corner_lot"):
 		out.corner = 1
-	if Draft.on(s):
+	if DraftCaps.works(s):
 		if DraftCaps.slots(s) > 0:  # its button: more slots there (with Corner Lot, one under the other)
-			out.corner = int(out.get("corner", 0)) + DraftCaps.slots(s)  # the capstone's Classic effects aren't the player's here (DraftCaps)
+			out.corner = int(out.get("corner", 0)) + DraftCaps.slots(s)  # the capstone's older effects aren't the player's here (DraftCaps)
 		out.draft = true
 		if DraftCaps.is_cap(s, "Maglev Train"):
 			out.stack = 3
@@ -124,7 +126,7 @@ static func mods(s: Dictionary) -> Dictionary:
 
 
 ## `mods` (mods()): the last open slots blocked; an extra column, its top slot only; draft: no
-## capstone's Classic effect, stack: tier 1 cards to a slot.
+## capstone's older effect, stack: tier 1 cards to a slot.
 static func layout(cards: Array, st: int, mods := {}) -> Dictionary:
 	var classic: bool = not mods.has("draft")
 	var extra := 1 if classic and has(cards, "Metropolis") else 0
@@ -350,7 +352,7 @@ static func together(cards: Array, s: Dictionary) -> Dictionary:
 ## capstone signature rules (and Cruise Ship's, the one non-capstone) and the challenge in force; what a play made by
 ## itself counts once more (together()).
 static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
-	var classic := not Draft.on(s)  # Draft & Craft: the run's capstone's effects instead (DraftCaps)
+	var classic := not DraftCaps.works(s)  # the older effects; else the capstone's abilities (DraftCaps)
 	var maglev := classic and has(cards, "Maglev Train")
 	var robot := classic and has(cards, "Robot")
 	var homestead := classic and has(cards, "Homestead")
@@ -412,11 +414,11 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var order_mult := Orders.mult_for(cards, s)
 	var gold_x := 2 if DraftCaps.doubles(s) else 1
 	var complete := cards.filter(func(c): return is_complete(c, cards, spare, pantry)).map(func(c): return c.name)
-	# What each capstone on the mat is doing right now (the combo-row chips); Draft & Craft: the run's, always.
+	# What each capstone on the mat is doing right now (the combo-row chips); with abilities: the one in use, always.
 	var sigs := []
 	if not classic and DraftCaps.cap(s) != "":
 		sigs.append(DraftCaps.sig(s, cards, complete))
-	if not classic:  # the chips below are Classic's capstones' and Cruise Ship's: only its here
+	if not classic:  # the chips below are the older effects' and Cruise Ship's: only its here
 		cards = cards.filter(func(c): return c.name == "Cruise Ship")
 	if has(cards, "Coral Reef"): sigs.append({"name": "Coral Reef", "label": "+%d" % coral, "on": true})
 	if robot: sigs.append({"name": "Robot", "label": "+%d" % (5 * cards.size()), "on": true})
@@ -439,7 +441,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		out.capPoints = cap_points
 	if not badges.is_empty():
 		out.badges = badges  # {id: +n}, on their icons
-	if not classic and recipe != 2:
+	if recipe != 2:
 		out.recipeX = recipe  # what the count shows a complete recipe adding (MatCount.score_beats)
 	return out
 

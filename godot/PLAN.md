@@ -41,12 +41,9 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 9. The simulator plays like the user**: done 2026-12-24: `playtests/2026-12-24_simulations.md` (80 runs, all 8 capstones). New runs: their codes in `playtests/`, then `tools/read_runs.py` (habits; or a simulation next to the real runs).
 
-**The balance talk** (built, 2026-12-26): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. All 8 steps are done. Still to watch in the user's runs: how often the capstone turns gold, the galactic station cards (not simulated). **Next: step 10.**
+**The balance talk** (built, 2026-12-26): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. All 8 steps are done. Still to watch in the user's runs: how often the capstone turns gold, the galactic station cards (not simulated).
 
-**Step 10. Classic: a deck of 20, and the capstones' abilities.** Talk first (godot-grill), then build. Decided by the user: 20 cards at most, the capstone apart (21); over it, the player chooses the 20; no limit in Draft & Craft; one capstone chosen for its passive and active, fixed during a challenge; the same abilities and the active button as Draft & Craft. To settle:
-  - Decided (the user, 2026-12-26): **one capstone at a time**, picked from those made any time before the first play (replaces two, `MAT_CAPSTONE_SLOTS`, and ends the parked Mega Projects pairs). Its **button costs the same colours as in Draft & Craft**, paid with any element of that colour, once a challenge (Classic's 16 elements are 4 per colour, `ELEMENT_SUIT`). **Robot in Classic:** no passive for now; its button gives +1 multiplier for each Reactive card displayed. **The 20 are chosen** in a window before a challenge, only with more than 20 cards: last deck kept, new cards marked.
-  - Asked (round 2): Hard and Zen the same, Missions left alone; no gold capstones in Classic; Space Station's Metal (Classic has no Silver-Plated cards): +1 multiplier for every 3 / 2 / 1 Metal cards displayed.
-  - Assumed unless the user says otherwise: elements an ability gives (Metropolis' rent, Space Station's Reactive) are a random one of that colour; Homestead's points stay for the run; Cruise Ship keeps its effect; an older save with two capstones on keeps the first.
+**Step 10. Classic: a deck of 20, and the capstones' abilities**: done 2026-12-26 (log; MECHANICS.md "F17"). To watch in the user's runs: Classic's balance (not measured), Robot with no passive.
 
 **Step 11. Trick Taking mode.** Paused by the user (2026-12-26). Brainstorm only, nothing built: MECHANICS.md "H".
 
@@ -216,6 +213,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-26 (the user): Classic, Hard and Zen: at most 20 cards in the deck (`DECK_MAX`), the player's choice, and one capstone at a time with Draft & Craft's abilities (MECHANICS.md "F17"). Missions keep the older effects and two capstones. No gold capstones there. Ends the Mega Projects pairs.
 - 2026-12-24 (the user): every collection a play completes, known or new, shows in one window; new ones gold with "New"; a station's whole set bigger, its picture the card's background, with its own fanfare. No hints toward them. Known ones only: the window goes by itself; a new one waits for "Nice!".
 - 2026-12-24 (the user): a total of 50,000 ends the run at once, stations not faced yet are skipped (stations still chain below it).
 - 2026-12-24 (the user): Tier III packs hold only tier 3 cards (20-29 points) of the suit or station on the pack; Top Cards every 25-29 point card and Cruise Ship (13), which is in no other pack.
@@ -465,6 +463,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-26: step 10: Classic's deck of 20 (`Hand.deck_of`, `DeckPick`) and one capstone with abilities (`DraftCaps.works/box`, `s.capRun`; `CapConfirm` pays with chosen elements). Save version 17. The rules lock re-recorded (101 steps: the capstones' scores and the new key). Tests: `_classic_caps_tests`, `_deck_tests`, play test `abilities`; shot states `classic_*`. Balance not measured, not tried on a phone.
 - 2026-12-26: the "any element" icon (`suitdisc:any`, the user's pick A: the 4-colour pie with the elements' rim and shine; also a sale's any-colour payout, was a die); prices larger: packs and badges 26 -> 34 px, the capstone's button 28 -> 32, its window 30 -> 38. Looked at on phone size.
 - 2026-12-26: Station Shop: `MatChoice.back_arrow` (`from_shop`), Sell Items a `GlossButton`; the capstone's mark gone from its set's cards (`ItemCard.goal_mark` deleted).
 - 2026-12-26: the balance talk's step 8: Ripples +8 a card, Tall Tree x2, Botanical Beach +8; `Badges.open_to` (a Comet gave Ecosystem the Wormhole); `you_sim --aim` (goes for the gold set) and its Space Station plays like the user's run F8BZ7F.

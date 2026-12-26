@@ -48,7 +48,7 @@ func _ready() -> void:
 ## right, Draft & Craft's element counter, else "?" between challenges (the user, 2026-12-13).
 func _check_row(y: float, _block := false) -> void:
 	var h = Game.check_hand()
-	if h != null and Draft.on(Game.state) and mat.rival.is_empty() and DraftPay.button_cap(Game.state) != "":  # its challenge: the chip beside the meter
+	if h != null and DraftCaps.works(Game.state) and mat.rival.is_empty() and DraftPay.button_cap(Game.state) != "":  # its challenge: the chip beside the meter
 		_capstone(y)
 	if counts():
 		show_suits(y)
@@ -74,7 +74,7 @@ const CAP_UP := 26.0  # its top over the row's
 const CAP_STEP := deg_to_rad(52)  # between its suits, round it
 
 
-## Draft & Craft's Capstone Activation button (the user, 2026-12-11), in the
+## The Capstone Activation button (the user, 2026-12-11), in the
 ## challenge's place in the middle, over the mat's bottom edge: the capstone's icon in
 ## the hub's brass rim, the suits it costs curved round its foot, a little over the rim, those not all held faded. Active: it and its
 ## suits glow gold, no tick (the user, 2026-12-20: on the board, its elements count too). A tap shows it in the viewer and, not active yet, opens its window (CapConfirm).
@@ -126,7 +126,7 @@ func _glow(at: Vector2, dia: float, cmp: String) -> Panel:
 
 ## The room its suits take under the row.
 func cap_room() -> float:
-	return CAP_D - CAP_UP + 4 - CAP_LAP + CAP_SUIT + 5 - ROW - 6 if Draft.on(Game.state) and Game.check_hand() != null and DraftPay.button_cap(Game.state) != "" else 0.0
+	return CAP_D - CAP_UP + 4 - CAP_LAP + CAP_SUIT + 5 - ROW - 6 if DraftCaps.works(Game.state) and Game.check_hand() != null and DraftPay.button_cap(Game.state) != "" else 0.0
 
 
 func _capstone_tap(nm: String) -> void:
@@ -245,6 +245,10 @@ const LIT_UP := 1.18  # a lit ring's size
 
 
 ## The element strip's icon for a suit (null: none shown).
+func elements_tab() -> Control:
+	return _views.elements
+
+
 func suit_ring(suit: String) -> Control:
 	if not is_instance_valid(_suits):
 		return null

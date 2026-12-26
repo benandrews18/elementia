@@ -15,7 +15,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"welcome", "welcome_new", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
 	"mouse_bl", "mouse_tl", "mouse_c", "mouse_br", "hint_badge", "hint_open", "tut_intro", "tut_elements", "tut_coach",
-	"layouts", "coll_run", "coll_menu", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "challenge_hand", "hand_preview_full", "hand_flood", "hand_full", "viewer_big", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "made_new", "made_many", "made_known", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "mat_cave", "mat_grand", "chips_full",
+	"layouts", "coll_run", "coll_menu", "clue_box", "clue_card", "combo_lab", "lab_bench", "lab_mat", "challenge_pick", "mat_caps", "mat_caps5", "classic_deck", "classic_cap", "classic_cap_ask", "classic_core_ask", "classic_cap_on", "challenge_hand", "hand_preview_full", "hand_flood", "hand_full", "viewer_big", "hand_picks", "challenge_elements", "combo_info", "play_together", "together_all", "made_new", "made_many", "made_known", "hand_preview", "hand_inventory", "convert_bench", "keep_fan", "element_pick", "hand_combo", "hand_glow", "mat_big", "mat_cave", "mat_grand", "chips_full",
 	"dev_tools", "dev_jump", "dev_inv", "dev_snaps", "history_dev"]
 
 
@@ -903,6 +903,34 @@ func _ready() -> void:
 			var matc := app.panel_node as DisplayMatScreen
 			matc.view = "caps"
 			matc._redraw()
+		"classic_deck", "classic_cap", "classic_cap_ask", "classic_core_ask", "classic_cap_on":  # a challenge: the 20 cards chosen; the capstone's button, its window, pressed
+			var plain: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))
+			var nm := "Space Station" if state == "classic_core_ask" else "Homestead" if state == "classic_cap_on" else "Metropolis"
+			Game.state.mode = "classic"
+			Game.state.visits = 12
+			Game.state.order = null
+			Game.state.bingoCard = null  # no Market moment for the cards just given
+			Game.state.items = plain.slice(4, 30) + [nm]
+			Game.state.visitLog = range(12).map(func(i): return {"items": plain.slice(4, 7) + plain.slice(26, 28) if i == 11 else []})
+			Game.state.capRun = {"cap": nm}
+			Game.state.elements = {}
+			for sym in Data.t("CLASSIC_ELEMENTS"):
+				Game.state.elements[sym] = 2
+			Game.ctx.travelPromptFor = "The Ocean"
+			if state == "classic_deck":
+				DeckPick.ask(app)
+				return
+			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
+			Game.state.hand = null
+			Game.deal_hand()
+			app.close_panel(false)
+			app.open_panel("drawer")
+			if state.ends_with("_ask"):
+				app.panel_node.buttons._capstone_tap(nm)
+			elif state == "classic_cap_on":
+				Hand.play(Game.state.hand, Game.state, Game.state.hand.hand.slice(0, 2))
+				DraftPay.activate(Game.state, nm)
+				app.panel_node._redraw()
 		"challenge_pick":  # the lab's Challenge Test: pick a check round
 			app.lab_flow.open_combo_lab()
 			app.lab_flow._challenge_pick()

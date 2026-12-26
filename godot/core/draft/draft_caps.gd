@@ -1,8 +1,9 @@
-## Draft & Craft's capstone (MECHANICS.md "F10"): one a run, the one chosen at
-## the start. Its effect is always on (this file; texts: DRAFT_CAPS in the data);
+## The capstone in use and its two abilities (MECHANICS.md "F10"). Draft & Craft: one a run, the one
+## chosen at the start. Classic, Hard and Zen: one at a time, of those made (Game.toggle_capstone()).
+## Its effect is always on (this file; texts: DRAFT_CAPS in the data, classic_... where Classic's differ);
 ## its button pays its colours for its own points and icons that challenge
-## (DraftPay.activate). Classic's capstone effects stay Classic's: a station's
-## display is scored on a bare state, so it plays them as before.
+## (DraftPay.activate). A state with no mode (a station's display) and a mission play the
+## older effects in Mat.score (CAPSTONE_SIGNATURES).
 class_name DraftCaps
 
 const CORE := 3  # Space Station: any elements its button takes (DraftPay.cap_price)
@@ -10,13 +11,44 @@ const TIERS := ["MATERIAL", "COMPONENT", "CREATION"]
 const PANTRY := ["Water", "Sugar", "Furnace"]  # Fruit Cake: always in a recipe
 
 
-## The run's capstone ("" outside Draft & Craft).
+## Does this run play with the abilities?
+static func works(s: Dictionary) -> bool:
+	return Draft.on(s) or classic(s)
+
+
+static func classic(s: Dictionary) -> bool:
+	return s.get("mode") in ["classic", "hard", "zen"]
+
+
+## Where a run keeps what its capstone is doing: core, press, rent, grown, growing.
+static func box(s: Dictionary) -> Dictionary:
+	return s.draft if Draft.on(s) else Util.get_or(s, "capRun", {}) if classic(s) else {}
+
+
+## Classic: a challenge begins, its button not pressed yet.
+static func begin(s: Dictionary) -> void:
+	if not classic(s):
+		return
+	s.capsOn = []
+	var chosen: String = box(s).get("cap", "")
+	s.capRun = {} if chosen == "" else {"cap": chosen}
+
+
+## Once a challenge: the one being played.
+static func _n(s: Dictionary) -> int:
+	return int(s.draft.n) if Draft.on(s) else int(s.visits)
+
+
+## The capstone in use ("" for none).
 static func cap(s: Dictionary) -> String:
-	if not Draft.on(s):
+	if classic(s):
+		if box(s).get("cap", "") != "":
+			return box(s).cap
+	elif not Draft.on(s):
 		return ""
-	if s.draft.has("cap"):  # set at the start (scoring asks per card: no scan of the deck)
+	elif s.draft.has("cap"):  # set at the start (scoring asks per card: no scan of the deck)
 		return s.draft.cap
-	var owned := Mat.caps_owned(s)  # an older run: its first
+	var owned := Mat.caps_owned(s)  # none picked, an older run: its first
 	return owned[0] if not owned.is_empty() else ""
 
 
@@ -34,7 +66,15 @@ static func is_cap(s: Dictionary, name: String) -> bool:
 
 ## The ability as the run has it now: the stronger text once the run's capstone is gold.
 static func ability_now(s: Dictionary, name: String, kind: String) -> Array:
+	var row: Dictionary = Data.t("DRAFT_CAPS").get(name, {})
+	if not Draft.on(s) and row.has("classic_" + kind):
+		return ability(name, "classic_" + kind)
 	return ability(name, kind, cap(s) == name and is_gold(s))
+
+
+## Those of the two it has here (Classic's Robot: only its button).
+static func kinds(s: Dictionary, name: String) -> Array:
+	return ["always", "button"].filter(func(k): return not ability_now(s, name, k).is_empty())
 
 
 # Gold (BALANCE.md "Blueprints"): the whole "<Station> Complete" set of the capstone's own station on the
@@ -79,7 +119,7 @@ static func turn_gold(s: Dictionary) -> bool:
 
 ## The first display with the whole set and the capstone active scores x2, once a run.
 static func doubles(s: Dictionary) -> bool:
-	return goal_shown(s) and not s.draft.has("doubled") and Mat.caps_on(s).has(cap(s))
+	return Draft.on(s) and goal_shown(s) and not s.draft.has("doubled") and Mat.caps_on(s).has(cap(s))
 
 
 ## Its station's cards: those showing its icon.
@@ -88,19 +128,27 @@ static func of(c: Dictionary, station: String) -> bool:
 
 
 ## Coral Reef: +1 a card made with Water.
-## Robot's button pressed: +1 a silver card, +2 a gold one (played after too).
+## Robot's button pressed: +1 a silver card, +2 a gold one (played after too); Classic: +1 a Reactive card.
 static func mult(s: Dictionary, cards: Array) -> int:  # mult_kind(): which ability it's from
 	match cap(s):
 		"Coral Reef": return cards.filter(func(c): return Mat.direct_items(c).has("Water")).size() * (2 if is_gold(s) else 1)
 		"Space Station":  # the Core: 3 of a colour paid, +1 a card of it
 			var paid := core(s)
+			if classic(s) and int(paid.get("metal", 0)) in range(1, CORE):  # no silver there: +1 for every 3 or 2 Metal cards
+				return _coloured(cards, "metal") / (CORE + 1 - int(paid.metal))
 			for su in paid:
 				if int(paid[su]) >= CORE:
-					return cards.filter(func(c): return c.pips.has(su) and not Mat.is_capstone(c)).size()
+					return _coloured(cards, su)
 		"Robot":
 			if Mat.caps_on(s).has("Robot"):
+				if classic(s):
+					return _coloured(cards, "reactive")
 				return cards.reduce(func(a, c): return a + Mat.level(s, c.name), 0) * (2 if is_gold(s) else 1)
 	return 0
+
+
+static func _coloured(cards: Array, suit: String) -> int:
+	return cards.filter(func(c): return c.pips.has(suit) and not Mat.is_capstone(c)).size()
 
 
 ## The ability ("always" or "button") mult() comes from.
@@ -112,7 +160,7 @@ static func mult_kind(name: String) -> String:
 ## Each colour does its own thing, more the more of it was paid (texts: DRAFT_CORE in the data):
 ## Metal a card silver (press), Earth the discard pile (points), Organic growth (grow), Reactive elements back (rent).
 static func core(s: Dictionary) -> Dictionary:
-	return s.draft.get("core", {}) if is_cap(s, "Space Station") and Mat.caps_on(s).has("Space Station") else {}
+	return box(s).get("core", {}) if is_cap(s, "Space Station") and Mat.caps_on(s).has("Space Station") else {}
 
 
 ## Those elements one by one: its icons on the display.
@@ -126,8 +174,10 @@ static func core_suits(s: Dictionary) -> Array:
 
 
 ## What these elements do, a line for each colour.
-static func core_lines(mix: Dictionary) -> Array:
-	return Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(su): return mix.has(su)).map(func(su): return Data.t("DRAFT_CORE")[su][int(mix[su]) - 1])
+static func core_lines(mix: Dictionary, s := {}) -> Array:
+	var rows: Dictionary = Data.t("DRAFT_CORE")
+	return Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(su): return mix.has(su)).map(func(su):
+		return rows["classic_" + su if classic(s) and rows.has("classic_" + su) else su][int(mix[su]) - 1])
 
 
 ## Points on top of the display's: the discard pile's cards at half (the sum rounded up): Ecosystem's
@@ -196,28 +246,32 @@ static func pantry(s: Dictionary) -> Array:
 ## Metropolis' rent, right after the count, won or lost (the user, 2026-12-20; was 1 random
 ## element of each, with the rewards): each building displayed pays every element on its card.
 ## Space Station's Reactive: 1 Reactive for every 3, 2 or 1 Reactive cards displayed (a visitor's too).
-## Once a challenge. Returns [[card name, [suits]]] for the mat to show.
+## Once a challenge. Returns [[card name, [elements]]] for the mat to show.
 static func rent(s: Dictionary) -> Array:
-	if not Draft.on(s) or not cap(s) in ["Metropolis", "Space Station"] or int(s.draft.get("rent", -1)) == int(s.draft.n):
+	if not cap(s) in ["Metropolis", "Space Station"] or int(box(s).get("rent", -1)) == _n(s):
 		return []
-	s.draft.rent = int(s.draft.n)
+	box(s).rent = _n(s)
 	var out := []
 	var paid := int(core(s).get("reactive", 0))
 	if paid > 0:
 		var each := CORE + 1 - paid
 		var on: Array = Util.get_or(s, "mat", []).filter(func(n): return Mat.card(s, n).pips.has("reactive"))
 		for i in range(each - 1, on.size(), each):
-			Draft.give_element(s, "reactive")
-			out.append([on[i], ["reactive"]])
+			out.append([on[i], [_give(s, "reactive")]])
 	if cap(s) != "Metropolis":
 		return out
 	for n in Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n)):  # never a visitor (Space Station's)
 		var pips: Array = Mat.card(s, n).pips
 		if Data.t("DRAFT_BUILDINGS").has(n) and not pips.is_empty():
-			for su in pips:
-				Draft.give_element(s, su)
-			out.append([n, pips])
+			out.append([n, pips.map(func(su): return _give(s, su))])
 	return out
+
+
+## An element of this colour (Classic: one of its 4 at random). Returns it.
+static func _give(s: Dictionary, suit: String) -> String:
+	var sym: String = suit if Draft.on(s) else Rng.pick(Data.t("SUIT_CORE_ELEMENTS")[suit])
+	Draft.give_element(s, sym)
+	return sym
 
 
 ## Homestead's Love and Care, right after the count, won or lost (the user, 2026-12-20; was
@@ -226,13 +280,13 @@ static func rent(s: Dictionary) -> Array:
 ## their points come once the score is recorded (after()): this count never scores them.
 static func grow(s: Dictionary) -> Array:
 	var by := grows_by(s)
-	if by == 0 or int(s.draft.get("grown", -1)) == int(s.draft.n):
+	if by == 0 or int(box(s).get("grown", -1)) == _n(s):
 		return []
-	s.draft.grown = int(s.draft.n)
+	box(s).grown = _n(s)
 	var out := own_on_mat(s)  # never a visitor (Space Station's)
 	if int(core(s).get("organic", 0)) == 1:
 		out = out.filter(func(n): return Mat.card(s, n).pips.has("organic"))
-	s.draft.growing = {"by": by, "cards": out.duplicate()}
+	box(s).growing = {"by": by, "cards": out.duplicate()}
 	return out
 
 
@@ -246,14 +300,13 @@ static func grows_by(s: Dictionary) -> int:
 
 ## The challenge's score recorded: the growth shown at the count is the cards' now; gold and its x2 noted.
 static func after(s: Dictionary) -> void:
-	if not Draft.on(s):
-		return
 	if doubles(s):
 		s.draft.doubled = int(s.draft.n)
 	turn_gold(s)
-	s.draft.erase("guests")
-	var growing: Dictionary = s.draft.get("growing", {})
-	s.draft.erase("growing")
+	var run := box(s)
+	run.erase("guests")
+	var growing: Dictionary = run.get("growing", {})
+	run.erase("growing")
 	if not growing.is_empty():
 		s.grow = Util.get_or(s, "grow", {})
 		for n in growing.cards:
@@ -320,23 +373,23 @@ static func press(s: Dictionary, name: String) -> void:
 				h.deck.erase(t1[0])
 				h.hand.append(t1[0])
 		"Homestead":
-			s.draft.press = {"id": name, "left": PICKS[name]}
+			box(s).press = {"id": name, "left": PICKS[name]}
 		"Space Station":  # a Supply Drop if one fits, then the Core's Metal: a card to turn silver
 			var drop := {"id": name, "left": PICKS[name], "opts": visitors(s)}
 			if is_gold(s):
 				s.draft.guests = drop.opts.duplicate()  # silver this challenge (Mat.level)
 			var next: Array = [] if drop.opts.is_empty() else [drop]
-			if not _plain(s).is_empty():
+			if Draft.on(s) and not _plain(s).is_empty():
 				next.append({"id": "Silver", "left": PICKS.Silver})
 			if next.size() == 2:
 				drop.then = next[1]
 			if not next.is_empty():
-				s.draft.press = next[0]
+				box(s).press = next[0]
 
 
 ## The cards its button lets the player choose from now.
 static func press_cards(s: Dictionary) -> Array:
-	var p: Dictionary = s.draft.get("press", {})
+	var p: Dictionary = box(s).get("press", {})
 	match p.get("id", ""):
 		"Homestead": return _crops(s)
 		"Space Station": return p.opts.filter(func(n): return _fits(s, n))
@@ -348,7 +401,8 @@ static func press_cards(s: Dictionary) -> Array:
 static func press_pick(s: Dictionary, name: String) -> bool:
 	if not press_cards(s).has(name):
 		return false
-	match s.draft.press.id:
+	var run := box(s)
+	match run.press.id:
 		"Homestead":
 			s.grow = Util.get_or(s, "grow", {})
 			s.grow[name] = int(s.grow.get(name, 0)) + HARVEST
@@ -357,25 +411,25 @@ static func press_pick(s: Dictionary, name: String) -> bool:
 		"Silver":
 			s.ups = Util.get_or(s, "ups", {})
 			s.ups[name] = 1
-	s.draft.press.left -= 1
-	if s.draft.press.left <= 0 or press_cards(s).is_empty():
-		var then = s.draft.press.get("then")
-		s.draft.erase("press")
+	run.press.left -= 1
+	if run.press.left <= 0 or press_cards(s).is_empty():
+		var then = run.press.get("then")
+		run.erase("press")
 		if then != null:
-			s.draft.press = then
+			run.press = then
 	return true
 
 
 ## Paid and nothing taken yet: its window stays till one is (the user, 2026-12-14).
 static func must_pick(s: Dictionary) -> bool:
-	var p: Dictionary = Util.get_or(s, "draft", {}).get("press", {})
+	var p: Dictionary = box(s).get("press", {})
 	return not p.is_empty() and int(p.left) >= int(PICKS.get(p.id, 0)) and not press_cards(s).is_empty()
 
 
 ## Its window closed. A pick still owed (left for the title) stays: the display asks again.
 static func press_done(s: Dictionary) -> void:
 	if not must_pick(s):
-		s.draft.erase("press")
+		box(s).erase("press")
 
 
 ## Homestead's button picks from: the deck's cards on the display or in the hand (the user, 2026-12-16).

@@ -35,18 +35,18 @@ static func _preview_chips(before: Dictionary, after: Dictionary) -> Array:
 			out.append(c)
 		else:
 			c.free()
-	var homestead: bool = after.sigs.any(func(g): return g.name == "Homestead")
+	var recipe := int(after.get("recipeX", 2))
 	for nm in after.completeNames:
 		if not before.completeNames.has(nm):
-			var x: int = (3 if homestead else 2) + (1 if after.together.complete.has(nm) else 0)
+			var x: int = recipe + (1 if after.together.complete.has(nm) else 0)
 			out.append(_chip(_icon_circle(Data.t("ITEM_EMOJI").get(nm, ""), Tok.PARCHMENT, Tok.GOLD, 2), "×%d" % x))
 	return out
 
 
-## A capstone chip's effect, popped (Ability.pop): Draft & Craft's own text, else Classic's rule.
+## A capstone chip's effect, popped (Ability.pop): its passive, or its one rule.
 static func _sig_pop(nm: String) -> void:
 	var t: String = Data.t("DRAFT_SIGNATURES").get(nm, "") if Draft.on(Game.state) else ""
-	if Draft.on(Game.state) and Data.t("DRAFT_CAPS").has(nm):
+	if Ability.has(nm):
 		Ability.pop_kind(nm, "always")
 		return
 	Ability.pop(Data.t("ITEM_EMOJI")[nm], t if t != "" else String(Data.t("CAPSTONE_SIGNATURES").get(nm, nm)))

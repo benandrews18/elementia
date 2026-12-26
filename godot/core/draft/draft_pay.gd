@@ -189,27 +189,47 @@ static func short_suits(s: Dictionary, name: String) -> Array:
 ## one missing (the user, 2026-12-12). {use: {suit: n}, unknown: n, short: the
 ## suits missing some if there aren't enough "?"}. The strip lights it, spend() spends it.
 ## ANY is paid last, with the colour most is left of once the capstone's button is set aside.
+## Classic holds elements, not colours: those of a colour together, "?" pays for none.
 static func payment(s: Dictionary, need: Dictionary) -> Dictionary:
 	var use := {}
 	var gap := {}
 	for su in need.keys().filter(func(k): return k != ANY):
-		var n := mini(int(Catalog.count(s, su)), int(need[su]))
+		var n := mini(held(s, su), int(need[su]))
 		if n > 0:
 			use[su] = n
 		if n < int(need[su]):
 			gap[su] = int(need[su]) - n
 	for i in int(need.get(ANY, 0)):
-		var spare := func(su: String) -> int: return int(Catalog.count(s, su)) - int(use.get(su, 0))
-		var held: Array = Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(su): return spare.call(su) > 0)
-		if held.is_empty():
+		var spare := func(su: String) -> int: return held(s, su) - int(use.get(su, 0))
+		var some: Array = Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(su): return spare.call(su) > 0)
+		if some.is_empty():
 			gap[ANY] = gap.get(ANY, 0) + 1
 			continue
 		var button := cap_price(DraftCaps.cap(s)) if Draft.on(s) else {}
-		var most: String = held.reduce(func(a, b): return b if spare.call(b) - int(button.get(b, 0)) > spare.call(a) - int(button.get(a, 0)) else a)
+		var most: String = some.reduce(func(a, b): return b if spare.call(b) - int(button.get(b, 0)) > spare.call(a) - int(button.get(a, 0)) else a)
 		use[most] = use.get(most, 0) + 1
 	var unknown: int = gap.values().reduce(func(a, x): return a + x, 0)
-	var enough := unknown <= int(Util.get_or(s, "emptyElements", 0))
+	var enough := unknown <= (int(Util.get_or(s, "emptyElements", 0)) if Draft.on(s) else 0)
 	return {"use": use, "unknown": unknown, "short": [] if enough else gap.keys()}
+
+
+## How many elements of this colour are held.
+static func held(s: Dictionary, suit: String) -> int:
+	if Draft.on(s):
+		return int(Catalog.count(s, suit))
+	return Data.t("SUIT_CORE_ELEMENTS")[suit].reduce(func(a, sym): return a + int(Catalog.count(s, sym)), 0)
+
+
+## Classic: elements that pay this price of colours, those most held first ([] if it can't be paid).
+static func suggest(s: Dictionary, need: Dictionary) -> Array:
+	if need.has(ANY) or not lacks(s, need).is_empty():
+		return []
+	var out := []
+	for su in need:
+		for i in int(need[su]):
+			var spare := func(sym: String) -> int: return int(Catalog.count(s, sym)) - out.count(sym)
+			out.append(Data.t("SUIT_CORE_ELEMENTS")[su].reduce(func(a, b): return b if spare.call(b) > spare.call(a) else a))
+	return out
 
 
 ## The suits of a price that can't be paid, "?" counted.
@@ -251,15 +271,19 @@ static func cap_suits(s: Dictionary, name: String) -> Array:
 ## to MAT_CAPSTONE_SLOTS; they come off when the next challenge starts.
 static func can_activate(s: Dictionary, name: String) -> bool:
 	var on: Array = Util.get_or(s, "capsOn", [])
-	return Draft.phase(s) == "check" and Mat.caps_owned(s).has(name) and not on.has(name) \
+	var playing: bool = Draft.phase(s) == "check" if Draft.on(s) else DraftCaps.cap(s) == name and s.get("hand") is Dictionary
+	return playing and Mat.caps_owned(s).has(name) and not on.has(name) \
 		and on.size() < int(Data.t("MAT_CAPSTONE_SLOTS")) and lacks(s, cap_price(name)).is_empty() and DraftCaps.can_press(s, name)
 
 
 ## Paid: its points and icons count this challenge, and its button's action (DraftCaps.press).
-## mix: the elements chosen for a price of any (Space Station's Core), {suit: n}.
+## mix: the elements chosen for a price of any (Space Station's Core), {suit: n}; Classic: the
+## elements paid, {element: n}, for any capstone (none given: suggest()).
 static func activate(s: Dictionary, name: String, mix := {}) -> bool:
 	if not can_activate(s, name):
 		return false
+	if not Draft.on(s):
+		return _activate_classic(s, name, mix)
 	var need := cap_price(name)
 	if need.has(ANY):
 		if mix.values().reduce(func(a, n): return a + n, 0) != need[ANY] or not lacks(s, mix).is_empty():
@@ -286,9 +310,35 @@ static func activate(s: Dictionary, name: String, mix := {}) -> bool:
 	return true
 
 
+static func _activate_classic(s: Dictionary, name: String, mix: Dictionary) -> bool:
+	var need := cap_price(name)
+	var paid := mix if not mix.is_empty() else counted(suggest(s, need))
+	var suits := {}
+	for sym in paid:
+		if int(paid[sym]) > int(Catalog.count(s, sym)) or not Data.t("ELEMENT_SUIT").has(sym):
+			return false
+		var su: String = Data.t("ELEMENT_SUIT")[sym]
+		suits[su] = suits.get(su, 0) + int(paid[sym])
+	if need.has(ANY):
+		if suits.values().reduce(func(a, n): return a + n, 0) != int(need[ANY]):
+			return false
+		DraftCaps.box(s).core = suits
+	elif suits != need:
+		return false
+	for sym in paid:
+		s.elements[sym] = Catalog.count(s, sym) - paid[sym]
+		if s.elements[sym] <= 0:
+			s.elements.erase(sym)
+	s.capsOn = [name]
+	DraftCaps.press(s, name)
+	return true
+
+
 ## The capstone on the mat's Activate button (the user, 2026-12-11): the first
 ## owned that's not active yet; with no more to activate, the first active; "" with none.
 static func button_cap(s: Dictionary) -> String:
+	if not Draft.on(s):
+		return DraftCaps.cap(s)
 	var active := Mat.caps_on(s)
 	var left := Mat.caps_owned(s).filter(func(n): return not active.has(n))
 	if not left.is_empty() and active.size() < int(Data.t("MAT_CAPSTONE_SLOTS")):

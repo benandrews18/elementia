@@ -112,6 +112,8 @@ Are you sure?", func():
 	var reward := Game.reward_of(Orders.reward_for(Game.mat_score().total, Orders.check_round(Game.state)))
 	var tiers := Orders.tiers(Orders.check_round(Game.state))
 	_count_then(func():
+		if not await app.draft_flow.capstone_pays():
+			return
 		var dlg := LockInReward.make()
 		dlg.dice = reward.dice
 		dlg.unknown = reward.unknown
@@ -164,8 +166,19 @@ func _challenge() -> void:
 	OrderInfo.open(app).tree_exiting.connect(_deal_hand, CONNECT_ONE_SHOT)
 
 
+## Too many cards for a deck: the player picks its cards, then the hand is dealt (nothing if it is already).
+func ask_deck() -> void:
+	if Game._in_check() and Game.state.get("hand") == null and Hand.must_choose(Game.state) and not app.get_children().any(func(c): return c is DeckPick):
+		DeckPick.ask(app).closed.connect(func():
+			Game.deal_hand()
+			_deal_hand())
+
+
 ## The held hand flies in (the challenge window closed, or there was none).
 func _deal_hand() -> void:
+	if Game._in_check() and Game.state.get("hand") == null:
+		ask_deck.call_deferred()  # the window before it is only just leaving: no child added meanwhile
+		return
 	if HandView.deal_at >= 0:
 		return
 	while is_inside_tree() and (get_tree().paused or app.get_children().any(func(c): return (c is Shutter or c is OrderInfo) and not c.is_queued_for_deletion())):  # seen being dealt (the user, 2026-12-17)
@@ -185,6 +198,8 @@ func _final_lock_in() -> void:
 		app.open_panel("drawer")
 		return
 	_count_then(func():  # the medal first (the user, 2026-11-29), then the final score as usual
+		if not await app.draft_flow.capstone_pays():
+			return
 		_medal(func():
 			Game.confirm_final_lock_in()
 			app.close_panel()))

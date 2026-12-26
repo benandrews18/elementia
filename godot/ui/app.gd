@@ -467,7 +467,7 @@ func open_panel(name: String) -> void:
 		for c in get_children().filter(func(n): return n is CardPop):
 			c.queue_free()
 	if name == "drawer":
-		Game.deal_hand()  # a check's mat: its hand, the first time
+		Game.deal_hand(true)  # a check's mat: its hand, the first time
 	if name in ["drawer", "codex"]:  # full screen: faded, never cut (the trays slide)
 		dip()
 	panel = name
@@ -828,6 +828,7 @@ func _travel(dest: String) -> void:
 	if Catalog.is_mat_check_visit(Game.state):
 		if Game.ctx.get("travelPromptFor") == dest:
 			open_panel("drawer")
+			check_flow.ask_deck()
 			return
 		Game.ctx.travelPromptFor = dest
 		Game.state.checkFor = dest  # saved: Continue comes back to the challenge (Game.resume())

@@ -112,6 +112,7 @@ func fresh_state() -> Dictionary:
 		"marketVisited": false,  # the Market opened once
 		"finalCheckPending": false,  # the last turn's final challenge not played yet
 		"checkLog": [],  # every challenge played: {v: round, q: Quarks, ...}
+		"capRun": {},  # the capstone in use and what it's doing this challenge (DraftCaps.box(); not Draft & Craft)
 		"ecoStreak": 0,  # challenges in a row with Ecosystem on the mat (Classic)
 		"starsEarned": 0,  # Stars this run
 		"marketUnseen": false,  # the Market has news (a dot on its button)
@@ -136,7 +137,8 @@ func fresh_state() -> Dictionary:
 	#   Hand), checkRound / lastCheck / lastCheckedMat (the challenge being played and the last
 	#   one), usedOrders (challenges drawn), order (the one in force), matPlays (cards played
 	#   this challenge), tripDice (bonus dice for this trip), capstone / capsOn (the run's
-	#   capstone, those switched on beside the mat), marketSquaresPaid, mapSeen (map nodes
+	#   capstone, those whose button is on this challenge), deckPick (the cards of the last deck:
+	#   Hand.deck_of()), wholeDeck (the Challenge Test: no DECK_MAX), marketSquaresPaid, mapSeen (map nodes
 	#   revealed), demoStage (a mat size of its own: Quick Rules, Draft & Craft), mission /
 	#   missionStars (Missions), lifetimeCounted (added to the across-run totals), feats and
 	#   trophy counters: matFeats, trophiesWon, heliTrips, qSpent, itemUses, allStationsPaid,
@@ -264,7 +266,10 @@ func craft_raw(name: String) -> bool:
 	state.items.append(name)
 	if state.get("mode") == "hard":
 		_wear(n.items.map(func(it): return it.name), name)
-	if e.tier == "CAPSTONE" and state.get("capsOn") != null and state.capsOn.size() < int(Data.t("MAT_CAPSTONE_SLOTS")):  # room: on the mat at once
+	if e.tier == "CAPSTONE" and DraftCaps.classic(state):
+		if DraftCaps.cap(state) == name:  # the first: in use at once
+			_use_capstone(name)
+	elif e.tier == "CAPSTONE" and state.get("capsOn") != null and state.capsOn.size() < int(Data.t("MAT_CAPSTONE_SLOTS")):  # room: on the mat at once
 		state.capsOn.append(name)
 	if e.tier == "CAPSTONE" and state.get("mode") in ["classic", "hard"] and not Progress.prefs.capstonesEverCrafted.has(name):
 		Progress.prefs.capstonesEverCrafted.append(name)
@@ -401,8 +406,10 @@ func _in_check() -> bool:
 
 ## Deals the check's hand if it has none yet (App.open_panel: the check's
 ## mat opening). Not in start_check_order(): the rules lock's recorded
-## steps for that have no hand.
-func deal_hand() -> void:
+## steps for that have no hand. ask: not yet if the player has a deck to choose first (CheckFlow.ask_deck()).
+func deal_hand(ask := false) -> void:
+	if ask and Hand.must_choose(state):
+		return
 	if _in_check() and state.get("hand") == null:
 		state.hand = Hand.deal(state)
 		Progress.save_all()  # at once: closing the app must not redeal
@@ -435,10 +442,10 @@ func confirm_lock_in() -> int:
 	state.bestMatScore = maxf(Util.get_or(state, "bestMatScore", 0), total)
 	var reward := Orders.reward_for(total, Orders.check_round(state))
 	ctx.lockInCommitted = true
-	state.erase("hand")
 	if reward == 0 and lock_in_ends_run():
 		state.finalGameOver = true
 		state.ended = true
+		state.erase("hand")
 		ctx.travelPromptFor = null
 		_changed()
 		return 0
@@ -464,6 +471,8 @@ func _finish_lock_in(reward: int) -> void:
 	state.checkLog.append(entry)
 	_note_check_end(cards)
 	_note_mat_feats()
+	state.erase("hand")  # after the score is read: Ecosystem's discard pile is part of it
+	DraftCaps.after(state)
 	var delta: int = reward_of(reward).dice
 	state.matChecked = true
 	state.matBonusDice = delta
@@ -506,7 +515,7 @@ func _note_mat_feats() -> void:
 	if Data.t("ELEMENT_SUIT_LABEL").keys().all(func(su): return cards.any(func(c): return c.pips.has(su))): add.call("suits4")
 	if full and Mat.has(cards, "Metropolis"): add.call("metro10")
 	if Mat.has(cards, "Maglev Train") and cards.filter(Mat.is_tier1).size() >= 9: add.call("freight9")
-	if sc.layered: add.call("layered")
+	if sc.layered or DraftCaps.classic(state) and Mat.has(cards, "Fruit Cake") and feats.has("suits4"): add.call("layered")
 	state.matFeats = feats
 
 
@@ -523,6 +532,7 @@ func confirm_final_lock_in() -> float:
 	state.checkLog.append({"v": state.visits, "q": Util.js_round(total), "final": true, "m": names})
 	_note_mat_feats()
 	state.erase("hand")
+	DraftCaps.after(state)
 	state.finalCheckPending = false
 	ctx.lockInCommitted = false
 	state.runComplete = true
@@ -869,14 +879,21 @@ func toggle_mat_card(name: String) -> String:
 	return ""
 
 
-## Puts an owned capstone on the mat or takes it off; with the most on, the
-## one picked first makes way. Not once a challenge's first card is played
-## (the user, 2026-12-03). "" or why not.
+## Picks the owned capstone to use, one at a time; not once a challenge's first card is played or its
+## button pressed. In the Combo Lab its button is on too, and a second tap takes it off. A mission: on
+## the mat or off, with the most on the one picked first makes way. "" or why not.
 func toggle_capstone(name: String) -> String:
 	if Draft.on(state):
 		return "Activate a capstone with its elements during a challenge."
-	if check_hand() != null and not state.mat.is_empty():
-		return "Your capstones are set for this challenge."
+	if check_hand() != null and not (state.mat.is_empty() and (Mat.caps_on(state).is_empty() or not DraftCaps.classic(state))):
+		return "Your capstone is set for this challenge."
+	if DraftCaps.classic(state):
+		var off: bool = Mat.caps_on(state).has(name)
+		_use_capstone(name)
+		if ctx.get("comboLab") and check_hand() == null:
+			state.capsOn = [] if off else [name]
+		_changed()
+		return ""
 	var on := Mat.caps_on(state).duplicate()
 	if on.has(name):
 		on.erase(name)
@@ -886,6 +903,16 @@ func toggle_capstone(name: String) -> String:
 	state.capsOn = on
 	_changed()
 	return ""
+
+
+func _use_capstone(name: String) -> void:
+	var was := DraftCaps.discards(state)
+	state.capRun = Util.get_or(state, "capRun", {})
+	state.capRun.cap = name
+	if state.mode == "zen":  # no challenges to press its button in: always on
+		state.capsOn = [name]
+	if state.get("hand") is Dictionary:  # a hand dealt already: Ecosystem's discard comes or goes
+		state.hand.tosses = maxi(0, int(state.hand.tosses) + DraftCaps.discards(state) - was)
 
 
 ## As many of these (owned) cards as fit, in order.

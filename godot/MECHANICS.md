@@ -137,7 +137,7 @@ title screen and in History.
 
 ## The 2026-12-03 batch: sub-plans (with the user)
 
-### C. Two capstones and Mega Projects
+### C. Two capstones and Mega Projects (dropped 2026-12-26: one capstone at a time, "F17"; two only in Missions)
 Decided: at most 2 capstones count on the mat, picked any time before a
 challenge's first play, in a picker on the mat's Capstones tab (scroll your
 capstone cards). Only the picked ones peek out from behind the mat. The right
@@ -912,6 +912,23 @@ Code: `core/draft/draft_shop.gd` (`s.draft.shop`), its screen `ui/screens/mat/ma
 | Shown | Nothing on the set's own cards (the user, 2026-12-26); the set ticked on the capstone's full card; gold: its card, its button and the stronger ability's icon |
 
 State: `s.draft.gold`, `s.draft.doubled` (the challenge each happened in), noted when the score is recorded (`DraftCaps.after`), so the count and the Quarks written down agree.
+
+### F17. Classic: a deck of 20 and the capstones' abilities (the user, 2026-12-26; built the same day)
+
+| Decision | Choice |
+|---|---|
+| Modes | Classic, Hard and Zen. Missions, and stations' displays, keep the older effects (`CAPSTONE_SIGNATURES`) |
+| Deck | 20 cards at most (`DECK_MAX`), the capstone apart. With more, a window before the challenge: the last deck picked already (free places: the most points), cards made since marked "New" |
+| Capstone | One in use, picked on the Capstones tab until the challenge's first card or its button. The first one made is in use at once |
+| Abilities | Draft & Craft's passive and button; its points and icons count once the button is pressed, once a challenge. Zen has no challenges: always on |
+| Price | The same colours, paid with any element of each; the player can swap which. An Unknown Element pays for none |
+| Robot | No passive; Overdrive: +1 multiplier for each Reactive card displayed |
+| Space Station | Metal: +1 multiplier for every 3 / 2 / 1 Metal cards displayed (no silver cards in Classic) |
+| Coral Reef | No "+1 draw": Classic's draws aren't counted |
+| Gold | None in Classic |
+| Elements given | Rent and Space Station's Reactive: a random element of that colour |
+
+State: `s.capRun` (what `s.draft` holds in Draft & Craft; `DraftCaps.box`), `s.deckPick`.
 
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.

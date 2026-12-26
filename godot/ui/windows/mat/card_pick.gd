@@ -32,7 +32,7 @@ func _ready() -> void:
 		tree_exiting.connect(func():  # fewer picked: on
 			if deck == "cosmic":
 				Game.draft_do(DraftGalactic.cosmic_done)
-			elif deck == "press" and Game.state.draft.has("press"):
+			elif deck == "press" and DraftCaps.box(Game.state).has("press"):
 				Game.draft_do(DraftCaps.press_done))
 	elif sym != "":
 		var suit: String = Data.t("ELEMENT_SUIT").get(sym, "")
@@ -98,7 +98,7 @@ func close() -> void:
 func _say() -> void:
 	var msg: Label = $Window/Content/Message
 	if deck == "press":
-		var p: Dictionary = Game.state.draft.get("press", {})
+		var p: Dictionary = DraftCaps.box(Game.state).get("press", {})
 		if p.get("id") == "Silver":  # the Core's Metal
 			msg.text = "Choose a card to turn Silver-Plated."
 			return
@@ -153,6 +153,7 @@ func _process(_d: float) -> void:
 		card.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		Juice._ignore_mouse(card)  # the place takes the tap
 		slot.add_child(card)
+		slot.move_child(card, 0)  # under its marks (DeckPick)
 		_empty.erase(slot)
 		built += 1
 
@@ -161,7 +162,8 @@ func _take(name: String) -> void:
 	if deck != "":  # one changed: its place goes; done when there are no more to pick
 		var reveal: GalacticReveal = null
 		var had: Array = Game.state.items.duplicate()
-		var was = Game.state.draft.get("press", {}).get("id")
+		var run := DraftCaps.box(Game.state)
+		var was = run.get("press", {}).get("id")
 		if deck == "cosmic":  # the card as it was, then the change shown on it (the user, 2026-12-17)
 			reveal = GalacticReveal.open(App.current, String(Game.state.draft.cosmic.id), name)
 		if not Game.draft_do(DraftCaps.press_pick if deck == "press" else DraftGalactic.cosmic_card, [name]):
@@ -175,9 +177,9 @@ func _take(name: String) -> void:
 				return
 		for slot in find_children("*", "Control", true, false).filter(func(c): return c.get_meta("card", "") == name):
 			slot.queue_free()
-		if not Game.state.draft.has(deck):
+		if not run.has(deck):
 			close()
-		elif deck == "press" and Game.state.draft.press.id != was:  # its next choice, in a window of its own
+		elif deck == "press" and run.press.id != was:  # its next choice, in a window of its own
 			deck = ""
 			close()
 			show_on(App.current, "", "press")

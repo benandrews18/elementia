@@ -263,16 +263,8 @@ Are you sure?", _draft_lock_in.bind(true))
 			await _gold_show(app.panel_node)
 			if not is_same(Game.state, s):
 				return
-		var rent: Array = Game.draft_do(DraftCaps.rent)  # Metropolis: paid as soon as the display is counted (the user, 2026-12-20)
-		if not rent.is_empty() and app.panel_node is DisplayMatScreen:
-			await _rent_show(app.panel_node, rent)
-			if not is_same(Game.state, s):  # left to the title during the animation
-				return
-		var grown: Array = Game.draft_do(DraftCaps.grow)  # Homestead: every card +1, its points seen going up (the user, 2026-12-20)
-		if not grown.is_empty() and app.panel_node is DisplayMatScreen:
-			await _grow_show(app.panel_node, grown)
-			if not is_same(Game.state, s):
-				return
+		if not await capstone_pays():
+			return
 		if final:
 			_end_run()
 			return
@@ -311,6 +303,23 @@ Are you sure?", _draft_lock_in.bind(true))
 		Showdown.play(app, station, func(_won: bool): counted.call())
 	else:
 		app.check_flow._count_then(counted)
+
+
+## What the capstone in use gives as soon as the display is counted, in every mode: Metropolis' rent,
+## Homestead's points. False if the run was left meanwhile.
+func capstone_pays() -> bool:
+	var s := Game.state
+	var rent := DraftCaps.rent(s)
+	if not rent.is_empty() and app.panel_node is DisplayMatScreen:
+		Game._changed()
+		await _rent_show(app.panel_node, rent)
+		if not is_same(Game.state, s):  # left to the title during the animation
+			return false
+	var grown := DraftCaps.grow(s)
+	if not grown.is_empty() and app.panel_node is DisplayMatScreen:
+		Game._changed()
+		await _grow_show(app.panel_node, grown)
+	return is_same(Game.state, s)
 
 
 ## The capstone turns gold: its set's cards bounce, then its icon on the mat's edge, now gold, with fireworks.
@@ -358,8 +367,8 @@ func _rent_show(mat: DisplayMatScreen, rent: Array) -> void:
 		MatCount.bounce(card, 1.2)
 		var from := card.get_global_rect().get_center()
 		for su in r[1]:
-			var ring: Control = mat.buttons.suit_ring(su)
-			var ic := Tok.icon("suitdisc:" + su, PX)
+			var ring: Control = mat.buttons.suit_ring(su) if Draft.on(Game.state) else mat.buttons.elements_tab()
+			var ic: Control = Tok.icon("suitdisc:" + su, PX) if Draft.on(Game.state) else ConvertTray.box(su, PX, "")
 			ic.set_meta("flying", true)
 			app.add_child(ic)
 			ic.global_position = from - Vector2(PX, PX) / 2

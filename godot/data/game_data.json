@@ -1299,6 +1299,7 @@
  "MAT_TIER1_PER_SLOT": 2,
  "HAND_START": 7,
  "HAND_MAX": 10,
+ "DECK_MAX": 20,
  "HAND_DISCARDS": 3,
  "DRAFT_DISCARDS": 1,
  "HELD_PER_MULT": 3,
@@ -2079,13 +2080,13 @@
   "Coral Reef": {
    "gold": "Water cards give +2 multiplier.",
    "always": "Reef: +1 draw each challenge. +1 multiplier for each card made with Water.",
-   "always_gold": "Reef: +1 draw each challenge. +2 multiplier for each card made with Water.",
+   "classic_always": "Reef: +1 multiplier for each card made with Water.", "always_gold": "Reef: +1 draw each challenge. +2 multiplier for each card made with Water.",
    "button": "The Tide Turns: Shuffle your entire hand back into your deck, and draw 10 new cards."
   },
   "Robot": {
    "gold": "Overdrive gives +2 and +4 multiplier.",
    "always": "Assembly Line: 33% of the cards you find are Silver-Plated, starting cards too. Gold-Plated ones are 3 times as likely.",
-   "button": "Overdrive: +1 multiplier for each Silver-Plated card displayed. +2 multiplier for each Gold-Plated card displayed.",
+   "classic_always": "", "classic_button": "Overdrive: +1 multiplier for each Reactive card displayed.", "button": "Overdrive: +1 multiplier for each Silver-Plated card displayed. +2 multiplier for each Gold-Plated card displayed.",
    "button_gold": "Overdrive: +2 multiplier for each Silver-Plated card displayed. +4 multiplier for each Gold-Plated card displayed."
   },
   "Homestead": {
@@ -2213,6 +2214,7 @@
  "LIVING": ["Seaweed", "Tree", "Apple", "Banana", "Sunflower", "Grain", "Yeast", "Plant Fiber", "Egg", "DNA", "Life", "Salmon", "Orca", "Chicken", "Cow", "Deer", "Dinosaur"],
  "DRAFT_CORE": {
   "metal": ["1 Tier 1 card turns Silver-Plated.", "1 Tier 1 or 2 card turns Silver-Plated.", "1 card turns Silver-Plated. +1 multiplier for each Metal card."],
+  "classic_metal": ["+1 multiplier for every 3 Metal cards.", "+1 multiplier for every 2 Metal cards.", "+1 multiplier for each Metal card."],
   "earth": ["Discarded Tier 1 cards score half.", "Discarded Tier 1 and 2 cards score half.", "Discarded cards score half. +1 multiplier for each Earth card."],
   "organic": ["Organic cards gain +1 point permanently.", "All cards gain +1 point permanently.", "All cards gain +2 points permanently. +1 multiplier for each Organic card."],
   "reactive": ["+1 Reactive for every 3 displayed.", "+1 Reactive for every 2 displayed.", "+1 Reactive for each one displayed. +1 multiplier for each Reactive card."]
