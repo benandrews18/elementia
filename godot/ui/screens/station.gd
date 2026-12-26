@@ -487,7 +487,7 @@ static func wide_row(name: String, lw: float, uses := false, viewer := false) ->
 	var card: Dictionary = Mat.card(Game.state, name)
 	var mx := 0.0
 	for su in DraftPay.cap_suits(Game.state, name) if Draft.on(Game.state) and Mat.is_capstone(card) else card.pips:
-		var g := MatChoice.price_disc(su, 21)
+		var g := Tok.icon("suitdisc:" + su, 21)
 		g.position.x = mx
 		g.set_meta("glow", "suit:" + su)
 		marks.add_child(g)

@@ -67,10 +67,11 @@ func _check_row(y: float, _block := false) -> void:
 
 
 const CAP_D := 50.0  # the capstone button
+const CAP_SUIT := 32.0  # an element it costs
 const CAP_LAP := 9.0  # its suits over its rim
 const RIM := preload("res://assets/ui/clock_rim.webp")  # the hub's middle button's
 const CAP_UP := 26.0  # its top over the row's
-const CAP_STEP := deg_to_rad(46)  # between its suits, round it
+const CAP_STEP := deg_to_rad(52)  # between its suits, round it
 
 
 ## Draft & Craft's Capstone Activation button (the user, 2026-12-11), in the
@@ -82,7 +83,7 @@ func _capstone(y: float) -> void:
 	var active := Mat.caps_on(Game.state).has(nm)
 	var suits: Array = DraftPay.cap_suits(Game.state, nm)
 	var short := DraftPay.lacks(Game.state, DraftPay.cap_price(nm))
-	var d := StationScreen.SUIT_D
+	var d := CAP_SUIT
 	var mid := Vector2(mat.size.x / 2, y - CAP_UP + CAP_D / 2)
 	if active:
 		mat.body.add_child(_glow(mid, CAP_D + 8, "mat:capstone:glow"))
@@ -102,7 +103,7 @@ func _capstone(y: float) -> void:
 	rim.set_meta("cmp", "mat:capstone:rim")
 	mat.body.add_child(rim)
 	for i in suits.size():
-		var ring := MatChoice.price_disc(suits[i], d)
+		var ring := Tok.icon("suitdisc:" + suits[i], d)
 		ring.position = mid + Vector2.DOWN.rotated(((suits.size() - 1) / 2.0 - i) * CAP_STEP) * ((CAP_D + 8 + d) / 2 - CAP_LAP) - Vector2.ONE * d / 2
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.modulate.a = 0.35 if short.has(suits[i]) and not active else 1.0
@@ -125,7 +126,7 @@ func _glow(at: Vector2, dia: float, cmp: String) -> Panel:
 
 ## The room its suits take under the row.
 func cap_room() -> float:
-	return CAP_D - CAP_UP + 4 - CAP_LAP + StationScreen.SUIT_D + 5 - ROW - 6 if Draft.on(Game.state) and Game.check_hand() != null and DraftPay.button_cap(Game.state) != "" else 0.0
+	return CAP_D - CAP_UP + 4 - CAP_LAP + CAP_SUIT + 5 - ROW - 6 if Draft.on(Game.state) and Game.check_hand() != null and DraftPay.button_cap(Game.state) != "" else 0.0
 
 
 func _capstone_tap(nm: String) -> void:

@@ -290,14 +290,14 @@ func _light_node(n: Panel, on: bool) -> void:
 	n.add_theme_stylebox_override("panel", Tok.box(shine if on else Color("#122e3c"), NODE * _k / 2, NODE * _k * 0.13, edge if on else Tok.GOLD, 4, 2, Color(0, 0, 0, 0.5)))
 
 
-## Elements on a small brass-rimmed disc: the suit ("any": a die) and how many (what a sale pays).
+## Elements on a small brass-rimmed disc: the suit ("any": all 4 colours) and how many (what a sale pays).
 static func element_disc(suit: String, count: int, px: float) -> Control:
 	var n := Panel.new()
 	n.size = Vector2(px, px)
 	n.pivot_offset = n.size / 2
 	n.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), px / 2, px * 0.07, Tok.GOLD, 5, 2, Color(0, 0, 0, 0.5)))
 	var w := px * 0.66
-	var ic := Tok.icon("🎲" if suit == "any" else "suitdisc:" + suit, w)
+	var ic := Tok.icon("suitdisc:" + suit, w)
 	ic.position = Vector2.ONE * (px - w) / 2
 	n.add_child(ic)
 	if count > 1:

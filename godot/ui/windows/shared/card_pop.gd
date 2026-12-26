@@ -478,7 +478,7 @@ static func _cost_badge(su: String) -> Panel:
 	b.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	b.custom_minimum_size = Vector2(60, 60)
 	if su == DraftPay.ANY:
-		b.add_child(MatChoice.price_disc(su, 60))
+		b.add_child(Tok.icon("suitdisc:" + su, 60))
 		return b
 	SuitSpend.on_tap(b, su)  # the suit and its elements (the user, 2026-11-26)
 	b.add_child(Tok.icon("suitdisc:" + su, 60))  # the suit disc (the user, 2026-11-28)

@@ -267,7 +267,7 @@ func _show_pips(card: Dictionary) -> void:
 		pip.add_theme_stylebox_override("panel", Tok.box(Color.TRANSPARENT, psz / 2 + 2, 2.5, Tok.GOLD) if lit_su else StyleBoxEmpty.new())
 		pip.size = Vector2(psz, psz)
 		pip.mouse_filter = MOUSE_FILTER_IGNORE
-		var g := MatChoice.price_disc(su, psz)  # the user's suit discs (2026-11-27); lit: a gold ring round it
+		var g := Tok.icon("suitdisc:" + su, psz)  # the user's suit discs (2026-11-27); lit: a gold ring round it
 		pip.add_child(g)
 		if opts.get("fade_suits") and not Game.suit_held(su) or opts.get("dim_suits", []).has(su):  # a shop card: a suit you hold none of (the user, 2026-11-24); a hand card: one you can't pay (Draft & Craft, 2026-12-10)
 			pip.modulate.a = 0.35

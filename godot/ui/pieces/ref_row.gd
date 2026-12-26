@@ -31,7 +31,7 @@ func fill(e: Dictionary, w: float, open: bool, tree: RefTree) -> float:
 	$Icon.texture = Data.icon(e.emoji)
 	$Icon.material = Tok.outline(62)
 	for su in DraftPay.cap_suits(Game.state, e.name) if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(e.name, []):  # the suit discs (the user, 2026-11-28)
-		var g := MatChoice.price_disc(su, 20)
+		var g := Tok.icon("suitdisc:" + su, 20)
 		g.custom_minimum_size = g.size
 		$Suits.add_child(g)
 	var name_l: Label = $Name

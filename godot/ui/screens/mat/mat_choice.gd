@@ -356,7 +356,7 @@ static func priced_pack(o: Dictionary, sz: Vector2) -> Panel:
 	var i := 0
 	for su: String in need:
 		for k in int(need[su]):
-			var d := price_disc(su, COST)
+			var d := Tok.icon("suitdisc:" + su, COST)
 			d.position = Vector2(sz.x - COST + 4, -8 + i * (COST - 2))
 			d.modulate.a = 0.35 if short.has(su) else 1.0
 			d.set_meta("cmp", "pack:cost%d" % i)
@@ -365,24 +365,6 @@ static func priced_pack(o: Dictionary, sz: Vector2) -> Panel:
 	Juice._ignore_mouse(p)
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	return p
-
-
-## An element a price asks for: its colour's disc; any colour: a disc of all 4.
-static func price_disc(suit: String, px: float) -> Control:
-	if suit != DraftPay.ANY:
-		return Tok.icon("suitdisc:" + suit, px)
-	var d := Control.new()
-	d.size = Vector2.ONE * px
-	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
-	d.draw.connect(func():
-		var c := d.size / 2
-		d.draw_circle(c, px / 2, Tok.GOLD, true, -1, true)
-		for i in suits.size():
-			var arc := PackedVector2Array([c])
-			for k in 9:
-				arc.append(c + Vector2.from_angle((i + k / 8.0) * PI / 2) * px * 0.42)
-			d.draw_colored_polygon(arc, Tok.suit_color(suits[i])))
-	return d
 
 
 ## A pack (its icon, what's in it, its tier) or a station, the icon as big as it goes.
@@ -466,7 +448,7 @@ static func effect_text(text: String, box: Rect2, most := 0, ink := Color.WHITE)
 	return r
 
 
-const COST := 26.0
+const COST := 34.0  # an element of a price
 const NAME_H := 16.0  # a badge on offer's name under it
 
 ## A badge on offer (the user, 2026-12-16): just the badge, its price down its top-right

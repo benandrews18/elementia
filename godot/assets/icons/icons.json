@@ -141,6 +141,7 @@
  "suitdisc:reactive": "res://assets/icons/v2/suit_reactive.png",
  "suitdisc:metal": "res://assets/icons/v2/suit_metal.png",
  "suitdisc:earth": "res://assets/icons/v2/suit_earth.png",
+ "suitdisc:any": "res://assets/icons/v2/suit_any.png",
  "⚛️": "res://assets/icons/v2/quark.png",
  "🎲": "res://assets/icons/v2/dice.png",
  "📌": "res://assets/icons/v2/pin.png",

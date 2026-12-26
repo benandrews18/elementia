@@ -171,7 +171,7 @@ static func _box_one(cap: String, kind: String, w: float) -> Panel:
 	if kind == "button":  # what it costs: its 3 elements in a row after the title
 		var hx := PAD + head.get_minimum_size().x + 6
 		for su in DraftPay.cap_suits(Game.state, cap):
-			var ic := MatChoice.price_disc(su, 20)
+			var ic := Tok.icon("suitdisc:" + su, 20)
 			ic.position = Vector2(hx, PAD - 4)
 			ic.set_meta("cmp", "ability:cost")
 			p.add_child(ic)

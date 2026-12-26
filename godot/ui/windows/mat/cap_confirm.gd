@@ -7,6 +7,7 @@ extends ParchDialog
 
 const SCENE := "res://ui/windows/mat/cap_confirm.tscn"
 const LAND_TIME := 0.4
+const COST := 38.0  # an element it costs
 var cap := ""
 var over := 0.0  # the button's top on the screen
 var short: Array = []  # the suits it costs that you're short of
@@ -36,8 +37,8 @@ func _ready() -> void:
 		super()
 		return
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(cap, []):
-		var ic := Tok.icon("suitdisc:" + su, 30)
-		ic.custom_minimum_size = Vector2(30, 30)
+		var ic := Tok.icon("suitdisc:" + su, COST)
+		ic.custom_minimum_size = Vector2(COST, COST)
 		ic.modulate.a = 0.35 if short.has(su) else 1.0
 		$Window/Content/ActRow/Suits.add_child(ic)
 	super()
@@ -75,7 +76,7 @@ func _show_mix() -> void:
 		content.get_node("Picks").add_child(b)
 	for i in DraftCaps.CORE:
 		var full := i < mix.size()
-		var b := _disc(MatChoice.price_disc(mix[i] if full else DraftPay.ANY, 30), 30, 1.0 if full else 0.35)
+		var b := _disc(Tok.icon("suitdisc:" + (mix[i] if full else DraftPay.ANY), COST), COST, 1.0 if full else 0.35)
 		b.set_meta("cmp", "core:slot%d" % i)
 		if full:
 			b.gui_input.connect(func(ev): if Tap.tap(ev): _mix(mix.slice(0, i) + mix.slice(i + 1)))

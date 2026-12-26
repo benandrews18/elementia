@@ -44,11 +44,9 @@ One step at a time, in this order. "Found" is what the code does today.
 **The balance talk** (built, 2026-12-26): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. All 8 steps are done. Still to watch in the user's runs: how often the capstone turns gold, the galactic station cards (not simulated). **Next: step 10.**
 
 **Step 10. Classic: a deck of 20, and the capstones' abilities.** Talk first (godot-grill), then build. Decided by the user: 20 cards at most, the capstone apart (21); over it, the player chooses the 20; no limit in Draft & Craft; one capstone chosen for its passive and active, fixed during a challenge; the same abilities and the active button as Draft & Craft. To settle:
-  - Found 2026-12-26: Classic's 16 elements are 4 per colour (`ELEMENT_SUIT`), so Draft & Craft's button prices work as they are: any element of that colour. Asked the user (round 1): one capstone at a time; that price; Robot (making it turns 33% of the cards owned silver, then 33% of new ones); the 20 chosen in a window before a challenge, only when over 20. Round 2: Hard, Zen, Missions; gold capstones in Classic.
-  - One capstone at a time replaces today's two (and ends the parked Mega Projects pairs)?
-  - Robot: Classic has no silver or gold cards. Metropolis and the costs: Classic pays with 16 elements, not 4 colours.
-  - When the 20 are chosen. Proposed: a window before a challenge, last time's deck kept, new cards marked.
-  - Hard, Zen and Missions too?
+  - Decided (the user, 2026-12-26): **one capstone at a time**, picked from those made any time before the first play (replaces two, `MAT_CAPSTONE_SLOTS`, and ends the parked Mega Projects pairs). Its **button costs the same colours as in Draft & Craft**, paid with any element of that colour, once a challenge (Classic's 16 elements are 4 per colour, `ELEMENT_SUIT`). **Robot in Classic:** no passive for now; its button gives +1 multiplier for each Reactive card displayed. **The 20 are chosen** in a window before a challenge, only with more than 20 cards: last deck kept, new cards marked.
+  - Asked (round 2): Hard and Zen the same, Missions left alone; no gold capstones in Classic; Space Station's Metal (Classic has no Silver-Plated cards): +1 multiplier for every 3 / 2 / 1 Metal cards displayed.
+  - Assumed unless the user says otherwise: elements an ability gives (Metropolis' rent, Space Station's Reactive) are a random one of that colour; Homestead's points stay for the run; Cruise Ship keeps its effect; an older save with two capstones on keeps the first.
 
 **Step 11. Trick Taking mode.** Paused by the user (2026-12-26). Brainstorm only, nothing built: MECHANICS.md "H".
 
@@ -467,7 +465,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
-- 2026-12-26: Station Shop: `MatChoice.back_arrow` (`from_shop`), Sell Items a `GlossButton`; the capstone's mark gone from its set's cards (`ItemCard.goal_mark` deleted). Open: a new "any element" icon (mockups shown to the user).
+- 2026-12-26: the "any element" icon (`suitdisc:any`, the user's pick A: the 4-colour pie with the elements' rim and shine; also a sale's any-colour payout, was a die); prices larger: packs and badges 26 -> 34 px, the capstone's button 28 -> 32, its window 30 -> 38. Looked at on phone size.
+- 2026-12-26: Station Shop: `MatChoice.back_arrow` (`from_shop`), Sell Items a `GlossButton`; the capstone's mark gone from its set's cards (`ItemCard.goal_mark` deleted).
 - 2026-12-26: the balance talk's step 8: Ripples +8 a card, Tall Tree x2, Botanical Beach +8; `Badges.open_to` (a Comet gave Ecosystem the Wormhole); `you_sim --aim` (goes for the gold set) and its Space Station plays like the user's run F8BZ7F.
 - 2026-12-26: the balance talk's step 7: gold capstones (MECHANICS.md "F16"), `DraftCaps.goal/is_gold/doubles`, `Mat.look`, `ItemCard.goal_mark`, `Ability._goal_box`. Tests: `_gold_tests`, `_draft_gold`; shot states `draft_parts`, `draft_gold` (and `_full`). Not tested on a phone, the balance not measured.
 - 2026-12-26: the animation overhaul's step 2: `PlayShow` (`MatHand.power`: 0 to 3 by share of the goal), `QuarkMeter.count_from`; the combo banner no longer blocks; a full mat locks in after 1.3 s (was 0.9). A flying card keeps the hand's shape and lands with an even bounce, never stretched (the user, same day). A redraw or the next play ends a landing at once. Shot `play_together` holds the strongest one mid-way.
