@@ -6,7 +6,7 @@
 ##   Godot_console.exe --headless --path godot --quit-after 400000 res://tests/sims/you_sim.tscn -- --runs 8 --seed 1
 ##     [--cap Robot] [--badge layers: held from the start, never swapped out] [--stops 1000,3500,...] [--grow 1,2,3]
 ## One JSON line a run: {cap, q: each score, st: [challenge, to beat, scored], at: the challenge each stop was passed,
-## press: button presses, deck, badges, el: elements left, cards: {played: [times, share of the score lost without it]},
+## press: button presses, deck, badges, el: elements left, cards: {played: [times, share of the score lost without it]}, offered: {card: times},
 ## worth: {badge: [times, gain, times, gain]} to challenge 6 and after: how much more the same display scores with it
 ## (0.25: a quarter more), button: the same for an active Robot's, Fruit Cake's or Ecosystem's button}. Next to the real runs: read_runs.py <output>.
 extends "res://tests/sims/draft_sim.gd"
@@ -42,6 +42,7 @@ func _ready() -> void:
 		while Draft.phase(s) == "packs":
 			DraftPacks.open_start_pack(s)
 		Draft.welcome(s)
+		var first: Array = s.items.duplicate()
 		if forced != "":
 			Badges.add(s, forced)
 		pressed = 0
@@ -67,6 +68,12 @@ func _ready() -> void:
 		out.won = s.draft.get("won", false)
 		out.deck = s.items.size()
 		out.press = pressed
+		out.offered = {}  # each card on offer, or in the starting packs: how often
+		for e in s.draft.log:
+			for n in e.get("of", []) if e.k in ["card", "skip", "node"] else []:
+				out.offered[n] = out.offered.get(n, 0) + 1
+		for n in first:
+			out.offered[n] = out.offered.get(n, 0) + 1
 		out.badges = Badges.held(s)
 		out.el = s.elements.values().reduce(func(a, n): return a + int(n), 0)
 		print("RUN ", JSON.stringify(out))
