@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "modes_open", "race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "modes_open", "race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_shop", "draft_shop_pick", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "welcome_new", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -349,7 +349,7 @@ func _ready() -> void:
 			busy = true
 			await get_tree().create_timer(2.5).timeout
 			busy = false
-		"draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown":
+		"draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_shop", "draft_shop_pick", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()
 			if state == "draft_start_city":  # Metropolis' buildings under it
@@ -387,7 +387,7 @@ func _ready() -> void:
 				Draft.welcome(Game.state)
 				while not DraftPay.gathering(Game.state).is_empty():  # the opening's gift
 					DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
-			var want: String = {"draft_boosters": "pick", "draft_cards": "cards", "draft_short": "cards", "draft_won_cards": "cards", "draft_skip": "cards", "draft_stations": "stations", "draft_gives": "stations", "draft_gives_late": "stations", "draft_sell": "sell", "draft_sell_none": "sell", "draft_badges": "badges", "draft_swap": "badges", "draft_swap_ask": "badges", "draft_chart": "pick", "draft_galactic": "pick"}.get(state, "")
+			var want: String = {"draft_boosters": "pick", "draft_cards": "cards", "draft_short": "pick", "draft_won_cards": "cards", "draft_skip": "cards", "draft_stations": "stations", "draft_gives": "stations", "draft_gives_late": "stations", "draft_sell": "sell", "draft_shop": "shop", "draft_shop_pick": "shop", "draft_sell_none": "sell", "draft_badges": "badges", "draft_swap": "badges", "draft_swap_ask": "badges", "draft_chart": "pick", "draft_galactic": "pick"}.get(state, "")
 			if state == "draft_chart":  # Star Chart and Seed Tray: the packs' 4 cards seen
 				Game.state.draft.badges = ["star_chart", "seed_tray"]
 			if want == "sell":  # a deck with cards to spare, a silver and a gold one among them
@@ -395,7 +395,7 @@ func _ready() -> void:
 					if not Game.state.items.has(n):
 						Game.state.items.append(n)
 				Game.state.ups = {"Solar Panel": 2, "Glass": 1}
-			var to: int = 3 if state in ["draft_badges", "draft_swap", "draft_swap_ask"] else 1 if want == "sell" or state == "draft_won_cards" else 0 if want == "" and not state in ["draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten"] else 2
+			var to: int = 3 if state in ["draft_badges", "draft_swap", "draft_swap_ask"] else 1 if want in ["sell", "shop"] or state == "draft_won_cards" else 0 if want == "" and not state in ["draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten"] else 2
 			for i in to:
 				Game.start_draft_check()
 				Game.state.hand = null
@@ -406,9 +406,9 @@ func _ready() -> void:
 				while Draft.phase(Game.state) != "ready" and not (i == to - 1 and Draft.phase(Game.state) == want):
 					match Draft.phase(Game.state):
 						"badges": Game.draft_do(DraftStations.choose_badge, [""])
-						"pick": Game.draft_do(DraftPacks.choose_pack, [Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name])
+						"pick": Game.draft_do(DraftPacks.choose_pack, [Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name]) if i == to - 1 and want == "cards" else Game.draft_do(DraftShop.leave)
 						"cards": Game.draft_do(DraftPacks.skip)
-						"sell": Game.draft_do(DraftPay.sell, [[]])
+						"shop": Game.draft_do(DraftShop.open_sale if i == to - 1 and want == "sell" else DraftShop.open_badges if i == to - 1 and want == "badges" else DraftShop.leave)
 						"map": Game.draft_do(Draft.advance)
 						"stations": Game.draft_do(DraftStations.choose_station, [Game.state.draft.opts[1]])
 			if state == "draft_rule":  # a station's rule (at 9 and 12): Deep Mine's, its slots blocked
@@ -601,7 +601,7 @@ func _ready() -> void:
 				Game.state.emptyElements = 1  # a "?" pays too
 				Game.state.elements = {"earth": 2.0, "reactive": 1.0}
 				app.panel_node._redraw()
-			elif state in ["draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_sell", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_chart", "draft_galactic"]:
+			elif state in ["draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_sell", "draft_shop", "draft_shop_pick", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_chart", "draft_galactic"]:
 				if state == "draft_boosters":  # a galactic pack and Tier IV's among them
 					Game.state.draft.opts[0] = DraftGalactic.GALACTIC.duplicate()
 					Game.state.draft.opts[1] = DraftPacks.TOP.duplicate()
@@ -613,7 +613,17 @@ func _ready() -> void:
 					Game.state.draft.opts[0] = Game.state.items[2]  # [0]: a capstone
 					Game.state.draft.opts[2] = Game.state.items[1]
 					Game.state.ups = {Game.state.items[1]: 2}
-				if state == "draft_short":  # the picked card costs more than there is
+				if state in ["draft_shop", "draft_shop_pick"]:
+					Game.state.elements = {"earth": 2.0, "reactive": 1.0}
+				if state == "draft_shop_pick":  # later on: 3 packs, Tier IV's among them, one badge bought already
+					Game.state.draft.n = 8
+					Game.state.draft.badges = ["sprout", "bedrock", "live_wire", "layers"]
+					Game.state.elements = {"organic": 3.0, "earth": 3.0, "metal": 3.0, "reactive": 3.0}
+					DraftShop.stock(Game.state, Game.state.draft.shop.station)
+					Game.state.draft.shop.packs[1] = DraftPacks.TOP.duplicate()
+					Game.state.draft.shop.badges.pop_back()
+					DraftShop.back(Game.state)
+				if state == "draft_short":  # the picked pack costs more than there is
 					Game.state.elements = {}
 					Game.state.emptyElements = 0
 				if state == "draft_skip":  # later on: 3 elements to reroll
@@ -626,7 +636,7 @@ func _ready() -> void:
 					for n in ["Glass", "Solar Panel", "Battery"] if state == "draft_sell" else []:
 						app.panel_node.draft.pick_sale(n)
 					return
-				app.panel_node.choice = "" if state == "draft_skip" else Game.state.draft.opts[1] if not state in ["draft_boosters", "draft_chart"] else Game.state.draft.opts[1].name  # draft_skip: nothing picked, Pass and Reroll
+				app.panel_node.choice = "" if state in ["draft_skip", "draft_shop"] else Game.state.draft.opts[1] if not state in ["draft_boosters", "draft_chart", "draft_short", "draft_shop_pick"] else Game.state.draft.opts[1].name  # draft_skip: nothing picked, Pass and Reroll
 				if state == "draft_swap":
 					app.panel_node.swap_out = "bedrock"
 				app.sync_hub()

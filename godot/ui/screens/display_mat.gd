@@ -189,6 +189,9 @@ func _draw_mat() -> void:
 				y = maxf(y, draft.head_end + 8)
 				draft.list_top = y + room.height + 14 + 6 + ROW + 6
 				draft.list_end = size.y - hub_h
+			elif draft.shopping():  # the shop: the whole screen under the station's header, but what there is to spend
+				y = draft.head_end + 8
+				room = {"width": size.x, "height": size.y - hub_h - MatChoice.FOOT - y - 14, "row": 0.0}
 			else:
 				y = maxf(y + 50, size.y - hub_h - MatChoice.FOOT - room.height - 14)
 				draft.list_top = draft.head_end + 8
@@ -310,8 +313,10 @@ func _draw_meter(sc: Dictionary, y: float, lab: bool) -> void:
 ## Draft & Craft's choice under the mat page: the deck's list, and over the dark what there is to spend.
 func _draw_choosing(y: float) -> void:
 	var s := Game.state
-	_scroll.visible = not draft.yours()
-	if draft.yours():  # the badges held instead of the deck (one to replace when full)
+	_scroll.visible = not draft.yours() and not draft.shopping()
+	if draft.shopping():
+		pass
+	elif draft.yours():  # the badges held instead of the deck (one to replace when full)
 		draft._swap_row(draft.list_top)
 	else:
 		body.add_child(MatChoice.deck_head(Vector2(0, draft.list_top), size.x))
@@ -339,8 +344,8 @@ func _draw_choosing(y: float) -> void:
 	for n in body.get_children().filter(func(c): return c.get_meta("cmp", "") in ["choice:pass", "choice:reroll", "reroll:cost0"]):  # last redraw's too (freed after it); Reroll and its price on the other corner
 		body.move_child(n, -1)
 	buttons.show_suits(y)  # what there is to spend, over the dark
-	if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) in ["cards", "badges"]:
-		buttons.light_suits(DraftPay.payment(s, DraftPay.price(choice)))
+	if choice != "" and draft.chosen():
+		buttons.light_suits(DraftPay.payment(s, draft.price()))
 	buttons._show_collections()  # what to choose for
 
 
@@ -964,7 +969,7 @@ var badge_chips := {}  # id: its BadgeView on the page's edge, kept between redr
 ## Where the i-th of n badges sits on the page's top edge, from its right corner leftwards.
 func badge_spot(i: int, n: int) -> Vector2:
 	var k := CAP_PX / 27.0
-	var right := page.position.x + page.size.x - 10 + 3 * k - (MatChoice.PASS_D + 4 if draft._draft_cards() and Draft.phase(Game.state) in ["galactic", "badges", "cards"] else 0.0)
+	var right := page.position.x + page.size.x - 10 + 3 * k - (MatChoice.PASS_D + 4 if draft._draft_cards() and Draft.phase(Game.state) in ["pick", "galactic", "badges", "cards"] else 0.0)
 	var left := page.position.x + 10 + _ability_w + _cap_chips.size() * CAP_PX + 6
 	var step := minf(CAP_PX, (right - left - CAP_PX) / maxf(1, n - 1))
 	if draft._draft_cards():  # a badge choice: just inside the page's top border, under the banner (the user, 2026-12-18)

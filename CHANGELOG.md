@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25
+
+- Draft & Craft: packs cost elements now, and the card you pick from one is free. Tier I: 1 element of any colour. Tier II: 1 of the pack's colour. Tier III: 2. Top Cards and Galactic: 1 of each colour.
+- Draft & Craft: buy as many packs as you can pay for after a challenge. 2 are on offer, 3 from challenge 7, and there's always one you can afford if you hold any element.
+- Draft & Craft: the Station Shop. After a station (won or lost) sell cards, buy badges and buy packs, in any order, as many as you like. Beating the station gives you 1 of 3 of its cards for free first.
+
 ## 2026-12-24
 
 - Your capstone's card is at the top of your deck list, and each deck list shows how many cards you have (the capstone isn't counted).

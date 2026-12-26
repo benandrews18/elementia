@@ -9,19 +9,19 @@ Raw findings: `playtests/2026-12-24_report.md` (real runs), `playtests/2026-12-2
 Every step: build, a test for each rule, simulate all 8 capstones (challenges to 50,000, stations lost, elements left; before
 and after), the checks, publish, the user plays, compact. Older saves must load in the middle of any choice.
 
-- [x] **1. Buying, the rules** (done 2026-12-25, not published: Draft & Craft can't be played on screen till step 2; rules in MECHANICS.md "F15"). `core/draft/`: a phase "shop"; pack prices (`DraftPay.price`, set by
+- [x] **1. Buying, the rules** (done 2026-12-25; rules in MECHANICS.md "F15"). `core/draft/`: a phase "shop"; pack prices (`DraftPay.price`, set by
   kind and tier); cards from packs and the beaten station's card free (`choose_card` charges their icons today); a pack taken
   leaves the others on offer; 2 packs, 3 from challenge 7 (`DraftPacks.OFFER`); a station lost: the same shop, without the
   4 elements and the free card. What comes back to the shop: a galactic pack's badge (Comet), Carbon Copy's second choice,
   a reroll, Star Chart. `you_sim` buys while it can pay; the prices tuned here.
-- [ ] **2. The Station Shop, the screen** and buying more than one pack after an ordinary challenge. Published with step 1.
+- [x] **2. The Station Shop, the screen** (done 2026-12-25, published with step 1): `ui/screens/mat/mat_shop.gd`; also buying more than one pack after an ordinary challenge, their prices on them. For the user to try: longer turns?
 - [ ] **3. Badges:** the 9 replacements. A held badge that's gone: an older run keeps it till it ends.
 - [ ] **4. Robot** (33% silver for every card offered, the starting packs too) and **Ecosystem** (discards at half).
 - [ ] **5. Space Station:** paying any 3 elements (a picker by the button that shows what the mix will do), the 4 effects,
   3 of a kind.
 - [ ] **6. Galactic station cards:** one for each station.
-- [ ] **7. Blueprints:** (goal under discussion: the station's own set, not the recipe) parts marked on cards, the To-Do list with ticks, the gold capstones, the x2 display. First
-  measure how often they're finished with steps 1-6 in; a nudge only if still rare.
+- [ ] **7. Blueprints:** (goal: the capstone's own station's set, displayed together) parts marked on cards, the To-Do list with ticks, the gold capstones, the x2 display. First
+  measure how often they're finished with steps 1-6 in; never a nudge.
 - [ ] **8. The last pass:** all 8 capstones against each other, Ripples and Small School, the marks; a review of the code.
 
 ## Dice marks and station scores: Live 2026-12-24
@@ -31,8 +31,8 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
 | | |
 |---|---|
 | Decided (the user, 2026-12-25) | Packs carry the price, the cards in them are free. As many packs and badges at a choice as the elements pay for. Set prices by what the pack or badge is, never "any" elements. 2 packs on offer, 3 from challenge 7 (never 4: choices stay quick). Packs after stations too |
-| Prices (the user, 2026-12-25, after step 1's simulation) | Tier I: 1 element of any colour. Tier II: 1 of the pack's colour. Tier III: 3 (as agreed first; the user's message named only the two lower tiers). Tier IV and Galactic 4, badges 2 as now |
-| Colours | A station's pack: II its main colour (the first of `DRAFT_STATION_SUITS`), III its 3 icons. Tier IV, Galactic: one of each |
+| Prices (the user, 2026-12-25, after step 1's simulation) | Tier I: 1 element of any colour. Tier II: 1 of the pack's colour. Tier III: 2. Tier IV and Galactic 4, badges 2 as now |
+| Colours | A station's pack: II its main colour (the first of `DRAFT_STATION_SUITS`), III one of each of its two (`DRAFT_PACK_SUITS`). Tier IV, Galactic: one of each |
 | Never out of reach | No pack on offer payable: a random tier I pack takes one's place. With 0 elements the packs still show |
 | Open | Longer turns; bigger decks draw their best cards less often |
 
@@ -78,8 +78,8 @@ combinations). Supply Drop is always the same: 1 of 3 Tier 3 cards, this challen
 ## Blueprints
 **Changed (the user, 2026-12-25): the goal is the "<Station> Complete" collection of the capstone's station, not the capstone's
 recipe.** It feels the same, already works, and needs no nudge. No odds are ever bent toward it: it should happen by itself.
-Below, read "parts" as that collection's cards. To settle: gold when the set is in the deck, or once displayed; own station only
-(proposed) or any.
+Below, read "parts" as that collection's cards. Decided (the user, 2026-12-25): the capstone turns gold, for the
+rest of the run, when its own station's set is displayed together; no other station's counts.
 
 | The set (7 cards, Greenhouse 8; all fit a display) | Every card offered in the run | Displayed together |
 |---|---|---|

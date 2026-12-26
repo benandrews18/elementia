@@ -892,13 +892,13 @@ Length (`you_sim`, 24 runs with the user's habits, 2026-12-20): about 17 challen
 | Decision | Choice |
 |---|---|
 | Packs | Cost elements; 1 of the 3 cards inside is free. As many as the player can pay for; the rest stay on offer till they go on. 2 on offer, 3 from challenge 7 (`DraftPacks.OFFER`) |
-| Prices | Set by what the pack is (`DraftPay.pack_price`). Tier I: 1 element of any colour (the one most is left of, the capstone's button set aside). Tier II: 1 of its colour (a station's: its main one). Tier III: 3 of its colour (a station's: its 3 icons). Tier IV and galactic: 1 of each colour. Badges: their own 2 |
+| Prices | Set by what the pack is (`DraftPay.pack_price`). Tier I: 1 element of any colour (the one most is left of, the capstone's button set aside). Tier II: 1 of its colour (a station's: its main one). Tier III: 2 of its colour (a station's: 1 of each of its two). Tier IV and galactic: 1 of each colour. Badges: their own 2 |
 | Nothing to pay for | When none of the packs drawn can be paid for, a random tier I pack takes one's place (`DraftPacks._payable`). With no elements at all the packs still show (the user, 2026-12-25) |
 | After an ordinary challenge | Only packs. Once one was bought and no other can be paid for, the run goes on by itself |
 | After a station | Elements, 1 of 3 of its cards free (both only if beaten; lost: 2 elements), then the Station Shop: sell cards (once), 3 of its badges, packs. Each opens its own screen and comes back |
 | A station lost | The same shop: losing costs only the free card and 2 elements, so nobody falls behind |
 
-Code: `core/draft/draft_shop.gd` (`s.draft.shop`); older saves in the middle of a choice: `SaveUpgrade._draft_v16`.
+Code: `core/draft/draft_shop.gd` (`s.draft.shop`), its screen `ui/screens/mat/mat_shop.gd`; older saves in the middle of a choice: `SaveUpgrade._draft_v16`.
 
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.

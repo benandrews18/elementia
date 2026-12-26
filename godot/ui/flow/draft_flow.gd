@@ -81,7 +81,7 @@ func _draft_home() -> void:
 					app.check_flow._check_intro(_station_display))
 			if foe != null and not grew:
 				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
-		"check", "pick", "badges", "galactic", "cards", "stations", "sell", "map":  # back to it (the app was closed in between)
+		"check", "pick", "shop", "badges", "galactic", "cards", "stations", "sell", "map":  # back to it (the app was closed in between)
 			app.open_panel("drawer")
 			_catch_up()
 
@@ -110,7 +110,7 @@ func _station_display() -> void:
 
 ## Draft & Craft is on the mat all along, but for its start and first packs.
 func _draft_mat() -> bool:
-	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and (Draft.waiting(Game.state) or Draft.phase(Game.state) in ["check", "pick", "badges", "galactic", "cards", "sell"])
+	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and (Draft.waiting(Game.state) or Draft.phase(Game.state) in ["check", "pick", "shop", "badges", "galactic", "cards", "sell"])
 
 
 ## A saved run (App._resume_run()): straight back to where it was.
@@ -225,10 +225,10 @@ func draft_got(name: String, flies := true) -> void:
 	if flies:
 		app.craft_flow._craft_peek(name)
 	var s := Game.state
-	create_tween().tween_callback(func(): if is_same(Game.state, s): _draft_next()).set_delay(1.8)  # once it's in the deck
+	create_tween().tween_callback(func(): if is_same(Game.state, s): _draft_next()).set_delay(0.9 if DraftShop.on(s) else 1.8)  # once it's in the deck; more to buy: sooner
 
 
-## Pass: a badge passed on, its station's cards are next; else on.
+## Pass: no badge, card or effect; from the packs or the shop itself: done buying.
 func draft_skip() -> void:
 	if Draft.phase(Game.state) == "badges":
 		if app.panel_node is DisplayMatScreen:
@@ -237,7 +237,8 @@ func draft_skip() -> void:
 		if Draft.phase(Game.state) in ["ready", "map"]:  # a Comet's, refused
 			_draft_next()
 		return
-	Game.draft_do(DraftPacks.skip)
+	if not Game.draft_do(DraftShop.leave):
+		Game.draft_do(DraftPacks.skip)
 	_draft_next()
 
 
@@ -271,7 +272,7 @@ Are you sure?", _draft_lock_in.bind(true))
 		if final:
 			_end_run()
 			return
-		if tier == 0:  # a miss: no rewards, on to the board (the user, 2026-12-16); a station's: 1 activity, then selling (2026-12-20)
+		if tier == 0:  # a miss: no rewards, on to the board (the user, 2026-12-16); a station's: 1 activity, then its shop
 			if app.panel_node is DisplayMatScreen:
 				app.panel_node.rival = {}
 			Game.finish_draft_check()

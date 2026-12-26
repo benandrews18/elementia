@@ -538,11 +538,11 @@ func home_face() -> String:
 	if hand_mat():
 		return "play"
 	if Draft.on(s):
-		if panel == "drawer" and Draft.phase(s) in ["pick", "badges", "galactic", "cards", "sell", "map", "ready"] and (panel_node as DisplayMatScreen).draft.choosing():  # the choice on the mat (the user, 2026-12-03)
-			return {"pick": "open", "badges": "add", "galactic": "add", "cards": "add", "sell": "done" if panel_node.draft.sale.is_empty() else "sell"}.get(Draft.phase(s), "next")
+		if panel == "drawer" and Draft.phase(s) in ["pick", "shop", "badges", "galactic", "cards", "sell", "map", "ready"] and (panel_node as DisplayMatScreen).draft.choosing():  # the choice on the mat (the user, 2026-12-03)
+			return {"pick": "open", "shop": "next" if panel_node.choice == "" else "open", "badges": "add", "galactic": "add", "cards": "add", "sell": "done" if panel_node.draft.sale.is_empty() else "sell"}.get(Draft.phase(s), "next")
 		if c.get("deckReview") and panel == "":  # the opening's deck: Start
 			return "begin"
-		return "close" if panel != "" else {"start": "visit", "packs": "open", "pick": "choose", "badges": "choose", "galactic": "choose", "cards": "choose", "stations": "choose", "sell": "choose"}.get(Draft.phase(s), "play")
+		return "close" if panel != "" else {"start": "visit", "packs": "open", "pick": "choose", "shop": "choose", "badges": "choose", "galactic": "choose", "cards": "choose", "stations": "choose", "sell": "choose"}.get(Draft.phase(s), "play")
 	if c.get("awaitingStart"):  # the opening: Start, even over a tray (the user, 2026-11-26)
 		return "start"
 	if s.get("finalCheckPending") and (panel == "" or panel == "drawer"):

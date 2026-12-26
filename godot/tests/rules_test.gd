@@ -1107,13 +1107,13 @@ func _pack_prices(of: Dictionary) -> void:
 	s.draft.erase("buyer")
 	var ocean := {"kind": "station", "name": "The Ocean"}
 	var metal := {"kind": "suit", "name": "metal"}
-	var want := [[{"any": 1}, {"any": 1}, 2], [{"organic": 1}, {"metal": 1}, 2], [{"organic": 2, "earth": 1}, {"metal": 3}, 3]]
+	var want := [[{"any": 1}, {"any": 1}, 2], [{"organic": 1}, {"metal": 1}, 2], [{"organic": 1, "earth": 1}, {"metal": 2}, 3]]
 	for i in 3:
 		s.draft.n = [2, 5, 8][i]
 		check(DraftPay.pack_price(s, ocean) == want[i][0] and DraftPay.pack_price(s, metal) == want[i][1] and DraftPay.pack_price(s, DraftGalactic.GALACTIC).size() == 4
 			and DraftPacks.OFFER[Draft.stage(s) - 1] == want[i][2], "packs: tier %d's set prices, how many on offer" % (i + 1))
 	for st in Data.t("STATION_BY_NAME"):
-		check(range(3).all(func(i): return DraftPay.pack_price({"draft": {"n": [2, 5, 8][i]}}, {"kind": "station", "name": st}).values().reduce(func(a, x): return a + x, 0) == [1, 1, 3][i]), "packs: %s's cost 1, 1 and 3" % st)
+		check(range(3).all(func(i): return DraftPay.pack_price({"draft": {"n": [2, 5, 8][i]}}, {"kind": "station", "name": st}).values().reduce(func(a, x): return a + x, 0) == [1, 1, 2][i]), "packs: %s's cost 1, 1 and 2" % st)
 	# Any colour: the one most is left of beside the button's price; a "?" only with none.
 	var any_s := {"mode": "draft", "items": ["Robot"], "draft": {"cap": "Robot"}, "elements": {}, "emptyElements": 1}
 	check(DraftPay.payment(any_s, {"any": 1}) == {"use": {}, "unknown": 1, "short": []}, "packs: any colour, a ? pays with none held")

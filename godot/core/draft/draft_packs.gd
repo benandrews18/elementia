@@ -178,14 +178,12 @@ static func _payable(s: Dictionary, out: Array) -> void:
 		return
 	var names: Array = out.map(func(p): return p.name)
 	var small := packs(s, 1).filter(func(p): return not names.has(p.name))
-	if small.is_empty():
-		return
-	var p: Dictionary = small[0].merged({"tier": 1})
 	for i in range(out.size() - 1, -1, -1):
 		if out[i].kind in ["suit", "station"]:
-			out[i] = p
+			out[i] = (out[i] if small.is_empty() else small[0]).merged({"tier": 1})  # all those drawn on offer already: this one, a tier I
 			return
-	out.append(p)
+	if not small.is_empty():
+		out.append(small[0].merged({"tier": 1}))
 
 
 ## One of the packs bought (DraftPay.pack_price) and opened: its 3 cards are the choice now, 1 of them free.

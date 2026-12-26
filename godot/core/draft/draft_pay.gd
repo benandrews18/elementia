@@ -165,15 +165,14 @@ static func price(name: String) -> Dictionary:
 
 
 ## A pack's set price, {suit: n}, by its tier. I: 1 element, any. II: 1 of its colour (a station's: its main
-## one). III: 3 of its colour (a station's: its 3 icons). Tier IV and galactic: 1 of each.
+## one). III: 2 of its colour (a station's: 1 of each of its two). Tier IV and galactic: 1 of each.
 static func pack_price(s: Dictionary, pack: Dictionary) -> Dictionary:
 	if not pack.kind in ["suit", "station"]:
 		return _count(Data.t("ELEMENT_SUIT_LABEL").keys())
-	var of: Array = [pack.name, pack.name, pack.name] if pack.kind == "suit" else station_suits(pack.name)
 	match DraftPacks.tier_of(s, pack):
 		1: return {ANY: 1}
-		2: return _count(of.slice(0, 1))
-	return _count(of)
+		2: return {pack.name if pack.kind == "suit" else station_suits(pack.name)[0]: 1}
+	return {pack.name: 2} if pack.kind == "suit" else _count(Data.t("DRAFT_PACK_SUITS")[pack.name])
 
 
 static func can_open(s: Dictionary, pack: Dictionary) -> bool:

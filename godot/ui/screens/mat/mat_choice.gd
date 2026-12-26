@@ -16,6 +16,7 @@ var _jumped: Array = []  # the 3 that have flown in, and when: a redraw never st
 var _jumped_at := 0
 var sale: Array = []  # the deck's cards picked to sell
 var _tally: Control  # what they pay, on the mat
+var shop_new := true  # the Station Shop comes on screen next: its parts pop in
 
 
 # ---- what's happening
@@ -23,7 +24,7 @@ var _tally: Control  # what they pay, on the mat
 ## Draft & Craft: 1 of 3 packs or cards to choose, on the mat once
 ## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) in ["pick", "badges", "galactic", "cards", "sell"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("prize") and not Game.ctx.get("comboLab")
+	return Draft.phase(Game.state) in ["pick", "shop", "badges", "galactic", "cards", "sell"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("prize") and not Game.ctx.get("comboLab")
 
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
@@ -32,7 +33,25 @@ func choosing() -> bool:
 
 
 func chosen() -> bool:
-	return (mat.choice != "" and not _short() and not _no_twin(mat.choice) and (not swapping() or Badges.has(Game.state, mat.swap_out)) or selling()) and not mat.playing
+	return (mat.choice != "" and not _short() and not _no_twin(mat.choice) and (not swapping() or Badges.has(Game.state, mat.swap_out)) or selling() or shopping() and mat.choice == "") and not mat.playing
+
+
+## The Station Shop itself, none of its screens open.
+func shopping() -> bool:
+	return Draft.phase(Game.state) == "shop" and _draft_cards()
+
+
+## The pack picked, {}: none.
+func _pack() -> Dictionary:
+	var of: Array = Game.state.draft.opts.filter(func(p): return p.name == mat.choice) if Draft.phase(Game.state) in ["pick", "shop"] else []
+	return {} if of.is_empty() else of[0]
+
+
+## What the pack or badge picked costs, {suit: n}.
+func price() -> Dictionary:
+	if not _pack().is_empty():
+		return DraftPay.pack_price(Game.state, _pack())
+	return {} if Game.state.draft.get("freeBadge") else DraftPay.price(mat.choice)
 
 
 ## Collapse's or Carbon Copy's pick: a badge a second count can't help (greyed).
@@ -50,9 +69,9 @@ func swapping() -> bool:
 	return Draft.phase(Game.state) == "badges" and Badges.full(Game.state) and not Game.state.draft.has("twin") and _draft_cards()
 
 
-## The card or badge picked costs more than the elements held.
+## The pack or badge picked costs more than the elements held.
 func _short() -> bool:
-	return Draft.phase(Game.state) in ["cards", "badges"] and not Game.state.draft.get("freeBadge") and Game.state.draft.opts.has(mat.choice) and not DraftPay.short_suits(Game.state, mat.choice).is_empty()
+	return mat.choice != "" and not DraftPay.lacks(Game.state, price()).is_empty()
 
 
 # ---- heads
@@ -76,7 +95,7 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {
 	bar.add_theme_stylebox_override("panel", sb)
 	bar.size = Vector2(w, bottom)
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(ghost.get("ghost", {}).get("cap", ""), "👻") if not ghost.is_empty() else Catalog.station(st).emoji, 44)
-	var text: String = str(ghost.nick) if not ghost.is_empty() else Catalog.station(st).name
+	var text: String = str(ghost.nick) if not ghost.is_empty() else Draft.short(st) + " Shop" if Draft.phase(Game.state) == "shop" else Catalog.station(st).name
 	var room := 0.0
 	var px := Tok.fit_px(text, Tok.font(900), 31, w - 76 - StationScreen.GEAR_ROOM - 6 - room)
 	var l := Tok.label(text, px, Color.WHITE, 900)
@@ -129,7 +148,7 @@ var list_end := 0.0  # their foot: the title over the choices
 func take_choice() -> void:
 	if not chosen():
 		if _short() and not mat.playing:
-			mat.show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": mat.choice}).name)
+			mat.show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": "this pack"}).name)
 		elif _no_twin(mat.choice) and not mat.playing:
 			mat.show_toast("That badge can't count twice.")
 		elif swapping() and mat.choice != "" and not mat.playing:
@@ -137,6 +156,9 @@ func take_choice() -> void:
 		return
 	if selling():
 		_sell()
+		return
+	if shopping() and mat.choice == "":  # done buying
+		App.current.draft_flow.draft_skip()
 		return
 	if Draft.phase(Game.state) != "cards":
 		_chosen()
@@ -153,6 +175,10 @@ func _choice(page: Control) -> void:
 	if selling():
 		_sell_page(page)
 		return
+	if shopping():
+		MatShop.fill(page, self)
+		return
+	shop_new = true
 	var opts: Array = Game.state.draft.opts
 	var places := 0
 	for n in opts:
@@ -170,7 +196,7 @@ func _choice(page: Control) -> void:
 		var n: String = opts[i].name if phase == "pick" else opts[i]
 		var sz := Vector2(cw * _places(n) + (_places(n) - 1) * DisplayMatScreen.CHOICE_GAP, cw * mat.card_ratio)
 		var up: bool = phase == "cards" and Game.state.items.has(n)  # in the deck already: taken again, it's upgraded (the user, 2026-12-04)
-		var card: Control = ItemCard.make(n, {"size": true, "wide": _places(n) == 2, "level": Draft.next_level(Game.state, n), "dim_suits": DraftPay.short_suits(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else choice_tile(opts[i], sz, Draft.stage(Game.state))
+		var card: Control = ItemCard.make(n, {"size": true, "wide": _places(n) == 2, "level": Draft.next_level(Game.state, n)}) if phase == "cards" 			else badge_tile(n, sz) if phase == "badges" else galactic_tile(n, sz) if phase == "galactic" else priced_pack(opts[i], sz)
 		card.size = sz
 		card.position = Vector2(x, (page.size.y - card.size.y) / 2)
 		x += sz.x + DisplayMatScreen.CHOICE_GAP
@@ -287,6 +313,43 @@ static func pack_wrap(sz: Vector2) -> Panel:
 	return p
 
 
+## A pack to buy: its tier, and its price down its other corner (what's short, faded).
+static func priced_pack(o: Dictionary, sz: Vector2) -> Panel:
+	var p := choice_tile(o, sz, DraftPacks.tier_of(Game.state, o))
+	var need := DraftPay.pack_price(Game.state, o)
+	var short := DraftPay.lacks(Game.state, need)
+	var i := 0
+	for su: String in need:
+		for k in int(need[su]):
+			var d := price_disc(su, COST)
+			d.position = Vector2(sz.x - COST + 4, -8 + i * (COST - 2))
+			d.modulate.a = 0.35 if short.has(su) else 1.0
+			d.set_meta("cmp", "pack:cost%d" % i)
+			p.add_child(d)
+			i += 1
+	Juice._ignore_mouse(p)
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	return p
+
+
+## An element a price asks for: its colour's disc; any colour: a disc of all 4.
+static func price_disc(suit: String, px: float) -> Control:
+	if suit != DraftPay.ANY:
+		return Tok.icon("suitdisc:" + suit, px)
+	var d := Control.new()
+	d.size = Vector2.ONE * px
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
+	d.draw.connect(func():
+		var c := d.size / 2
+		d.draw_circle(c, px / 2, Tok.GOLD, true, -1, true)
+		for i in suits.size():
+			var arc := PackedVector2Array([c])
+			for k in 9:
+				arc.append(c + Vector2.from_angle((i + k / 8.0) * PI / 2) * px * 0.42)
+			d.draw_colored_polygon(arc, Tok.suit_color(suits[i])))
+	return d
+
+
 ## A pack (its icon, what's in it, its tier) or a station, the icon as big as it goes.
 static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	var pack: bool = o is Dictionary
@@ -295,7 +358,7 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	var p := pack_wrap(sz) if pack else Panel.new()
 	if not pack:
 		p.add_theme_stylebox_override("panel", Tok.box(Tok.station_color(n).darkened(0.25), 12, 4, Tok.GOLD, 5, 3))
-	var seen: bool = pack and o.has("cards") and Draft.phase(Game.state) == "pick"  # Star Chart's (a starting pack holds its cards too)
+	var seen: bool = pack and o.has("cards") and Draft.phase(Game.state) in ["pick", "shop"]  # Star Chart's (a starting pack holds its cards too)
 	var px := minf(sz.x - 20, sz.y - (56 if kind == "suit" else 70) - (26 if seen else 0))
 	if pack:  # inside the art's window (x 11-90 %, y 14-73 %)
 		px = minf(sz.x * 0.66, sz.y * 0.52 - (26 if seen else 0))
@@ -426,7 +489,8 @@ static var _offer_px := 0  # the badges on offer's text size: Your Badges' under
 func _chosen() -> void:
 	var n := mat.choice
 	mat.choice = ""
-	if Draft.phase(Game.state) == "pick":
+	if Draft.phase(Game.state) in ["pick", "shop"]:
+		Sfx.play("coin")
 		Game.draft_do(DraftPacks.choose_pack, [n])
 		return
 	if Draft.phase(Game.state) == "galactic":  # done, or its cards to pick
@@ -458,7 +522,7 @@ func _chosen() -> void:
 		if not is_instance_valid(mat):
 			return
 		mat.playing = false
-	Game.draft_do(DraftStations.choose_badge, [n, out])  # then the display's cards, on the same mat; a Comet's: on
+	Game.draft_do(DraftStations.choose_badge, [n, out])  # then back to the shop; a Comet's from a challenge's pack: on
 	if fly:
 		fly.queue_free()
 	if Draft.phase(Game.state) in ["ready", "map"] and App.current:
@@ -525,20 +589,10 @@ func _pays(of: Dictionary) -> void:
 	const BAND := 34.0
 	const SUIT := 24.0
 	var w := _tally.size.x - 2 * GAP
-	var band := Panel.new()
-	band.add_theme_stylebox_override("panel", Tok.box(Color("#5a3d1e"), 10, 3, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.35)))
+	var band := MatShop.band("Sell Items", w, BAND, BAND - SUIT / 2 + 4)
 	band.position = Vector2(GAP, 8)
-	band.size = Vector2(w, BAND)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	band.set_meta("cmp", "sell:head")
 	_tally.add_child(band)
-	var l := Tok.label("Sell Items", 19, Color.WHITE, 900)
-	l.add_theme_color_override("font_shadow_color", Color.BLACK)
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.size = Vector2(w, BAND - SUIT / 2 + 4)
-	band.add_child(l)
 	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
 	for i in suits.size():  # over the band's bottom border
 		var ic := Tok.icon("suitdisc:" + suits[i], SUIT)
@@ -688,7 +742,7 @@ func _spotlight(page: Control) -> Control:
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, head_end), dark)  # the deck's list under it stays lit
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
+	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "", "shop": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -696,7 +750,10 @@ func _spotlight(page: Control) -> Control:
 	t.size = Vector2(mat.size.x, 36)
 	t.set_meta("cmp", "choice:title")
 	if phase == "pick":
-		TierNumeral.in_title(t, "Choose a Tier", Draft.stage(Game.state), "Pack!")
+		if Game.state.draft.opts.any(func(p): return p.has("tier")):  # a tier I one among them (DraftPacks._payable)
+			t.text = "Choose a Pack!"
+		else:
+			TierNumeral.in_title(t, "Choose a Tier", Draft.stage(Game.state), "Pack!")
 	t.visible = phase != "sell" and not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it
 	spot.add_child(t)
 	mat.body.add_child(spot)
@@ -713,7 +770,7 @@ func _spotlight(page: Control) -> Control:
 ## top-right corner (the user, 2026-12-18).
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
-	if phase in ["galactic", "badges", "cards"]:
+	if phase in ["pick", "galactic", "badges", "cards"]:
 		var pass_b := RoundButton.make("Pass", Color("#3fb46c"), PASS_D)
 		pass_b.add_theme_font_size_override("font_size", 14)
 		pass_b.position = Vector2(r.end.x - PASS_D - 4, r.position.y - PASS_D / 2)  # over the station's header too (_draw_choosing)
@@ -947,11 +1004,10 @@ func _take() -> void:
 	mat.choice = ""
 	var card := DisplayMatScreen.find_cmp(mat.page, "choice:" + n)
 	mat.playing = true  # stays as it is till the next challenge's curtain
-	Sfx.play("coin")
+	Sfx.play("pick")
 	if card == null or not Game.draft_do(DraftPacks.choose_card, [n]):
 		mat.playing = false
 		return
-	mat.buttons.show_suits()  # paid
 	var fly: Control = DisplayMatScreen.find_cmp(mat.body, "choice:big")  # the big card itself shrinks into the deck (the user, 2026-12-13)
 	if fly:
 		if fly.has_meta("grow"):
