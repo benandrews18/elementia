@@ -6,7 +6,7 @@ The one place for this talk's decisions, open questions and measurements, until 
 Raw findings: `playtests/2026-12-24_report.md` (real runs), `playtests/2026-12-24_simulations.md` (80 simulated).
 
 ## Order of building
-1. Buying packs. 2. Badges. 3. Robot, Ecosystem. 4. Space Station. 5. Galactic station cards. 6. Blueprints. Each: build,
+1. Buying packs and the Station Shop. 2. Badges. 3. Robot, Ecosystem. 4. Space Station. 5. Galactic station cards. 6. Blueprints. Each: build,
 simulate, publish, play.
 
 ## Dice marks and station scores: Live 2026-12-24
@@ -15,12 +15,21 @@ simulate, publish, play.
 ## Buying packs
 | | |
 |---|---|
-| Decided (the user, 2026-12-25) | Packs carry the price, the cards in them are free. As many packs and badges at a choice as the elements pay for. Set prices by what the pack or badge is, never "any" elements. More packs on offer as the run goes on (2, then 3, perhaps 4) |
+| Decided (the user, 2026-12-25) | Packs carry the price, the cards in them are free. As many packs and badges at a choice as the elements pay for. Set prices by what the pack or badge is, never "any" elements. 2 packs on offer, 3 from challenge 7 (never 4: choices stay quick). Packs after stations too |
 | Agreed sizes | Tier I 1, II 2, III 3, Tier IV and Galactic 4, badges 2 as now |
 | Proposed colours | A colour's pack: that colour, 1 to 3 times. A station's pack: I its main colour (the first of `DRAFT_STATION_SUITS`), II one of each of its two (`DRAFT_PACK_SUITS`), III its 3 icons. Tier IV, Galactic: one of each colour |
-| Proposed packs on offer | 2 to challenge 3, 3 from 4, 4 from 7: as the tiers change |
-| Proposed | Packs after stations too (after the badges and the card won): today only after ordinary challenges |
 | Open | Longer turns; bigger decks draw their best cards less often |
+
+### The Station Shop
+Decided (the user, 2026-12-25): after a station challenge one screen with 3 badges, 3 cards and packs, as in Balatro: buy as
+much as the elements pay for, then go on. Replaces the badge choice, the card choice and the sale, one after another.
+
+Proposed:
+- Packs in it: the same number as elsewhere (2, 3 from challenge 7).
+- Its cards cost the colour icons on them, as now; a Tier 1 card (no icons) 1 of the station's main colour.
+- Selling there too, so a sale can pay for something.
+- A pack bought opens over the shop, 1 of its 3 cards is taken, then back.
+- A station lost: the shop with packs and selling only; badges and its cards are the prize for winning.
 
 ## Space Station
 Decided (the user, 2026-12-25): no build-up over the run. The passive starts with the button. The button costs any 3
@@ -34,14 +43,14 @@ combinations). Supply Drop is always the same: 1 of 3 Tier 3 cards, this challen
 | Organic | Organic cards displayed +1 point for good | all displayed +1 | all displayed +2 |
 | Reactive | at the end, 1 Reactive for every 3 Reactive cards displayed | every 2 | every one |
 
-- Proposed: Metal's card is chosen in the hand or on the display, of that tier or lower; one already silver can't be. 3 of a kind
-  also +1 multiplier for each card of that colour displayed (it loses today's always-on +1 a Metal card, and is the slowest).
-- Watch: 3 Reactive with 6 displayed pays 3 and gives 6 back. Metal, Organic and Reactive add nothing to the challenge
+- Decided (2026-12-25): Metal's card is chosen in the hand or on the display, of that tier or lower; one already silver can't be.
+  3 of a kind also +1 multiplier for each card of that colour displayed.
+- Watch: 3 Reactive with 6 displayed pays 3 and gives 6 back (the user: a deck built for it should pay off). Metal, Organic and Reactive add nothing to the challenge
   they're paid in.
 - Dropped: other capstones' abilities; a Core that charges; its colour chosen at the start; Supply Drop recoloured or offering 5.
 
 ## Other capstones
-- Robot (decided, 2026-12-25): silver and gold more often, as now (3 times), in the starting packs too (about 1 of the 12 cards).
+- Robot (decided, 2026-12-25): silver and gold more often, as now (3 times); 3 to 4 silver among the 12 starting cards (proposed: 30% each).
 - Ecosystem (decided, 2026-12-25): passive: every card in the discard pile adds half its points; +1 discard a challenge.
   Replaces +1 multiplier for each Tier 1 card there. Button as now.
 - Maglev Train: as it is, though the fastest (the user). Layer Cake's x3: fine.
@@ -67,7 +76,7 @@ Galactic, so 2 or 3 hold cards. Cards seen: 18 from stations, 8 from packs, 5 on
 
 Proposed: buying packs first, then measure again; then, if still rare, parts twice as likely in packs.
 
-| Proposed gold capstone | Now | Gold |
+| Gold capstone (decided 2026-12-25) | Now | Gold |
 |---|---|---|
 | Coral Reef | +1 multiplier a card made with Water | +2 |
 | Robot | Overdrive +1 silver, +2 gold | +2, +4 |
@@ -78,7 +87,7 @@ Proposed: buying packs first, then measure again; then, if still rare, parts twi
 | Metropolis | Expansion +1 slot | +2 |
 | Space Station | Supply Drop's card | comes silver |
 
-Proposed one-time bonus: the first display with all the parts and the capstone active scores x2.
+One-time bonus (decided 2026-12-25): the first display with all the parts and the capstone active scores x2.
 
 ## Badges
 Strong ones (Ripples, Small School) wait till the end (the user).
@@ -89,11 +98,11 @@ Strong ones (Ripples, Small School) wait till the end (the user).
 | Forest Floor | Tall Tree | the biggest card scores x3 | decided |
 | Metal Detector | (same name) | each station beaten turns 1 card silver | decided |
 | Live Wire | Overload | +5 multiplier, no discards | decided |
-| Spare Battery | Jump Start | the capstone's button is free | decided; to settle: Space Station's (it chooses by paying) |
+| Spare Battery | Jump Start | the capstone's button is free | decided; proposed: never offered with Space Station (paying is its choice) |
 | Layers | Family Recipe | +2 multiplier for each complete recipe | decided |
 | Savings Bank | City Hall | +1 multiplier for each badge held | decided |
-| Treasure Chest | an Ocean badge for living things (animals, fruits, plants, trees) | proposed: +1 multiplier for every 2 displayed | effect open; replaces Sunken Treasure (now Ecosystem's passive) |
-| to choose | Mulch (Old Growth Forest) | discarded cards gain the Forest icon for good | decided; what it replaces open (proposed: Food Chain, 0 of 6 taken) |
+| Treasure Chest | an Ocean badge for living things (animals, fruits, plants, trees); name proposed: Tide Pool | +1 multiplier for every 2 displayed | decided; Sunken Treasure dropped (now Ecosystem's passive) |
+| Food Chain | Mulch (Old Growth Forest) | discarded cards gain the Forest icon for good | decided |
 
 Living things (proposed list, 16): Seaweed, Tree, Apple, Banana, Sunflower, Grain, Yeast, Plant Fiber, Egg, DNA, Life, Salmon,
 Orca, Chicken, Cow, Deer; Dinosaur the 17th.
