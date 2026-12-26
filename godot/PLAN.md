@@ -44,6 +44,7 @@ One step at a time, in this order. "Found" is what the code does today.
 **The balance talk** (built, 2026-12-26): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. All 8 steps are done. Still to watch in the user's runs: how often the capstone turns gold, the galactic station cards (not simulated). **Next: step 10.**
 
 **Step 10. Classic: a deck of 20, and the capstones' abilities.** Talk first (godot-grill), then build. Decided by the user: 20 cards at most, the capstone apart (21); over it, the player chooses the 20; no limit in Draft & Craft; one capstone chosen for its passive and active, fixed during a challenge; the same abilities and the active button as Draft & Craft. To settle:
+  - Found 2026-12-26: Classic's 16 elements are 4 per colour (`ELEMENT_SUIT`), so Draft & Craft's button prices work as they are: any element of that colour. Asked the user (round 1): one capstone at a time; that price; Robot (making it turns 33% of the cards owned silver, then 33% of new ones); the 20 chosen in a window before a challenge, only when over 20. Round 2: Hard, Zen, Missions; gold capstones in Classic.
   - One capstone at a time replaces today's two (and ends the parked Mega Projects pairs)?
   - Robot: Classic has no silver or gold cards. Metropolis and the costs: Classic pays with 16 elements, not 4 colours.
   - When the 20 are chosen. Proposed: a window before a challenge, last time's deck kept, new cards marked.
