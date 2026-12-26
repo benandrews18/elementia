@@ -149,6 +149,9 @@ static func sell(s: Dictionary, names: Array) -> Array:
 
 # ---- paying: packs, badges and a capstone's button have set prices; cards are free
 
+const ANY := "any"  # a price's "suit" that every element pays
+
+
 static func _count(suits: Array) -> Dictionary:
 	var need := {}
 	for su in suits:
@@ -161,16 +164,16 @@ static func price(name: String) -> Dictionary:
 	return _count(Data.t("BADGE_BY_ID").get(name, {}).get("cost", []))
 
 
-## A pack's set price, {suit: n}: 1, 2 or 3 elements by the run's stage (its tier). A colour's pack: that
-## colour. A station's: its main colour, then its two colours, then its 3 icons. Tier IV and galactic: 1 of each.
+## A pack's set price, {suit: n}, by its tier. I: 1 element, any. II: 1 of its colour (a station's: its main
+## one). III: 3 of its colour (a station's: its 3 icons). Tier IV and galactic: 1 of each.
 static func pack_price(s: Dictionary, pack: Dictionary) -> Dictionary:
-	var tier := Draft.stage(s)
-	match pack.kind:
-		"suit":
-			return {pack.name: tier}
-		"station":
-			return _count([station_suits(pack.name).slice(0, 1), Data.t("DRAFT_PACK_SUITS")[pack.name], station_suits(pack.name)][tier - 1])
-	return _count(Data.t("ELEMENT_SUIT_LABEL").keys())
+	if not pack.kind in ["suit", "station"]:
+		return _count(Data.t("ELEMENT_SUIT_LABEL").keys())
+	var of: Array = [pack.name, pack.name, pack.name] if pack.kind == "suit" else station_suits(pack.name)
+	match DraftPacks.tier_of(s, pack):
+		1: return {ANY: 1}
+		2: return _count(of.slice(0, 1))
+	return _count(of)
 
 
 static func can_open(s: Dictionary, pack: Dictionary) -> bool:
@@ -185,15 +188,25 @@ static func short_suits(s: Dictionary, name: String) -> Array:
 ## Who pays a price ({suit: n}): your own elements first, then a "?" for each
 ## one missing (the user, 2026-12-12). {use: {suit: n}, unknown: n, short: the
 ## suits missing some if there aren't enough "?"}. The strip lights it, spend() spends it.
+## ANY is paid last, with the colour most is left of once the capstone's button is set aside.
 static func payment(s: Dictionary, need: Dictionary) -> Dictionary:
 	var use := {}
 	var gap := {}
-	for su in need:
+	for su in need.keys().filter(func(k): return k != ANY):
 		var n := mini(int(Catalog.count(s, su)), int(need[su]))
 		if n > 0:
 			use[su] = n
 		if n < int(need[su]):
 			gap[su] = int(need[su]) - n
+	for i in int(need.get(ANY, 0)):
+		var spare := func(su: String) -> int: return int(Catalog.count(s, su)) - int(use.get(su, 0))
+		var held: Array = Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(su): return spare.call(su) > 0)
+		if held.is_empty():
+			gap[ANY] = gap.get(ANY, 0) + 1
+			continue
+		var button := cap_price(DraftCaps.cap(s)) if Draft.on(s) else {}
+		var most: String = held.reduce(func(a, b): return b if spare.call(b) - int(button.get(b, 0)) > spare.call(a) - int(button.get(a, 0)) else a)
+		use[most] = use.get(most, 0) + 1
 	var unknown: int = gap.values().reduce(func(a, x): return a + x, 0)
 	var enough := unknown <= int(Util.get_or(s, "emptyElements", 0))
 	return {"use": use, "unknown": unknown, "short": [] if enough else gap.keys()}

@@ -20,7 +20,7 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
 - [ ] **5. Space Station:** paying any 3 elements (a picker by the button that shows what the mix will do), the 4 effects,
   3 of a kind.
 - [ ] **6. Galactic station cards:** one for each station.
-- [ ] **7. Blueprints:** parts marked on cards, the To-Do list with ticks, the gold capstones, the x2 display. First
+- [ ] **7. Blueprints:** (goal under discussion: the station's own set, not the recipe) parts marked on cards, the To-Do list with ticks, the gold capstones, the x2 display. First
   measure how often they're finished with steps 1-6 in; a nudge only if still rare.
 - [ ] **8. The last pass:** all 8 capstones against each other, Ripples and Small School, the marks; a review of the code.
 
@@ -31,8 +31,9 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
 | | |
 |---|---|
 | Decided (the user, 2026-12-25) | Packs carry the price, the cards in them are free. As many packs and badges at a choice as the elements pay for. Set prices by what the pack or badge is, never "any" elements. 2 packs on offer, 3 from challenge 7 (never 4: choices stay quick). Packs after stations too |
-| Agreed sizes | Tier I 1, II 2, III 3, Tier IV and Galactic 4, badges 2 as now |
-| Proposed colours | A colour's pack: that colour, 1 to 3 times. A station's pack: I its main colour (the first of `DRAFT_STATION_SUITS`), II one of each of its two (`DRAFT_PACK_SUITS`), III its 3 icons. Tier IV, Galactic: one of each colour |
+| Prices (the user, 2026-12-25, after step 1's simulation) | Tier I: 1 element of any colour. Tier II: 1 of the pack's colour. Tier III: 3 (as agreed first; the user's message named only the two lower tiers). Tier IV and Galactic 4, badges 2 as now |
+| Colours | A station's pack: II its main colour (the first of `DRAFT_STATION_SUITS`), III its 3 icons. Tier IV, Galactic: one of each |
+| Never out of reach | No pack on offer payable: a random tier I pack takes one's place. With 0 elements the packs still show |
 | Open | Longer turns; bigger decks draw their best cards less often |
 
 ### The Station Shop
@@ -75,7 +76,19 @@ combinations). Supply Drop is always the same: 1 of 3 Tier 3 cards, this challen
 - Maglev Train: as it is, though the fastest (the user). Layer Cake's x3: fine.
 
 ## Blueprints
-Decided (the user, 2026-12-25): the capstone's recipe is a goal. All its parts in the deck (a sold one doesn't count) turns it
+**Changed (the user, 2026-12-25): the goal is the "<Station> Complete" collection of the capstone's station, not the capstone's
+recipe.** It feels the same, already works, and needs no nudge. No odds are ever bent toward it: it should happen by itself.
+Below, read "parts" as that collection's cards. To settle: gold when the set is in the deck, or once displayed; own station only
+(proposed) or any.
+
+| The set (7 cards, Greenhouse 8; all fit a display) | Every card offered in the run | Displayed together |
+|---|---|---|
+| The user's 11 runs, own station's | 6 | 2 (Metropolis 3 times, Coral Reef once) |
+| Simulated, own station's (104 runs; it doesn't aim for sets) | about 1 in 4 | hardly ever |
+| Simulated, any station's | about half | |
+| The recipe, for comparison | 0-8% | |
+
+First version, for the recipe (2026-12-25): the capstone's recipe is a goal. All its parts in the deck (a sold one doesn't count) turns it
 gold, with a stronger passive or button; better still all on the display with the capstone active: a one-time bonus. A To-Do list
 ticks them. Parts are marked on cards, not on packs. Never forced on an offer.
 
@@ -93,7 +106,7 @@ Galactic, so 2 or 3 hold cards. Cards seen: 18 from stations, 8 from packs, 5 on
 | Maglev Train | 0% | 4% | 22% |
 | Homestead | 0% | 3% | 22% |
 
-Proposed: buying packs first, then measure again; then, if still rare, parts twice as likely in packs.
+Dropped: parts twice as likely in packs (the user: never steer the choices).
 
 | Gold capstone (decided 2026-12-25) | Now | Gold |
 |---|---|---|
@@ -142,9 +155,22 @@ Decided (the user, 2026-12-25): as the planets that change colours, but the stat
 
 - About 9 packs, 14 cards and 8 badges taken a run. Prices as agreed: no change needed for the length.
 - **No pack can be paid for** at about 1 offer in 5, most at challenge 4 (45% of runs), the first tier II prices.
-  Proposed (the user to decide): one pack on offer is always one the player can pay for, when any pack is.
+  Settled: the prices above and the tier I pack; see "New prices simulated".
 - Spending on packs without keeping the button's price (16 runs): 13.8 challenges, no better; Ecosystem and Homestead much slower (2 runs each).
-- Blueprints: more packs alone don't finish them. Step 7 needs the nudge (parts twice as often).
+- Blueprints: more packs alone don't finish the recipes.
+
+## New prices simulated (2026-12-25)
+40 runs, the same seeds as 40 of step 1's.
+
+| | Step 1's prices | New prices |
+|---|---|---|
+| No pack payable | 2.8 offers a run | 0.1 |
+| Packs bought a run | 9 | 16 |
+| Deck at the end | 16.5 | 18.4 cards |
+| Elements left | 6 | 7 |
+| Challenges to 50,000 | 13.7 | 14.2 (chance could explain it) |
+
+Watch: more than one pack a challenge makes turns longer. To play before tuning.
 
 ## Also measured
 - Elements: about 5 a turn earned, 2 to 4 spent; 5 held at challenges 1-3, 8 at 4-6, 11 at 7-9, 18 at 10-13.

@@ -166,6 +166,28 @@ static func packs(s: Dictionary, tier: int, least := 3) -> Array:
 	return out
 
 
+## A pack's tier, 1 to 3: the run's stage, or its own (_payable's).
+static func tier_of(s: Dictionary, pack: Dictionary) -> int:
+	return int(pack.get("tier", Draft.stage(s)))
+
+
+## None of the packs on offer can be paid for: a random tier I pack, 1 element of any colour, takes the
+## last plain one's place (never Tier IV's or a galactic one's), so no offer is out of reach.
+static func _payable(s: Dictionary, out: Array) -> void:
+	if out.is_empty() or out.any(func(p): return DraftPay.can_open(s, p)):
+		return
+	var names: Array = out.map(func(p): return p.name)
+	var small := packs(s, 1).filter(func(p): return not names.has(p.name))
+	if small.is_empty():
+		return
+	var p: Dictionary = small[0].merged({"tier": 1})
+	for i in range(out.size() - 1, -1, -1):
+		if out[i].kind in ["suit", "station"]:
+			out[i] = p
+			return
+	out.append(p)
+
+
 ## One of the packs bought (DraftPay.pack_price) and opened: its 3 cards are the choice now, 1 of them free.
 static func choose_pack(s: Dictionary, name: String) -> bool:
 	if not Draft.phase(s) in ["pick", "shop"] or not s.draft.opts.any(func(p): return p.name == name):
@@ -183,7 +205,7 @@ static func choose_pack(s: Dictionary, name: String) -> bool:
 		s.draft.from = pack
 		s.draft.phase = "galactic"
 		return true
-	s.draft.opts = pack.cards if pack.get("cards", []).any(func(c): return Draft.can_take(s, c)) else draw_cards(s, pack, Draft.stage(s), choice_size(s))  # Star Chart: drawn when offered; not if all of them are gold by now
+	s.draft.opts = pack.cards if pack.get("cards", []).any(func(c): return Draft.can_take(s, c)) else draw_cards(s, pack, tier_of(s, pack), choice_size(s))  # Star Chart: drawn when offered; not if all of them are gold by now
 	pack.erase("cards")
 	s.draft.from = pack
 	s.draft.shine = roll_shine(s, s.draft.opts)
@@ -306,7 +328,7 @@ static func reroll(s: Dictionary) -> bool:
 	var was: Array = s.draft.opts
 	var kept := was.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")
 	var of: Array = DraftStations.beaten_cards(s).filter(func(c): return Data.t("ITEM_TIER")[c] != "CAPSTONE") if s.draft.from.get("won") else []
-	of = Hand._shuffled(of) + draw_cards(s, s.draft.from, Draft.stage(s), 2 * was.size())
+	of = Hand._shuffled(of) + draw_cards(s, s.draft.from, tier_of(s, s.draft.from), 2 * was.size())
 	var new := []
 	for c in of.filter(func(c): return not was.has(c)) + was:  # too few others: some of them again
 		if not kept.has(c) and not new.has(c) and new.size() < was.size() - kept.size():
@@ -365,6 +387,7 @@ static func _special_packs(s: Dictionary, out: Array) -> void:
 static func offered(s: Dictionary) -> Array:
 	var out := packs(s, Draft.stage(s))
 	_special_packs(s, out)
+	_payable(s, out)
 	return out
 
 

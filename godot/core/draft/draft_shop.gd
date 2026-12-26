@@ -23,7 +23,7 @@ static func back(s: Dictionary) -> void:
 	shop.badges = shop.badges.filter(func(b): return not Badges.has(s, b))  # a Comet can bring one of them
 	if Badges.has(s, "star_chart"):  # what's inside, seen before choosing
 		for p in shop.packs.filter(func(p): return p.kind != "galactic" and not p.has("cards")):
-			p.cards = DraftPacks.draw_cards(s, p, Draft.stage(s), DraftPacks.choice_size(s))
+			p.cards = DraftPacks.draw_cards(s, p, DraftPacks.tier_of(s, p), DraftPacks.choice_size(s))
 	s.draft.opts = shop.packs.duplicate()
 	s.draft.phase = "pick" if shop.station == "" else "shop"
 	if shop.station == "" and (shop.packs.is_empty() or shop.get("bought") and not shop.packs.any(func(p): return DraftPay.can_open(s, p))):
