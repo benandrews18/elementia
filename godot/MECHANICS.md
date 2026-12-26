@@ -900,6 +900,19 @@ Badges replaced 2026-12-25 (the list: BALANCE.md "Badges"): the old ones are mar
 
 Code: `core/draft/draft_shop.gd` (`s.draft.shop`), its screen `ui/screens/mat/mat_shop.gd`; older saves in the middle of a choice: `SaveUpgrade._draft_v16`.
 
+### F16. Gold capstones (the user, 2026-12-25; built 2026-12-26)
+
+| Decision | Choice |
+|---|---|
+| Goal | The "<Station> Complete" set of the capstone's own station, all on the display together (`DraftCaps.goal`). No other station's set counts, no odds are bent toward it |
+| Gold | From that display on, for the rest of the run: one ability stronger (texts: `DRAFT_CAPS`' `always_gold` / `button_gold`, one line: `gold`). It counts in that very display |
+| x2 | Once a run: the first display with the whole set and the button on. Turned gold with the button off, the x2 still waits for the next time the set is shown |
+| Space Station | Its Supply Drop's card is silver for that challenge only (`s.draft.guests`, read by `Mat.level`) |
+| Metropolis | 2 slots; with Corner Lot 3, a second extra column |
+| Shown | The capstone's picture in a small rim on the set's cards (deck, hand, display, offers; never packs); the set ticked on the capstone's full card; gold: its card, its button and the stronger ability's icon |
+
+State: `s.draft.gold`, `s.draft.doubled` (the challenge each happened in), noted when the score is recorded (`DraftCaps.after`), so the count and the Quarks written down agree.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its

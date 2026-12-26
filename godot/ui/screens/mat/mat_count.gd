@@ -240,6 +240,8 @@ static func all_beats(s: Dictionary, ctx: Dictionary) -> Array:
 			if sc.mult != was.mult or (points == 0 and sc.layered != was.layered):
 				beats.append({"cards": [] if points != 0 else cards, "points": 0, "mult": sc.mult - was.mult, "badge": ids[i], "chips": chips})
 		was = sc
+	if was.has("goldX"):  # the capstone's set complete: everything again, on its icon
+		beats.append({"cards": [DraftCaps.cap(s)], "points": 0, "mult": was.mult * (was.goldX - 1), "say": "×%d" % was.goldX})
 	return beats
 
 
@@ -318,7 +320,7 @@ func _beat_pop(on: Control, b: Dictionary) -> void:
 	if not is_instance_valid(on) or not Juice.on() or App.current == null:
 		return
 	var pts: bool = b.points != 0
-	var l := Tok.label(("+%s" % MatChips._num(b.points)) if pts else ("+×%s" % MatChips._num(b.mult)), 20, Color.WHITE if pts else Tok.STAR_GOLD, 900)
+	var l := Tok.label(b.say if b.has("say") else ("+%s" % MatChips._num(b.points)) if pts else ("+×%s" % MatChips._num(b.mult)), 20, Color.WHITE if pts else Tok.STAR_GOLD, 900)
 	l.add_theme_color_override("font_outline_color", Tok.OK.darkened(0.35) if pts else Color("#4a2f8a"))
 	l.add_theme_constant_override("outline_size", 6)
 	l.size = l.get_minimum_size()

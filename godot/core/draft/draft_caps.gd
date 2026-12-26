@@ -20,15 +20,66 @@ static func cap(s: Dictionary) -> String:
 	return owned[0] if not owned.is_empty() else ""
 
 
-## A capstone's ability, kind "always" or "button": [its name, what it does] ([] without one).
-static func ability(name: String, kind: String) -> Array:
-	var t: String = Data.t("DRAFT_CAPS").get(name, {}).get(kind, "")
+## A capstone's ability, kind "always" or "button": [its name, what it does] ([] without one); a gold one's.
+static func ability(name: String, kind: String, golden := false) -> Array:
+	var row: Dictionary = Data.t("DRAFT_CAPS").get(name, {})
+	var t: String = row.get(kind + "_gold", row.get(kind, "")) if golden else row.get(kind, "")
 	var at := t.find(": ")
 	return [] if t == "" else [t.left(at), t.substr(at + 2)]
 
 
 static func is_cap(s: Dictionary, name: String) -> bool:
 	return cap(s) == name
+
+
+## The ability as the run has it now: the stronger text once the run's capstone is gold.
+static func ability_now(s: Dictionary, name: String, kind: String) -> Array:
+	return ability(name, kind, cap(s) == name and is_gold(s))
+
+
+# Gold (BALANCE.md "Blueprints"): the whole "<Station> Complete" set of the capstone's own station on the
+# display turns it gold for the rest of the run, one of its abilities stronger.
+
+static var _goals := {}  # capstone -> that set's cards
+
+static func goal(name: String) -> Array:
+	if not _goals.has(name):
+		var of := Mat.collections().filter(func(c): return Mat.station_of(c) == Catalog.entry(name).station)
+		_goals[name] = [] if of.is_empty() else of[0].items
+	return _goals[name]
+
+
+## The run still has its goal, and this card is part of it.
+static func in_goal(s: Dictionary, card_name: String) -> bool:
+	return cap(s) != "" and not is_gold(s) and goal(cap(s)).has(card_name)
+
+
+## The ability gold makes stronger: "always" or "button".
+static func gold_kind(name: String) -> String:
+	return "always" if Data.t("DRAFT_CAPS").get(name, {}).has("always_gold") else "button"
+
+
+static func goal_shown(s: Dictionary) -> bool:
+	var on: Array = Util.get_or(s, "mat", [])
+	return cap(s) != "" and not on.is_empty() and goal(cap(s)).all(func(n): return on.has(n))
+
+
+## Its gold ability works from the moment the set is on the display.
+static func is_gold(s: Dictionary) -> bool:
+	return Draft.on(s) and (s.draft.has("gold") or goal_shown(s))
+
+
+## At the count: gold from now on. True the time it turns.
+static func turn_gold(s: Dictionary) -> bool:
+	if not Draft.on(s) or s.draft.has("gold") or not goal_shown(s):
+		return false
+	s.draft.gold = int(s.draft.n)
+	return true
+
+
+## The first display with the whole set and the capstone active scores x2, once a run.
+static func doubles(s: Dictionary) -> bool:
+	return goal_shown(s) and not s.draft.has("doubled") and Mat.caps_on(s).has(cap(s))
 
 
 ## Its station's cards: those showing its icon.
@@ -40,7 +91,7 @@ static func of(c: Dictionary, station: String) -> bool:
 ## Robot's button pressed: +1 a silver card, +2 a gold one (played after too).
 static func mult(s: Dictionary, cards: Array) -> int:  # mult_kind(): which ability it's from
 	match cap(s):
-		"Coral Reef": return cards.filter(func(c): return Mat.direct_items(c).has("Water")).size()
+		"Coral Reef": return cards.filter(func(c): return Mat.direct_items(c).has("Water")).size() * (2 if is_gold(s) else 1)
 		"Space Station":  # the Core: 3 of a colour paid, +1 a card of it
 			var paid := core(s)
 			for su in paid:
@@ -48,7 +99,7 @@ static func mult(s: Dictionary, cards: Array) -> int:  # mult_kind(): which abil
 					return cards.filter(func(c): return c.pips.has(su) and not Mat.is_capstone(c)).size()
 		"Robot":
 			if Mat.caps_on(s).has("Robot"):
-				return cards.reduce(func(a, c): return a + Mat.level(s, c.name), 0)
+				return cards.reduce(func(a, c): return a + Mat.level(s, c.name), 0) * (2 if is_gold(s) else 1)
 	return 0
 
 
@@ -80,10 +131,10 @@ static func core_lines(mix: Dictionary) -> Array:
 
 
 ## Points on top of the display's: the discard pile's cards at half (the sum rounded up): Ecosystem's
-## all of them, the Core's up to the tier its Earth reaches.
+## all of them (gold: whole), the Core's up to the tier its Earth reaches.
 static func points(s: Dictionary) -> int:
 	var tiers := TIERS.size() if is_cap(s, "Ecosystem") else int(core(s).get("earth", 0))
-	return 0 if tiers == 0 else ceili(_pile(s).filter(func(c): return TIERS.find(c.tier) < tiers).reduce(func(a, c): return a + c.points, 0.0) / 2.0)
+	return 0 if tiers == 0 else ceili(_pile(s).filter(func(c): return TIERS.find(c.tier) < tiers).reduce(func(a, c): return a + c.points, 0.0) / (1.0 if is_cap(s, "Ecosystem") and is_gold(s) else 2.0))
 
 
 ## The discard pile's cards, as this run has them.
@@ -104,9 +155,18 @@ static func _pile_forest(s: Dictionary) -> int:
 	return int(Mat.groups(_pile(s)).st.get("Old Growth Forest", 0))
 
 
-## Fruit Cake's button pressed: complete recipes x3, not x2, this challenge.
-static func layer_cake(s: Dictionary) -> bool:
-	return is_cap(s, "Fruit Cake") and Mat.caps_on(s).has("Fruit Cake")
+## What a complete recipe scores: x2; Fruit Cake's button pressed: x3 this challenge, gold x4.
+static func recipe_x(s: Dictionary) -> int:
+	if not is_cap(s, "Fruit Cake") or not Mat.caps_on(s).has("Fruit Cake"):
+		return 2
+	return 4 if is_gold(s) else 3
+
+
+## Metropolis' button pressed: the extra slots, 1 or gold 2.
+static func slots(s: Dictionary) -> int:
+	if not is_cap(s, "Metropolis") or not Mat.caps_on(s).has("Metropolis"):
+		return 0
+	return 2 if is_gold(s) else 1
 
 
 const PLATED := 0.33  # Robot: any card of the run comes silver this often
@@ -179,13 +239,19 @@ static func grow(s: Dictionary) -> Array:
 ## The points each displayed card gains for good after this count.
 static func grows_by(s: Dictionary) -> int:
 	if is_cap(s, "Homestead"):
-		return GROW
+		return GROW * (2 if is_gold(s) else 1)
 	var paid := int(core(s).get("organic", 0))
 	return 2 if paid >= CORE else mini(1, paid)
 
 
-## The challenge's score recorded: the growth shown at the count is the cards' now.
+## The challenge's score recorded: the growth shown at the count is the cards' now; gold and its x2 noted.
 static func after(s: Dictionary) -> void:
+	if not Draft.on(s):
+		return
+	if doubles(s):
+		s.draft.doubled = int(s.draft.n)
+	turn_gold(s)
+	s.draft.erase("guests")
 	var growing: Dictionary = s.draft.get("growing", {})
 	s.draft.erase("growing")
 	if not growing.is_empty():
@@ -223,7 +289,7 @@ static func sig(s: Dictionary, cards: Array, complete: Array) -> Dictionary:
 # The button (MECHANICS.md "F10" step 3): paid by DraftPay.activate, once a challenge.
 const PICKS := {"Homestead": 1, "Space Station": 1, "Silver": 1}  # its cards chosen in CardPick ("press")
 const HARVEST := 5  # Homestead's button: +5 for good
-const EXPRESS := 3  # Maglev Train's: tier 1 cards drawn
+const EXPRESS := [3, 5]  # Maglev Train's: tier 1 cards drawn, gold
 
 
 ## Would its button do anything now? (Not pressed otherwise: the elements stay.)
@@ -247,7 +313,7 @@ static func press(s: Dictionary, name: String) -> void:
 			h.hand = []
 			Hand.draw(h, Hand.most())
 		"Maglev Train":
-			for i in EXPRESS:
+			for i in EXPRESS[int(is_gold(s))]:
 				var t1: Array = h.deck.filter(_tier1)
 				if t1.is_empty() or h.hand.size() >= Hand.most():
 					break
@@ -257,6 +323,8 @@ static func press(s: Dictionary, name: String) -> void:
 			s.draft.press = {"id": name, "left": PICKS[name]}
 		"Space Station":  # a Supply Drop if one fits, then the Core's Metal: a card to turn silver
 			var drop := {"id": name, "left": PICKS[name], "opts": visitors(s)}
+			if is_gold(s):
+				s.draft.guests = drop.opts.duplicate()  # silver this challenge (Mat.level)
 			var next: Array = [] if drop.opts.is_empty() else [drop]
 			if not _plain(s).is_empty():
 				next.append({"id": "Silver", "left": PICKS.Silver})

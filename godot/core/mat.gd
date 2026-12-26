@@ -15,7 +15,13 @@ static func on_mat(s: Dictionary) -> Array:
 
 ## How far a card is upgraded (Draft & Craft, the user 2026-12-04): 1 silver, 2 gold.
 static func level(s: Dictionary, name: String) -> int:
-	return int(Util.get_or(s, "ups", {}).get(name, 0))
+	var up := int(Util.get_or(s, "ups", {}).get(name, 0))
+	return 1 if up == 0 and s.get("draft", {}).get("guests", []).has(name) else up  # a gold Space Station's Supply Drop
+
+
+## The plating its face shows: its level, or the run's gold capstone (its points stay its own).
+static func look(s: Dictionary, name: String) -> int:
+	return Draft.GOLD if Draft.on(s) and s.draft.has("gold") and DraftCaps.cap(s) == name else level(s, name)
 
 
 ## Its MAT_CARD row as this run has it, the one place cards are read
@@ -109,8 +115,8 @@ static func mods(s: Dictionary) -> Dictionary:
 	if Badges.has(s, "corner_lot"):
 		out.corner = 1
 	if Draft.on(s):
-		if caps_on(s).has("Metropolis"):  # its button: one more slot there (with Corner Lot, that column's 2)
-			out.corner = int(out.get("corner", 0)) + 1  # the capstone's Classic effects aren't the player's here (DraftCaps)
+		if DraftCaps.slots(s) > 0:  # its button: more slots there (with Corner Lot, one under the other)
+			out.corner = int(out.get("corner", 0)) + DraftCaps.slots(s)  # the capstone's Classic effects aren't the player's here (DraftCaps)
 		out.draft = true
 		if DraftCaps.is_cap(s, "Maglev Train"):
 			out.stack = 3
@@ -122,13 +128,15 @@ static func mods(s: Dictionary) -> Dictionary:
 static func layout(cards: Array, st: int, mods := {}) -> Dictionary:
 	var classic: bool = not mods.has("draft")
 	var extra := 1 if classic and has(cards, "Metropolis") else 0
-	var corner := int(mods.get("corner", 0))  # the extra column's slots open, from the top
-	var cols := int(Data.t("MAT_SLOTS_COLS")) + extra + (1 if corner > 0 else 0)
+	var corner := int(mods.get("corner", 0))  # the extra slots, down the first extra column, then the next
+	var rows := int(Data.t("MAT_SLOTS_ROWS"))
+	var base := int(Data.t("MAT_SLOTS_COLS")) + extra
+	var cols := base + ceili(corner / float(rows))
 	var kinds := []
-	for r in int(Data.t("MAT_SLOTS_ROWS")):
+	for r in rows:
 		for c in cols:
-			if corner > 0 and c == cols - 1:
-				kinds.append("full" if r < corner else "locked")
+			if c >= base:
+				kinds.append("full" if (c - base) * rows + r < corner else "locked")
 			elif r == 0:
 				kinds.append("locked" if st == 0 and c >= 3 + extra else "full")
 			else:
@@ -347,7 +355,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var robot := classic and has(cards, "Robot")
 	var homestead := classic and has(cards, "Homestead")
 	var pantry: Array = DraftCaps.pantry(s)
-	var cake := DraftCaps.layer_cake(s)
+	var recipe := 3 if homestead else DraftCaps.recipe_x(s)
 	var tg := together(cards, s)
 	var rule := DraftStations.rule(s)
 	var k := Badges.context(s, cards)
@@ -358,7 +366,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	for c in cards:
 		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
 		if is_complete(c, cards, spare, pantry):
-			p *= (3 if homestead or cake else 2) + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
+			p *= recipe + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
 		var v := _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule, s)
 		base += v
 		if not is_capstone(c) and v > 0:  # a card a rule sets to 0 stays 0
@@ -402,6 +410,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		func(su): return cards.any(func(c): return c.pips.has(su)))
 	var pre := (base + col_bonus) * mult
 	var order_mult := Orders.mult_for(cards, s)
+	var gold_x := 2 if DraftCaps.doubles(s) else 1
 	var complete := cards.filter(func(c): return is_complete(c, cards, spare, pantry)).map(func(c): return c.name)
 	# What each capstone on the mat is doing right now (the combo-row chips); Draft & Craft: the run's, always.
 	var sigs := []
@@ -421,15 +430,17 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var out := {"base": base, "colBonus": col_bonus, "mult": mult, "layered": layered, "orderMult": order_mult,
 		"combos": {"station": all_groups(g.st), "suit": all_groups(g.su), "component": all_groups(g.cp)},
 		"cols": cols, "completeNames": complete, "sigs": sigs, "together": tg, "held": held,
-		"total": Util.js_round((pre * 2 if layered else pre) * order_mult)}
+		"total": Util.js_round((pre * 2 if layered else pre) * order_mult * gold_x)}
+	if gold_x > 1:
+		out.goldX = gold_x
 	if cap_mult > 0:
 		out.capMult = cap_mult
 	if cap_points > 0:
 		out.capPoints = cap_points
 	if not badges.is_empty():
 		out.badges = badges  # {id: +n}, on their icons
-	if cake:
-		out.recipeX = 3  # what the count shows a complete recipe adding (MatCount.score_beats)
+	if not classic and recipe != 2:
+		out.recipeX = recipe  # what the count shows a complete recipe adding (MatCount.score_beats)
 	return out
 
 

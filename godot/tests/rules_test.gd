@@ -1904,6 +1904,7 @@ func _badge_tests() -> void:
 	var paid := DraftCaps.rent(city)
 	check(paid == [[bld, Mat.card(city, bld).pips]] and city.elements.values().reduce(func(a, n): return a + n, 0.0) == Mat.card(city, bld).pips.size() and DraftCaps.rent(city).is_empty(), "capstone: Metropolis, rent: every element on each building, once a challenge")
 	_core_tests(cp, plain_cards)
+	_gold_tests(cp)
 	var cruise := range(400).filter(func(_i): return DraftPacks.rare_ok("Cruise Ship")).size()
 	check(cruise > 80 and cruise < 200 and DraftPacks.rare_ok("Engine"), "draft: Cruise Ship offered at its own lower chance (35%), others always")
 	var lean := {}
@@ -2001,6 +2002,80 @@ func _badge_tests() -> void:
 	dr.hand = Hand.deal(dr)
 	dr.hand.deck.append(t1.name)
 	check(Hand.suit_cards(dr.hand, "metal", dr).all(func(n): return not Mat.is_tier1(Mat.card(dr, n))), "draft: an element never draws a tier 1 card")
+
+
+## The gold capstones (BALANCE.md "Blueprints"): each one's goal, its stronger ability, the x2 once.
+func _gold_tests(cp: Callable) -> void:
+	var row := func(n): return Catalog.mat_card(n)
+	var shown := func(cap: String, on := true, gone := 0) -> Dictionary:  # its set on the display, all but `gone` cards
+		var c: Dictionary = cp.call(cap)
+		var need: Array = DraftCaps.goal(cap).slice(gone)
+		c.items = [cap] + need
+		c.draft.phase = "check"
+		c.merge({"mat": need.duplicate(), "matPlays": [], "elements": {}, "capsOn": [cap] if on else [], "hand": {"hand": [], "deck": [], "discards": [], "tosses": 1}}, true)
+		return c
+	var total := func(s: Dictionary) -> float: return Mat.score(Mat.on_mat(s), s, {}).total
+	for cap in Data.t("DRAFT_CAPS"):
+		var g: Dictionary = shown.call(cap, false)
+		check(DraftCaps.goal(cap).size() >= 7 and Mat.pack(Mat.on_mat(g), 3, Mat.mods(g)).overflow.is_empty(), "gold: %s, its station's whole set fits a display" % cap)
+		check(not DraftCaps.is_gold(shown.call(cap, true, 1)) and DraftCaps.is_gold(g), "gold: %s, only with the whole set" % cap)
+		check(Data.t("DRAFT_CAPS")[cap].has("gold") and DraftCaps.ability(cap, DraftCaps.gold_kind(cap), true) != DraftCaps.ability(cap, DraftCaps.gold_kind(cap)), "gold: %s, its text" % cap)
+		var plain_total: float = total.call(g)
+		check(not DraftCaps.doubles(g) and Mat.look(g, cap) == 0, "gold: %s, no x2 with the button off" % cap)
+		g.capsOn = [cap]
+		var sc := Mat.score(Mat.on_mat(g), g, {})
+		check(sc.goldX == 2 and sc.total == Util.js_round((sc.base + sc.colBonus) * sc.mult * sc.orderMult * 2) and sc.total >= 2 * plain_total, "gold: %s, x2 with its button on" % cap)
+		check(DraftCaps.turn_gold(g) and not DraftCaps.turn_gold(g) and total.call(g) == sc.total, "gold: %s, turning it at the count leaves the score" % cap)
+		DraftCaps.after(g)
+		check(not Mat.score(Mat.on_mat(g), g, {}).has("goldX"), "gold: %s, the x2 once a run" % cap)
+		g.mat = []
+		check(DraftCaps.is_gold(g) and Mat.look(g, cap) == Draft.GOLD and Mat.level(g, cap) == 0 and not DraftCaps.in_goal(g, DraftCaps.goal(cap)[0]), "gold: %s, for the rest of the run, its set unmarked" % cap)
+	var late: Dictionary = shown.call("Robot", false)
+	DraftCaps.after(late)
+	late.capsOn = ["Robot"]
+	check(DraftCaps.doubles(late), "gold: turned with the button off, the x2 still to come")
+	var beats := MatCount.all_beats(late, {})
+	var pts: float = beats.reduce(func(a, b): return a + b.points, 0.0)
+	var mult: float = beats.reduce(func(a, b): return a + b.mult, 1.0)
+	var lsc := Mat.score(Mat.on_mat(late), late, {})
+	check(is_equal_approx(pts * mult * lsc.orderMult, lsc.total), "gold: the count's beats reach the x2 score")
+	# Each stronger ability, gold and not.
+	var pair := func(cap: String, more := {}) -> Array:
+		return [false, true].map(func(gold):
+			var c: Dictionary = shown.call(cap, true, 1)
+			c.merge(more.duplicate(true), true)
+			if gold:
+				c.draft.gold = 1
+			return c)
+	var mults := func(p: Array) -> Array: return p.map(func(c): return DraftCaps.mult(c, Mat.on_mat(c)))
+	var reef: Array = mults.call(pair.call("Coral Reef"))
+	check(reef[0] > 0 and reef[1] == 2 * reef[0], "gold: Coral Reef, +2 a Water card %s" % [reef])
+	var need: Array = DraftCaps.goal("Robot").slice(1)
+	check(mults.call(pair.call("Robot", {"ups": {need[0]: 1, need[1]: 2}})) == [3, 6], "gold: Robot, +2 a silver card, +4 a gold one")
+	check(pair.call("Homestead").map(func(c): return DraftCaps.grows_by(c)) == [1, 2], "gold: Homestead, +2 a card")
+	var pile: Array = pair.call("Ecosystem", {"hand": {"hand": [], "deck": [], "discards": ["Glass", "Wire"], "tosses": 0}}).map(func(c): return DraftCaps.points(c))
+	check(pile[1] == row.call("Glass").points + row.call("Wire").points and pile[0] == ceili(pile[1] / 2.0), "gold: Ecosystem, the discard pile's whole points %s" % [pile])
+	check(pair.call("Fruit Cake").map(func(c): return DraftCaps.recipe_x(c)) == [3, 4], "gold: Fruit Cake, x4")
+	var slots: Array = pair.call("Metropolis").map(func(c): return Mat.layout([], 3, Mat.mods(c)).kinds.count("full"))
+	check(slots == [9, 10], "gold: Metropolis, 2 more slots %s" % [slots])
+	var lot: Dictionary = pair.call("Metropolis")[1]
+	lot.draft.badges = ["corner_lot"]
+	check(Mat.layout([], 3, Mat.mods(lot)).kinds.count("full") == 11, "gold: Metropolis with Corner Lot, 3 more slots")
+	var t1s: Array = Data.t("ITEM_TIER").keys().filter(func(n): return row.call(n) != null and Mat.is_tier1(row.call(n)))
+	var drawn: Array = pair.call("Maglev Train", {"capsOn": [], "elements": DraftPay.cap_price("Maglev Train"), "hand": {"hand": [], "deck": t1s.slice(0, 7), "discards": [], "tosses": 1}}).map(func(c):
+		DraftPay.activate(c, "Maglev Train")
+		return c.hand.hand.size())
+	check(drawn == [3, 5], "gold: Maglev Train, 5 cards drawn %s" % [drawn])
+	var levels := []
+	for c in pair.call("Space Station", {"capsOn": [], "mat": [], "elements": {"earth": 3.0}}):
+		DraftPay.activate(c, "Space Station", {"earth": 3})
+		var v: String = DraftCaps.press_cards(c)[0]
+		DraftCaps.press_pick(c, v)
+		levels.append(Mat.level(c, v))
+		check(Mat.on_mat(c)[0].points == row.call(v).points * (1 + levels[-1]), "gold: Space Station, its card's points")
+		DraftCaps.after(c)
+		levels.append(Mat.level(c, v))
+	check(levels == [0, 0, 1, 0], "gold: Space Station, its card silver, this challenge only %s" % [levels])
 
 
 ## Every turn's challenge, from the run's seed (MECHANICS.md "F14").

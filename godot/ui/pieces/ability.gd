@@ -16,9 +16,16 @@ static func icon_key(cap: String, kind: String) -> String:
 	return Catalog.station(Catalog.entry(cap).station).emoji if kind == "always" else Data.t("ITEM_EMOJI")[cap]
 
 
+## The run's gold capstone's stronger ability: its icon on gold.
+const GOLD_DISC := Color("#c98a12")
+
+static func gold_one(cap: String, kind: String) -> bool:
+	return DraftCaps.cap(Game.state) == cap and DraftCaps.is_gold(Game.state) and DraftCaps.gold_kind(cap) == kind
+
+
 ## The icon in its ring, px across.
 static func disc(cap: String, kind: String, px: float) -> Control:
-	var c := MatChips._icon_circle(icon_key(cap, kind), NAVY, Tok.GOLD, 2.0)
+	var c := MatChips._icon_circle(icon_key(cap, kind), GOLD_DISC if gold_one(cap, kind) else NAVY, Tok.GOLD, 2.0)
 	c.scale = Vector2.ONE * px / c.size.x
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
@@ -27,7 +34,7 @@ static func disc(cap: String, kind: String, px: float) -> Control:
 ## One ability: icon, name, "?" (the "?" rides the name's right end, so a
 ## floored font never runs into it). A tap shows what it does.
 static func row(cap: String, kind: String, h: float, ink: Color) -> Control:
-	var ab := DraftCaps.ability(cap, kind)
+	var ab := DraftCaps.ability_now(Game.state, cap, kind)
 	var r := Control.new()
 	r.add_child(disc(cap, kind, h))
 	var nl := Tok.label(ab[0], h * 0.5, ink, 800)
@@ -79,6 +86,10 @@ static func box(cap: String, w: float) -> Control:
 		var p := _box_one(cap, kind, w)
 		all.add_child(p)
 		p.resized.connect(_stack.bind(all, GAP))
+	if not (DraftCaps.cap(Game.state) == cap and Game.state.draft.has("gold")):
+		var g := _goal_box(cap, w)
+		all.add_child(g)
+		g.resized.connect(_stack.bind(all, GAP))
 	_stack(all, GAP)
 	return all
 
@@ -90,6 +101,53 @@ static func _stack(all: Control, gap: float) -> void:
 		p.position.y = y
 		y += p.size.y + gap
 	all.size = Vector2(all.size.x if all.size.x > 0 else all.get_child(0).size.x, y - gap)
+
+
+## What turns it gold: its station's set on the display together, the cards in the deck ticked;
+## what it gives, and the x2 of the first display with the button on.
+static func _goal_box(cap: String, w: float) -> Panel:
+	const PAD := 12.0
+	var s := Game.state
+	var need := DraftCaps.goal(cap)
+	var run := DraftCaps.cap(s) == cap
+	var got: Array = need.filter(func(n): return s.items.has(n)) if run else []
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Tok.box(Tok.PARCH_WINDOW, 14, 3, Tok.GOLD, 8, 3, Color(0, 0, 0, 0.45)))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_meta("cmp", "ability:goal")
+	var head := Tok.label("Display together for Gold", 13, Tok.PARCH_NOTE, 900)
+	head.position = Vector2(PAD, PAD - 4)
+	p.add_child(head)
+	if run:
+		var num := Tok.label("%d / %d" % [got.size(), need.size()], 13, Tok.PARCH_INK, 900)
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		num.position = Vector2(PAD, PAD - 4)
+		num.size = Vector2(w - 2 * PAD, 0)
+		num.set_meta("cmp", "ability:goal:count")
+		p.add_child(num)
+	var step := (w - 2 * PAD) / need.size()
+	var px := minf(30.0, step - 3)
+	var y := PAD + 20
+	for i in need.size():
+		var ic := Tok.icon(Data.t("ITEM_EMOJI")[need[i]], px)
+		ic.position = Vector2(PAD + i * step + (step - px) / 2, y)
+		p.add_child(ic)
+		if got.has(need[i]):
+			var tk := Tok.tick(Color.WHITE, 13, Tok.OK)
+			tk.position = Vector2(px - 9, px - 9)
+			ic.add_child(tk)
+		elif run:
+			ic.modulate.a = 0.4
+	y += px + 8
+	var tl := Tok.label("%s The first time with its button on, the display scores x2." % Data.t("DRAFT_CAPS")[cap].gold, 13, Tok.PARCH_TEXT, 700)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.position = Vector2(PAD, y)
+	tl.size = Vector2(w - 2 * PAD, EffectText.text_h(tl.text, w - 2 * PAD, 13, 0))
+	p.add_child(tl)
+	var rt := EffectText.of(tl)
+	p.size = Vector2(w, y + rt.size.y + PAD - 2)
+	rt.resized.connect(func(): p.size.y = maxf(p.size.y, rt.position.y + rt.size.y + PAD - 2))
+	return p
 
 
 static func _box_one(cap: String, kind: String, w: float) -> Panel:
@@ -120,7 +178,7 @@ static func _box_one(cap: String, kind: String, w: float) -> Panel:
 			hx += 22
 	var y := PAD + HEAD
 	var tw := w - 2 * PAD - D - 10
-	var ab := DraftCaps.ability(cap, kind)
+	var ab := DraftCaps.ability_now(Game.state, cap, kind)
 	var d := disc(cap, kind, D)
 	d.position = Vector2(PAD, y)
 	p.add_child(d)
@@ -198,7 +256,7 @@ static func pop(icon: String, text: String, more := "") -> Control:
 
 ## A Draft & Craft capstone's ability kind, popped (pop()).
 static func pop_kind(cap: String, kind: String) -> Control:
-	var ab := DraftCaps.ability(cap, kind)
+	var ab := DraftCaps.ability_now(Game.state, cap, kind)
 	if kind == "always" and not DraftCaps.core(Game.state).is_empty():  # powered: what it does now
 		ab[1] = "\n".join(DraftCaps.core_lines(DraftCaps.core(Game.state)))
 	return pop(icon_key(cap, kind), "%s: %s" % ab, EffectText.extra(cap, kind, 22))

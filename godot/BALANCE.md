@@ -20,8 +20,8 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
 - [x] **5. Space Station** (done 2026-12-26; numbers in "Space Station simulated"): paying any 3 elements (a picker by the button that shows what the mix will do), the 4 effects,
   3 of a kind.
 - [x] **6. Galactic station cards** (done 2026-12-26): one for each station.
-- [ ] **7. Blueprints:** (goal: the capstone's own station's set, displayed together) parts marked on cards, the To-Do list with ticks, the gold capstones, the x2 display. First
-  measure how often they're finished with steps 1-6 in; never a nudge.
+- [x] **7. Gold capstones** (done 2026-12-26; rules in MECHANICS.md "F16"): the set marked on cards, ticked on the capstone's full card, the gold abilities, the x2 display. No odds touched.
+  How often runs finish the set with steps 1-6 in was not measured again: the simulator never aims for a set. Read it off the user's next runs in step 8.
 - [ ] **8. The last pass:** all 8 capstones against each other, Ripples and Small School, the marks; a review of the code.
 
 ## Dice marks and station scores: Live 2026-12-24

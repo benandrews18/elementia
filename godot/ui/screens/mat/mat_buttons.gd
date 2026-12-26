@@ -86,7 +86,7 @@ func _capstone(y: float) -> void:
 	var mid := Vector2(mat.size.x / 2, y - CAP_UP + CAP_D / 2)
 	if active:
 		mat.body.add_child(_glow(mid, CAP_D + 8, "mat:capstone:glow"))
-	var circle := MatChips._icon_circle(Data.t("ITEM_EMOJI")[nm], Tok.PARCHMENT)
+	var circle := MatChips._icon_circle(Data.t("ITEM_EMOJI")[nm], Tok.PARCHMENT if Mat.look(Game.state, nm) == 0 else ItemCard.LEVELS[Draft.GOLD])
 	circle.scale = Vector2.ONE * CAP_D / circle.size.x
 	circle.position = mid - Vector2.ONE * CAP_D / 2
 	circle.mouse_filter = Control.MOUSE_FILTER_STOP

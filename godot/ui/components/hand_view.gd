@@ -126,7 +126,7 @@ func _fan(names: Array, cw: float, foot: float, first := 0, ends := 0.0) -> void
 		var nm: String = names[i]
 		var sz := Vector2(cw, ch)
 		var o := {"size": true, "star": starred.get(nm, ""), "hand": true, "no_name": sz.x < SMALL, "zero": zero.has(nm)}
-		var card := _kept_node("fan|%s|%s|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top, zero.has(nm), DraftGalactic.effects(Game.state, nm).size()], func():  # an effect gained: built again
+		var card := _kept_node("fan|%s|%s|%s|%s|%s|%s|%s" % [nm, starred.get(nm, ""), cw, nm == top, zero.has(nm), DraftGalactic.effects(Game.state, nm).size(), DraftCaps.in_goal(Game.state, nm)], func():  # an effect gained: built again
 			var made := ItemCard.make(nm, o)
 			made.size = sz
 			made.set_meta("quiet", true)  # its own pick sound, not a button's too

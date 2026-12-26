@@ -183,6 +183,8 @@ func show_item(name: String, keep_back := false) -> void:
 		card.set_meta("face", card.get_theme_stylebox("panel"))
 	var face: StyleBoxFlat = card.get_meta("face").duplicate()
 	var lv := _level(name)
+	if name == DraftCaps.cap(Game.state):
+		lv = Mat.look(Game.state, name)
 	if lv > 0:  # silver or gold, as in the hand and on the mat
 		face.bg_color = ItemCard.LEVELS[lv]
 	card.add_theme_stylebox_override("panel", face)
@@ -351,6 +353,8 @@ func _show_uses(name: String, at: Vector2, art_w: float) -> void:
 
 # ---- around the card: placing, Back, the bench, closing
 
+const TOP_X := 30.0  # a tall card's top: its corner icon clear of the X
+
 ## Centred in the screen above the hub (and the bench); the buttons 12px under the card.
 func _place(card: Panel) -> void:
 	var sold := not side and _sold_here()
@@ -358,16 +362,18 @@ func _place(card: Panel) -> void:
 	if get_node_or_null("Abilities"):
 		get_node("Abilities").free()
 	var abil: Control = Ability.box(entry.name, card.size.x) if not side and Ability.has(entry.name) else null  # under the card, what both do (the user, 2026-12-15)
-	var abil_h := abil.size.y + 12 if abil else 0.0
+	if abil:  # a short phone: the boxes a little smaller, so all of it stays on the screen under the X
+		abil.scale = Vector2.ONE * minf(1.0, (size.y - TOP_X - card.size.y - 24 - acts_h - 4) / abil.size.y)
+	var abil_h := abil.size.y * abil.scale.y + 12 if abil else 0.0
 	var total := card.size.y + abil_h + (0.0 if sold and _back.is_empty() else 12 + acts_h)
-	card.position = Vector2((size.x - card.size.x) / 2, maxf(8, (size.y - HubBar.H - (StationScreen.DRAWER + 14 if sold else 0) - total) / 2))
+	card.position = Vector2((size.x - card.size.x) / 2, maxf(TOP_X if abil else 8.0, (size.y - HubBar.H - (StationScreen.DRAWER + 14 if sold else 0) - total) / 2))
 	if side:
 		card.position = Vector2.ZERO
 		size = card.size
 		return
 	if abil:
 		abil.name = "Abilities"
-		abil.position = card.position + Vector2(0, card.size.y + 12)
+		abil.position = card.position + Vector2(card.size.x * (1 - abil.scale.x) / 2, card.size.y + 12)
 		add_child(abil)
 	var acts: Control = $Actions
 	acts.position = Vector2(0, card.position.y + card.size.y + abil_h + 12)

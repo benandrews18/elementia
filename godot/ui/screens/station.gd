@@ -446,10 +446,14 @@ const ROW_ICONS := 1.5  # row_parts' size here
 static func wide_row(name: String, lw: float, uses := false, viewer := false) -> Panel:
 	var row := Panel.new()
 	var level := Mat.level(Game.state, name)
-	row.add_theme_stylebox_override("panel", Tok.box(Tok.ROW_FACE if level == 0 else ItemCard.LEVELS[level], 10, 1.5, Tok.ROW_LINE, 2, 1, Color(0, 0, 0, 0.25)))
+	row.add_theme_stylebox_override("panel", Tok.box(Tok.ROW_FACE if Mat.look(Game.state, name) == 0 else ItemCard.LEVELS[Mat.look(Game.state, name)], 10, 1.5, Tok.ROW_LINE, 2, 1, Color(0, 0, 0, 0.25)))
 	row.mouse_filter = MOUSE_FILTER_PASS
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), 45)
 	ic.position = Vector2(6, (WIDE_ROW_H - 45) / 2)
+	if DraftCaps.in_goal(Game.state, name):
+		var gm := ItemCard.goal_mark(22)
+		gm.position = Vector2(25, 25)  # bottom right: the deck list's where-mark is top left
+		ic.add_child(gm)
 	ic.set_meta("glow", "component:" + name)  # MatHand._show_glow
 	ic.mouse_filter = MOUSE_FILTER_PASS  # its picture: the full card, over any screen (the user, 2026-12-14); the row's own tap otherwise
 	ic.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:

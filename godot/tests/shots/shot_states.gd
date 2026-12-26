@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elemen
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "modes_open", "race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_core", "draft_core_full", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_shop", "draft_shop_pick", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "modes_open", "race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_core", "draft_core_full", "draft_parts", "draft_parts_full", "draft_gold", "draft_gold_full", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_shop", "draft_shop_pick", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "welcome_new", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -349,7 +349,7 @@ func _ready() -> void:
 			busy = true
 			await get_tree().create_timer(2.5).timeout
 			busy = false
-		"draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_core", "draft_core_full", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_shop", "draft_shop_pick", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown":
+		"draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_core", "draft_core_full", "draft_parts", "draft_parts_full", "draft_gold", "draft_gold_full", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_shop", "draft_shop_pick", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown":
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			Game.start_draft()
 			if state == "draft_start_city":  # Metropolis' buildings under it
@@ -367,6 +367,8 @@ func _ready() -> void:
 				Game.state.draft.opts[0] = "Ecosystem"
 			if state in ["draft_press", "draft_core", "draft_core_full"]:  # Space Station's button: 1 of 3 cards to play
 				Game.state.draft.opts[0] = "Space Station"
+			if state.begins_with("draft_parts") or state.begins_with("draft_gold"):
+				Game.state.draft.opts[0] = "Robot"
 			Draft.begin(Game.state, Game.state.draft.opts[0])
 			Game.state.draft.nodes = []  # no node's cards first
 			if state == "draft_open":
@@ -511,6 +513,23 @@ func _ready() -> void:
 					Game.state.capsOn = ["Metropolis"]
 					if not Game.state.items.has("Metropolis"): Game.state.items.append("Metropolis")
 					app.panel_node._redraw()
+			elif state.begins_with("draft_parts") or state.begins_with("draft_gold"):  # the capstone's set: some of it held, its cards marked; all on the display, gold
+				var need: Array = DraftCaps.goal("Robot")
+				var part: Array = need if state.begins_with("draft_gold") else need.slice(0, 4)
+				for n in part:
+					if not Game.state.items.has(n):
+						Game.state.items.append(n)
+				Game.start_draft_check()
+				app.open_panel("drawer")
+				Game.state.hand.hand = part.slice(2) + ["Glass"] if part.size() < need.size() else ["Glass", "Water"]
+				Game.state.mat = part.slice(0, 2) if part.size() < need.size() else part.duplicate()
+				Game.state.demoStage = 3
+				if part.size() == need.size():
+					DraftCaps.turn_gold(Game.state)
+					Game.state.capsOn = ["Robot"]
+				app.panel_node._redraw()
+				if state.ends_with("_full"):
+					app.show_card("Robot")
 			elif state in ["draft_deck", "draft_deck_list"]:  # the deck's count tapped: where each card is (hand, discard, mat); its card view and list view
 				DisplayMatScreen.list_mode = state == "draft_deck_list"
 				Game.start_draft_check()

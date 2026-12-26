@@ -18,6 +18,7 @@
 ##     (cards to it) -> "map" (the score goes into the board: advance()) -> "stations" if a stop's reached
 ##     (1 of 3 to face) -> "ready" again
 ##   rounds: what each challenge was, for the run's ghost (DraftRace.record()); seed: its challenges (DraftChallenges)
+##   gold / doubled: the challenge the capstone turned gold at, its x2 used at (DraftCaps); guests: the Supply Drop's silver cards
 ##   n: the challenge faced, from 1; badges: those held; log: note(); grand: only in a save from before
 ##     2026-12-19 (its run was at the Grand Exhibition, since removed: see grand())
 ## Beside it: s.ups {card: its upgrades} (Mat.level), s.cardBonus, s.gains, s.marks (Mat.card); s.visits

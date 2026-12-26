@@ -739,7 +739,7 @@ func _run_cap(page: Control) -> void:
 		var d := Ability.disc(nm, kinds[k], D)
 		d.position = Vector2(x, y)
 		page.add_child(d)
-		var l := Tok.label(DraftCaps.ability(nm, kinds[k])[0], 17, Tok.CARD_INK, 900)
+		var l := Tok.label(DraftCaps.ability_now(Game.state, nm, kinds[k])[0], 17, Tok.CARD_INK, 900)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.position = Vector2(x + D + 10, y - 6)
@@ -911,7 +911,7 @@ func _place_ability(page: Control, cap: String, sc: Dictionary) -> void:
 		return
 	var kinds := ["always"] + (["button"] if Mat.caps_on(Game.state).has(cap) else [])  # the button's only while it's on (the user, 2026-12-16)
 	for kind in kinds:
-		var key: String = cap + ":" + kind
+		var key: String = cap + ":" + kind + (":gold" if Ability.gold_one(cap, kind) else "")
 		var chip = _ability_chips.get(kind)  # untyped: a freed one is still in the dict
 		if not is_instance_valid(chip) or chip.is_queued_for_deletion() or chip.get_meta("key") != key:
 			chip = Control.new()  # a holder: keep() resets a node's own scale
@@ -1061,7 +1061,7 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 	var card_opts := func(c: Dictionary, mini: bool) -> Dictionary:
 		return {"mini": mini, "in_grid": false, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
 			"combo": in_combo.has(c.name), "zero": zero.has(c.name), "no_name": true,  # no collection star: the Collections button's "!" is the sign (the user, 2026-12-18)
-			"level": Mat.level(Game.state, c.name) if rival.is_empty() else int(rival.get("ghost", {}).get("u", {}).get(c.name, 0)), "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
+			"level": Mat.level(Game.state, c.name) if rival.is_empty() else int(rival.get("ghost", {}).get("u", {}).get(c.name, 0)), "goal": rival.is_empty() and DraftCaps.in_goal(Game.state, c.name), "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
 	var at_col := []  # a column's place among the open ones: the extra column (Corner Lot, Metropolis) sits right after them, not past locked ones off the page (the user, 2026-12-20)
 	for c in cols:
 		at_col.append(range(c).filter(func(j): return L.kinds[j] != "locked" or L.get("rocks", {}).has(j)).size())  # a Cave-In rock keeps its place

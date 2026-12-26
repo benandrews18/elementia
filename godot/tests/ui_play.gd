@@ -954,6 +954,7 @@ func _draft(app: App) -> void:
 	await get_tree().process_frame
 	await _draft_core(app)
 	await _draft_ecosystem(app)
+	await _draft_gold(app)
 	finished.draft = true
 
 
@@ -1088,6 +1089,66 @@ func _draft_ecosystem(app: App) -> void:
 	check(app.get_children().any(func(c): return c is LockInReward), "Ecosystem: counted, the station beaten, its reward")
 	Game.finish_draft_check()  # as the reward's Nice does
 	check(not s.checkLog.is_empty() and int(s.checkLog[-1].q) == int(m3.total), "Ecosystem: the Quarks written down are the count's (%s, %s)" % [s.checkLog, m3.total])
+	app.end_run()
+	for c in app.get_children().filter(func(c): return c is Showdown or c is LockInReward or c is EndGame or c is ParchDialog or c is Shutter):
+		c.queue_free()
+	await get_tree().process_frame
+
+
+## A capstone turns gold through the screen: its set marked in the hand, the last cards played, the
+## count's x2, the moment itself, the Quarks written down.
+func _draft_gold(app: App) -> void:
+	Game.start_draft()
+	Game.state.draft.opts[0] = "Coral Reef"
+	Draft.begin(Game.state, "Coral Reef")
+	while Draft.phase(Game.state) == "packs":
+		Game.draft_do(DraftPacks.open_start_pack)
+	Draft.welcome(Game.state)
+	var s := Game.state
+	s.draft.merge({"nodes": [], "badges": []}, true)
+	var need: Array = DraftCaps.goal("Coral Reef")
+	s.items = ["Coral Reef"] + need + ["Glass", "Steel", "Wire"]
+	s.ups = {}
+	s.demoStage = 3
+	Game.start_draft_check()
+	app.open_panel("drawer")
+	await _until(func(): return app.hand_mat() != null and not _busy(app))
+	for c in app.get_children().filter(func(c): return c is OrderInfo or c is ParchDialog or c is Shutter):
+		c.queue_free()
+	await get_tree().process_frame
+	s.erase("order")
+	s.draft.rival.score = 1.0
+	var h: Dictionary = Game.check_hand()
+	h.hand = need.slice(-2) + ["Glass"]
+	h.deck = ["Steel", "Wire"]
+	h.discards = []
+	s.mat = need.slice(0, -2)
+	var dm: DisplayMatScreen = app.panel_node
+	dm._redraw()
+	var marks := func() -> int: return dm.find_children("*", "ItemCard", true, false).filter(func(c): return not c.is_queued_for_deletion() and _find_meta(c, "card:goal") != null).size()
+	check(marks.call() == need.size(), "gold: its set marked, on the display and in the hand (%d)" % marks.call())
+	dm.picks = need.slice(-2)
+	dm.hand.hand_play()
+	var found := func() -> Array: return app.get_children().filter(func(c): return c is CollectionFound and not c.is_queued_for_deletion())
+	check(await _until(func(): return not found.call().is_empty()), "gold: the set is a collection: its window first")
+	found.call()[0].close()
+	check(await _until(func(): return not dm.playing), "gold: the last 2 played")
+	check(not Game.mat_score().has("goldX"), "gold: no x2 with the button off")
+	s.capsOn = ["Coral Reef"]
+	dm._redraw()
+	var sc: Dictionary = Game.mat_score()
+	check(sc.get("goldX") == 2 and sc.total == Util.js_round((sc.base + sc.colBonus) * sc.mult * sc.orderMult * 2) and Ability.gold_one("Coral Reef", "always"), "gold: the display scores x2 with the button on (%s)" % sc.total)
+	var said := [false]
+	app.child_entered_tree.connect(func(n): said[0] = said[0] or n.get_meta("cmp", "") == "gold:say")
+	app.draft_flow._draft_lock_in(true)
+	for i in 30:
+		if _showdown_ok(app) != null:
+			_showdown_ok(app).pressed.emit()
+		if await _until(func(): return _showdown_ok(app) != null or app.get_children().any(func(c): return c is LockInReward)) and _showdown_ok(app) == null:
+			break
+	check(app.get_children().any(func(c): return c is LockInReward) and s.draft.has("gold") and (said[0] or not Juice.on()), "gold: turned at the count, said, then the reward")
+	Game.finish_draft_check()
+	check(int(s.checkLog[-1].q) == int(sc.total) and s.draft.has("doubled"), "gold: the Quarks written down are the count's, x2 used (%s, %s)" % [s.checkLog, sc.total])
 	app.end_run()
 	for c in app.get_children().filter(func(c): return c is Showdown or c is LockInReward or c is EndGame or c is ParchDialog or c is Shutter):
 		c.queue_free()

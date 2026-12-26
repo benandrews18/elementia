@@ -8,8 +8,8 @@ func _ready() -> void:
 	add_child(root)
 	var bad := []
 	for cap in Data.t("DRAFT_CAPS").keys():
-		for kind in ["always", "button"]:
-			var p: Control = Ability._box_one(cap, kind, 250.0)
+		for kind in ["always", "button", "goal"]:
+			var p: Control = Ability._goal_box(cap, 250.0) if kind == "goal" else Ability._box_one(cap, kind, 250.0)
 			root.add_child(p)
 			await get_tree().process_frame
 			await get_tree().process_frame

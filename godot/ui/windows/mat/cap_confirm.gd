@@ -23,7 +23,7 @@ static func show_for(on: Control, nm: String, y: float) -> CapConfirm:
 
 
 func _ready() -> void:
-	var ab := DraftCaps.ability(cap, "button")
+	var ab := DraftCaps.ability_now(Game.state, cap, "button")
 	$Window.title = ab[0]
 	$Window/Content/Text.text = ab[1]
 	EffectText.of($Window/Content/Text)

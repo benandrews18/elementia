@@ -102,7 +102,7 @@ func _say() -> void:
 		if p.get("id") == "Silver":  # the Core's Metal
 			msg.text = "Choose a card to turn Silver-Plated."
 			return
-		var ab := DraftCaps.ability(p.get("id", ""), "button")
+		var ab := DraftCaps.ability_now(Game.state, p.get("id", ""), "button")
 		msg.text = "%s: %s%s" % [ab[0] if ab else "", ab[1] if ab else "", " (%d left)" % int(p.left) if int(p.get("left", 0)) > 1 else ""]
 		return
 	var c: Dictionary = Game.state.draft.get("cosmic", {})

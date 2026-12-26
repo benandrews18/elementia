@@ -41,7 +41,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 9. The simulator plays like the user**: done 2026-12-24: `playtests/2026-12-24_simulations.md` (80 runs, all 8 capstones). New runs: their codes in `playtests/`, then `tools/read_runs.py` (habits; or a simulation next to the real runs).
 
-**The balance talk** (under way): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. Building since 2026-12-25: steps 1 to 6 (the buying rules, the Station Shop, the 9 new badges, Robot and Ecosystem, Space Station, the galactic station cards) are done; **next: step 7, Blueprints**.
+**The balance talk** (under way): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. Building since 2026-12-25: steps 1 to 7 (the buying rules, the Station Shop, the 9 new badges, Robot and Ecosystem, Space Station, the galactic station cards, the gold capstones) are done; **next: step 8, the last pass**.
 
 **Step 10. Classic: a deck of 20, and the capstones' abilities.** Talk first (godot-grill), then build. Decided by the user: 20 cards at most, the capstone apart (21); over it, the player chooses the 20; no limit in Draft & Craft; one capstone chosen for its passive and active, fixed during a challenge; the same abilities and the active button as Draft & Craft. To settle:
   - One capstone at a time replaces today's two (and ends the parked Mega Projects pairs)?
@@ -466,6 +466,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-26: the balance talk's step 7: gold capstones (MECHANICS.md "F16"), `DraftCaps.goal/is_gold/doubles`, `Mat.look`, `ItemCard.goal_mark`, `Ability._goal_box`. Tests: `_gold_tests`, `_draft_gold`; shot states `draft_parts`, `draft_gold` (and `_full`). Not tested on a phone, the balance not measured.
 - 2026-12-26: the animation overhaul's step 2: `PlayShow` (`MatHand.power`: 0 to 3 by share of the goal), `QuarkMeter.count_from`; the combo banner no longer blocks; a full mat locks in after 1.3 s (was 0.9). A redraw or the next play ends a landing at once. Shot `play_together` holds the strongest one mid-way.
 - 2026-12-25: BALANCE.md step 4: Robot's cards silver 33% of the time (`DraftCaps.shine_odds`, the opening packs and the board's cards too), Ecosystem's discard pile scores half its points (`DraftCaps.points`, `capPoints` in the score).
 - 2026-12-25: BALANCE.md step 3: 9 badges replaced (`core/badges.gd`; old ones `gone` in the data, kept by runs that hold them), Mulch's station icons in `s.homes`, Metal Detector's card shown as a find. Noto images till the art is made.

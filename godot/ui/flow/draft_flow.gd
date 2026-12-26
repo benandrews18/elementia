@@ -259,6 +259,10 @@ Are you sure?", _draft_lock_in.bind(true))
 	if station == null:  # a Ghost Race's: a showdown every round (MECHANICS.md "F12")
 		station = DraftRace.foe(s)
 	var counted := func():
+		if Game.draft_do(DraftCaps.turn_gold) and app.panel_node is DisplayMatScreen:
+			await _gold_show(app.panel_node)
+			if not is_same(Game.state, s):
+				return
 		var rent: Array = Game.draft_do(DraftCaps.rent)  # Metropolis: paid as soon as the display is counted (the user, 2026-12-20)
 		if not rent.is_empty() and app.panel_node is DisplayMatScreen:
 			await _rent_show(app.panel_node, rent)
@@ -307,6 +311,36 @@ Are you sure?", _draft_lock_in.bind(true))
 		Showdown.play(app, station, func(_won: bool): counted.call())
 	else:
 		app.check_flow._count_then(counted)
+
+
+## The capstone turns gold: its set's cards bounce, then its icon on the mat's edge, now gold, with fireworks.
+func _gold_show(mat: DisplayMatScreen) -> void:
+	if not Juice.on():
+		return
+	for n in DraftCaps.goal(DraftCaps.cap(Game.state)):
+		MatCount.bounce(mat.mat_nodes.get(n), 1.2)
+	await get_tree().create_timer(0.35, false).timeout
+	if not is_instance_valid(mat):
+		return
+	Sfx.play("fanfare")
+	Juice.buzz(true)
+	var chip = mat.chip_nodes.get("cap:" + DraftCaps.cap(Game.state))
+	if is_instance_valid(chip):
+		MatCount.bounce(chip, 1.8)
+		Juice.firework(app, app.local_rect(chip.get_global_rect()).get_center())
+	var l := Tok.label("Gold %s!" % DraftCaps.cap(Game.state), 30, Tok.GLOW, 900)
+	l.add_theme_color_override("font_outline_color", Color("#5c3a06"))
+	l.add_theme_constant_override("outline_size", 9)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(app.size.x, 44)
+	l.position.y = app.size.y * 0.3
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_meta("cmp", "gold:say")
+	app.add_child(l)
+	Juice.pop(l, 0.0, 0.6)
+	await get_tree().create_timer(1.2, false).timeout
+	if is_instance_valid(l):
+		l.queue_free()
 
 
 ## Rent shown: each building on the mat pops, its elements fly from it to their

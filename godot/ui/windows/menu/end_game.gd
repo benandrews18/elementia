@@ -180,7 +180,7 @@ func _display(best: Dictionary) -> Control:
 	var mods := Mat.mods(s)
 	mods.erase("caved")
 	var laid := Mat.pack(cards, 3, mods)
-	for corner in [1, 2]:  # an extra place it had then (a badge since replaced, Metropolis' button)
+	for corner in [1, 2, 3]:  # an extra place it had then (a badge since replaced, Metropolis' button)
 		if not laid.overflow.is_empty():
 			laid = Mat.pack(cards, 3, mods.merged({"corner": corner}, true))
 	var slots: Array = laid.slot + laid.overflow.map(func(c): return {"stack": [{"card": c}]} if Mat.is_tier1(c) else {"card": c})
