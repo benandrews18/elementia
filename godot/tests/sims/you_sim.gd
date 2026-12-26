@@ -68,6 +68,8 @@ func _ready() -> void:
 			if foe != null:
 				out.st.append([n, int(foe.score), int(total)])
 			out.q.append(int(total))
+			DraftCaps.rent(s)  # Metropolis's, Homestead's and Space Station's, as the count does (DraftFlow._draft_lock_in)
+			DraftCaps.grow(s)
 			Game.finish_draft_check()
 			if int(s.draft.get("stop", 0)) > stop:
 				out.at.append(n)
@@ -91,7 +93,7 @@ func _ready() -> void:
 ## The button, if it can be paid: before the cards, or `after` them.
 func _press(after: bool) -> void:
 	for c in Mat.caps_owned(s):
-		if AFTER.has(c) != after or not DraftPay.activate(s, c):
+		if AFTER.has(c) != after or not DraftPay.activate(s, c, _mix() if c == "Space Station" else {}):
 			continue
 		pressed += 1
 		for i in 4:
@@ -103,6 +105,27 @@ func _press(after: bool) -> void:
 			of.sort_custom(func(a, b): return Mat.card(s, a).points > Mat.card(s, b).points)
 			DraftCaps.press_pick(s, of[0])
 		DraftCaps.press_done(s)
+
+
+## The Core's elements: 3 of a colour if they can be paid, the one the hand scores most with (a tie: the most
+## held); else the 3 most held. shortcut: mixes of two colours aren't weighed, let it try all 20 if Space Station looks weak.
+func _mix() -> Dictionary:
+	var best := [{}, -1.0]
+	for su in Data.t("ELEMENT_SUIT_LABEL"):
+		var three := {su: DraftCaps.CORE}
+		if not DraftPay.lacks(s, three).is_empty():
+			continue
+		var st: Dictionary = s.merged({"capsOn": ["Space Station"], "draft": s.draft.merged({"core": three}, true)}, true)
+		var v: float = _plan(st, s.hand.hand)[1] + 0.01 * Catalog.count(s, su)
+		if v > best[1]:
+			best = [three, v]
+	if best[1] >= 0:
+		return best[0]
+	var p := DraftPay.payment(s, {DraftPay.ANY: DraftCaps.CORE})
+	var mix: Dictionary = p.use
+	if p.unknown > 0:
+		mix.metal = mix.get("metal", 0) + p.unknown
+	return mix
 
 
 ## The best single play of these cards on `st`'s display, [cards, score]: cards added one by one, the best first,

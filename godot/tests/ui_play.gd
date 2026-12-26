@@ -564,6 +564,7 @@ func _draft(app: App) -> void:
 			check(Mat.caps_on(Game.state) == [cap] and Game.state.elements.is_empty(), "draft: the capstone activated, its elements paid (%s)" % cap)
 			for c in app.get_children().filter(func(c): return c is CardPick):  # its button's choice, not made
 				c.free()
+			Game.state.draft.erase("press")
 			check(app.get_children().any(func(c): return c is CapConfirm), "draft: its window flies")
 			app.panel_node._redraw()
 			check(app.panel_node.chip_nodes["cap:" + cap].modulate.a == 0.0, "draft: its icon on the mat waits for it")
@@ -943,8 +944,69 @@ func _draft(app: App) -> void:
 	check(await _until(func(): return _find_meta(app, "draft:board") != null), "galactic: then the board, never stuck on the mat")
 	app.end_run()
 	await get_tree().process_frame
+	await _draft_core(app)
 	await _draft_ecosystem(app)
 	finished.draft = true
+
+
+## Space Station's Core through the screen: 3 elements tapped in its window, one put back, a "?" for a colour
+## not held; Activate; the Supply Drop, then the card to turn silver, each in its window.
+func _draft_core(app: App) -> void:
+	Game.start_draft()
+	Game.state.draft.opts[0] = "Space Station"
+	Draft.begin(Game.state, "Space Station")
+	while Draft.phase(Game.state) == "packs":
+		Game.draft_do(DraftPacks.open_start_pack)
+	Draft.welcome(Game.state)
+	var s := Game.state
+	s.draft.merge({"nodes": [], "badges": []}, true)
+	Game.start_draft_check()
+	app.open_panel("drawer")
+	await _until(func(): return app.hand_mat() != null and not _busy(app))
+	for c in app.get_children().filter(func(c): return c is OrderInfo or c is ParchDialog or c is Shutter):
+		c.queue_free()
+	await get_tree().process_frame
+	s.elements = {"metal": 1.0, "earth": 5.0}
+	s.emptyElements = 1
+	var dm: DisplayMatScreen = app.panel_node
+	dm._redraw()
+	dm.buttons._capstone_tap("Space Station")
+	var win: CapConfirm = app.get_children().filter(func(c): return c is CapConfirm)[-1]
+	var act: Control = win.get_node("Window/Content/ActRow/Activate")
+	var tap := func(tag: String) -> void:
+		_find_meta(win, tag).gui_input.emit(_release())
+		await get_tree().process_frame
+	act.gui_input.emit(_release())
+	check(Mat.caps_on(s).is_empty(), "core: Activate does nothing with no elements chosen")
+	for su in ["metal", "earth", "reactive"]:
+		await tap.call("core:pick:" + su)
+	check(win.mix == ["metal", "earth", "reactive"] and win.short.is_empty() and win.get_node("Window/Content/Effects").get_child_count() == 3, "core: 3 elements chosen, a line for each (%s)" % [win.mix])
+	await tap.call("core:pick:earth")
+	check(win.mix.size() == 3, "core: a 4th isn't taken")
+	await tap.call("core:slot2")
+	check(win.mix == ["metal", "earth"] and act.modulate.a < 1.0, "core: a tap on a place takes it out")
+	await tap.call("core:pick:organic")
+	act.gui_input.emit(_release())
+	check(DraftCaps.core(s) == {"metal": 1, "earth": 1, "organic": 1} and s.elements == {"earth": 4.0} and int(s.emptyElements) == 0, "core: paid, the ? for the colour not held (%s)" % [s.elements])
+	var picks := func() -> Array: return app.get_children().filter(func(c): return c is CardPick and not c.is_queued_for_deletion())
+	check(picks.call().size() == 1 and s.draft.press.id == "Space Station", "core: its Supply Drop to choose")
+	var drop: String = DraftCaps.press_cards(s)[0]
+	picks.call()[-1]._take(drop)
+	await get_tree().process_frame
+	check(s.mat.has(drop) and s.draft.press.id == "Silver" and picks.call().any(func(c): return c.deck == "press"), "core: then a card to turn silver, in its own window")
+	var plain: String = DraftCaps.press_cards(s)[0]
+	picks.call().filter(func(c): return c.deck == "press")[-1]._take(plain)
+	await get_tree().process_frame
+	check(Mat.level(s, plain) == 1 and not s.draft.has("press"), "core: silver, and nothing left to choose")
+	await _until(func(): return not app.get_children().any(func(c): return c is CapConfirm or c is CardPick))
+	dm._redraw()
+	_find_meta(dm, "mat:ability").gui_input.emit(_release())
+	var pops := app.get_children().filter(func(c): return _find_meta(c, "ability:pop") != null)
+	check(pops.size() == 1, "core: a tap on its icon says what it does now")
+	for c in pops:
+		c.free()
+	app.end_run()
+	await get_tree().process_frame
 
 
 ## Ecosystem's two abilities in a challenge played through the screen: 1 more discard, its button

@@ -201,7 +201,10 @@ func _show_costs(name: String) -> void:
 		c.queue_free()
 	var on_offer: bool = Draft.on(Game.state) and Draft.phase(Game.state) == "cards" and Game.state.draft.opts.has(name)
 	var short: Array = DraftPay.short_suits(Game.state, name) if on_offer else []
-	for su in (mine.pips if mine else []) if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(name, []):  # Draft & Craft: a card costs its icons
+	var pips: Array = mine.pips if mine else []
+	if mine and Mat.is_capstone(mine) and Draft.on(Game.state):  # Space Station's: any
+		pips = DraftPay.cap_suits(Game.state, name)
+	for su in pips if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(name, []):  # Draft & Craft: a card costs its icons
 		var cb := _cost_badge(su)
 		if short.has(su) or not Draft.on(Game.state) and side and not plain and not Catalog.owns(Game.state, name) and not Game.suit_held(su):  # never on a card you own (the user, 2026-11-24), but Draft & Craft's upgrades cost too
 			cb.modulate.a = 0.35  # none of this suit held
@@ -468,6 +471,9 @@ static func _cost_badge(su: String) -> Panel:
 	var b := Panel.new()
 	b.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	b.custom_minimum_size = Vector2(60, 60)
+	if su == DraftPay.ANY:
+		b.add_child(MatChoice.price_disc(su, 60))
+		return b
 	SuitSpend.on_tap(b, su)  # the suit and its elements (the user, 2026-11-26)
 	b.add_child(Tok.icon("suitdisc:" + su, 60))  # the suit disc (the user, 2026-11-28)
 	return b

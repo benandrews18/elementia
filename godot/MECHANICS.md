@@ -691,7 +691,7 @@ Draft & Craft only. Until a step is built, the older rows above (F2 on) say what
 | Ecosystem | The cards in your discard pile score half their points, silver and growth counted, the sum rounded up, before the multiplier (the user, 2026-12-25; was +1 multiplier for each tier 1 card there). +1 discard each challenge (2026-12-24). Never offered Wormhole: it leaves no discard pile. | The discard pile's Forest icons count in the display's Forest combo for the rest of the challenge, cards discarded later too (the user, 2026-12-24; was take back 3). |
 | Fruit Cake | [Water], [Sugar] and [Furnace] are always included in recipes (all recipes; the icons in the text). | "Layer Cake": complete recipes score x3 instead of x2 this challenge (the user, 2026-12-24; was 2 ingredients into the hand). |
 | Metropolis, "Rent" | Each building on your mat pays every element on its card, right after the count, won or lost (the user, 2026-12-20; was 1). | 1 extra slot this challenge. |
-| Space Station, "Magnetic" | After your first hand, Metal cards are drawn first; +1 multiplier for each Metal card displayed (the user, 2026-12-20: it scored far too little). | Choose 1 of 3 Tier III cards (20-29 points, never Cruise Ship) to play this challenge, never kept (was any card). |
+| Space Station, "The Core" | Its button costs any 3 elements; each colour paid adds its own effect this challenge (table in BALANCE.md "Space Station"; the user, 2026-12-25). | Play 1 of 3 Tier III cards (20-29 points, never Cruise Ship) this challenge, never kept. |
 
 - **Homestead's growth** is added after silver or gold, never multiplied by them (a complete recipe still doubles it).
 - **Rent**: Log Cabin, Building, Lighthouse, Skyscraper, Library, Museum, University; no limit (the user: a board of buildings isn't
@@ -699,8 +699,6 @@ Draft & Craft only. Until a step is built, the older rows above (F2 on) say what
   the start (the user). Where the capstone is chosen, the 7 pictures show under Metropolis; no mark on the cards in the run (the user).
 - **Space Station's random cards**: any card but capstones, tier 3 from the first challenge too. Only ones that fit, not in your deck or on the
   mat; it stays for that challenge, and is a play of its own. Late-game cards only if seen (**assumed**).
-- **Magnetic** leaves the first hand random: with 7 Metal cards every first hand would be the same. Eclipse (your main color scores 0) and
-  Day-Old (last challenge's cards score 0) are its weakness, on purpose.
 - **Fruit Cake** (**assumed**): recipes only, not ingredient combos. A card complete without any of its ingredients on the mat scores x2; the
   bonus for a recipe made in one play still needs a real ingredient in that play.
 - **Telescope** (**assumed**): the capstone isn't counted, and a card a station's rule sets to 0 stays 0.
@@ -741,7 +739,7 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
      on a bare state, so it keeps Classic's and its goals don't move.
    - Where each one goes: Coral Reef, Ecosystem (`h.discards`) in the multiplier; Maglev Train through `Mat.mods()`; Fruit Cake in `Mat.is_complete`;
      Robot in `Draft.next_level` and the opening packs; Homestead and Rent after a challenge passed (beside Ore Cart, so the elements show in the same
-     throw; each of a random icon of its building); Space Station: `h.magnet`, set once the first hand is dealt, read by `Hand.draw`.
+     throw; each of a random icon of its building); Space Station: `s.draft.core` {colour: n}, the elements paid, read through `DraftCaps.core()` (nothing unless its button is on).
    - Homestead's growth: `s.grow` {card: points}, added last in `Mat.card()`; `drop_card` clears it.
    - The icon at the top left shows what it gives now ("+3"), dim when nothing.
    - Choosing at the start: both effects under each capstone, short; Metropolis' 7 pictures.

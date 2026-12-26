@@ -1465,6 +1465,48 @@ func _new_badges(hs: Callable, row: Callable, cards: Array, two_parts: String) -
 	check(DraftPay.activate(re, "Robot") and re.elements.size() == 1 and DraftPay.cap_price("Robot").has(re.elements.keys()[0]) and paid_n > 1 and re.elements.values()[0] == 1, "badges: Recharge, 1 of the elements paid back")
 
 
+## Space Station's Core (BALANCE.md "Space Station"): what each colour does at 1, 2 and 3 paid.
+func _core_tests(cp: Callable, plain_cards: Array) -> void:
+	var row := func(n): return Catalog.mat_card(n)
+	var of := func(su: String, tier: String) -> String: return plain_cards.filter(func(n): return row.call(n).pips == [su] and row.call(n).tier == tier)[0]
+	var tiers: Array = DraftCaps.TIERS.map(func(t): return plain_cards.filter(func(n): return row.call(n).tier == t)[0])
+	var on := func(mix: Dictionary, mat: Array, more := {}) -> Dictionary:
+		var c: Dictionary = cp.call("Space Station")
+		c.items = ["Space Station"] + tiers + mat
+		c.merge({"mat": mat, "matPlays": [mat], "elements": {}, "capsOn": ["Space Station"], "hand": {"hand": [], "deck": [], "discards": [], "tosses": 1}}, true)
+		c.draft.core = mix
+		return c.merged(more, true)
+	var mats: Array = plain_cards.filter(func(n): return row.call(n).pips.has("reactive")).slice(0, 4)
+	check(DraftCaps.core(on.call({"earth": 1}, [], {"capsOn": []})).is_empty(), "core: nothing before the button")
+	check(DraftPay.cap_price("Space Station") == {DraftPay.ANY: 3} and Mat.card(on.call({"earth": 2, "metal": 1}, []), "Space Station").pips.count("earth") == 2, "core: any 3 elements, its icons those paid")
+	for n in [1, 2, 3]:
+		var ea: Dictionary = on.call({"earth": n}, [])
+		ea.hand.discards = tiers
+		check(DraftCaps.points(ea) == ceili(tiers.slice(0, n).reduce(func(a, x): return a + row.call(x).points, 0.0) / 2.0), "core: Earth %d, the discard pile at half up to tier %d" % [n, n])
+		var me: Dictionary = on.call({"metal": n}, [])
+		me.hand.hand = tiers
+		check(DraftCaps._plain(me) == tiers.slice(0, n), "core: Metal %d, a card up to tier %d" % [n, n])
+		var re: Dictionary = on.call({"reactive": n}, mats)
+		check(DraftCaps.rent(re).size() == [1, 2, 4][n - 1] and re.elements == {"reactive": float([1, 2, 4][n - 1])} and DraftCaps.rent(re).is_empty(), "core: Reactive %d, back once, of 4 cards" % n)
+		var org: String = of.call("organic", "COMPONENT")
+		var ear: String = of.call("earth", "COMPONENT")
+		var gr: Dictionary = on.call({"organic": n}, [org, ear])
+		DraftCaps.grow(gr)
+		check(gr.get("grow", {}).is_empty(), "core: Organic, nothing grown before the score is recorded")
+		DraftCaps.after(gr)
+		check(gr.grow == [{org: 1}, {org: 1, ear: 1}, {org: 2, ear: 2}][n - 1], "core: Organic %d, growth %s" % [n, gr.grow])
+	var shown: Array = mats.map(row)
+	check(DraftCaps.mult(on.call({"reactive": 3}, mats), shown) == 4 and DraftCaps.mult(on.call({"reactive": 2, "earth": 1}, mats), shown) == 0, "core: 3 of a colour, +1 multiplier a card of it")
+	var pr: Dictionary = on.call({"metal": 1, "earth": 2}, [])
+	pr.hand.hand = [tiers[0]]
+	DraftCaps.press(pr, "Space Station")
+	DraftCaps.press_done(pr)
+	check(pr.draft.has("press"), "core: left for the title, the pick is still owed")
+	check(pr.draft.press.id == "Space Station" and DraftCaps.press_pick(pr, DraftCaps.press_cards(pr)[0]) and pr.draft.press.id == "Silver" and DraftCaps.must_pick(pr)
+		and DraftCaps.press_pick(pr, tiers[0]) and Mat.level(pr, tiers[0]) == 1 and not pr.draft.has("press"), "core: the Supply Drop, then a card to turn silver")
+	check(Data.t("DRAFT_CORE").values().all(func(l): return l.size() == 3) and DraftCaps.core_lines({"metal": 1, "earth": 2}).size() == 2, "core: a line for every amount")
+
+
 ## Draft & Craft's score badges (core/badges.gd): each alone, on a mat it
 ## suits, scores more than no badge.
 func _badge_tests() -> void:
@@ -1819,6 +1861,8 @@ func _badge_tests() -> void:
 	home.mat = [gh]
 	var gh_pts: float = Mat.card(home, gh).points
 	check(DraftCaps.grow(home) == [gh] and DraftCaps.grow(home).is_empty(), "capstone: Homestead, every card displayed grows, once a challenge")
+	check(Mat.card(home, gh).points == gh_pts, "capstone: Homestead, the count's own score never has the growth")
+	DraftCaps.after(home)
 	home.ups = {gh: 1}
 	check(Mat.card(home, gh).points == row.call(gh).points * 2 + 1 and gh_pts == row.call(gh).points, "capstone: Homestead, +1 for good after a challenge, never doubled by silver")
 	var eco: Dictionary = cp.call("Ecosystem")
@@ -1846,16 +1890,10 @@ func _badge_tests() -> void:
 	city.mat = [bld]
 	city.elements = {}
 	var paid := DraftCaps.rent(city)
-	check(paid == [[bld, Mat.card(city, bld).pips]] and city.elements.values().reduce(func(a, n): return a + n, 0.0) == Mat.card(city, bld).pips.size() and DraftCaps.rent(city).is_empty() and DraftCaps.after(city).is_empty(), "capstone: Metropolis, rent: every element on each building, once a challenge")
-	var mag: Dictionary = cp.call("Space Station")
-	var metals: Array = ["Magnet", "Engine", "Water"].map(func(n): return Catalog.mat_card(n))
-	check(DraftCaps.mult(mag, metals) == metals.filter(func(c): return c.pips.has("metal")).size() and DraftCaps.mult(mag, metals) >= 1, "capstone: Space Station, +1 multiplier a Metal card displayed")
+	check(paid == [[bld, Mat.card(city, bld).pips]] and city.elements.values().reduce(func(a, n): return a + n, 0.0) == Mat.card(city, bld).pips.size() and DraftCaps.rent(city).is_empty(), "capstone: Metropolis, rent: every element on each building, once a challenge")
+	_core_tests(cp, plain_cards)
 	var cruise := range(400).filter(func(_i): return DraftPacks.rare_ok("Cruise Ship")).size()
 	check(cruise > 80 and cruise < 200 and DraftPacks.rare_ok("Engine"), "draft: Cruise Ship offered at its own lower chance (35%), others always")
-	var mh := Hand.deal(mag)
-	var metal_left: Array = mh.deck.filter(func(n): return Mat.card(mag, n).pips.has("metal"))
-	Hand.draw(mh, 1)
-	check(metal_left.is_empty() or Mat.card(mag, mh.hand[-1]).pips.has("metal"), "capstone: Space Station, Metal cards drawn first after the first hand")
 	var lean := {}
 	for i in 300:
 		var ls: Dictionary = cp.call("Fruit Cake")
@@ -1936,7 +1974,9 @@ func _badge_tests() -> void:
 	var me_slots: int = Mat.layout([], 0, Mat.mods(me)).kinds.count("full")
 	check(DraftPay.activate(me, "Metropolis") and Mat.layout([], 0, Mat.mods(me)).kinds.count("full") == me_slots + 1, "capstone button: Metropolis, 1 extra slot")
 	var ss: Dictionary = press.call("Space Station")
-	check(DraftPay.activate(ss, "Space Station") and DraftCaps.press_cards(ss).size() == 3 and DraftCaps.press_cards(ss).all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and Catalog.mat_card(n).points <= 29), "capstone button: Space Station, 3 tier III cards to choose")
+	ss.elements = {"earth": 2.0, "reactive": 1.0}
+	check(not DraftPay.activate(ss, "Space Station") and not DraftPay.activate(ss, "Space Station", {"earth": 2}) and not DraftPay.activate(ss, "Space Station", {"metal": 3}) and ss.elements.size() == 2, "capstone button: Space Station, 3 elements it can pay, no fewer")
+	check(DraftPay.activate(ss, "Space Station", {"earth": 2, "reactive": 1}) and ss.elements.is_empty() and DraftCaps.press_cards(ss).size() == 3 and DraftCaps.press_cards(ss).all(func(n): return Data.t("ITEM_TIER")[n] == "CREATION" and Catalog.mat_card(n).points <= 29), "capstone button: Space Station, 3 tier III cards to choose")
 	var vis: String = DraftCaps.press_cards(ss)[0]
 	check(DraftCaps.press_pick(ss, vis) and ss.mat == [vis] and not ss.items.has(vis) and Mat.on_mat(ss).any(func(c): return c.name == vis), "capstone button: Space Station, played at once, never the deck's")
 	# Step 4: late-game cards once seen in Classic or Hard, whatever the capstone; element draws at random, no tier 1.

@@ -30,6 +30,8 @@ static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 		return null
 	if lv < 0:
 		lv = level(s, name)
+	if name == "Space Station" and not DraftCaps.core(s).is_empty():  # its icons: the elements paid
+		return c.merged({"pips": DraftCaps.core_suits(s)}, true)
 	var bonus := int(Util.get_or(s, "cardBonus", {}).get(name, 0))
 	var mark: String = Util.get_or(s, "marks", {}).get(name, "")
 	var gains: Array = Util.get_or(s, "gains", {}).get(name, [])

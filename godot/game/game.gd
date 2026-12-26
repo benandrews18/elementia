@@ -578,6 +578,7 @@ func finish_draft_check() -> Array:
 		Hand.hibernate(state.hand, state)
 	state.erase("hand")
 	DraftRace.record(state, total)
+	DraftCaps.after(state)
 	var got := Draft.finish(state, tier)
 	_changed()
 	return got

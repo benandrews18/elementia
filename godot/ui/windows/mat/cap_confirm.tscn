@@ -45,6 +45,20 @@ text = "What it does."
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="Effects" type="VBoxContainer" parent="Window/Content"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Picks" type="HBoxContainer" parent="Window/Content"]
+visible = false
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
 [node name="ActRow" type="HBoxContainer" parent="Window/Content"]
 layout_mode = 2
 mouse_filter = 2

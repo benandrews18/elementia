@@ -2105,8 +2105,8 @@
    "button": "Expansion: +1 extra display slot this challenge."
   },
   "Space Station": {
-   "always": "Magnetic: Metal cards are drawn first, after your first hand. +1 multiplier for each Metal card displayed.",
-   "button": "Supply Drop: Choose 1 of 3 Tier 3 cards to play this challenge."
+   "always": "The Core: Pay any 3 elements for your button. Each colour adds its own effect this challenge.",
+   "button": "Supply Drop: Play 1 of 3 Tier 3 cards this challenge."
   }
  },
  "DRAFT_BUILDINGS": ["Log Cabin", "Building", "Lighthouse", "Skyscraper", "Library", "Museum", "University"],
@@ -2187,6 +2187,12 @@
   {"id": "space_dock", "name": "Space Dock", "emoji": "galactic:space_dock", "cards": 0, "text": "+1 badge slot. Start each challenge with 1 card fewer."}
  ],
  "LIVING": ["Seaweed", "Tree", "Apple", "Banana", "Sunflower", "Grain", "Yeast", "Plant Fiber", "Egg", "DNA", "Life", "Salmon", "Orca", "Chicken", "Cow", "Deer", "Dinosaur"],
+ "DRAFT_CORE": {
+  "metal": ["1 Tier 1 card turns Silver-Plated.", "1 Tier 1 or 2 card turns Silver-Plated.", "1 card turns Silver-Plated. +1 multiplier for each Metal card."],
+  "earth": ["Discarded Tier 1 cards score half.", "Discarded Tier 1 and 2 cards score half.", "Discarded cards score half. +1 multiplier for each Earth card."],
+  "organic": ["Organic cards gain +1 point permanently.", "All cards gain +1 point permanently.", "All cards gain +2 points permanently. +1 multiplier for each Organic card."],
+  "reactive": ["+1 Reactive for every 3 displayed.", "+1 Reactive for every 2 displayed.", "+1 Reactive for each one displayed. +1 multiplier for each Reactive card."]
+ },
  "BADGES": [
   {"id": "high_tide", "station": "The Ocean", "cost": ["organic", "earth"], "name": "High Tide", "kind": "hand", "text": "Start each challenge with 2 more cards."},
   {"id": "low_tide", "station": "The Ocean", "cost": ["earth", "earth"], "name": "Low Tide", "kind": "hand", "text": "1 more discard per challenge."},

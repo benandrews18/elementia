@@ -355,7 +355,7 @@ func _grow_show(mat: DisplayMatScreen, grown: Array) -> void:
 			continue
 		var num: Label = card.get_node_or_null("Badge/Num")
 		if num and num.text.is_valid_int():
-			num.text = str(int(num.text) + DraftCaps.GROW * (2 if card.opts.get("complete") else 1))
+			num.text = str(int(num.text) + DraftCaps.grows_by(Game.state) * (2 if card.opts.get("complete") else 1))
 		MatCount.bounce(card.get_node_or_null("Badge"), 1.5)
 	await get_tree().create_timer(0.6, false).timeout
 

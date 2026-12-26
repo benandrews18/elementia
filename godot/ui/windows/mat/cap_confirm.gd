@@ -10,6 +10,7 @@ const LAND_TIME := 0.4
 var cap := ""
 var over := 0.0  # the button's top on the screen
 var short: Array = []  # the suits it costs that you're short of
+var mix: Array = []  # Space Station's: the elements chosen so far, any 3
 
 
 static func show_for(on: Control, nm: String, y: float) -> CapConfirm:
@@ -29,12 +30,74 @@ func _ready() -> void:
 	short = DraftPay.lacks(Game.state, DraftPay.cap_price(cap))
 	$Window/Content/ActRow/Activate.modulate.a = 1.0 if short.is_empty() else 0.4
 	$Window/Content/ActRow/Activate.set_meta("cmp", "cap:activate")
+	if DraftPay.cap_price(cap).has(DraftPay.ANY):
+		max_width = 350.0  # each line on one row, so it stays over the button
+		_show_mix()
+		super()
+		return
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(cap, []):
 		var ic := Tok.icon("suitdisc:" + su, 30)
 		ic.custom_minimum_size = Vector2(30, 30)
 		ic.modulate.a = 0.35 if short.has(su) else 1.0
 		$Window/Content/ActRow/Suits.add_child(ic)
 	super()
+
+
+## The Core's choice: a tap on an element puts it in the next of the 3 places, a tap on a place takes it
+## out. The lines over them say what this mix does (DraftCaps.core_lines).
+func _show_mix() -> void:
+	const PICK := 40.0
+	var s := Game.state
+	var content: Control = $Window/Content
+	for box in [content.get_node("Effects"), content.get_node("Picks"), content.get_node("ActRow/Suits")]:
+		box.visible = true
+		for c in box.get_children():
+			c.visible = false  # freed after this tap, not inside it
+			c.queue_free()
+	for line in DraftCaps.core_lines(DraftPay.counted(mix)):
+		var l := Tok.label(line, 13, Tok.PARCH_TEXT, 700)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size.x = max_width - 2 * content.position.x
+		content.get_node("Effects").add_child(l)
+		EffectText.of(l)
+	var pay := DraftPay.payment(s, DraftPay.counted(mix))
+	for su in Data.t("ELEMENT_SUIT_LABEL").keys() + ["?"]:
+		var left := int(Util.get_or(s, "emptyElements", 0)) - int(pay.unknown) if su == "?" else int(Catalog.count(s, su)) - int(pay.use.get(su, 0))
+		if su == "?" and int(Util.get_or(s, "emptyElements", 0)) == 0:
+			continue
+		var can: bool = left > 0 if su == "?" else mix.size() < DraftCaps.CORE and DraftPay.lacks(s, DraftPay.counted(mix + [su])).is_empty()
+		var b := _disc(StationScreen.unknown_ring(PICK) if su == "?" else Tok.icon("suitdisc:" + su, PICK), PICK, 1.0 if can else 0.35)
+		b.add_child(StationScreen.count_bubble(left, Vector2(PICK - 14, -6), 1.2))
+		b.set_meta("cmp", "core:pick:" + su)
+		if su != "?" and can:  # a "?" pays for a colour you're out of
+			b.gui_input.connect(func(ev): if Tap.tap(ev): _mix(mix + [su]))
+		content.get_node("Picks").add_child(b)
+	for i in DraftCaps.CORE:
+		var full := i < mix.size()
+		var b := _disc(MatChoice.price_disc(mix[i] if full else DraftPay.ANY, 30), 30, 1.0 if full else 0.35)
+		b.set_meta("cmp", "core:slot%d" % i)
+		if full:
+			b.gui_input.connect(func(ev): if Tap.tap(ev): _mix(mix.slice(0, i) + mix.slice(i + 1)))
+		content.get_node("ActRow/Suits").add_child(b)
+	short = [] if mix.size() == DraftCaps.CORE else [DraftPay.ANY]
+	$Window/Content/ActRow/Activate.modulate.a = 1.0 if short.is_empty() else 0.4
+
+
+func _mix(to: Array) -> void:
+	Sfx.play("pick")
+	mix = to
+	_show_mix()
+
+
+func _disc(c: Control, px: float, alpha: float) -> Control:
+	var hold := Control.new()
+	hold.custom_minimum_size = Vector2(px, px)
+	hold.size_flags_vertical = SIZE_SHRINK_CENTER
+	Juice._ignore_mouse(c)
+	c.modulate.a = alpha
+	hold.add_child(c)
+	return hold
 
 
 func _layout() -> void:

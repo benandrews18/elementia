@@ -80,7 +80,7 @@ const CAP_STEP := deg_to_rad(46)  # between its suits, round it
 func _capstone(y: float) -> void:
 	var nm := DraftPay.button_cap(Game.state)
 	var active := Mat.caps_on(Game.state).has(nm)
-	var suits: Array = Data.t("ITEM_SUIT_COST_TABLE").get(nm, [])
+	var suits: Array = DraftPay.cap_suits(Game.state, nm)
 	var short := DraftPay.lacks(Game.state, DraftPay.cap_price(nm))
 	var d := StationScreen.SUIT_D
 	var mid := Vector2(mat.size.x / 2, y - CAP_UP + CAP_D / 2)
@@ -102,7 +102,7 @@ func _capstone(y: float) -> void:
 	rim.set_meta("cmp", "mat:capstone:rim")
 	mat.body.add_child(rim)
 	for i in suits.size():
-		var ring := Tok.icon("suitdisc:" + suits[i], d)
+		var ring := MatChoice.price_disc(suits[i], d)
 		ring.position = mid + Vector2.DOWN.rotated(((suits.size() - 1) / 2.0 - i) * CAP_STEP) * ((CAP_D + 8 + d) / 2 - CAP_LAP) - Vector2.ONE * d / 2
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.modulate.a = 0.35 if short.has(suits[i]) and not active else 1.0
@@ -139,7 +139,7 @@ func _capstone_tap(nm: String) -> void:
 	var at := DisplayMatScreen.find_cmp(mat.body, "mat:capstone")
 	var d := CapConfirm.show_for(App.current, nm, App.current.local_rect(at.get_global_rect()).position.y)
 	d.pressed.connect(func(b): if b == "Activate" and d.short.is_empty():
-		if not mat.activate(nm, d):
+		if not mat.activate(nm, d, DraftPay.counted(d.mix)):
 			d.close()
 			mat.show_toast("Nothing for %s to do right now." % nm))
 

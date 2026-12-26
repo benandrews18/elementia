@@ -55,7 +55,6 @@ static func deal(s: Dictionary) -> Dictionary:
 	if flood:  # ... and shuffled into the rest of the deck
 		for i in FLOOD_DECK:
 			h.deck.insert(int(floor(Rng.next() * (h.deck.size() + 1))), "Flood %d" % (FLOOD_HAND + 1 + i))
-	DraftCaps.magnet(s, h)  # Space Station: from now on Metal cards first
 	if Badges.has(s, "savings_bank"):  # the elements held as it starts
 		h.bank = s.get("elements", {}).values().reduce(func(a, n): return a + int(n), 0)
 	if Badges.has(s, "shooting_star") and not (h.hand + h.deck).is_empty():  # its x3 card, this challenge
@@ -77,9 +76,7 @@ static func _shuffled(a: Array) -> Array:
 static func draw(h: Dictionary, n: int) -> int:
 	var k := mini(n, mini(most() - h.hand.size(), h.deck.size()))
 	for i in k:
-		var metal: Array = h.get("metal", [])  # Space Station's magnet (DraftCaps.magnet)
-		var at: int = h.deck.find(h.deck.filter(func(x): return metal.has(x))[0]) if h.deck.any(func(x): return metal.has(x)) else 0
-		h.hand.append(h.deck.pop_at(at))
+		h.hand.append(h.deck.pop_front())
 	return k
 
 

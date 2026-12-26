@@ -17,7 +17,7 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
 - [x] **2. The Station Shop, the screen** (done 2026-12-25, published with step 1): `ui/screens/mat/mat_shop.gd`; also buying more than one pack after an ordinary challenge, their prices on them. Simulated with tier III at 2 (24 runs, `--spend all`): 13.3 challenges (14.2 with 3, within chance), 20 packs a run (was 16), deck 21 (was 18), elements left 5, never an offer out of reach. Maglev Train the quickest again (8), Homestead the slowest (16). For the user to try: longer turns?
 - [x] **3. Badges** (done 2026-12-25): the 9 replacements; a held badge that's gone stays till its run ends (`gone` in the data). Overload is never offered to Ecosystem. Art still to make: `assets/badges/prompts.md`.
 - [x] **4. Robot** (33% silver for every card of the run: offered, the starting packs', the board's) and **Ecosystem** (discards at half) (done 2026-12-25; numbers below).
-- [ ] **5. Space Station:** paying any 3 elements (a picker by the button that shows what the mix will do), the 4 effects,
+- [x] **5. Space Station** (done 2026-12-26; numbers in "Space Station simulated"): paying any 3 elements (a picker by the button that shows what the mix will do), the 4 effects,
   3 of a kind.
 - [ ] **6. Galactic station cards:** one for each station.
 - [ ] **7. Blueprints:** (goal: the capstone's own station's set, displayed together) parts marked on cards, the To-Do list with ticks, the gold capstones, the x2 display. First
@@ -66,6 +66,9 @@ combinations). Supply Drop is always the same: 1 of 3 Tier 3 cards, this challen
   3 of a kind also +1 multiplier for each card of that colour displayed.
 - Watch: 3 Reactive with 6 displayed pays 3 and gives 6 back (the user: a deck built for it should pay off). Metal, Organic and Reactive add nothing to the challenge
   they're paid in.
+- Built (2026-12-25), small rules settled on the way: "?" pays for a colour you're out of, you choose which; its icons are the 3
+  elements paid; the Supply Drop comes first, then Metal's card; the button works even with no card to drop or to turn silver; a
+  visiting Reactive card counts for Reactive, but doesn't grow. Texts: `DRAFT_CORE` in the data.
 - Dropped: other capstones' abilities; a Core that charges; its colour chosen at the start; Supply Drop recoloured or offering 5.
 
 ## Other capstones
@@ -176,6 +179,34 @@ Decided (the user, 2026-12-25): as the planets that change colours, but the stat
 | Challenges to 50,000 | 13.7 | 14.2 (chance could explain it) |
 
 Watch: more than one pack a challenge makes turns longer. To play before tuning.
+
+## Robot and Ecosystem simulated (2026-12-26)
+12 runs each before and after, the same seeds.
+
+| | Robot before | Robot after | Ecosystem before | Ecosystem after |
+|---|---|---|---|---|
+| Challenges to 50,000 | 17.2 | 13.5 | 13.8 | 14.0 |
+| Quarks after 8 challenges (middle run) | 4,700 | 11,400 | 16,500 | 9,200 |
+| Stations lost | 43% | 14% | 8% | 12% |
+
+- Robot was the slowest; now it's with the others. Ecosystem: the same length, a slower start (12 runs: could be chance). Look again in step 8.
+- The simulator left out what is paid after the count (Metropolis' rent, Homestead's growth) until 2026-12-26: both are better than
+  every number above says.
+
+## Space Station simulated (2026-12-26)
+24 runs before and after, the same seeds.
+
+| | Before | After |
+|---|---|---|
+| Challenges to 50,000 | 15.9 | 15.6 |
+| Quarks after 8 challenges (middle run) | 7,600 | 10,300 |
+| Stations lost | 24% | 19% |
+| Button used, share of challenges | 42% | 74% |
+
+- Stronger in the middle of a run, hardly shorter: still slower than the others (13 to 14). The simulator pays 3 of one colour whenever
+  it can and never weighs a mix, nor what Metal, Organic and Reactive bring later: a player should do better. To settle in step 8, after playing it.
+- With 3 of one colour paid, its 3 icons count for that colour's combo too.
+- Found here: growth was scored in the challenge it came from (Homestead too, since 2026-12-20). Fixed: it counts from the next one.
 
 ## Also measured
 - Elements: about 5 a turn earned, 2 to 4 spent; 5 held at challenges 1-3, 8 at 4-6, 11 at 7-9, 18 at 10-13.

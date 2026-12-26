@@ -8,6 +8,8 @@
 - Coral Reef: 1 more draw each challenge.
 - Robot: 33% of the cards you find are silver, your starting cards too.
 - Ecosystem: the cards in your discard pile score half their points (it was +1 multiplier for each Tier 1 card there).
+- Space Station: its button costs any 3 elements, and the ones you choose decide what else it does. Metal turns a card silver, Earth scores your discard pile, Organic grows your cards for good, Reactive gives elements back. 3 of one colour is the strongest, and adds +1 multiplier for each card of that colour.
+- Homestead: cards grow after your score is recorded, so you get exactly the Quarks the count shows (it could be a few more).
 - 9 new badges, in place of 9 old ones (a run you've already started keeps the ones it has):
   - Botanical Beach (Ocean): living things score +5 points.
   - Overload (Power Plant): +5 multiplier, but no discards.

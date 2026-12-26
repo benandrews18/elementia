@@ -152,7 +152,8 @@ static func sell(s: Dictionary, names: Array) -> Array:
 const ANY := "any"  # a price's "suit" that every element pays
 
 
-static func _count(suits: Array) -> Dictionary:
+## Suits as a price, {suit: n}.
+static func counted(suits: Array) -> Dictionary:
 	var need := {}
 	for su in suits:
 		need[su] = need.get(su, 0) + 1
@@ -161,18 +162,18 @@ static func _count(suits: Array) -> Dictionary:
 
 ## A badge's own 2 elements, {suit: n}; anything else on offer (a card): nothing.
 static func price(name: String) -> Dictionary:
-	return _count(Data.t("BADGE_BY_ID").get(name, {}).get("cost", []))
+	return counted(Data.t("BADGE_BY_ID").get(name, {}).get("cost", []))
 
 
 ## A pack's set price, {suit: n}, by its tier. I: 1 element, any. II: 1 of its colour (a station's: its main
 ## one). III: 2 of its colour (a station's: 1 of each of its two). Tier IV and galactic: 1 of each.
 static func pack_price(s: Dictionary, pack: Dictionary) -> Dictionary:
 	if not pack.kind in ["suit", "station"]:
-		return _count(Data.t("ELEMENT_SUIT_LABEL").keys())
+		return counted(Data.t("ELEMENT_SUIT_LABEL").keys())
 	match DraftPacks.tier_of(s, pack):
 		1: return {ANY: 1}
 		2: return {pack.name if pack.kind == "suit" else station_suits(pack.name)[0]: 1}
-	return {pack.name: 2} if pack.kind == "suit" else _count(Data.t("DRAFT_PACK_SUITS")[pack.name])
+	return {pack.name: 2} if pack.kind == "suit" else counted(Data.t("DRAFT_PACK_SUITS")[pack.name])
 
 
 static func can_open(s: Dictionary, pack: Dictionary) -> bool:
@@ -227,12 +228,22 @@ static func spend(s: Dictionary, need: Dictionary) -> void:
 		s.emptyElements = int(s.emptyElements) - p.unknown
 
 
-## What a capstone costs to activate, {suit: n}: its usual suit cost (the user, 2026-12-04).
+## What a capstone costs to activate, {suit: n}: its usual suit cost (the user, 2026-12-04); Space Station any 3.
 static func cap_price(name: String) -> Dictionary:
+	if name == "Space Station":
+		return {ANY: DraftCaps.CORE}
 	var need := {}
 	for su in Data.t("ITEM_SUIT_COST_TABLE").get(name, []):
 		need[su] = need.get(su, 0) + 1
 	return need
+
+
+## That price as discs to show: ANY for one of any colour; once paid, the Core's own.
+static func cap_suits(s: Dictionary, name: String) -> Array:
+	if not cap_price(name).has(ANY):
+		return Data.t("ITEM_SUIT_COST_TABLE").get(name, [])
+	var paid: Array = DraftCaps.core_suits(s)
+	return [ANY, ANY, ANY] if paid.is_empty() else paid
 
 
 ## An owned capstone's power for this challenge (the user, 2026-12-10): played
@@ -245,11 +256,18 @@ static func can_activate(s: Dictionary, name: String) -> bool:
 
 
 ## Paid: its points and icons count this challenge, and its button's action (DraftCaps.press).
-static func activate(s: Dictionary, name: String) -> bool:
+## mix: the elements chosen for a price of any (Space Station's Core), {suit: n}.
+static func activate(s: Dictionary, name: String, mix := {}) -> bool:
 	if not can_activate(s, name):
 		return false
-	var paid := payment(s, cap_price(name))
-	spend(s, cap_price(name))
+	var need := cap_price(name)
+	if need.has(ANY):
+		if mix.values().reduce(func(a, n): return a + n, 0) != need[ANY] or not lacks(s, mix).is_empty():
+			return false
+		need = mix
+		s.draft.core = mix.duplicate()
+	var paid := payment(s, need)
+	spend(s, need)
 	if Badges.has(s, "recharge"):  # of those paid, a "?" too
 		var back: Array = []
 		for su in paid.use:
@@ -262,7 +280,7 @@ static func activate(s: Dictionary, name: String) -> bool:
 				s.emptyElements = int(s.emptyElements) + 1
 			else:
 				Draft.give_element(s, su)
-	Draft.note(s, "activate", name)
+	Draft.note(s, "activate", name, [], {"mix": mix} if not mix.is_empty() else {})
 	s.capsOn = Util.get_or(s, "capsOn", []) + [name]
 	DraftCaps.press(s, name)
 	return true

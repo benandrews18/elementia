@@ -753,8 +753,8 @@ func _run_cap(page: Control) -> void:
 
 ## Activates a capstone for this challenge (DraftPay.activate): its button's window
 ## shrinks and flies onto its icon on the page's top edge (the user, 2026-12-24).
-func activate(nm: String, win: CapConfirm = null) -> bool:
-	if not Game.draft_do(DraftPay.activate, [nm]):
+func activate(nm: String, win: CapConfirm = null, mix := {}) -> bool:  # mix: as DraftPay.activate()'s
+	if not Game.draft_do(DraftPay.activate, [nm, mix]):
 		return false
 	_redraw()
 	if win:

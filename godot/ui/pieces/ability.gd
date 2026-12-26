@@ -112,8 +112,8 @@ static func _box_one(cap: String, kind: String, w: float) -> Panel:
 		p.add_child(inf)
 	if kind == "button":  # what it costs: its 3 elements in a row after the title
 		var hx := PAD + head.get_minimum_size().x + 6
-		for su in Data.t("ITEM_SUIT_COST_TABLE").get(cap, []):
-			var ic := Tok.icon("suitdisc:" + str(su), 20)
+		for su in DraftPay.cap_suits(Game.state, cap):
+			var ic := MatChoice.price_disc(su, 20)
 			ic.position = Vector2(hx, PAD - 4)
 			ic.set_meta("cmp", "ability:cost")
 			p.add_child(ic)
@@ -181,7 +181,7 @@ static func pop(icon: String, text: String, more := "") -> Control:
 	var tl := Tok.label(what, 15, Color.WHITE, 700)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var th := tl.get_theme_font("font").get_multiline_string_size(what, HORIZONTAL_ALIGNMENT_CENTER, W - 2 * PAD, 15).y + (28.0 if more != "" else 0.0)
+	var th := EffectText.text_h(what, W - 2 * PAD, 15, 0) + (28.0 if more != "" else 0.0)
 	tl.position = Vector2(PAD, y)
 	tl.size = Vector2(W - 2 * PAD, th)
 	p.add_child(tl)
@@ -198,4 +198,7 @@ static func pop(icon: String, text: String, more := "") -> Control:
 
 ## A Draft & Craft capstone's ability kind, popped (pop()).
 static func pop_kind(cap: String, kind: String) -> Control:
-	return pop(icon_key(cap, kind), "%s: %s" % DraftCaps.ability(cap, kind), EffectText.extra(cap, kind, 22))
+	var ab := DraftCaps.ability(cap, kind)
+	if kind == "always" and not DraftCaps.core(Game.state).is_empty():  # powered: what it does now
+		ab[1] = "\n".join(DraftCaps.core_lines(DraftCaps.core(Game.state)))
+	return pop(icon_key(cap, kind), "%s: %s" % ab, EffectText.extra(cap, kind, 22))

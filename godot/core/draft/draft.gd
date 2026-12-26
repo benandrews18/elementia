@@ -306,7 +306,7 @@ static func _badges_after(s: Dictionary) -> Array:
 		low.sort_custom(func(a, b): return Mat.card(s, a).points < Mat.card(s, b).points)
 		s.cardBonus = Util.get_or(s, "cardBonus", {})
 		s.cardBonus[low[0]] = int(s.cardBonus.get(low[0], 0)) + 2 * Badges.count(s, "fertilizer")
-	var got := DraftCaps.after(s)  # Homestead's growth, Metropolis' rent
+	var got := []
 	if Badges.has(s, "ice_cream"):  # melts: gone at 0
 		s.draft.melt = int(s.draft.get("melt", 0)) + 1
 		if s.draft.melt >= Badges.ICE_CREAM:
