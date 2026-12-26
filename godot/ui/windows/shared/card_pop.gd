@@ -210,15 +210,16 @@ func _show_costs(name: String) -> void:
 		$Card/Costs.add_child(cb)
 
 
-## The station it's made at, or all a tier 1 item is sold at.
+## The station it's made at, or all a tier 1 item is sold at; then those the run's card gained (Mulch).
 func _show_stations(name: String) -> void:
 	var card: Panel = $Card
 	$Card/Station/Icon.texture = Data.icon(Catalog.station(entry.station).emoji)
 	for c in card.get_children():
 		if c.has_meta("extra_station"):
 			c.free()
-	if entry.tier == "MATERIAL":  # sold at several: every station, left to right along the top (the user, 2026-11-26, 2026-12-11)
-		var mc = Catalog.mat_card(name)
+	var gained: Array = Util.get_or(Game.state, "homes", {}).get(name, [])
+	if entry.tier == "MATERIAL" or not gained.is_empty():  # sold at several: every station, left to right along the top (the user, 2026-11-26, 2026-12-11)
+		var mc = Mat.card(Game.state, name)
 		var others: Array = (mc.stations if mc else []).filter(func(st): return st != entry.station)
 		for i in others.size():
 			var b: Control = $Card/Station.duplicate(Node.DUPLICATE_GROUPS | Node.DUPLICATE_SCRIPTS)  # not its tap
@@ -227,7 +228,7 @@ func _show_stations(name: String) -> void:
 			b.position.x += (i + 1) * ($Card/Station.size.x - 6)
 			b.get_node("Icon").texture = Data.icon(Catalog.station(others[i]).emoji)
 			var stn: String = others[i]
-			Explain.on_tap(b, func(): return "Made at " + stn)
+			Explain.on_tap(b, func(): return ("Counts for " if stn in gained else "Made at ") + stn)
 			card.add_child(b)
 
 

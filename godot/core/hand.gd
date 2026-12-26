@@ -127,12 +127,25 @@ static func _toss(h: Dictionary, names: Array, s: Dictionary) -> void:
 			h.deck.append(n)
 		else:
 			h.discards.append(n)
+	if Badges.has(s, "mulch"):
+		mulch(s, names)
 	h.thrown = int(h.get("thrown", 0)) + names.size()  # Treasure Chest counts every card discarded
 	h.tossed = h.get("tossed", []) + names  # Message in a Bottle looks at them
 
 
-## Discards a challenge: Draft & Craft 1, +1 for each Low Tide (the user, 2026-12-20; was 3, +2), +1 with Ecosystem.
+## Mulch: the deck's cards discarded are Forest cards too, for good (s.homes).
+static func mulch(s: Dictionary, names: Array) -> void:
+	const FOREST := "Old Growth Forest"
+	s.homes = Util.get_or(s, "homes", {})
+	for n in names:
+		if s.items.has(n) and Mat.card(s, n) != null and not Mat.card(s, n).stations.has(FOREST):
+			s.homes[n] = s.homes.get(n, []) + [FOREST]
+
+
+## Discards a challenge: Draft & Craft 1, +1 for each Low Tide (the user, 2026-12-20; was 3, +2), +1 with Ecosystem; none with Overload.
 static func discards(s: Dictionary) -> int:
+	if Badges.has(s, "overload"):
+		return 0
 	if Draft.on(s):
 		return int(Data.t("DRAFT_DISCARDS")) + Badges.count(s, "low_tide") + DraftCaps.discards(s)
 	return int(Data.t("HAND_DISCARDS")) + 2 * Badges.count(s, "low_tide")

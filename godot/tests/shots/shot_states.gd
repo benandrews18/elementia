@@ -629,7 +629,8 @@ func _ready() -> void:
 				if state == "draft_skip":  # later on: 3 elements to reroll
 					Game.state.draft.n = 8
 				if state in ["draft_swap", "draft_swap_ask"]:  # 4 badges held: the one a new one replaces, tapped (red, an X)
-					Game.state.draft.badges = ["sprout", "bedrock", "live_wire", "layers"]
+					Game.state.draft.badges = ["overload", "bedrock", "botanical_beach", "full_bloom"]
+					Game.state.draft.opts = ["mulch", "family_recipe", "recharge"] if state == "draft_swap" else ["tall_tree", "city_hall", "metal_detector"]
 					Game.state.elements = {"organic": 3.0, "earth": 3.0, "metal": 3.0, "reactive": 3.0}
 				app.open_panel("drawer")
 				if want == "sell":

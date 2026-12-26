@@ -261,13 +261,13 @@ Replaces the first version's start, shops, selling and station rewards.
 | Early elements | Breakpoints 2 and up hard to reach in challenges 1-3, so 1-2 elements each; the first breakpoint generous | The user | playtests |
 
 Badges (6 per station; art prompts in `assets/badges/prompts.md`):
-- Ocean: High Tide (start with 2 more cards; at most still 10), Low Tide (2 more discards), Treasure Chest (each discarded card +2 points), Message in a Bottle (once a challenge, take back a discarded card), Ripples (your first play's cards score double), Small School (2 cards of one station already make a combo).
-- Power Plant: Chain Reaction (+1 multiplier for each play after the first, up to +3), Power Surge (5+ cards in one play: +3 multiplier), Spare Battery (each unused discard +1 multiplier), Live Wire (Reactive cards +5), Full Charge (cards drawn with an element +5), Booster (Reactive combos count one card bigger).
-- Greenhouse: Sprout (+1 multiplier, +1 more after each station beaten), Fertilizer (after each challenge the lowest-point card you played gains +2 points for good), Seed Tray (card choices of 4), Prize Crop (silver x3, gold x4), Green Thumb (Organic cards +5), Cross-Pollination (ingredient combos count one card bigger).
-- Deep Mine: Bedrock (tier 1 cards +3), Rough Diamond (your first tier 1 card scores 20), Under Pressure (3 full stacks: +3 multiplier), Dig Deeper (once a challenge, look at your next 5 cards and take one), Metal Detector (Metal cards +5), Ore Cart (+1 Metal element after each challenge).
-- Forest: Deep Roots (starting cards +8), Quiet Forest (deck of 14 or fewer: +3 multiplier), Food Chain (a card that's an ingredient of another on the mat +5), Tree Rings (cards played last challenge +4), Hibernation (keep one hand card for the next challenge), Forest Floor (Earth cards +5).
-- Bakery: Baker's Dozen (4+ cards in one play: +13 points), Secret Recipe (a recipe counts with one ingredient missing), Fresh from the Oven (your 2 newest cards score double), Layers (+1 multiplier per colour on the mat), Sugar Rush (finish in 2 plays: +4 multiplier), Second Helping (once a challenge, swap your whole hand).
-- City: Corner Lot (1 extra slot), Rush Hour (a full mat: +3 multiplier), Grand Opening (each collection +2 multiplier), High-Rise (tier 3 cards +8), Savings Bank (+2 points per element held), Building Permit (one card a challenge ignores the station's rule).
+- Ocean: High Tide (start with 2 more cards; at most still 10), Low Tide (2 more discards), Botanical Beach (living things score +5 points), Message in a Bottle (once a challenge, take back a discarded card), Ripples (your first play's cards score double), Small School (2 cards of one station already make a combo).
+- Power Plant: Chain Reaction (+1 multiplier for each play after the first, up to +3), Power Surge (5+ cards in one play: +3 multiplier), Recharge (the capstone's button gives back 1 of the elements paid), Overload (+5 multiplier, no discards; never offered to Ecosystem), Full Charge (cards drawn with an element +5), Booster (Reactive combos count one card bigger).
+- Greenhouse: Sprout (+1 multiplier, +1 more after each station beaten), Fertilizer (after each challenge the lowest-point card you played gains +2 points for good), Seed Tray (card choices of 4), Prize Crop (silver x3, gold x4), Full Bloom (+4 multiplier for each set of the 4 suits' icons displayed), Cross-Pollination (ingredient combos count one card bigger).
+- Deep Mine: Bedrock (tier 1 cards +3), Rough Diamond (your first tier 1 card scores 20), Under Pressure (3 full stacks: +3 multiplier), Dig Deeper (once a challenge, look at your next 5 cards and take one), Metal Detector (each station beaten turns 1 plain card silver), Ore Cart (+1 Metal element after each challenge).
+- Forest: Deep Roots (starting cards +8), Quiet Forest (deck of 14 or fewer: +3 multiplier), Mulch (discarded cards gain the Forest icon for good), Tree Rings (cards played last challenge +4), Hibernation (keep one hand card for the next challenge), Tall Tree (the biggest card scores x3).
+- Bakery: Baker's Dozen (4+ cards in one play: +13 points), Secret Recipe (a recipe counts with one ingredient missing), Fresh from the Oven (your 2 newest cards score double), Family Recipe (+2 multiplier for each complete recipe), Sugar Rush (finish in 2 plays: +4 multiplier), Second Helping (once a challenge, swap your whole hand).
+- City: Corner Lot (1 extra slot), Rush Hour (a full mat: +3 multiplier), Grand Opening (each collection +2 multiplier), High-Rise (tier 3 cards +8), City Hall (+1 multiplier for each badge held), Building Permit (one card a challenge ignores the station's rule).
 - Observatory: Telescope (see your next 3 cards), Star Chart (see inside packs before choosing), Wishing Star (once a challenge, draw any card from your deck), Shooting Star (a random card scores x3 each challenge), Constellation (+1 multiplier per 3 different stations on the mat), Wormhole (dropped by the user, 2026-12-04: it broke "a card laid is a card played"; **assumed** replacement on the same art: your discarded cards go to the bottom of your deck instead of out).
 
 #### Open / deferred (assumed until the user says otherwise)
@@ -567,13 +567,13 @@ A card scoring 0 still counts for combos. The other 5 stay (Flood, Crop Rotation
 
 | Station | Prices |
 |---|---|
-| The Ocean | Ripples OO, Small School OO, High Tide OE, Message in a Bottle OE, Low Tide EE, Treasure Chest EE |
-| The Power Plant | Live Wire RR, Booster RR, Chain Reaction RM, Power Surge RM, Spare Battery MM, Full Charge MM |
-| Greenhouse | Green Thumb OO, Sprout OE, Fertilizer EE, Cross-Pollination OR, Seed Tray ER, Prize Crop RR |
+| The Ocean | Ripples OO, Small School OO, High Tide OE, Message in a Bottle OE, Low Tide EE, Botanical Beach EE |
+| The Power Plant | Overload RR, Booster RR, Chain Reaction RM, Power Surge RM, Recharge MM, Full Charge MM |
+| Greenhouse | Full Bloom OO, Sprout OE, Fertilizer EE, Cross-Pollination OR, Seed Tray ER, Prize Crop RR |
 | Deep Mine | Metal Detector MM, Ore Cart ME, Bedrock EE, Rough Diamond MO, Under Pressure EO, Dig Deeper OO |
-| Old Growth Forest | Forest Floor EE, Deep Roots EE, Quiet Forest EO, Tree Rings EO, Food Chain OO, Hibernation OO |
-| The Bakery | Secret Recipe OO, Baker's Dozen OO, Layers OR, Sugar Rush OR, Fresh from the Oven RR, Second Helping RR |
-| The City | High-Rise MM, Corner Lot EM, Grand Opening EE, Building Permit MR, Savings Bank ER, Rush Hour RR |
+| Old Growth Forest | Tall Tree EE, Deep Roots EE, Quiet Forest EO, Tree Rings EO, Mulch OO, Hibernation OO |
+| The Bakery | Secret Recipe OO, Baker's Dozen OO, Family Recipe OR, Sugar Rush OR, Fresh from the Oven RR, Second Helping RR |
+| The City | High-Rise MM, Corner Lot EM, Grand Opening EE, Building Permit MR, City Hall ER, Rush Hour RR |
 | The Observatory | Telescope MM, Wishing Star MM, Star Chart MR, Constellation MR, Shooting Star RR, Wormhole RR |
 
 **The budget on paper** (both runs' scores and choices, not simulated; through challenge 23, the opening's 6 counted):
@@ -897,6 +897,8 @@ Length (`you_sim`, 24 runs with the user's habits, 2026-12-20): about 17 challen
 | After an ordinary challenge | Only packs. Once one was bought and no other can be paid for, the run goes on by itself |
 | After a station | Elements, 1 of 3 of its cards free (both only if beaten; lost: 2 elements), then the Station Shop: sell cards (once), 3 of its badges, packs. Each opens its own screen and comes back |
 | A station lost | The same shop: losing costs only the free card and 2 elements, so nobody falls behind |
+
+Badges replaced 2026-12-25 (the list: BALANCE.md "Badges"): the old ones are marked `gone` in the data, never offered, kept by a run that has them. Mulch's icons: `s.homes` {card: [stations]}, read by `Mat.card()`. Metal Detector's card comes as a find (`DraftPath.prize()`). Overload is never offered to Ecosystem (it lives off its discards).
 
 Code: `core/draft/draft_shop.gd` (`s.draft.shop`), its screen `ui/screens/mat/mat_shop.gd`; older saves in the middle of a choice: `SaveUpgrade._draft_v16`.
 

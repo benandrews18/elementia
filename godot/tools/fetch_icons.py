@@ -50,6 +50,7 @@ def main() -> None:
     wanted.add("🪞")  # a galactic Mirror's card (Catalog.MIRROR)
     for g in full.get("GALACTIC", []):  # Draft & Craft's galactic packs
         wanted.add(g["emoji"])
+    wanted.update(k for k, p in mapped.items() if k.startswith("badge:") and noto(Path(p)))  # badges with no art of their own yet
     paths = sorted({image(e, mapped) for e in wanted})
     missing = [p for p in paths if not p.exists() or (noto(p) and Image.open(p).width < SIZE)]
     for path in missing:

@@ -279,7 +279,7 @@ func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width:
 
 ## All that a row shows of the item: the same, and it needn't be built again.
 static func look(name: String) -> String:
-	return str([name, Mat.level(Game.state, name), Mat.card(Game.state, name).pips, Game.uses_left(name)])
+	return str([name, Mat.level(Game.state, name), Mat.card(Game.state, name).pips, Mat.card(Game.state, name).stations, Game.uses_left(name)])
 
 
 ## A row's components in one line (elements first, then items by points; no

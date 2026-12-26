@@ -4,8 +4,10 @@
 ## badge, so Classic and the stations' displays (bare states) never move.
 class_name Badges
 
-const BOOST := 5  # a colour's badge: +5 a card (Live Wire, Green Thumb, Metal Detector, Forest Floor)
-const COLOUR := {"live_wire": "reactive", "green_thumb": "organic", "metal_detector": "metal", "forest_floor": "earth"}
+const BOOST := 5  # Botanical Beach's points a card; a colour's badge too
+## Badges marked "gone" in the data are never offered any more: a run that has one keeps it.
+## shortcut: their rules stay in this file (COLOUR, Food Chain, Layers, Treasure Chest, Savings Bank, Spare Battery) for those runs, delete them once none can be left.
+const COLOUR := {"live_wire": "reactive", "green_thumb": "organic", "forest_floor": "earth"}
 
 
 static func held(s: Dictionary) -> Array:
@@ -61,7 +63,7 @@ static func count(s: Dictionary, id: String) -> int:
 
 ## Badges a second count makes stronger (Collapse, Carbon Copy pick only these; the user, 2026-12-16): those with a number.
 const NO_DOUBLE := ["message_bottle", "small_school", "seed_tray", "prize_crop", "rough_diamond", "hibernation", "secret_recipe",
-	"corner_lot", "building_permit", "telescope", "star_chart", "wishing_star", "wormhole", "carbon_copy", "synthesis", "fusion"]
+	"corner_lot", "building_permit", "telescope", "star_chart", "wishing_star", "wormhole", "carbon_copy", "synthesis", "fusion", "mulch"]
 
 
 static func doubles(id: String) -> bool:
@@ -128,6 +130,7 @@ static func points(c: Dictionary, p: float, k: Dictionary) -> float:
 		if bs.has(id) and c.pips.has(COLOUR[id]):
 			p += BOOST * n[id]
 	if bs.has("full_charge"): p += 3 * n.full_charge
+	if bs.has("botanical_beach") and Data.t("LIVING").has(c.name): p += BOOST * n.botanical_beach
 	if bs.has("bedrock") and Mat.is_tier1(c): p += 3 * n.bedrock
 	if bs.has("deep_roots") and k.start.has(c.name): p += 5 * n.deep_roots
 	if bs.has("tree_rings") and k.last.has(c.name): p += 5 * n.tree_rings
@@ -187,6 +190,13 @@ static func shares(s: Dictionary, cards: Array, cols: int, g := {}) -> Dictionar
 	if bs.has("booster") and not g.is_empty() and Mat.combo_tier(int(g.su.get("reactive", 0))) > 0: out.booster = count(s, "booster") * (1)
 	if bs.has("cross_pollination") and not g.is_empty(): out.cross_pollination = count(s, "cross_pollination") * (g.cp.values().filter(func(n): return Mat.combo_tier(int(n)) > 0).size())
 	if bs.has("layers") and Data.t("ELEMENT_SUIT_LABEL").keys().all(func(su): return cards.any(func(c): return c.pips.has(su))): out.layers = count(s, "layers") * (2)
+	if bs.has("overload"): out.overload = 5 * count(s, "overload")
+	if bs.has("city_hall"): out.city_hall = bs.size() * count(s, "city_hall")
+	if bs.has("full_bloom"):  # icons of the colour there are fewest of
+		out.full_bloom = 4 * count(s, "full_bloom") * int(Data.t("ELEMENT_SUIT_LABEL").keys().map(func(su): return cards.reduce(func(a, c): return a + c.pips.count(su), 0)).min())
+	if bs.has("family_recipe"):
+		var pantry: Array = DraftCaps.pantry(s)
+		out.family_recipe = 2 * count(s, "family_recipe") * cards.filter(func(c): return Mat.is_complete(c, cards, spare(s), pantry)).size()
 	for id in out.keys():
 		if out[id] == 0:
 			out.erase(id)
@@ -218,7 +228,7 @@ static func offer(s: Dictionary, station: String) -> Array:
 	return Draft.pick_some(can_give(s, station), 3)
 
 
-## The badges a station can give: its own not held yet. Never Wormhole to Ecosystem: no discard pile.
+## The badges a station can give: its own not held yet. Never Wormhole or Overload to Ecosystem: no discard pile.
 static func can_give(s: Dictionary, station: String) -> Array:
 	var bs := held(s)
-	return Data.t("BADGES").filter(func(b): return b.station == station and not bs.has(b.id) and (b.id != "carbon_copy" or bs.any(doubles)) and not (b.id == "wormhole" and DraftCaps.is_cap(s, "Ecosystem"))).map(func(b): return b.id)  # Carbon Copy: with something to copy
+	return Data.t("BADGES").filter(func(b): return b.station == station and not b.get("gone") and not bs.has(b.id) and (b.id != "carbon_copy" or bs.any(doubles)) and not (b.id in ["wormhole", "overload"] and DraftCaps.is_cap(s, "Ecosystem"))).map(func(b): return b.id)  # Carbon Copy: with something to copy

@@ -1424,6 +1424,47 @@ func _safe_area() -> void:
 	check(ins.distance_to(Vector2(96, 48) * 866.7 / 2400) < 0.01, "safe area insets: %s" % ins)
 	check(load("res://main.gd").safe_insets(Rect2i(0, 0, 390, 844), Vector2i.ZERO, Vector2i(390, 844), Vector2(390, 844)) == Vector2.ZERO, "a desktop window: no inset")
 
+## The 9 badges of 2026-12-25 (BALANCE.md "Badges"), each its rule.
+func _new_badges(hs: Callable, row: Callable, cards: Array, two_parts: String) -> void:
+	var total := func(ids: Array, on: Array, more := {}) -> Dictionary:
+		var t: Dictionary = hs.call(ids).merged({"items": on, "mat": on, "matPlays": [on], "demoStage": 3, "elements": {}}, true).merged(more, true)
+		return Mat.score(Mat.on_mat(t), t, {})
+	check(total.call(["botanical_beach"], ["Deer", "Glass"]).base == total.call([], ["Deer", "Glass"]).base + 5, "badges: Botanical Beach, +5 a living thing only")
+	check(Data.t("LIVING").all(func(n): return Data.t("ITEM_TIER").has(n)), "badges: the living things are items")
+	var big: float = maxf(row.call("Orca").points, row.call("Glass").points)
+	check(total.call(["tall_tree"], ["Orca", "Glass"]).base == total.call([], ["Orca", "Glass"]).base + 2 * big, "badges: Tall Tree, the biggest card x3")
+	check(total.call(["tall_tree", "telescope"], ["Orca", "Glass"]).base == 6 * big, "badges: Telescope copies Tall Tree's card")
+	check(total.call(["city_hall", "bedrock", "high_tide"], ["Glass"]).badges.city_hall == 3, "badges: City Hall, itself too")
+	var four: Array = Data.t("ELEMENT_SUIT_LABEL").keys().map(func(su): return cards.filter(func(n): return row.call(n).pips == [su])[0])
+	check(total.call(["full_bloom"], four).badges.full_bloom == 4 and not total.call(["full_bloom"], four.slice(1)).get("badges", {}).has("full_bloom"), "badges: Full Bloom, a set of all 4 only")
+	check(total.call(["family_recipe"], [two_parts] + Mat.direct_items(row.call(two_parts))).badges.get("family_recipe", 0) >= 2, "badges: Family Recipe, +2 a complete recipe")
+	check(total.call(["overload"], ["Glass"]).badges.overload == 5 and int(Hand.deal(hs.call(["overload", "low_tide"])).tosses) == 0, "badges: Overload, +5 and no discard")
+	var eco_s: Dictionary = hs.call([])
+	eco_s.draft.cap = "Ecosystem"
+	check(Badges.can_give(hs.call([]), "The Power Plant").has("overload") and not Badges.can_give(eco_s, "The Power Plant").has("overload"), "badges: Overload never offered to Ecosystem")
+	check(Data.t("STATION_BY_NAME").keys().all(func(st): return Badges.can_give(hs.call([]), st).all(func(b): return not Data.t("BADGE_BY_ID")[b].get("gone"))), "badges: a gone one is never offered")
+	var mu: Dictionary = hs.call(["mulch"])
+	var mh := Hand.deal(mu)
+	var tossed: String = mh.hand.filter(func(n): return not Mat.card(mu, n).stations.has("Old Growth Forest"))[0]
+	var before_st: Array = Mat.card(mu, tossed).stations
+	Hand.discard(mh, [tossed], mu)
+	Hand.mulch(mu, [tossed])
+	check(Mat.card(mu, tossed).stations == before_st + ["Old Growth Forest"] and Mat.groups([Mat.card(mu, tossed)]).st["Old Growth Forest"] == 1, "badges: Mulch, the Forest icon once, for good, in the combos")
+	Draft.drop_card(mu, tossed)
+	check(not mu.homes.has(tossed), "badges: Mulch's icon goes with the card")
+	var de: Dictionary = hs.call(["metal_detector"])
+	Draft._detect(de)
+	var turned: String = de.draft.prize.cards[0]
+	var size_was: int = de.items.size()
+	DraftPath.take_prize(de)
+	check(Mat.level(de, turned) == 1 and de.items.size() == size_was and DraftPath.prize(de).is_empty(), "badges: Metal Detector, a plain card of the deck silver")
+	var re: Dictionary = hs.call(["recharge"])
+	re.draft.merge({"phase": "check"}, true)
+	re.merge({"items": ["Robot"] + four, "elements": DraftPay.cap_price("Robot"), "emptyElements": 0, "capsOn": [], "hand": {"deck": [], "hand": [], "discards": [], "tosses": 1}}, true)
+	var paid_n: int = DraftPay.cap_price("Robot").values().reduce(func(a, b): return a + b, 0)
+	check(DraftPay.activate(re, "Robot") and re.elements.size() == 1 and DraftPay.cap_price("Robot").has(re.elements.keys()[0]) and paid_n > 1 and re.elements.values()[0] == 1, "badges: Recharge, 1 of the elements paid back")
+
+
 ## Draft & Craft's score badges (core/badges.gd): each alone, on a mat it
 ## suits, scores more than no badge.
 func _badge_tests() -> void:
@@ -1447,7 +1488,8 @@ func _badge_tests() -> void:
 		return Mat.score(Mat.on_mat(with), with, {}).total > Mat.score(Mat.on_mat(s), s, {}).total
 	var failed := []
 	for id in ["treasure_chest", "ripples", "chain_reaction", "power_surge", "spare_battery", "live_wire", "full_charge",
-			"prize_crop", "green_thumb", "cross_pollination", "bedrock", "rough_diamond", "metal_detector", "deep_roots", "quiet_forest",
+			"tall_tree", "overload", "city_hall", "full_bloom", "family_recipe",
+			"prize_crop", "green_thumb", "cross_pollination", "bedrock", "rough_diamond", "deep_roots", "quiet_forest",
 			"food_chain", "tree_rings", "forest_floor", "bakers_dozen", "fresh_oven", "layers", "high_rise", "savings_bank", "shooting_star", "constellation",
 			"second_helping", "telescope"]:
 		if not more.call(id, base):
@@ -1526,6 +1568,7 @@ func _badge_tests() -> void:
 	var lot := Mat.layout([], 0, Mat.mods(hs.call(["corner_lot"])))
 	check(lot.cols == Mat.layout([], 0).cols + 1 and lot.kinds.filter(func(x): return x != "locked").size() == Mat.layout([], 0).kinds.filter(func(x): return x != "locked").size() + 1,
 		"badges: Corner Lot, one more slot")
+	_new_badges(hs, row, cards, two_parts)
 	# The run badges.
 	var rs: Dictionary = hs.call(["seed_tray", "star_chart", "fertilizer", "ore_cart"])
 	rs.draft.merge({"phase": "check", "opts": []}, true)

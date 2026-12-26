@@ -6,6 +6,16 @@
 - Draft & Craft: buy as many packs as you can pay for after a challenge. 2 are on offer, 3 from challenge 7, and there's always one you can afford if you hold any element.
 - Draft & Craft: the Station Shop. After a station (won or lost) sell cards, buy badges and buy packs, in any order, as many as you like. Beating the station gives you 1 of 3 of its cards for free first.
 - Coral Reef: 1 more draw each challenge.
+- 9 new badges, in place of 9 old ones (a run you've already started keeps the ones it has):
+  - Botanical Beach (Ocean): living things score +5 points.
+  - Overload (Power Plant): +5 multiplier, but no discards.
+  - Recharge (Power Plant): your capstone button gives back 1 of the elements you pay.
+  - Full Bloom (Greenhouse): +4 multiplier for each set of all 4 suits.
+  - Metal Detector (Deep Mine): each station you beat turns a card silver.
+  - Tall Tree (Old Growth Forest): your biggest card scores x3.
+  - Mulch (Old Growth Forest): cards you discard become Forest cards too, for good.
+  - Family Recipe (Bakery): +2 multiplier for each complete recipe.
+  - City Hall (City): +1 multiplier for each badge you have.
 
 ## 2026-12-24
 

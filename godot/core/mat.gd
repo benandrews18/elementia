@@ -21,7 +21,8 @@ static func level(s: Dictionary, name: String) -> int:
 ## Its MAT_CARD row as this run has it, the one place cards are read
 ## (Draft & Craft, the user 2026-12-04): points with any bonus (Fertilizer,
 ## Pulsar: s.cardBonus) and mark (s.marks), doubled (silver) or tripled
-## (gold); any suit icons gained (s.gains). `lv`: at another level (a card
+## (gold); any suit icons gained (s.gains) and
+## stations (s.homes: Mulch's). `lv`: at another level (a card
 ## on offer). Nothing of these in the state: the plain row.
 static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	var c = Catalog.mat_card(name)
@@ -33,7 +34,8 @@ static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	var mark: String = Util.get_or(s, "marks", {}).get(name, "")
 	var gains: Array = Util.get_or(s, "gains", {}).get(name, [])
 	var grow := int(Util.get_or(s, "grow", {}).get(name, 0))  # Homestead's: added last, never doubled by silver or gold
-	if lv == 0 and bonus == 0 and mark == "" and gains.is_empty() and grow == 0:
+	var homes: Array = Util.get_or(s, "homes", {}).get(name, [])
+	if lv == 0 and bonus == 0 and mark == "" and gains.is_empty() and grow == 0 and homes.is_empty():
 		return c
 	var pts: float = c.points + bonus + (METEORITE if mark == "meteorite" else 0)  # an old Crystal mark: nothing now
 	# A planet converts all its icons to its colour, as many as it had (the user, 2026-12-16/17): the last one wins;
@@ -42,7 +44,7 @@ static func card(s: Dictionary, name: String, lv := -1) -> Variant:
 	var pips: Array = [] if mark == "meteorite" else Data.t("ELEMENT_SUIT_LABEL").keys() if mark == "prism" \
 		else (c.pips.map(func(_p): return to) if not c.pips.is_empty() else [to]) if to != "" else c.pips
 	var prize := 1 if lv > 0 and Badges.has(s, "prize_crop") else 0  # silver x3, gold x4
-	return c.merged({"points": pts * (1 + lv + prize) + grow, "pips": pips, "mark": mark}, true)
+	return c.merged({"points": pts * (1 + lv + prize) + grow, "pips": pips, "mark": mark, "stations": c.stations + homes}, true)
 
 
 const METEORITE := 25  # a Meteorite mark's points (a galactic pack)
@@ -350,7 +352,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var spare := Badges.spare(s)
 	var permit := Badges.permit(s, cards, rule)
 	var base := Badges.flat(s)
-	var each := []  # every card's points, for Telescope
+	var each := []  # every card's points, for Tall Tree and Telescope
 	for c in cards:
 		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
 		if is_complete(c, cards, spare, pantry):
@@ -359,6 +361,11 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		base += v
 		if not is_capstone(c) and v > 0:  # a card a rule sets to 0 stays 0
 			each.append(v)
+	if Badges.has(s, "tall_tree") and not each.is_empty():  # before Telescope: the lowest scores as much as this
+		var top: float = each.max()
+		var grown := top * pow(3, Badges.count(s, "tall_tree"))
+		base += grown - top
+		each[each.find(top)] = grown
 	if Badges.has(s, "telescope") and each.size() >= 2:  # the lowest card scores as much as the highest
 		base += each.max() - each.min()
 	var g := Badges.groups(_ruled(groups(cards), rule), s)

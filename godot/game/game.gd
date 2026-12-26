@@ -141,7 +141,7 @@ func fresh_state() -> Dictionary:
 	#   missionStars (Missions), lifetimeCounted (added to the across-run totals), feats and
 	#   trophy counters: matFeats, trophiesWon, heliTrips, qSpent, itemUses, allStationsPaid,
 	#   lastTopStation. Draft & Craft: draft (its own part, listed in core/draft/draft.gd),
-	#   ups, cardBonus, gains, marks, mirrors (Mat.card()).
+	#   ups, cardBonus, gains, homes, marks, mirrors (Mat.card()).
 
 
 # ---- travel between stations

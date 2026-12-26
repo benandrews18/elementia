@@ -389,6 +389,8 @@ func _gathered() -> void:
 	Game.ctx.erase("gathering")
 	if not DraftPay.gathering(Game.state).is_empty():  # some left untapped: offered again, never stuck
 		_catch_up()
+	elif not DraftPath.prize(Game.state).is_empty():  # Metal Detector's
+		CardPrize.run(app, _gathered)
 	elif Draft.phase(Game.state) in ["ready", "map"]:
 		_draft_next()
 	else:

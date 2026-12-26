@@ -248,7 +248,20 @@ static func can_activate(s: Dictionary, name: String) -> bool:
 static func activate(s: Dictionary, name: String) -> bool:
 	if not can_activate(s, name):
 		return false
+	var paid := payment(s, cap_price(name))
 	spend(s, cap_price(name))
+	if Badges.has(s, "recharge"):  # of those paid, a "?" too
+		var back: Array = []
+		for su in paid.use:
+			for i in int(paid.use[su]):
+				back.append(su)
+		for i in int(paid.unknown):
+			back.append("?")
+		for su in Draft.pick_some(back, Badges.count(s, "recharge")):
+			if su == "?":
+				s.emptyElements = int(s.emptyElements) + 1
+			else:
+				Draft.give_element(s, su)
 	Draft.note(s, "activate", name)
 	s.capsOn = Util.get_or(s, "capsOn", []) + [name]
 	DraftCaps.press(s, name)

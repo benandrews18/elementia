@@ -259,6 +259,8 @@ static func finish(s: Dictionary, tier: int) -> Array:
 			now_ready(s)
 		return []
 	var got := _badges_after(s)
+	if foe != null:
+		_detect(s)
 	s.draft.gather = {"n": dice(tier), "opts": pick_some(Data.t("STATION_BY_NAME").keys(), 3)}
 	if foe != null:  # both its activities, each tapped in turn (the user, 2026-12-16)
 		var acts := range(Data.t("DRAFT_ACTIONS")[foe.station].size())
@@ -316,6 +318,14 @@ static func _badges_after(s: Dictionary) -> Array:
 	return got
 
 
+## Metal Detector, a station beaten: a plain card turns silver, found as a node's card is (DraftPath.prize()).
+static func _detect(s: Dictionary) -> void:
+	var plain: Array = s.items.filter(func(n): return Mat.level(s, n) == 0 and Catalog.mat_card(n) != null and not Mat.is_capstone(Catalog.mat_card(n)))
+	var found := pick_some(plain, Badges.count(s, "metal_detector"))
+	if not found.is_empty():
+		s.draft.prize = {"node": -1, "cards": found, "from": {}, "shine": {}}
+
+
 ## On to the next challenge; before it, the score on the board.
 static func now_ready(s: Dictionary) -> void:
 	s.draft.phase = "map" if DraftPath.unmapped(s) else "ready"
@@ -324,7 +334,7 @@ static func now_ready(s: Dictionary) -> void:
 ## A card out of the deck for good, and all that was done to it.
 static func drop_card(s: Dictionary, name: String) -> void:
 	s.items.erase(name)
-	for k in ["ups", "cardBonus", "gains", "marks", "grow"]:
+	for k in ["ups", "cardBonus", "gains", "marks", "grow", "homes"]:
 		Util.get_or(s, k, {}).erase(name)
 
 

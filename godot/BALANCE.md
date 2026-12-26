@@ -15,7 +15,7 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
   4 elements and the free card. What comes back to the shop: a galactic pack's badge (Comet), Carbon Copy's second choice,
   a reroll, Star Chart. `you_sim` buys while it can pay; the prices tuned here.
 - [x] **2. The Station Shop, the screen** (done 2026-12-25, published with step 1): `ui/screens/mat/mat_shop.gd`; also buying more than one pack after an ordinary challenge, their prices on them. Simulated with tier III at 2 (24 runs, `--spend all`): 13.3 challenges (14.2 with 3, within chance), 20 packs a run (was 16), deck 21 (was 18), elements left 5, never an offer out of reach. Maglev Train the quickest again (8), Homestead the slowest (16). For the user to try: longer turns?
-- [ ] **3. Badges:** the 9 replacements. A held badge that's gone: an older run keeps it till it ends.
+- [x] **3. Badges** (done 2026-12-25): the 9 replacements; a held badge that's gone stays till its run ends (`gone` in the data). Overload is never offered to Ecosystem. Art still to make: `assets/badges/prompts.md`.
 - [ ] **4. Robot** (33% silver for every card offered, the starting packs too) and **Ecosystem** (discards at half).
 - [ ] **5. Space Station:** paying any 3 elements (a picker by the button that shows what the mix will do), the 4 effects,
   3 of a kind.
@@ -136,8 +136,13 @@ Strong ones (Ripples, Small School) wait till the end (the user).
 | Treasure Chest | Botanical Beach | living things displayed score +5 points | decided; Sunken Treasure dropped |
 | Food Chain | Mulch (Old Growth Forest) | discarded cards gain the Forest icon for good | decided |
 
-Living things (proposed list, 16): Seaweed, Tree, Apple, Banana, Sunflower, Grain, Yeast, Plant Fiber, Egg, DNA, Life, Salmon,
-Orca, Chicken, Cow, Deer; Dinosaur the 17th.
+Living things (`LIVING` in the data): Seaweed, Tree, Apple, Banana, Sunflower, Grain, Yeast, Plant Fiber, Egg, DNA, Life, Salmon,
+Orca, Chicken, Cow, Deer, Dinosaur.
+
+**Simulated (2026-12-25, 32 runs, `--spend all`):** 13.7 challenges to 50,000 (13.3 before: within chance), all finished. What each adds to a
+display, early / late: Tall Tree 71 / 60%, Overload 59 / 33%, City Hall 31 / 24%, Family Recipe 25 / 15%, Full Bloom 3 / 13%, Botanical Beach
+10 / 6%. For comparison Ripples 81 / 84%, Small School 38 / 29%. Not measurable this way: Recharge, Mulch, Metal Detector.
+For step 8: Tall Tree may be too strong, Botanical Beach weak (the simulated player doesn't collect living things for it).
 
 ## Galactic station cards
 Decided (the user, 2026-12-25): as the planets that change colours, but the station's icon is added, none lost, to up to 2 chosen cards.

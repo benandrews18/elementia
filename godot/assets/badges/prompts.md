@@ -110,3 +110,14 @@ neutral colours, so it reads on the frame's {SOFT} centre.
 - **Shooting Star:** a fast shooting star streaking across a dark blue sky.
 - **Constellation:** three groups of stars joined by thin lines, on a deep blue circle.
 - **Wormhole:** a swirling purple-and-blue spiral portal with small stars pulled into it.
+
+## New badges (2026-12-25): art still to make
+Until then the game shows a Noto emoji in their frames (Recharge: Spare Battery's picture). Same shared style as above.
+- **Botanical Beach** (Ocean, accent #3aa9a0): a palm tree and a pink seashell on a small sandy island, a starfish beside them.
+- **Overload** (Power Plant, #8a5ce0): a battery cracking open with lightning bolts bursting out of it.
+- **Recharge** (Power Plant, #8a5ce0): a battery with a circular arrow curling around it.
+- **Full Bloom** (Greenhouse, #3aab6d): a bunch of four flowers, one green, one red, one yellow, one blue.
+- **Tall Tree** (Old Growth Forest, #e2823a): one giant redwood tree towering over three tiny trees.
+- **Mulch** (Old Growth Forest, #e2823a): a heap of brown leaves and wood chips with a small green sprout in it.
+- **Family Recipe** (The Bakery, #8cb43e): a mixing bowl with a wooden spoon and an open recipe book behind it, with a heart on its page.
+- **City Hall** (The City, #e2543b): a town hall with columns and a clock tower, a flag on top.
