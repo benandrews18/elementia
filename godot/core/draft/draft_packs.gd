@@ -6,7 +6,7 @@
 class_name DraftPacks
 
 const PACK := 3  # cards in a pack
-const OFFER := 2  # packs offered after a challenge (the user, 2026-12-19: was 3)
+const OFFER := [2, 2, 3]  # packs on offer in the run's early, middle and late stage (Draft.stage)
 const START := 4  # packs a run opens with: 12 cards, more than a hand (the user, 2026-12-18; was 2)
 const ITEM_MOST := 12  # points: the most an item pack's tier 2 cards have (every station has an item then)
 
@@ -157,7 +157,7 @@ static func packs(s: Dictionary, tier: int, least := 3) -> Array:
 				return p
 		return {}
 	var out := []
-	for i in OFFER:
+	for i in OFFER[clampi(tier, 1, 3) - 1]:
 		for kind in Hand._shuffled(left.keys()):
 			var p: Dictionary = draw.call(kind)
 			if not p.is_empty():
@@ -166,18 +166,24 @@ static func packs(s: Dictionary, tier: int, least := 3) -> Array:
 	return out
 
 
-## One of the packs opened: its 3 cards are the choice now.
+## One of the packs bought (DraftPay.pack_price) and opened: its 3 cards are the choice now, 1 of them free.
 static func choose_pack(s: Dictionary, name: String) -> bool:
-	if Draft.phase(s) != "pick" or not s.draft.opts.any(func(p): return p.name == name):
+	if not Draft.phase(s) in ["pick", "shop"] or not s.draft.opts.any(func(p): return p.name == name):
 		return false
 	var pack: Dictionary = s.draft.opts.filter(func(p): return p.name == name)[0]
+	if not DraftPay.can_open(s, pack):
+		return false
 	Draft.note(s, "pack", name, s.draft.opts.map(func(p): return p.name))
+	DraftPay.spend(s, DraftPay.pack_price(s, pack))
+	if DraftShop.on(s):
+		s.draft.shop.packs = s.draft.opts.filter(func(p): return p.name != name)
+		s.draft.shop.bought = true
 	if pack.kind == "galactic":  # 3 effects to choose from (choose_galactic; the user, 2026-12-16)
 		s.draft.opts = Draft.pick_some(Data.t("GALACTIC").map(func(g): return g.id).filter(func(id): return DraftGalactic.usable(s, id)), 3)
 		s.draft.from = pack
 		s.draft.phase = "galactic"
 		return true
-	s.draft.opts = pack.cards if pack.has("cards") else draw_cards(s, pack, Draft.stage(s), choice_size(s))  # Star Chart: drawn when offered
+	s.draft.opts = pack.cards if pack.get("cards", []).any(func(c): return Draft.can_take(s, c)) else draw_cards(s, pack, Draft.stage(s), choice_size(s))  # Star Chart: drawn when offered; not if all of them are gold by now
 	pack.erase("cards")
 	s.draft.from = pack
 	s.draft.shine = roll_shine(s, s.draft.opts)
@@ -264,11 +270,10 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 	return got
 
 
-## Buys a card on offer for DraftPay.price() (the user, 2026-12-13, as before 2026-12-10); playing it is free.
+## Takes a card on offer: free, its pack was paid for, a beaten station's is the prize.
 static func choose_card(s: Dictionary, name: String) -> bool:
-	if Draft.phase(s) != "cards" or not s.draft.opts.has(name) or not DraftPay.can_buy(s, name):
+	if Draft.phase(s) != "cards" or not s.draft.opts.has(name) or not Draft.can_take(s, name):
 		return false
-	DraftPay.spend(s, DraftPay.price([name]))
 	Draft.note(s, "card", name, s.draft.opts, {"lv": Draft.next_level(s, name)} if Draft.next_level(s, name) > 0 else {})
 	Draft.add_card(s, name)
 	after_cards(s)
@@ -300,7 +305,7 @@ static func reroll(s: Dictionary) -> bool:
 	Draft.note(s, "reroll", "", s.draft.opts)
 	var was: Array = s.draft.opts
 	var kept := was.filter(func(c): return Data.t("ITEM_TIER")[c] == "CAPSTONE")
-	var of: Array = DraftStations.beaten_cards(s).filter(func(c): return Data.t("ITEM_TIER")[c] != "CAPSTONE") if s.draft.has("buyer") else []
+	var of: Array = DraftStations.beaten_cards(s).filter(func(c): return Data.t("ITEM_TIER")[c] != "CAPSTONE") if s.draft.from.get("won") else []
 	of = Hand._shuffled(of) + draw_cards(s, s.draft.from, Draft.stage(s), 2 * was.size())
 	var new := []
 	for c in of.filter(func(c): return not was.has(c)) + was:  # too few others: some of them again
@@ -356,22 +361,26 @@ static func _special_packs(s: Dictionary, out: Array) -> void:
 			out[0] = DraftGalactic.GALACTIC.duplicate()
 
 
-## After a challenge: the packs to choose from.
+## The packs to buy from after this challenge.
+static func offered(s: Dictionary) -> Array:
+	var out := packs(s, Draft.stage(s))
+	_special_packs(s, out)
+	return out
+
+
+## After a challenge: its packs on offer.
 static func offer_packs(s: Dictionary) -> void:
-	s.draft.opts = packs(s, Draft.stage(s))
-	_special_packs(s, s.draft.opts)
-	if Badges.has(s, "star_chart"):  # what's inside, seen before choosing
-		for p in s.draft.opts.filter(func(p): return p.kind != "galactic"):
-			p.cards = draw_cards(s, p, Draft.stage(s), choice_size(s))
-	s.draft.phase = "pick"
-	if s.draft.opts.is_empty():
-		after_cards(s)
+	DraftShop.stock(s)
+	DraftShop.back(s)
 
 
-## The card chosen, or none: the offer is over, on.
+## The card chosen, or none: back to what else is on offer (DraftShop), or on.
 static func after_cards(s: Dictionary) -> void:
 	s.draft.opts = []
 	s.draft.erase("from")
 	s.draft.erase("shine")
 	s.draft.erase("rerolled")
-	Draft.now_ready(s)
+	if DraftShop.on(s):
+		DraftShop.back(s)
+	else:
+		Draft.now_ready(s)

@@ -4,9 +4,9 @@
 ## Between them: the card that makes the deck score most (their matching cards, silver and gold), the cards the deck
 ## doesn't use sold, badges and galactic effects as often as they take them, each of the 3 stations alike.
 ##   Godot_console.exe --headless --path godot --quit-after 400000 res://tests/sims/you_sim.tscn -- --runs 8 --seed 1
-##     [--cap Robot] [--badge layers: held from the start, never swapped out] [--stops 1000,3500,...] [--grow 1,2,3]
+##     [--cap Robot] [--badge layers: held from the start, never swapped out] [--spend all] [--stops 1000,3500,...] [--grow 1,2,3]
 ## One JSON line a run: {cap, q: each score, st: [challenge, to beat, scored], at: the challenge each stop was passed,
-## press: button presses, deck, badges, el: elements left, cards: {played: [times, share of the score lost without it]}, offered: {card: times},
+## press: button presses, deck, badges, el: elements left, cards: {played: [times, share of the score lost without it]}, offered: {card: times}, buys: tally,
 ## worth: {badge: [times, gain, times, gain]} to challenge 6 and after: how much more the same display scores with it
 ## (0.25: a quarter more), button: the same for an active Robot's, Fruit Cake's or Ecosystem's button}. Next to the real runs: read_runs.py <output>.
 extends "res://tests/sims/draft_sim.gd"
@@ -18,6 +18,9 @@ const AFTER := ["Homestead", "Ecosystem"]  # buttons pressed once the cards are 
 var habits: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/sims/you_habits.json"))
 var forced := ""  # --badge
 var pressed := 0
+var shop := {}  # the shop open now: what was done in it
+var tally := {}  # {packs, cards, badges, broke: the challenges after which no pack could be paid for, offers}
+var frugal := true  # --spend all: packs even when the button can't be paid any more
 
 
 func _ready() -> void:
@@ -27,6 +30,7 @@ func _ready() -> void:
 	seed(int(_arg(args, "--seed", "1")))
 	skill = "good"
 	forced = _arg(args, "--badge", "")
+	frugal = _arg(args, "--spend", "") != "all"
 	for k in [["--stops", "DRAFT_STOPS"], ["--grow", "DRAFT_GROW_AT"]]:
 		var v := _arg(args, k[0], "")
 		if v != "":
@@ -46,6 +50,8 @@ func _ready() -> void:
 		if forced != "":
 			Badges.add(s, forced)
 		pressed = 0
+		tally = {"packs": 0, "cards": 0, "badges": 0, "broke": [], "offers": 0}
+		shop = {}
 		var out := {"cap": mine, "q": [], "st": [], "at": [], "cards": {}, "worth": {}, "button": []}
 		while not s.ended and int(s.draft.n) <= 45:
 			_settle()
@@ -68,6 +74,7 @@ func _ready() -> void:
 		out.won = s.draft.get("won", false)
 		out.deck = s.items.size()
 		out.press = pressed
+		out.buys = tally
 		out.offered = {}  # each card on offer, or in the starting packs: how often
 		for e in s.draft.log:
 			for n in e.get("of", []) if e.k in ["card", "skip", "node"] else []:
@@ -258,10 +265,8 @@ func _settle() -> void:
 			DraftPath.take_prize(s)
 			continue
 		match Draft.phase(s):
-			"pick":
-				var ps: Array = s.draft.opts.duplicate()
-				ps.sort_custom(func(a, b): return _suits_deck(a) > _suits_deck(b))
-				DraftPacks.choose_pack(s, ps[0].name)
+			"pick", "shop":
+				_shop()
 			"sell":
 				var out := []
 				var st := s.duplicate(true)
@@ -275,7 +280,7 @@ func _settle() -> void:
 					if out.size() < most and DraftPay.sale_fits(out + [n]):
 						out.append(n)
 				DraftPay.sell(s, out)
-				if Draft.phase(s) == "sell":
+				if Draft.phase(s) == "sell":  # none it wants to part with
 					DraftPay.sell(s, [])
 			"stations":
 				var odds: Array = habits.station
@@ -285,6 +290,40 @@ func _settle() -> void:
 				return
 			_:
 				_one()
+
+
+## What's on offer: cards sold first, then badges, then the packs that suit the deck best, while they can be
+## paid for and (frugal) the capstone's button still can.
+func _shop() -> void:
+	if shop.get("n") != s.draft.n:
+		shop = {"n": s.draft.n, "badges": true}
+		tally.offers += 1
+		if not s.draft.opts.any(func(p): return DraftPay.can_open(s, p)):
+			tally.broke.append(int(s.draft.n) - 1)
+	if not shop.has("sale"):
+		shop.sale = true
+		if DraftShop.open_sale(s):
+			return
+	if shop.badges:
+		shop.badges = false
+		if DraftShop.open_badges(s):
+			return
+	var ps: Array = s.draft.opts.filter(func(p): return DraftPay.can_open(s, p) and (not frugal or _spare(DraftPay.pack_price(s, p))))
+	ps.sort_custom(func(a, b): return _suits_deck(a) > _suits_deck(b))
+	if ps.is_empty():
+		DraftShop.leave(s)
+	else:
+		tally.packs += 1
+		DraftPacks.choose_pack(s, ps[0].name)
+
+
+## Paid, the button can still be too (or it couldn't be before).
+func _spare(need: Dictionary) -> bool:
+	var button: Dictionary = DraftPay.cap_price(DraftCaps.cap(s))
+	var both := need.duplicate()
+	for su in button:
+		both[su] = both.get(su, 0) + button[su]
+	return DraftPay.lacks(s, both).is_empty() or not DraftPay.lacks(s, button).is_empty()
 
 
 ## One of draft_sim's own choices (badge, galactic effect, card, the board).
@@ -299,6 +338,8 @@ func _one() -> void:
 				var held: Array = Badges.held(s).filter(func(x): return x != forced)
 				held.sort_custom(func(x, y): return _rate(x) < _rate(y))
 				if DraftStations.choose_badge(s, b, held[0] if Badges.full(s) else ""):
+					tally.badges += 1
+					shop.badges = true  # another, if it can be paid
 					return
 			DraftStations.choose_badge(s, "")
 		"galactic":
@@ -310,13 +351,14 @@ func _one() -> void:
 			DraftGalactic.cosmic_done(s)
 		"cards":
 			var best := ["", _deck_score()]
-			for c in s.draft.opts.filter(func(c): return DraftPay.can_buy(s, c)):
+			for c in s.draft.opts.filter(func(c): return Draft.can_take(s, c)):
 				var v := _deck_score(c) + 0.1 * _worth(c)
 				if v > best[1]:
 					best = [c, v]
 			if best[0] == "":
 				DraftPacks.skip(s)
 			else:
+				tally.cards += 1
 				DraftPacks.choose_card(s, best[0])
 
 

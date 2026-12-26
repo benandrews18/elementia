@@ -5,11 +5,11 @@ The one place for this talk's decisions, open questions and measurements, until 
 (`tests/sims/you_sim.gd`, `tools/read_runs.py`) before it goes live. Fixed numbers only, never scaled to the player.
 Raw findings: `playtests/2026-12-24_report.md` (real runs), `playtests/2026-12-24_simulations.md` (80 simulated).
 
-## The building plan (waiting for the user's OK)
+## The building plan (the user's go: 2026-12-25)
 Every step: build, a test for each rule, simulate all 8 capstones (challenges to 50,000, stations lost, elements left; before
 and after), the checks, publish, the user plays, compact. Older saves must load in the middle of any choice.
 
-- [ ] **1. Buying, the rules** (nothing published yet). `core/draft/`: a phase "shop"; pack prices (`DraftPay.price`, set by
+- [x] **1. Buying, the rules** (done 2026-12-25, not published: Draft & Craft can't be played on screen till step 2; rules in MECHANICS.md "F15"). `core/draft/`: a phase "shop"; pack prices (`DraftPay.price`, set by
   kind and tier); cards from packs and the beaten station's card free (`choose_card` charges their icons today); a pack taken
   leaves the others on offer; 2 packs, 3 from challenge 7 (`DraftPacks.OFFER`); a station lost: the same shop, without the
   4 elements and the free card. What comes back to the shop: a galactic pack's badge (Comet), Carbon Copy's second choice,
@@ -117,7 +117,7 @@ Strong ones (Ripples, Small School) wait till the end (the user).
 | Forest Floor | Tall Tree | the biggest card scores x3 | decided |
 | Metal Detector | (same name) | each station beaten turns 1 card silver | decided |
 | Live Wire | Overload | +5 multiplier, no discards | decided |
-| Spare Battery | proposed: Recharge | using the capstone's button gives back 1 of the elements paid | Jump Start (a free button) dropped: too strong (the user) |
+| Spare Battery | Recharge | using the capstone's button gives back 1 of the elements paid | decided 2026-12-25; Jump Start (a free button) dropped: too strong |
 | Layers | Family Recipe | +2 multiplier for each complete recipe | decided |
 | Savings Bank | City Hall | +1 multiplier for each badge held | decided |
 | Treasure Chest | Botanical Beach | living things displayed score +5 points | decided; Sunken Treasure dropped |
@@ -128,6 +128,23 @@ Orca, Chicken, Cow, Deer; Dinosaur the 17th.
 
 ## Galactic station cards
 Decided (the user, 2026-12-25): as the planets that change colours, but the station's icon is added, none lost, to up to 2 chosen cards.
+
+## Step 1 simulated (2026-12-25)
+64 runs before (`marks`) and 64 after, 8 a capstone, the button's price kept back when buying packs.
+
+| | Before | After |
+|---|---|---|
+| Challenges to 50,000 | 12.8 | 13.3 |
+| Stations lost | 10% | 13% (Robot 31, Metropolis 21, Space Station 19, Homestead 17) |
+| Elements left at the end | 18 | 7 |
+| Different cards seen a run (before: 24 runs) | 39 | 47 |
+| Every capstone part offered | 0-6% of runs | 0-8% |
+
+- About 9 packs, 14 cards and 8 badges taken a run. Prices as agreed: no change needed for the length.
+- **No pack can be paid for** at about 1 offer in 5, most at challenge 4 (45% of runs), the first tier II prices.
+  Proposed (the user to decide): one pack on offer is always one the player can pay for, when any pack is.
+- Spending on packs without keeping the button's price (16 runs): 13.8 challenges, no better; Ecosystem and Homestead much slower (2 runs each).
+- Blueprints: more packs alone don't finish them. Step 7 needs the nudge (parts twice as often).
 
 ## Also measured
 - Elements: about 5 a turn earned, 2 to 4 spent; 5 held at challenges 1-3, 8 at 4-6, 11 at 7-9, 18 at 10-13.

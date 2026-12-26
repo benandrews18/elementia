@@ -1,4 +1,4 @@
-## Draft & Craft's elements: what a challenge gathers, what a card, a badge or a
+## Draft & Craft's elements: what a challenge gathers, what a pack, a badge or a
 ## capstone's power costs and who pays it, and selling cards to a beaten station.
 class_name DraftPay
 
@@ -129,7 +129,7 @@ static func _sale_suits(s: Dictionary, name: String) -> Array:
 	return out
 
 
-## Sells these, none too: then on to the next challenge. Returns the elements, [{face, sym}] for RollPopup.
+## Sells these, none too: then back to the shop, where cards sell once. Returns the elements, [{face, sym}] for RollPopup.
 static func sell(s: Dictionary, names: Array) -> Array:
 	if Draft.phase(s) != "sell" or names.size() > most_sold(s) \
 			or names.any(func(n): return not s.items.has(n) or not sellable(s, n) or names.count(n) > 1) or not sale_fits(names):
@@ -142,34 +142,44 @@ static func sell(s: Dictionary, names: Array) -> Array:
 		Draft.drop_card(s, n)
 	if not names.is_empty():
 		Draft.note(s, "sell", ",".join(names), [], {"pay": ",".join(got.map(func(g): return g.sym))})
-	s.draft.erase("buyer")
-	Draft.now_ready(s)
+		s.draft.shop.sold = true
+	DraftShop.back(s)
 	return got
 
 
-# ---- paying (the user, 2026-12-04): elements, one per suit icon on the card
+# ---- paying: packs, badges and a capstone's button have set prices; cards are free
 
-## Buying these cards from a choice (the user, 2026-12-13; paid on playing them before): an element of
-## each colour icon printed on each card, an upgrade too (tier 1 has none: free; a capstone is paid when
-## activated); icons gained or marked don't add to it. A board node's cards are a reward: free. A badge: its
-## own 2 (the user, 2026-12-14). {suit: n}.
-static func price(names: Array) -> Dictionary:
+static func _count(suits: Array) -> Dictionary:
 	var need := {}
-	for n in names:
-		var c = Catalog.mat_card(n)
-		for su in Data.t("BADGE_BY_ID")[n].cost if Data.t("BADGE_BY_ID").has(n) else c.pips if c != null and not Mat.is_capstone(c) else []:
-			need[su] = need.get(su, 0) + 1
+	for su in suits:
+		need[su] = need.get(su, 0) + 1
 	return need
 
 
-## The suits a card costs more of than are held (its icons fade where it's on offer).
+## A badge's own 2 elements, {suit: n}; anything else on offer (a card): nothing.
+static func price(name: String) -> Dictionary:
+	return _count(Data.t("BADGE_BY_ID").get(name, {}).get("cost", []))
+
+
+## A pack's set price, {suit: n}: 1, 2 or 3 elements by the run's stage (its tier). A colour's pack: that
+## colour. A station's: its main colour, then its two colours, then its 3 icons. Tier IV and galactic: 1 of each.
+static func pack_price(s: Dictionary, pack: Dictionary) -> Dictionary:
+	var tier := Draft.stage(s)
+	match pack.kind:
+		"suit":
+			return {pack.name: tier}
+		"station":
+			return _count([station_suits(pack.name).slice(0, 1), Data.t("DRAFT_PACK_SUITS")[pack.name], station_suits(pack.name)][tier - 1])
+	return _count(Data.t("ELEMENT_SUIT_LABEL").keys())
+
+
+static func can_open(s: Dictionary, pack: Dictionary) -> bool:
+	return lacks(s, pack_price(s, pack)).is_empty()
+
+
+## The suits a badge on offer costs more of than are held (its price fades there); a card's: none.
 static func short_suits(s: Dictionary, name: String) -> Array:
-	return lacks(s, price([name]))
-
-
-## A card on offer that can be taken and paid for.
-static func can_buy(s: Dictionary, name: String) -> bool:
-	return Draft.can_take(s, name) and short_suits(s, name).is_empty()
+	return lacks(s, price(name))
 
 
 ## Who pays a price ({suit: n}): your own elements first, then a "?" for each

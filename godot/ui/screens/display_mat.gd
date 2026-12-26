@@ -340,7 +340,7 @@ func _draw_choosing(y: float) -> void:
 		body.move_child(n, -1)
 	buttons.show_suits(y)  # what there is to spend, over the dark
 	if choice in Game.state.draft.opts and draft.chosen() and Draft.phase(s) in ["cards", "badges"]:
-		buttons.light_suits(DraftPay.payment(s, DraftPay.price([choice])))
+		buttons.light_suits(DraftPay.payment(s, DraftPay.price(choice)))
 	buttons._show_collections()  # what to choose for
 
 

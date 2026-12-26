@@ -251,10 +251,12 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.draft.unmapped = true
 		s.draft.tier = 0
 		s.draft.erase("gather")
-		if foe != null and n > 1:  # a station lost to: still 1 of its activities, and it still buys cards (the user, 2026-12-20)
+		if foe != null:  # a station lost to: 1 of its activities and the same shop, only its free card missed (the user, 2026-12-25)
 			s.draft.gather = _one_activity(s, foe.station)
-			s.draft.buyer = foe.station
-		now_ready(s)
+			DraftShop.stock(s, foe.station)
+			DraftShop.back(s)
+		else:
+			now_ready(s)
 		return []
 	var got := _badges_after(s)
 	s.draft.gather = {"n": dice(tier), "opts": pick_some(Data.t("STATION_BY_NAME").keys(), 3)}
@@ -263,16 +265,13 @@ static func finish(s: Dictionary, tier: int) -> Array:
 		s.draft.gather = {"n": dice(tier, true) / acts.size(), "opts": [foe.station], "acts": acts}
 	if foe != null and n > 1:  # the opening one is the board's start
 		s.draft.stop = int(s.draft.get("stop", 0)) + 1
-	if foe != null:  # a station beaten: 1 of 3 of its badges, then 1 of 3 of its display's cards (the user, 2026-12-04), then it buys cards
-		s.draft.buyer = foe.station
+	if foe != null:  # a station beaten: 1 of 3 of its display's cards, free, then its shop (the user, 2026-12-25)
 		s.draft.n = n + 1
 		set_round(s)
 		DraftPath.next_leg(s)
 		s.draft.unmapped = true  # its nodes too: advance()
-		s.draft.opts = Badges.offer(s, foe.station)
-		s.draft.phase = "badges"
-		if s.draft.opts.is_empty():
-			DraftStations.offer_display_cards(s)
+		DraftShop.stock(s, foe.station)
+		DraftStations.offer_display_cards(s)
 		return got
 	if tier >= 4:
 		s.emptyElements = int(Util.get_or(s, "emptyElements", 0)) + 1
@@ -317,15 +316,9 @@ static func _badges_after(s: Dictionary) -> Array:
 	return got
 
 
-## On to the next challenge; before it, cards to sell to a station just
-## beaten, if any can be, and then the score on the board.
+## On to the next challenge; before it, the score on the board.
 static func now_ready(s: Dictionary) -> void:
 	s.draft.phase = "map" if DraftPath.unmapped(s) else "ready"
-	if s.draft.has("buyer"):
-		if DraftPay.most_sold(s) > 0:
-			s.draft.phase = "sell"
-		else:
-			s.draft.erase("buyer")
 
 
 ## A card out of the deck for good, and all that was done to it.

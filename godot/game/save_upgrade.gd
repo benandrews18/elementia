@@ -3,7 +3,7 @@
 ## bumps VERSION and adds a step here (tested in tests/rules_test.gd).
 class_name SaveUpgrade
 
-const VERSION := 15  # bump with a step in upgrade() when a save needs changing to load
+const VERSION := 16  # bump with a step in upgrade() when a save needs changing to load
 
 
 ## A saved run brought up to VERSION, one step per version (saves from
@@ -39,6 +39,8 @@ static func upgrade(s: Dictionary) -> Dictionary:
 		_draft_v14(s)
 	if v < 15 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
 		_draft_v15(s)
+	if v < 16 and s.get("mode") == "draft" and s.get("draft") is Dictionary:
+		_draft_v16(s)
 	s.erase("saveVersion")
 	return s
 
@@ -187,3 +189,22 @@ static func _draft_v14(s: Dictionary) -> void:
 static func _draft_v15(s: Dictionary) -> void:
 	if s.draft.get("press", {}).get("id") in ["Ecosystem", "Fruit Cake"]:
 		s.draft.erase("press")
+
+
+## Packs, badges and selling are on offer together (the Station Shop, 2026-12-25): a run in the middle of
+## the old choices, one after another, goes on in the shop. A badge choice still open: its badges are there.
+static func _draft_v16(s: Dictionary) -> void:
+	var d: Dictionary = s.draft
+	var phase: String = d.get("phase", "")
+	var station: String = d.get("buyer", "")
+	if phase == "pick" and not d.has("shop"):
+		d.shop = {"station": "", "packs": d.opts.duplicate(), "badges": [], "sold": false}
+	elif station != "" and phase in ["badges", "cards", "sell"]:
+		DraftShop.stock(s, station)
+		d.shop.badges = d.opts.duplicate() if phase == "badges" and not d.has("twin") else []
+		if phase == "badges" and not d.has("twin"):
+			DraftStations.offer_display_cards(s)
+		elif phase == "cards" and d.get("from") is Dictionary:
+			d.from.won = true
+		elif phase == "sell":
+			DraftShop.back(s)

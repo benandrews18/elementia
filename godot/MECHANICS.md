@@ -238,7 +238,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | Building a capstone | Pay its usual suit cost (3 elements) from the Capstones tab, any time outside a challenge's plays; then its power, points and icons count | The user: elements need a job without shops | builds come too early (sims: one capstone takes 13% to 90%+) |
 | One-time bonus on building | None (the user, 2026-12-12: removed; they were never shown, and moving them to the stations was turned down) | A capstone is one card with one power | |
 | More capstones | On rival displays in later rounds (their own station's), never in a card choice (the user, 2026-12-18; from 2026-12-04 one could come in the card choice after a challenge, taking 2 of the 3 places); 2 on the mat at most (the toggle picks) | 7 Wonders Duel's wonders | |
-| Paying for cards | A card chosen after a challenge costs an element per suit icon on it (the user, 2026-12-13; from 2026-12-10 it was paid on playing it). Tier 1 has none: free. An upgrade costs the same again. Playing is free. Free too (**assumed**): opening a pack, a capstone (3 elements to activate), the cards won on the map | Elements' job | it's too easy or too tight to buy |
+| Paying for cards | **Changed by F15: packs are paid for, cards are free.** | The user, 2026-12-25 | |
 | Nothing taken | Skipping is always allowed and pays 1 element of the pack's colour (a display: of the station's colours) | The user | |
 | Silver and gold in packs | Mixed in all run; gold rare | The user | playtests |
 | Shops | Gone: no station shop, roll, selling or shop packs | Streamlines the mode | |
@@ -252,7 +252,7 @@ Replaces the first version's start, shops, selling and station rewards.
 | Station challenges | In the first half (to 12): a request that suits the station's own cards; from 13: the station's rule; the display gets the same request or rule | The user | |
 | Station rules | Ocean Flood (only ingredient combos count); Power Plant High Voltage (Reactive cards +5); Greenhouse Crop Rotation (no colour combos; +1 multiplier per colour); Deep Mine Cave-In (2 slots blocked); Forest Low Branches (tier 3 cards score half); Bakery Oven Timer (2 plays); City Keep Off the Grass (Organic and Reactive cards score half); Observatory Eclipse (tier 1 cards score 0) | Each station's cards dodge its own rule | |
 | Badges | All 49 (6 per station, 7 at The Observatory with Steady Hands: the user, 2026-12-20; the list below); held for the rest of the run | The user | |
-| A station lost to | 1 of its activities (2 elements) and it still buys cards; a miss elsewhere: nothing (the user, 2026-12-20) |
+| A station lost to | 1 of its activities (2 elements) and the same Station Shop (F15); a miss elsewhere: nothing |
 | Tier III pack | Only tier 3 cards (20-29 points) of the suit or station on it; never Cruise Ship; a station with fewer than 3 (Forest, Greenhouse) adds its highest-point tier 2 cards (the user, 2026-12-24; was 40% tier 3) | The user | |
 | Top Cards pack ("Tier IV" in the code) | Every tier 3 card of 25-29 points, and Cruise Ship at its own lower chance (the user, 2026-12-24; was the top quarter). Never before challenge 7; rare at 7-12; likely at 13-18; certain from 19 if not seen yet; once a run | The user | |
 | Galactic packs | Rare among the pack choices, free; they change the deck, after Balatro's Tarot cards; card removal is one of them | The user | |
@@ -367,8 +367,8 @@ player was saving. The lit "?" ring is the only warning before Play.
 | Collected | Once the score is in, one after another (2026-12-13): "You Found:", elements and "?" in a little window, cards fanned out as a starting pack's; Nice and they fly into the Inventory | The user |
 | The 16 | 6 elements (2 of one suit; 3 in the second half), 3 "?", 7 single cards (2026-12-19: the 3 "up" finds, always one of the deck's cards upgraded, became cards) | The user |
 | Nothing it can give | Every card gold already: Skip and Gather's 2 or 3 elements instead | **assumed** |
-| Selling | After a station challenge, once every reward and choice is taken, sell cards to the station just beaten, up to a display of 4 squares (tier 1 one, the rest two; the user, 2026-12-18); replaces "no selling" (F2, 2026-12-04) | The user |
-| After a beaten station | Its elements, its badge, 1 of 3 of its cards, selling to it, and only then the map: the score pours in, the nodes passed are collected, then the next challenge (2026-12-12). After any other challenge the map still comes right after gathering | The user (the badge right after the elements: as it was) |
+| Selling | **Since F15: once in the Station Shop.** To the station just faced, up to a display of 4 squares (tier 1 one, the rest two; the user, 2026-12-18) | The user |
+| After a beaten station | **See F15** | |
 | Sale price | (Tier 1: changed by F6.) 1 element of the card's suit, tier 1 too. Silver pays 2, gold 3. Double for a card that belongs to the station buying | The user, 2026-12-12 (several suits on a card: each element one of them at random: **assumed**) |
 | Not for sale | Capstones; a deck keeps 6 cards, as when there were shops | The user, 2026-12-12 |
 
@@ -475,8 +475,8 @@ and F6 ("the next station: before the packs").
 
 | After | Order |
 |---|---|
-| A normal challenge | Gather, 1 of 2 packs, 1 of its cards, the map (the score, the nodes passed, the next station if its stop's reached), the next challenge |
-| A station beaten | Gather, badge, 1 of 3 of the cards on its display (the user, 2026-12-13; its pack's before, which now only fills in if fewer are left to take), selling, the map, the next challenge. From gathering to selling its name and icon stand over the Quark Meter: all of it is the reward for beating it |
+| A normal challenge | Gather, packs to buy (F15), the map (the score, the nodes passed, the next station if its stop's reached), the next challenge |
+| A station beaten | Gather, 1 of 3 of the cards on its display, free (its pack fills in if fewer are left to take), the Station Shop (F15), the map, the next challenge |
 
 **How.** `Draft.finish` sets `s.draft.unmapped` after every challenge; `Draft.advance()` pays the nodes
 and offers the stations. Saves v9: a run choosing its station gets its packs first.
@@ -880,12 +880,24 @@ Unchanged: hand size, plays per challenge, capstone abilities, the run ending th
 | The pool | All 22 types. Stations 0-2 from the gentle 8 (the 7 requests, Low Branches); stations 3-6 from the other 14 in any order, none twice | The user: 3-6 mixed, not in bands |
 | Where they come from | The run's seed and the place on the board alone (`DraftChallenges`), never the player's cards; the least seen so far first, so each type shows about once a run | So both racers have the same |
 | Ghosts | Every run is recorded; one that reached the finish is a ghost: in the Ghosts list to race, and shared from History's ⧉ (Ghost, or Run Code). Its name is picked as it's shared. Create a Ghost is gone | The user |
-| A race | The ghost's display is faced every turn, stations too (no station display). Same place on the board, same challenge; a stretch the ghost had left by then: its display of the same turn. Each picks their own stations. A station lost to the ghost gives no badge or cards, only what any lost station gives (1 activity, selling; the user, 2026-12-21). No Reroll | The user; no Reroll: so it stays the same puzzle |
+| A race | The ghost's display is faced every turn, stations too (no station display). Same place on the board, same challenge; a stretch the ghost had left by then: its display of the same turn. Each picks their own stations. A station lost to the ghost gives what any lost station gives (F15). No Reroll | The user; no Reroll: so it stays the same puzzle |
 | Old saves | Older ghosts leave the list; a full or Quick run goes on, on the one board; a race goes on without its ghost | The user |
 
 Length (`you_sim`, 24 runs with the user's habits, 2026-12-20): about 17 challenges, 11 for the fastest, 30 for the slowest (Ecosystem); their own runs were 12-22.
 
 **The opening's collection (the user, 2026-12-21, after the Fruit Cake run P27SW8):** every station's 4 opening packs always hold one whole collection, 1 of 2 a station (`DRAFT_START_SETS`), spread over the packs whose icon its cards show. Collections whose cards share a station, suit or part: played together they count twice. The best 4 cards of a typical opening, before -> after: Ocean 324 -> 440, Power Plant 350 -> 350, Greenhouse 252 -> 290, Deep Mine 413 -> 495, Old Growth 243 -> 396, Bakery 413 -> 455, City 220 -> 322, Observatory 348 -> 348. No new collections needed.
+
+### F15. Buying: packs with a price and the Station Shop (the user, 2026-12-25)
+
+| Decision | Choice |
+|---|---|
+| Packs | Cost elements; 1 of the 3 cards inside is free. As many as the player can pay for; the rest stay on offer till they go on. 2 on offer, 3 from challenge 7 (`DraftPacks.OFFER`) |
+| Prices | Set by what the pack is (`DraftPay.pack_price`): 1, 2, 3 elements for tier I, II, III. A colour's pack: that colour. A station's: its main colour; one of each of its two; its 3 icons. Tier IV and galactic: 1 of each colour. Badges: their own 2 |
+| After an ordinary challenge | Only packs. Once one was bought and no other can be paid for, the run goes on by itself |
+| After a station | Elements, 1 of 3 of its cards free (both only if beaten; lost: 2 elements), then the Station Shop: sell cards (once), 3 of its badges, packs. Each opens its own screen and comes back |
+| A station lost | The same shop: losing costs only the free card and 2 elements, so nobody falls behind |
+
+Code: `core/draft/draft_shop.gd` (`s.draft.shop`); older saves in the middle of a choice: `SaveUpgrade._draft_v16`.
 
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.

@@ -97,6 +97,9 @@ func _worth(n: String) -> float:
 	return c.points * (1.0 + 0.15 * kin)
 
 
+var looked := ""  # the challenge whose shop's badges were looked at
+
+
 ## Every choice made until the next challenge waits.
 func _settle() -> void:
 	if not DraftPay.gathering(s).is_empty():
@@ -107,7 +110,14 @@ func _settle() -> void:
 			DraftPath.take_prize(s)
 			continue
 		match Draft.phase(s):
-			"pick": DraftPacks.choose_pack(s, s.draft.opts[0].name)
+			"pick", "shop":  # its badges, then the packs that can be paid for, the first first
+				var at: String = "%d" % int(s.draft.n)
+				if at != looked and DraftShop.open_badges(s):
+					looked = at
+					continue
+				var ps: Array = s.draft.opts.filter(func(p): return DraftPay.can_open(s, p))
+				if ps.is_empty() or not DraftPacks.choose_pack(s, ps[0].name):
+					DraftShop.leave(s)
 			"badges":  # a scoring one if there is one
 				var sc: Array = s.draft.opts.filter(func(b): return Data.t("BADGE_BY_ID")[b].kind == "score")
 				if not DraftStations.choose_badge(s, (sc if not sc.is_empty() else s.draft.opts)[0]):  # too dear: none
@@ -120,7 +130,7 @@ func _settle() -> void:
 					DraftGalactic.cosmic_card(s, cs[-1] if s.draft.cosmic.id == "black_hole" else cs[0])
 				DraftGalactic.cosmic_done(s)
 			"cards":  # the best one (weak: any), or none
-				var best: Array = s.draft.opts.filter(func(c): return DraftPay.can_buy(s, c))
+				var best: Array = s.draft.opts.filter(func(c): return Draft.can_take(s, c))
 				best.sort_custom(func(a, b): return _worth(a) > _worth(b))
 				if best.is_empty() or s.elements.values().reduce(func(a, x): return a + x, 0.0) < 4 and s.items.size() > 9 and Rng.next() < 0.5:
 					DraftPacks.skip(s)

@@ -1,7 +1,7 @@
 ## Draft & Craft's stations: the 3 offered at a stop of the board, the challenge
 ## and the display (StationDisplay) of the one faced, and its badges and cards
 ## once it's beaten.
-## s.draft: {opts, rivals: {station: display}, rival: the one faced, buyer: the one just beaten}
+## s.draft: {opts, rivals: {station: display}, rival: the one faced, buyer: the one just faced, while its shop is open}
 class_name DraftStations
 
 const OFFERED := 3  # stations to choose from, all as hard as each other: from all their cards, small ones too, they fill the mat and come nearest the goal (2026-12-14; was the better two thirds)
@@ -40,7 +40,7 @@ static func rival_score(s: Dictionary, cards: Array, order, st := "") -> Diction
 
 
 ## Collapse's or Carbon Copy's pick (s.draft.twin): a held badge that counts once more; "": none.
-## Collapse's: the others go. Then on as it was going (s.draft.then: "display", else the packs).
+## Collapse's: the others go. Then back to the shop (s.draft.then "display", an older save's: its free card first).
 static func _twin(s: Dictionary, id: String) -> bool:
 	if Draft.phase(s) != "badges" or id != "" and (not s.draft.opts.has(id) or not Badges.doubles(id)):
 		return false
@@ -62,7 +62,7 @@ static func _twin(s: Dictionary, id: String) -> bool:
 
 
 ## The badge bought for its DraftPay.price() (the user, 2026-12-14), in `out`'s place with Badges.MOST held; "": none.
-## A Comet's (s.draft.freeBadge) is free, and the cards on offer next are the pack's, not a station's.
+## A Comet's (s.draft.freeBadge) is free. Then back to the shop.
 static func choose_badge(s: Dictionary, id: String, out := "") -> bool:
 	if s.draft.has("twin"):
 		return _twin(s, id)
@@ -73,23 +73,19 @@ static func choose_badge(s: Dictionary, id: String, out := "") -> bool:
 	Draft.note(s, "badge", id, s.draft.opts, {"out": out} if id != "" and out != "" else {})
 	if id != "":
 		if not free:
-			DraftPay.spend(s, DraftPay.price([id]))
+			DraftPay.spend(s, DraftPay.price(id))
 		Badges.add(s, id, out)
 	if id == "carbon_copy" and Badges.held(s).any(Badges.doubles):  # which badge it copies, next (_twin)
 		s.draft.opts = Badges.held(s).filter(func(b): return b != id)
 		s.draft.twin = "carbon"
-		s.draft.then = "pack" if free else "display"
 		s.draft.freeBadge = true
 		return true
-	if free:
-		s.draft.erase("freeBadge")
-		DraftPacks.after_cards(s)
-	else:
-		offer_display_cards(s)
+	s.draft.erase("freeBadge")
+	DraftPacks.after_cards(s)
 	return true
 
 
-## 1 of 3 of the cards the beaten station played (the user, 2026-12-13; from 2026-12-10
+## Free, before its shop: 1 of 3 of the cards the beaten station played (the user, 2026-12-13; from 2026-12-10
 ## its pack's); never its capstone (one a run, the user 2026-12-14).
 static func offer_display_cards(s: Dictionary) -> void:
 	var foe: Dictionary = s.draft.rival
@@ -99,7 +95,7 @@ static func offer_display_cards(s: Dictionary) -> void:
 	s.draft.opts = Draft.pick_some(offer, most)
 	if s.draft.opts.size() < most:
 		s.draft.opts += DraftPacks.draw_cards(s, pack, Draft.stage(s), most + s.draft.opts.size()).filter(func(c): return not s.draft.opts.has(c)).slice(0, most - s.draft.opts.size())
-	s.draft.from = pack
+	s.draft.from = pack.merged({"won": true})  # a reroll: others it played
 	s.draft.shine = DraftPacks.roll_shine(s, s.draft.opts)
 	s.draft.phase = "cards"
 	if s.draft.opts.is_empty():
