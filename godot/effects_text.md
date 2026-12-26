@@ -37,7 +37,7 @@ Space Dock. Details: PLAN.md.
 - Low Tide | 2 more discards per challenge.
 - Treasure Chest | +2 points for each card in your discard pile.
 - Message in a Bottle | The best card in your final hand will be drawn first in the next challenge.
-- Ripples | Cards in your first play score x2 points.
+- Ripples | Cards in your first play score +8 points.
 - Small School | 2 cards from the same station start a combo (instead of 3).
 
 ### The Power Plant

@@ -4,7 +4,9 @@
 ## badge, so Classic and the stations' displays (bare states) never move.
 class_name Badges
 
-const BOOST := 5  # Botanical Beach's points a card; a colour's badge too
+const BOOST := 5  # a colour's badge: points a card
+const LIVING := 8  # Botanical Beach's
+const FIRST := 8  # Ripples', a card of the first play
 ## Badges marked "gone" in the data are never offered any more: a run that has one keeps it.
 ## shortcut: their rules stay in this file (COLOUR, Food Chain, Layers, Treasure Chest, Savings Bank, Spare Battery) for those runs, delete them once none can be left.
 const COLOUR := {"live_wire": "reactive", "green_thumb": "organic", "forest_floor": "earth"}
@@ -130,12 +132,12 @@ static func points(c: Dictionary, p: float, k: Dictionary) -> float:
 		if bs.has(id) and c.pips.has(COLOUR[id]):
 			p += BOOST * n[id]
 	if bs.has("full_charge"): p += 3 * n.full_charge
-	if bs.has("botanical_beach") and Data.t("LIVING").has(c.name): p += BOOST * n.botanical_beach
+	if bs.has("botanical_beach") and Data.t("LIVING").has(c.name): p += LIVING * n.botanical_beach
 	if bs.has("bedrock") and Mat.is_tier1(c): p += 3 * n.bedrock
 	if bs.has("deep_roots") and k.start.has(c.name): p += 5 * n.deep_roots
 	if bs.has("tree_rings") and k.last.has(c.name): p += 5 * n.tree_rings
 	if bs.has("food_chain") and k.cards.any(func(o): return Mat.direct_items(o).has(c.name)): p += 5 * n.food_chain
-	if bs.has("ripples") and k.first.has(c.name): p *= pow(2, n.ripples)
+	if bs.has("ripples") and k.first.has(c.name): p += FIRST * n.ripples
 	if bs.has("second_helping") and k.second.has(c.name): p *= pow(2, n.second_helping)
 	if bs.has("fresh_oven") and k.newest.has(c.name): p *= pow(2, n.fresh_oven)
 	if bs.has("shooting_star") and c.name == k.star: p *= pow(3, n.shooting_star)

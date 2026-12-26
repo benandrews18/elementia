@@ -2,7 +2,7 @@
  "badge": {
   "bakers_dozen": [
    1,
-   6
+   7
   ],
   "bedrock": [
    1,
@@ -29,8 +29,8 @@
    4
   ],
   "corner_lot": [
-   4,
-   5
+   5,
+   6
   ],
   "cross_pollination": [
    3,
@@ -43,6 +43,10 @@
   "dig_deeper": [
    2,
    6
+  ],
+  "family_recipe": [
+   0,
+   1
   ],
   "fertilizer": [
    0,
@@ -62,7 +66,7 @@
   ],
   "full_charge": [
    2,
-   8
+   9
   ],
   "fusion": [
    5,
@@ -70,7 +74,7 @@
   ],
   "grand_opening": [
    1,
-   6
+   7
   ],
   "green_thumb": [
    1,
@@ -116,6 +120,10 @@
    0,
    5
   ],
+  "overload": [
+   1,
+   1
+  ],
   "power_surge": [
    4,
    5
@@ -128,6 +136,10 @@
    4,
    5
   ],
+  "recharge": [
+   0,
+   1
+  ],
   "ripples": [
    1,
    7
@@ -138,7 +150,7 @@
   ],
   "rush_hour": [
    5,
-   6
+   7
   ],
   "savings_bank": [
    2,
@@ -157,8 +169,8 @@
    6
   ],
   "shooting_star": [
-   1,
-   9
+   2,
+   11
   ],
   "small_school": [
    3,
@@ -174,15 +186,15 @@
   ],
   "star_chart": [
    0,
-   4
+   5
   ],
   "steady_hands": [
-   1,
-   3
+   2,
+   4
   ],
   "sugar_rush": [
-   4,
-   6
+   5,
+   7
   ],
   "synthesis": [
    1,
@@ -190,7 +202,7 @@
   ],
   "telescope": [
    2,
-   9
+   10
   ],
   "treasure_chest": [
    1,
@@ -210,7 +222,7 @@
   ],
   "wormhole": [
    2,
-   7
+   8
   ]
  },
  "galactic": {
@@ -248,7 +260,7 @@
   ],
   "lucky_star": [
    1,
-   8
+   9
   ],
   "mercury": [
    3,
@@ -286,19 +298,27 @@
    3,
    7
   ],
+  "stargaze": [
+   1,
+   1
+  ],
   "supernova": [
    3,
    6
+  ],
+  "terraform": [
+   0,
+   1
   ],
   "venus": [
    3,
    6
   ]
  },
- "pass_full": 0.41,
+ "pass_full": 0.4,
  "station": [
-  37,
-  41,
+  40,
+  44,
   38
  ]
 }

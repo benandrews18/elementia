@@ -373,7 +373,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 			each.append(v)
 	if Badges.has(s, "tall_tree") and not each.is_empty():  # before Telescope: the lowest scores as much as this
 		var top: float = each.max()
-		var grown := top * pow(3, Badges.count(s, "tall_tree"))
+		var grown := top * pow(2, Badges.count(s, "tall_tree"))
 		base += grown - top
 		each[each.find(top)] = grown
 	if Badges.has(s, "telescope") and each.size() >= 2:  # the lowest card scores as much as the highest

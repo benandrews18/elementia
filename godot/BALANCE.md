@@ -22,7 +22,7 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
 - [x] **6. Galactic station cards** (done 2026-12-26): one for each station.
 - [x] **7. Gold capstones** (done 2026-12-26; rules in MECHANICS.md "F16"): the set marked on cards, ticked on the capstone's full card, the gold abilities, the x2 display. No odds touched.
   How often runs finish the set with steps 1-6 in was not measured again: the simulator never aims for a set. Read it off the user's next runs in step 8.
-- [ ] **8. The last pass:** all 8 capstones against each other, Ripples and Small School, the marks; a review of the code.
+- [x] **8. The last pass** (done 2026-12-26; "Step 8" below): all 8 capstones against each other, Ripples and Small School, the marks; a review of the code.
 
 ## Dice marks and station scores: Live 2026-12-24
 `DRAFT_TIERS`: the top mark hard but possible (25% of ordinary challenges, was 59%), the first very easy (99%).
@@ -125,7 +125,7 @@ Dropped: parts twice as likely in packs (the user: never steer the choices).
 One-time bonus (decided 2026-12-25): the first display with all the parts and the capstone active scores x2.
 
 ## Badges
-Strong ones (Ripples, Small School) wait till the end (the user).
+Strong ones (Ripples, Small School) waited till step 8, which changed Ripples, Tall Tree and Botanical Beach.
 
 | Out | In | Effect | |
 |---|---|---|---|
@@ -211,7 +211,7 @@ Watch: more than one pack a challenge makes turns longer. To play before tuning.
 - With 3 of one colour paid, its 3 icons count for that colour's combo too.
 - Found here: growth was scored in the challenge it came from (Homestead too, since 2026-12-20). Fixed: it counts from the next one.
 
-## Step 8, the last pass (2026-12-26): measured, waiting for the user's decisions
+## Step 8, the last pass (2026-12-26)
 96 runs (12 a capstone), `--spend all`; "aiming" is 48 runs with `--aim` (6 a capstone: the set's cards and its station first, nothing of it sold).
 
 | Capstone | Challenges to 50,000 | Stations lost | Aiming: whole set in the deck | Aiming: turned gold |
@@ -240,8 +240,13 @@ Watch: more than one pack a challenge makes turns longer. To play before tuning.
 | Small School | 45 / 33% | next to Constellation (47 / 34) and City Hall (35 / 29) |
 | Botanical Beach | +5: 10 / 6% | +8: 16 / 10; +10: 19 / 12 |
 
-Proposed: 1. Space Station's Supply Drop always silver, gold-plated once the capstone is gold. 2. Ripples +8 points a card in the first play.
-3. Tall Tree x2. 4. Botanical Beach +8. 5. Leave Overload, Small School, the marks, and the other capstones. 6. Gold: leave the rule till the user has played it.
+**Decided (the user, 2026-12-26), built:** Ripples +8 points a card of the first play, Tall Tree x2, Botanical Beach +8. **Not changed:** Space
+Station ("always silver seems a bit extreme", the drop already helps a lot early; it doesn't feel as weak as simulated), Overload, Small School,
+the marks, the other capstones. The gold rule: once the user has played it.
+
+**The user's Space Station run (F8BZ7F, `playtests/2026-12-26_space_station.txt`):** 13 challenges, 1 of 6 stations lost (273 for 276). The button in 10 of
+13 challenges (simulated: about half), Metal in 6 of the 10 (1 silver card at the start, 11 at the end), 3 of one colour in 5. The last 4 challenges
+scored 7,700 to 15,200. 15 Reactive left at the end. The simulated player now saves for that button and likes Metal.
 
 ## Also measured
 - Elements: about 5 a turn earned, 2 to 4 spent; 5 held at challenges 1-3, 8 at 4-6, 11 at 7-9, 18 at 10-13.

@@ -14,6 +14,7 @@
 extends "res://tests/sims/draft_sim.gd"
 
 const KEEP := 12  # their decks end at 10 to 20 cards
+const PLATING := 0.05  # what each Metal paid is worth, as a share of the score: a card silver for good
 const WEAK := 0.06  # a card adding less than this share of the play is discarded for a new one
 const AFTER := ["Homestead", "Ecosystem"]  # buttons pressed once the cards are down: they need the display or the discards
 
@@ -122,8 +123,9 @@ func _press(after: bool) -> void:
 		DraftCaps.press_done(s)
 
 
-## The Core's elements: the mix the hand scores most with (a tie: the colour most held), of 3 of a colour or 2 and 1;
-## else the 3 most held. shortcut: what Metal, Organic and Reactive bring later isn't weighed.
+## The Core's elements: the mix the hand scores most with (a tie: the colour most held), a little more with Metal while a plain
+## card can turn silver (the user's run of 2026-12-26: Metal in 6 of 10); else the 3 most held.
+## shortcut: what Organic and Reactive bring later isn't weighed.
 func _mix() -> Dictionary:
 	var best := [{}, -1.0]
 	var mixes: Array = Data.t("ELEMENT_SUIT_LABEL").keys().map(func(su): return {su: DraftCaps.CORE})
@@ -131,12 +133,14 @@ func _mix() -> Dictionary:
 		for b in Data.t("ELEMENT_SUIT_LABEL"):
 			if a != b:
 				mixes.append({a: 2, b: 1})
+		mixes.append(DraftPay.counted(Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(su): return su != a)))
+	var plain: bool = (s.hand.hand + DraftCaps.own_on_mat(s)).any(func(n): return Mat.level(s, n) == 0)
 	for each: Dictionary in mixes:
 		var su: String = each.keys()[0]
 		if not DraftPay.lacks(s, each).is_empty():
 			continue
 		var st: Dictionary = s.merged({"capsOn": ["Space Station"], "draft": s.draft.merged({"core": each}, true)}, true)
-		var v: float = _plan(st, s.hand.hand)[1] + 0.01 * Catalog.count(s, su)
+		var v: float = _plan(st, s.hand.hand)[1] * (1 + PLATING * (each.get("metal", 0) if plain else 0)) + 0.01 * Catalog.count(s, su)
 		if v > best[1]:
 			best = [each, v]
 	if best[1] >= 0:
@@ -365,7 +369,7 @@ func _shop() -> void:
 		shop.badges = false
 		if DraftShop.open_badges(s):
 			return
-	var ps: Array = s.draft.opts.filter(func(p): return DraftPay.can_open(s, p) and (not frugal or _spare(DraftPay.pack_price(s, p))))
+	var ps: Array = s.draft.opts.filter(func(p): return DraftPay.can_open(s, p) and (not frugal and not DraftCaps.is_cap(s, "Space Station") or _spare(DraftPay.pack_price(s, p))))
 	ps.sort_custom(func(a, b): return _suits_deck(a) + _aimed(a) > _suits_deck(b) + _aimed(b))
 	if ps.is_empty():
 		DraftShop.leave(s)
@@ -380,7 +384,7 @@ func _spare(need: Dictionary) -> bool:
 	var both := need.duplicate()
 	for su in button:
 		both[su] = both.get(su, 0) + button[su]
-	return DraftPay.lacks(s, both).is_empty() or not DraftPay.lacks(s, button).is_empty()
+	return DraftPay.lacks(s, both).is_empty() or not DraftPay.lacks(s, button).is_empty() and not DraftCaps.is_cap(s, "Space Station")
 
 
 ## One of draft_sim's own choices (badge, galactic effect, card, the board).
