@@ -51,7 +51,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 11. Trick Taking mode.** Brainstorm only, nothing built: MECHANICS.md "H".
 
-### The animation overhaul (asked 2026-12-26; a proposal, not built: waits for the user's answers)
+### The animation overhaul (asked 2026-12-26)
 
 Goal: the board reacts to a play by how much it adds ("+X"), each capstone's
 button has its own show, and collections on the board move a little.
@@ -63,7 +63,7 @@ reward shows before its cause. A capstone's button only flies its window onto
 its icon (`CapConfirm.land_on`). The Lock-In count already has its bounces.
 
 **Steps** (one at a time, each released):
-1. **A preview page** (HTML, sliders, exports the numbers): the 4 sizes of play on a mock board.
+1. **A preview page:** built 2026-12-26, `tools/play_feel.html` (the 4 sizes on a mock board, sliders, Copy). **Waits for the user's numbers**, which step 2 uses.
 2. **The play:** cards land with weight, the board reacts, "+X" flies from them into the meter, which counts up as it arrives. 4 sizes by share of the station's goal (Classic: the top breakpoint): under 10%, 10%, 25%, 50%; the biggest only for the best play of the challenge so far.
 3. **The goal reached:** the play that crosses it lights the whole meter, once a challenge.
 4. **The buttons, 2 first:** Coral Reef (a wave takes the hand, the 10 new cards come in on it) and Robot (a scan line over the board, silver and gold cards light up as it passes).
@@ -75,8 +75,11 @@ last one's show at once); drawn only, tap areas don't move; `Juice` and its
 Inspector numbers; Low motion: just the score counting; no full-screen flash;
 `Juice`'s own random numbers, never the dice's; the redraw budget holds.
 
-**To decide:** (1) big = share of the goal? (2) how strong is the biggest?
-(3) the combo banner before the flight: into the landing?
+**Decided (the user, 2026-12-26):** big is a share of the station's goal, the
+biggest only for the challenge's best play so far. The biggest: the board
+jolts, the cards around ripple, sparks; no whole-screen shake. The combo
+banner shows as the cards land, no longer 1.5 s before they fly (replaces
+2026-12-03's order).
 
 ### After the batch
 
