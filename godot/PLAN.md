@@ -41,7 +41,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 9. The simulator plays like the user**: done 2026-12-24: `playtests/2026-12-24_simulations.md` (80 runs, all 8 capstones). New runs: their codes in `playtests/`, then `tools/read_runs.py` (habits; or a simulation next to the real runs).
 
-**The balance talk** (under way): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. Building since 2026-12-25: steps 1 to 3 (the buying rules, the Station Shop, the 9 new badges) are done; **next: step 4, Robot and Ecosystem**.
+**The balance talk** (under way): every decision, open question and measurement is in **`BALANCE.md`**; read it before going on, keep it current after every answer of the user's. Building since 2026-12-25: steps 1 to 4 (the buying rules, the Station Shop, the 9 new badges, Robot and Ecosystem) are done; **next: step 5, Space Station**.
 
 **Step 10. Classic: a deck of 20, and the capstones' abilities.** Talk first (godot-grill), then build. Decided by the user: 20 cards at most, the capstone apart (21); over it, the player chooses the 20; no limit in Draft & Craft; one capstone chosen for its passive and active, fixed during a challenge; the same abilities and the active button as Draft & Craft. To settle:
   - One capstone at a time replaces today's two (and ends the parked Mega Projects pairs)?
@@ -436,6 +436,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-25: BALANCE.md step 4: Robot's cards silver 33% of the time (`DraftCaps.shine_odds`, the opening packs and the board's cards too), Ecosystem's discard pile scores half its points (`DraftCaps.points`, `capPoints` in the score).
 - 2026-12-25: BALANCE.md step 3: 9 badges replaced (`core/badges.gd`; old ones `gone` in the data, kept by runs that hold them), Mulch's station icons in `s.homes`, Metal Detector's card shown as a find. Noto images till the art is made.
 - 2026-12-25: BALANCE.md steps 1-2: packs cost elements and their cards are free, several bought from one offer, the Station Shop (`core/draft/draft_shop.gd`, `ui/screens/mat/mat_shop.gd`: sell, badges, packs, each opening the screen it always had). Tier III costs 2.
 - 2026-12-24: the dice marks (`DRAFT_TIERS`) and with them the stations' scores raised (the user), the first mark still easy. `you_sim`, 8 runs a capstone, before -> after: the top mark 59 -> 25% of ordinary challenges, the first 99%; stations lost 7 -> 10%; challenges to 50,000 13.2 -> 12.8 on average (the same, within chance). Now and then an early station's display can't reach its score (145 at challenge 4, 450 wanted).

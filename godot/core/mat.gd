@@ -368,6 +368,8 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		each[each.find(top)] = grown
 	if Badges.has(s, "telescope") and each.size() >= 2:  # the lowest card scores as much as the highest
 		base += each.max() - each.min()
+	var cap_points := DraftCaps.points(s)
+	base += cap_points
 	var g := Badges.groups(_ruled(groups(cards), rule), s)
 	var regrown := DraftCaps.regrowth(s)
 	if regrown > 0:
@@ -420,6 +422,8 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		"total": Util.js_round((pre * 2 if layered else pre) * order_mult)}
 	if cap_mult > 0:
 		out.capMult = cap_mult
+	if cap_points > 0:
+		out.capPoints = cap_points
 	if not badges.is_empty():
 		out.badges = badges  # {id: +n}, on their icons
 	if cake:

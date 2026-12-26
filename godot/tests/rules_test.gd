@@ -1791,13 +1791,28 @@ func _badge_tests() -> void:
 	check(Mat.score([t1], maglev, {}).base == Mat.score([t1], cp.call(""), {}).base and Mat.mods(maglev).stack == 3, "capstone: Maglev Train, tier 1 3 to a slot, no points of its own")
 	var robo: Dictionary = cp.call("Robot")
 	var pp: String = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and Catalog.mat_card(n).stations.has("The Power Plant") and not robo.items.has(n) and Data.t("ITEM_TIER")[n] != "CAPSTONE")[0]
-	var shone := {"Robot": 0, "": 0}
+	var shone := {"Robot": [0, 0, 0], "": [0, 0, 0]}  # plain, silver, gold
 	for who in shone:
 		var sh: Dictionary = cp.call(who)
 		sh.draft.n = Draft.LAST
 		for i in 3000:
-			shone[who] += mini(1, DraftPacks.roll_shine(sh, ["a"]).get("a", 0))
-	check(Draft.next_level(robo, pp) == 0 and shone.Robot > 2.3 * shone[""] and shone.Robot < 3.9 * shone[""], "capstone: Robot, cards on offer silver or gold 3 times as often, none for sure %s" % shone)
+			shone[who][DraftPacks.roll_shine(sh, ["a"]).get("a", 0)] += 1
+	check(Draft.next_level(robo, pp) == 0 and absf(shone.Robot[1] / 3000.0 - DraftCaps.PLATED) < 0.04 and absf(shone[""][1] / 3000.0 - DraftPacks.SILVER[1]) < 0.03 and shone.Robot[2] > 1.8 * shone[""][2], "capstone: Robot, a card on offer silver a third of the time, gold 3 times as often %s" % shone)
+	check(DraftCaps.ability("Robot", "always")[1].contains("%d%%" % roundi(DraftCaps.PLATED * 100)), "capstone: Robot's text says its odds")
+	var opened := {"Robot": 0, "Homestead": 0}
+	var found := {"Robot": 0, "Homestead": 0}
+	for who in opened:
+		for i in 40:
+			var op: Dictionary = cp.call(who)
+			op.merge({"items": [who], "ups": {}}, true)
+			op.draft.merge({"phase": "packs", "n": 1, "opts": [{"kind": "suit", "name": "metal", "cards": ["Glass", "Wire", "Steel"]}, {"cards": []}]}, true)
+			DraftPacks.open_start_pack(op)
+			opened[who] += op.ups.size()
+			op.draft.merge({"nodes": [{"k": "card"}, {"k": "card"}], "queue": [0]}, true)
+			DraftPath._open_prize(op)
+			found[who] += op.draft.prize.shine.size()
+	check(opened.Robot > 20 and opened.Robot < 65 and opened.Homestead == 0, "capstone: Robot, its starting cards too, about a third; nobody else's %s" % opened)
+	check(found.Robot > 3 and found.Robot < 27 and found.Homestead == 0, "capstone: Robot, the board's cards too %s" % found)
 	var home: Dictionary = cp.call("Homestead")
 	var gh: String = plain_cards.filter(func(n): return row.call(n).stations.has("Greenhouse"))[0]
 	home.items.append(gh)
@@ -1810,11 +1825,16 @@ func _badge_tests() -> void:
 	var eco_t1: Array = plain_cards.filter(func(n): return Mat.is_tier1(row.call(n))).slice(0, 3)
 	var eco_hi: String = plain_cards.filter(func(n): return not Mat.is_tier1(row.call(n)))[0]
 	eco.hand = {"hand": eco_t1 + [eco_hi], "deck": [], "discards": [], "fresh": [], "tosses": 1}
-	var eco_was: float = Mat.score([row.call(eco_hi)], eco, {}).mult
+	eco.items += eco_t1 + [eco_hi]
+	eco.ups = {eco_hi: 1}
+	var eco_was: Dictionary = Mat.score([row.call(eco_hi)], eco, {})
 	Hand.discard(eco.hand, eco_t1 + [eco_hi], eco)
-	check(Mat.score([row.call(eco_hi)], eco, {}).mult == eco_was + 3 and DraftCaps.sig(eco, [], []).label == "+3", "capstone: Ecosystem, +1 multiplier a tier 1 card in the discard pile")
+	var pile_pts := func() -> float: return eco.hand.discards.reduce(func(a, n): return a + Mat.card(eco, n).points, 0.0)
+	var half := ceili(pile_pts.call() / 2.0)
+	var eco_now := Mat.score([row.call(eco_hi)], eco, {})
+	check(eco_now.base == eco_was.base + half and eco_now.mult == eco_was.mult and DraftCaps.sig(eco, [], []).label == "+%d" % half and half > row.call(eco_hi).points, "capstone: Ecosystem, the discard pile scores half its points, a silver card's too")
 	eco.hand.discards.erase(eco_t1[0])
-	check(DraftCaps.mult(eco, []) == 2, "capstone: Ecosystem, a card taken back no longer counts")
+	check(DraftCaps.points(eco) == ceili(pile_pts.call() / 2.0) and DraftCaps.points(eco) < half, "capstone: Ecosystem, a card taken back no longer counts")
 	var cake: Dictionary = cp.call("Fruit Cake")
 	var needs_pantry: Array = Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and Mat.direct_items(Catalog.mat_card(n)).size() >= 2 and Mat.direct_items(Catalog.mat_card(n)).all(func(i): return DraftCaps.PANTRY.has(i)))
 	if not needs_pantry.is_empty():

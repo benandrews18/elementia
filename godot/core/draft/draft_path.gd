@@ -170,7 +170,7 @@ static func _open_prize(s: Dictionary) -> void:
 		return
 	var i := int(s.draft.queue.pop_front())
 	var p := {"node": i, "cards": [], "from": {}, "shine": {}}
-	# A plain card, never shiny of its own: silver or gold only when the deck has it (Draft.add_card()).
+	# A plain card, but for Robot's: silver or gold only when the deck has it (Draft.add_card()).
 	# First half of the board tier 1; second half tier 1 or tier 2+ (the user, 2026-12-19). An old "up" node is a card too.
 	var groups: Array = [["MATERIAL"]] if 2 * i < s.draft.nodes.size() else [["MATERIAL"], ["COMPONENT", "CREATION"]]
 	if groups.size() > 1 and Rng.next() < HIGHER:
@@ -183,6 +183,8 @@ static func _open_prize(s: Dictionary) -> void:
 		if not of.is_empty():
 			p.cards = [Rng.pick(of)]
 			p.from = {"kind": "station", "name": Catalog.mat_card(p.cards[0]).stations[0]}  # its colours if it's skipped
+			if DraftCaps.is_cap(s, "Robot"):
+				p.shine = DraftPacks.roll_shine(s, p.cards)
 			break
 	s.draft.prize = p
 

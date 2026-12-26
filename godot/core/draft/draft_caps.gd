@@ -34,12 +34,11 @@ static func of(c: Dictionary, station: String) -> bool:
 	return c.stations.has(station)
 
 
-## Coral Reef: +1 a card made with Water. Ecosystem: +1 a tier 1 card in the discard pile (the user, 2026-12-20; was a Forest card discarded).
+## Coral Reef: +1 a card made with Water.
 ## Robot's button pressed: +1 a silver card, +2 a gold one (played after too).
 static func mult(s: Dictionary, cards: Array) -> int:  # mult_kind(): which ability it's from
 	match cap(s):
 		"Coral Reef": return cards.filter(func(c): return Mat.direct_items(c).has("Water")).size()
-		"Ecosystem": return pile_tier1(s)
 		"Space Station": return cards.filter(func(c): return c.pips.has("metal")).size()  # Magnetic: +1 a Metal card (the user, 2026-12-20)
 		"Robot":
 			if Mat.caps_on(s).has("Robot"):
@@ -52,9 +51,15 @@ static func mult_kind(name: String) -> String:
 	return "button" if name == "Robot" else "always"
 
 
-static func pile_tier1(s: Dictionary) -> int:
+## Points on top of the display's: Ecosystem's discard pile, half of all its cards' (rounded up).
+static func points(s: Dictionary) -> int:
+	return ceili(_pile(s).reduce(func(a, c): return a + c.points, 0.0) / 2.0) if is_cap(s, "Ecosystem") else 0
+
+
+## The discard pile's cards, as this run has them.
+static func _pile(s: Dictionary) -> Array:
 	var h = s.get("hand")
-	return (h.get("discards", []) as Array).filter(func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n))).size() if h is Dictionary else 0
+	return h.get("discards", []).map(func(n): return Mat.card(s, n)).filter(func(c): return c != null) if h is Dictionary else []
 
 
 ## Ecosystem's button pressed: the Old Growth Forest icons in the discard pile, counted in the
@@ -66,11 +71,7 @@ static func regrowth(s: Dictionary) -> int:
 
 
 static func _pile_forest(s: Dictionary) -> int:
-	var h = s.get("hand")
-	if not h is Dictionary:
-		return 0
-	var pile: Array = h.get("discards", []).map(func(n): return Mat.card(s, n)).filter(func(c): return c != null)
-	return int(Mat.groups(pile).st.get("Old Growth Forest", 0))
+	return int(Mat.groups(_pile(s)).st.get("Old Growth Forest", 0))
 
 
 ## Fruit Cake's button pressed: complete recipes x3, not x2, this challenge.
@@ -78,9 +79,13 @@ static func layer_cake(s: Dictionary) -> bool:
 	return is_cap(s, "Fruit Cake") and Mat.caps_on(s).has("Fruit Cake")
 
 
-## Robot: cards on offer are this many times as likely to be silver or gold (never the opening packs').
-static func shine_odds(s: Dictionary) -> float:
-	return 3.0 if is_cap(s, "Robot") else 1.0
+const PLATED := 0.33  # Robot: any card of the run comes silver this often
+const GILDED := 3.0  # and gold this many times as often
+
+
+## The odds of a card coming silver and gold, [silver, gold]: `plain`, or Robot's.
+static func shine_odds(s: Dictionary, plain: Array) -> Array:
+	return [PLATED, plain[1] * GILDED] if is_cap(s, "Robot") else plain
 
 
 ## Discards a challenge its passive adds: Ecosystem's 1.
@@ -149,7 +154,7 @@ static func sig(s: Dictionary, cards: Array, complete: Array) -> Dictionary:
 	var on := true
 	match nm:
 		"Coral Reef", "Ecosystem", "Space Station":
-			var n := mult(s, cards)
+			var n := points(s) if nm == "Ecosystem" else mult(s, cards)
 			label = "+%d" % n
 			on = n > 0
 		"Maglev Train":

@@ -995,17 +995,19 @@ func _draft_ecosystem(app: App) -> void:
 	dm.hand.hand_discard()
 	await get_tree().process_frame
 	var m2: Dictionary = now.call()
-	check(h.discards == ["Sand", "Clay"] and m2.sigs[0].label == "+2" and forest.call(m1) == 3 and forest.call(m2) == 5, "Ecosystem: 2 tier 1 Forest cards discarded: +2, and on top of the mat's 2 and its own card, 5 in the Forest combo (%s, %s)" % [m2.sigs, m2.combos.station])
+	var half := func() -> String: return "+%d" % ceili(h.discards.reduce(func(a, n): return a + Mat.card(s, n).points, 0.0) / 2.0)
+	check(h.discards == ["Sand", "Clay"] and m2.sigs[0].label == half.call() and m2.base > m1.base and forest.call(m1) == 3 and forest.call(m2) == 5, "Ecosystem: 2 Forest cards discarded: half their points, and on top of the mat's 2 and its own card, 5 in the Forest combo (%s, %s)" % [m2.sigs, m2.combos.station])
 	dm.picks = ["Canoe"]
 	dm.hand.hand_discard()
 	await get_tree().process_frame
 	var m3: Dictionary = now.call()
-	check(forest.call(m3) == 6 and m3.sigs[0].label == "+2" and m3.mult > m2.mult and m2.mult > m1.mult, "Ecosystem: a third, tier 2: the combo grows, the passive doesn't (%s)" % [m3.combos.station])
+	check(forest.call(m3) == 6 and m3.sigs[0].label == half.call() and m3.base > m2.base and m3.mult > m2.mult and m2.mult > m1.mult, "Ecosystem: a third: the combo and the passive grow (%s)" % [m3.combos.station])
 	check(h.tosses == int(Data.t("DRAFT_DISCARDS")) - 1, "Ecosystem: both discards used")
 	var bub: Label = _find_meta(dm, "mat:ability").get_node_or_null("Mult")
-	check(bub != null and bub.visible and bub.text == "+2", "Ecosystem: its +2 on its icon")
+	check(bub != null and bub.visible and bub.text == half.call(), "Ecosystem: its points on its icon")
 	check(dm.chip_nodes.has("station:Old Growth Forest"), "Ecosystem: the Forest combo on the mat (%s)" % [dm.chip_nodes.keys()])
 	var beats := MatCount.score_beats(Mat.on_mat(s), m3)
+	check(beats.any(func(b): return b.cards == ["Ecosystem"] and b.points == m3.capPoints) and beats.reduce(func(a, b): return a + b.points, 0.0) == m3.base + m3.colBonus, "Ecosystem: its points a beat of the count")
 	check(beats.reduce(func(a, b): return a + b.mult, 0.0) == m3.mult - 1 and m3.total > m0.total, "Ecosystem: the count adds up to its multiplier")
 	app.draft_flow._draft_lock_in(true)
 	for i in 30:  # the showdown, its winner's OK

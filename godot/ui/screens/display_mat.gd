@@ -924,7 +924,7 @@ func _place_ability(page: Control, cap: String, sc: Dictionary) -> void:
 		if not keep(chip):
 			body.add_child(chip)
 		body.move_child(chip, page.get_index())
-		MatChips.mult_on(chip, int(sc.get("capMult", 0)) if kind == DraftCaps.mult_kind(cap) else 0)
+		MatChips.mult_on(chip, int(sc.get("capMult", sc.get("capPoints", 0))) if kind == DraftCaps.mult_kind(cap) else 0)
 		chip_nodes["cap:" + cap] = chip  # the activated card lands on the button's; the count's bounces too
 		_ability_w += CAP_PX + 4
 

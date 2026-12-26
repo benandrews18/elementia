@@ -275,6 +275,8 @@ static func score_beats(cards: Array, sc: Dictionary) -> Array:
 			beats.append({"cards": [c.name] + Mat.direct_items(c).filter(func(n): return Mat.has(cards, n)), "points": c.points, "mult": 0})
 	for col in tg.cols:
 		beats.append({"cards": cards.filter(func(c): return col.items.has(c.name)).map(func(c): return c.name), "points": col.bonus, "mult": 0, "chip": "collection"})
+	if sc.has("capPoints"):  # Ecosystem's discard pile: its ability at the mat's corner bounces
+		_add_points(beats, {"cards": [DraftCaps.cap(Game.state)], "points": sc.capPoints, "mult": 0})
 	var sig := func(names: Array) -> Array: return cards.filter(func(c): return names.has(c.name)).map(func(c): return c.name)
 	var pts := 0.0
 	var mult := 0.0

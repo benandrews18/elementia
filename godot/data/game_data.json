@@ -2081,7 +2081,7 @@
    "button": "The Tide Turns: Shuffle your entire hand back into your deck, and draw 10 new cards."
   },
   "Robot": {
-   "always": "Assembly Line: Cards you're offered are 3 times as likely to be Silver-Plated or Gold-Plated.",
+   "always": "Assembly Line: 33% of the cards you find are Silver-Plated, starting cards too. Gold-Plated ones are 3 times as likely.",
    "button": "Overdrive: +1 multiplier for each Silver-Plated card displayed. +2 multiplier for each Gold-Plated card displayed."
   },
   "Homestead": {
@@ -2093,7 +2093,7 @@
    "button": "Express: Draw 3 Tier 1 cards from your deck."
   },
   "Ecosystem": {
-   "always": "Old Growth: +1 discard each challenge. +1 multiplier for each Tier 1 card in your discard pile.",
+   "always": "Old Growth: +1 discard each challenge. Cards in your discard pile score half their points.",
    "button": "Regrowth: Forest cards in your discard pile count in your Forest combo this challenge."
   },
   "Fruit Cake": {

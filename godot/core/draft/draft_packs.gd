@@ -223,15 +223,16 @@ const GOLDEN := [0.005, 0.02]
 const OWNED_ODDS := 0.35  # a card the deck has stays in a pack's pool this often (the user, 2026-12-10)
 
 
-## The upgrades these cards come with, {name: 1 silver, 2 gold}; Robot's 3 times as often.
+## The upgrades these cards come with, {name: 1 silver, 2 gold}; Robot's more often (DraftCaps.shine_odds).
 static func roll_shine(s: Dictionary, names: Array) -> Dictionary:
 	var k := clampf((int(s.draft.n) - 2) / float(Draft.LAST - 1), 0, 1)  # n is the next challenge's: the one just played's odds
+	var odds := DraftCaps.shine_odds(s, [lerpf(SILVER[0], SILVER[1], k), lerpf(GOLDEN[0], GOLDEN[1], k)])
 	var out := {}
 	for n in names:
-		var r := Rng.next() / DraftCaps.shine_odds(s)
-		if r < lerpf(GOLDEN[0], GOLDEN[1], k):
+		var r := Rng.next()
+		if r < odds[1]:
 			out[n] = Draft.GOLD
-		elif r < lerpf(GOLDEN[0], GOLDEN[1], k) + lerpf(SILVER[0], SILVER[1], k):
+		elif r < odds[1] + odds[0]:
 			out[n] = 1
 	return out
 
@@ -280,6 +281,8 @@ static func open_start_pack(s: Dictionary, i := 0) -> Array:
 		s.draft.opts = start_packs(s, Rng.pick(Data.t("STATION_BY_NAME").keys()))
 	var got: Array = s.draft.opts.pop_at(i).cards
 	s.items.append_array(got)
+	if DraftCaps.is_cap(s, "Robot"):  # its starting cards too; anyone else's are plain
+		s.ups = Util.get_or(s, "ups", {}).merged(roll_shine(s, got), true)
 	if s.draft.opts.is_empty():  # then the opening's elements (Draft.welcome()), the deck, and its challenge, the first (the user, 2026-12-11/18)
 		var cap: Array = s.items.filter(func(n): return Data.t("ITEM_TIER")[n] == "CAPSTONE")
 		if not cap.is_empty():

@@ -16,7 +16,7 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
   a reroll, Star Chart. `you_sim` buys while it can pay; the prices tuned here.
 - [x] **2. The Station Shop, the screen** (done 2026-12-25, published with step 1): `ui/screens/mat/mat_shop.gd`; also buying more than one pack after an ordinary challenge, their prices on them. Simulated with tier III at 2 (24 runs, `--spend all`): 13.3 challenges (14.2 with 3, within chance), 20 packs a run (was 16), deck 21 (was 18), elements left 5, never an offer out of reach. Maglev Train the quickest again (8), Homestead the slowest (16). For the user to try: longer turns?
 - [x] **3. Badges** (done 2026-12-25): the 9 replacements; a held badge that's gone stays till its run ends (`gone` in the data). Overload is never offered to Ecosystem. Art still to make: `assets/badges/prompts.md`.
-- [ ] **4. Robot** (33% silver for every card offered, the starting packs too) and **Ecosystem** (discards at half).
+- [x] **4. Robot** (33% silver for every card of the run: offered, the starting packs', the board's) and **Ecosystem** (discards at half) (done 2026-12-25; numbers below).
 - [ ] **5. Space Station:** paying any 3 elements (a picker by the button that shows what the mix will do), the 4 effects,
   3 of a kind.
 - [ ] **6. Galactic station cards:** one for each station.
