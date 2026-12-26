@@ -51,7 +51,7 @@ extends Node
 @export_group("Play")  # a play on the mat (PlayShow); a list: small, good, big, huge
 @export var play_shares: Array[float] = [0.1, 0.25, 0.5]  # of the goal: from here good, big, huge
 @export var play_lift: Array[float] = [1.06, 1.14, 1.25, 1.4]  # grown over the board before it lands
-@export var play_land: Array[float] = [1.05, 1.12, 1.2, 1.3]  # squashed as it lands
+@export var play_land: Array[float] = [1.05, 1.12, 1.2, 1.3]  # the bounce as it lands: half of it on the card, evenly, more on the score
 @export var play_jolt: Array[float] = [0, 2, 6, 11]  # px the board is knocked down
 @export var play_ripple: Array[float] = [0, 4, 9, 16]  # px the other cards hop
 @export var play_sparks: Array[int] = [0, 0, 12, 30]

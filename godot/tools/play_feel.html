@@ -111,7 +111,7 @@ function play(id){
     const dx=at[i].x-to[i].x, dy=at[i].y-to[i].y, k=at[i].w/to[i].w;
     anim(e,[{transform:`translate(${dx}px,${dy}px) scale(${k})`,easing:'ease-out'},{transform:`translate(${dx*.25}px,${dy*.25-14}px) scale(${c.lift})`,offset:.6,easing:'ease-in'},{transform:'none'}],{duration:a.fly,delay:i*a.stagger}).onfinish=()=>e.remove();
     anim(s.firstChild,[{opacity:0},{opacity:1}],{duration:1,delay:land-1});
-    anim(s.firstChild,[{transform:`scale(${c.land},${2-c.land})`},{transform:`scale(${2-c.land},${c.land})`,offset:.35},{transform:`scale(${1+(c.land-1)*.3})`,offset:.65},{transform:'none'}],{duration:300,delay:land,easing:'ease-out'});
+    anim(s.firstChild,[{transform:`scale(${1+(c.land-1)/2})`},{transform:'none'}],{duration:200,delay:land,easing:'ease-out'});
   });
   const hub={x:to.reduce((n,r)=>n+r.x,0)/to.length,y:to.reduce((n,r)=>n+r.y,0)/to.length};
   const j=c.jolt;

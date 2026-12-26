@@ -112,31 +112,29 @@ func _move(c: Control, prop: String) -> Tween:
 ## One card: up from the hand, grown over the board, then slammed into its slot.
 func _fly(n: String, a: Rect2, b: Rect2, to: ItemCard, delay: float, power: int) -> void:
 	var j := Juice.cfg
-	var card := ItemCard.make(n, to.opts.duplicate())  # its look there: a small card stays small
-	card.size = b.size
-	card.pivot_offset = b.size / 2
-	card.position = a.get_center() - b.size / 2
-	card.scale = Vector2.ONE * (a.size.x / b.size.x)
+	var card := ItemCard.make(n, {"size": true, "hand": true})  # as in the hand all the way: its slot's shape (a small card's is flat) only once it's there
+	card.size = a.size
+	card.pivot_offset = a.size / 2
+	card.position = a.position
+	var end := sqrt(b.get_area() / a.get_area())  # as big as its slot, whatever the shape
+	var there := b.get_center() - a.size / 2
 	Juice._ignore_mouse(card)
 	add_child(card)
 	to.modulate.a = 0.0  # shows as the flight lands
 	var up: float = j.play_fly * 0.6
 	var tw := card.create_tween().set_trans(Tween.TRANS_QUAD)
 	tw.tween_interval(maxf(delay, 0.001))
-	tw.tween_property(card, "position", b.position.lerp(card.position, 0.25) - Vector2(0, 14), up).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(card, "scale", Vector2.ONE * j.play_lift[power], up).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "position", b.position, j.play_fly - up).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(card, "scale", Vector2.ONE, j.play_fly - up).set_ease(Tween.EASE_IN)
+	tw.tween_property(card, "position", there.lerp(card.position, 0.25) - Vector2(0, 14), up).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(card, "scale", Vector2.ONE * end * j.play_lift[power], up).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "position", there, j.play_fly - up).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(card, "scale", Vector2.ONE * end, j.play_fly - up).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		card.queue_free()
 		if is_instance_valid(to):
 			to.modulate.a = 1.0)
-	var k: float = j.play_land[power]
-	var sq := _move(to, "offset_transform_scale").set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	sq.tween_interval(delay + j.play_fly)
-	sq.tween_property(to, "offset_transform_scale", Vector2(2 - k, k), 0.1).from(Vector2(k, 2 - k))
-	sq.tween_property(to, "offset_transform_scale", Vector2.ONE * (1 + (k - 1) * 0.3), 0.09)
-	sq.tween_property(to, "offset_transform_scale", Vector2.ONE, 0.11)
+	var settle := _move(to, "offset_transform_scale").set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	settle.tween_interval(delay + j.play_fly)
+	settle.tween_property(to, "offset_transform_scale", Vector2.ONE, 0.2).from(Vector2.ONE * (1 + (j.play_land[power] - 1) / 2))  # evenly: a card never bends (the user, 2026-12-26)
 
 
 ## The board knocked down and springing back.
