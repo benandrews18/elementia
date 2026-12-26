@@ -211,6 +211,38 @@ Watch: more than one pack a challenge makes turns longer. To play before tuning.
 - With 3 of one colour paid, its 3 icons count for that colour's combo too.
 - Found here: growth was scored in the challenge it came from (Homestead too, since 2026-12-20). Fixed: it counts from the next one.
 
+## Step 8, the last pass (2026-12-26): measured, waiting for the user's decisions
+96 runs (12 a capstone), `--spend all`; "aiming" is 48 runs with `--aim` (6 a capstone: the set's cards and its station first, nothing of it sold).
+
+| Capstone | Challenges to 50,000 | Stations lost | Aiming: whole set in the deck | Aiming: turned gold |
+|---|---|---|---|---|
+| Maglev Train | 8.7 | 4% | 17% | 17% |
+| Coral Reef | 11.0 | 7% | 100% | 17% |
+| Fruit Cake | 11.1 | 1% | 33% | 0% |
+| Metropolis | 11.2 | 4% | 83% | 50% |
+| Robot | 13.8 | 14% | 67% | 17% |
+| Ecosystem | 14.2 | 8% | 0% | 0% |
+| Homestead | 14.6 | 19% | 17% | 0% |
+| Space Station | 18.8 | 30% | 50% | 0% |
+
+- One run differs a lot from the next (7 to 34 challenges): 3 runs a capstone say nothing (Metropolis: 19 in 3 runs, 11.2 in 12).
+- Marks reached at ordinary challenges: 96 / 80 / 65 / 23%. The top one about 1 in 4, as meant.
+- Gold: 1 in 100 runs without aiming. Aiming: the whole set in 46%, at most one card short in 85%, displayed together in 12% (at least:
+  the simulator waits to hold the whole set at once, a player can play it in parts); the x2 in 2%.
+- Space Station with a better simulated player (the drop that fits best, mixes of 2 and 1 weighed), 12 runs each: 16.2. +1 multiplier
+  already at 2 of a colour: 16.8, no help. The Supply Drop's card always silver: 14.6, 19% lost (for 30). Errors about 1.4: likely, not sure.
+
+| Badge: what it adds, early / late | Now | Tried |
+|---|---|---|
+| Ripples | x2: 77 / 77% | x1.5: 39 / 40; +8 points a card instead: 57 / 32; +5: 36 / 20 |
+| Tall Tree | x3: 67 / 56% | x2: 36 / 28 |
+| Overload | +5: 66 / 35% (the lost discards not counted) | +4: 59 / 20; +3: 45 / 15 |
+| Small School | 45 / 33% | next to Constellation (47 / 34) and City Hall (35 / 29) |
+| Botanical Beach | +5: 10 / 6% | +8: 16 / 10; +10: 19 / 12 |
+
+Proposed: 1. Space Station's Supply Drop always silver, gold-plated once the capstone is gold. 2. Ripples +8 points a card in the first play.
+3. Tall Tree x2. 4. Botanical Beach +8. 5. Leave Overload, Small School, the marks, and the other capstones. 6. Gold: leave the rule till the user has played it.
+
 ## Also measured
 - Elements: about 5 a turn earned, 2 to 4 spent; 5 held at challenges 1-3, 8 at 4-6, 11 at 7-9, 18 at 10-13.
 - A pack's tier comes from the stage of the run (I, II from challenge 4, III from 7), not from the dice mark reached.
