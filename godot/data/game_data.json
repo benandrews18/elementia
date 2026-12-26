@@ -2077,7 +2077,7 @@
  },
  "DRAFT_CAPS": {
   "Coral Reef": {
-   "always": "Reef: +1 multiplier for each card made with Water.",
+   "always": "Reef: +1 draw each challenge. +1 multiplier for each card made with Water.",
    "button": "The Tide Turns: Shuffle your entire hand back into your deck, and draw 10 new cards."
   },
   "Robot": {

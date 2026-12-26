@@ -14,7 +14,7 @@ and after), the checks, publish, the user plays, compact. Older saves must load 
   leaves the others on offer; 2 packs, 3 from challenge 7 (`DraftPacks.OFFER`); a station lost: the same shop, without the
   4 elements and the free card. What comes back to the shop: a galactic pack's badge (Comet), Carbon Copy's second choice,
   a reroll, Star Chart. `you_sim` buys while it can pay; the prices tuned here.
-- [x] **2. The Station Shop, the screen** (done 2026-12-25, published with step 1): `ui/screens/mat/mat_shop.gd`; also buying more than one pack after an ordinary challenge, their prices on them. For the user to try: longer turns?
+- [x] **2. The Station Shop, the screen** (done 2026-12-25, published with step 1): `ui/screens/mat/mat_shop.gd`; also buying more than one pack after an ordinary challenge, their prices on them. Simulated with tier III at 2 (24 runs, `--spend all`): 13.3 challenges (14.2 with 3, within chance), 20 packs a run (was 16), deck 21 (was 18), elements left 5, never an offer out of reach. Maglev Train the quickest again (8), Homestead the slowest (16). For the user to try: longer turns?
 - [ ] **3. Badges:** the 9 replacements. A held badge that's gone: an older run keeps it till it ends.
 - [ ] **4. Robot** (33% silver for every card offered, the starting packs too) and **Ecosystem** (discards at half).
 - [ ] **5. Space Station:** paying any 3 elements (a picker by the button that shows what the mix will do), the 4 effects,
@@ -110,7 +110,7 @@ Dropped: parts twice as likely in packs (the user: never steer the choices).
 
 | Gold capstone (decided 2026-12-25) | Now | Gold |
 |---|---|---|
-| Coral Reef | +1 multiplier a card made with Water | +2 |
+| Coral Reef | +1 multiplier a card made with Water (and +1 draw each challenge, 2026-12-25: not simulated) | +2 multiplier |
 | Robot | Overdrive +1 silver, +2 gold | +2, +4 |
 | Homestead | every displayed card +1 for good | +2 |
 | Maglev Train | Express draws 3 Tier 1 cards | 5 |

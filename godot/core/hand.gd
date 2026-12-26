@@ -35,7 +35,7 @@ static func deal(s: Dictionary) -> Dictionary:
 				fresh.append(n)
 	var rest: Array = s.items.filter(func(n): return ok.call(n) and not fresh.has(n))
 	var h := {"deck": _shuffled(fresh) + _shuffled(rest), "hand": [], "discards": [], "fresh": fresh,
-		"tosses": discards(s), "pulls": int(Data.t("DRAFT_DRAWS")) + Badges.count(s, "steady_hands")}  # Steady Hands: +1 each (the user, 2026-12-20)
+		"tosses": discards(s), "pulls": int(Data.t("DRAFT_DRAWS")) + Badges.count(s, "steady_hands") + DraftCaps.draws(s)}  # Steady Hands: +1 each (the user, 2026-12-20)
 	if Badges.has(s, "wishing_star") and not h.deck.is_empty():  # the highest card in the first hand (the user, 2026-12-14)
 		var best: String = h.deck.reduce(func(a, n): return n if Mat.card(s, n).points > Mat.card(s, a).points else a)
 		h.deck.erase(best)

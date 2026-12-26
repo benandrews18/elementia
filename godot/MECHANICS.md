@@ -684,7 +684,7 @@ Draft & Craft only. Until a step is built, the older rows above (F2 on) say what
 
 | Capstone | Always on | Button |
 |---|---|---|
-| Coral Reef | Each card made with Water: +1 multiplier. | The tide turns: your hand goes back into the deck, then draw 10. |
+| Coral Reef | Each card made with Water: +1 multiplier. +1 draw each challenge (the user, 2026-12-25). | The tide turns: your hand goes back into the deck, then draw 10. |
 | Robot | Any card on offer is 3 times as likely to be silver or gold, never the opening packs' (the user, 2026-12-24; was Power Plant cards join silver). | This challenge, each silver card on your mat: +1 multiplier, each gold one +2. |
 | Homestead, "Love and Care" | Every card on your display gains +1 for good, right after the count (the user, 2026-12-20; was Greenhouse cards only). | One card on your mat gains +5 for good. |
 | Maglev Train | Tier 1 cards stack 3 to a slot (the user, 2026-12-24: no +2 points any more). | Draw 3 tier 1 cards from your deck. |

@@ -88,6 +88,11 @@ static func discards(s: Dictionary) -> int:
 	return 1 if is_cap(s, "Ecosystem") else 0
 
 
+## Element draws a challenge its passive adds: Coral Reef's 1.
+static func draws(s: Dictionary) -> int:
+	return 1 if is_cap(s, "Coral Reef") else 0
+
+
 ## Fruit Cake: Water, Sugar and Furnace count as there for any recipe.
 static func pantry(s: Dictionary) -> Array:
 	return PANTRY if is_cap(s, "Fruit Cake") else []

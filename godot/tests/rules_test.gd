@@ -1489,7 +1489,7 @@ func _badge_tests() -> void:
 	# The hand badges.
 	var deck: Array = cards.filter(func(n): return not Mat.is_tier1(row.call(n))).slice(0, 30)
 	var hs := func(ids: Array) -> Dictionary:
-		return {"mode": "draft", "visits": Draft.round_of(4), "items": deck.duplicate(), "elements": {"organic": 2}, "draft": {"n": 4, "badges": ids}}
+		return {"mode": "draft", "visits": Draft.round_of(4), "items": deck.duplicate(), "elements": {"organic": 2}, "draft": {"cap": "Robot", "n": 4, "badges": ids}}
 	var plain := Hand.deal(hs.call([]))
 	var s1: Dictionary = hs.call(["high_tide", "low_tide"])
 	var h1 := Hand.deal(s1)
@@ -1734,6 +1734,7 @@ func _badge_tests() -> void:
 	var cp := func(cap: String) -> Dictionary:
 		var c: Dictionary = hs.call([])
 		c.items = c.items.filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE") + ([cap] if cap != "" else [])  # the test deck's own capstones out
+		c.draft.cap = cap
 		return c
 	var plain_cards: Array = cards.filter(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE")
 	var water: Array = plain_cards.filter(func(n): return Mat.direct_items(row.call(n)).has("Water")).slice(0, 2)
@@ -1741,6 +1742,7 @@ func _badge_tests() -> void:
 	var reef: Dictionary = cp.call("Coral Reef")
 	check(Mat.score(water.map(row), reef, {}).mult == Mat.score(water.map(row), cp.call(""), {}).mult + 2
 		and Mat.score(dry.map(row), reef, {}).mult == Mat.score(dry.map(row), cp.call(""), {}).mult, "capstone: Coral Reef, +1 multiplier a Water card")
+	check(int(Hand.deal(reef).pulls) == int(Hand.deal(cp.call("Robot")).pulls) + 1, "capstone: Coral Reef, 1 more draw a challenge")
 	var maglev: Dictionary = cp.call("Maglev Train")
 	var t1: Dictionary = Catalog.mat_card(Data.t("ITEM_TIER").keys().filter(func(n): return Catalog.mat_card(n) != null and Mat.is_tier1(Catalog.mat_card(n)))[0])
 	check(Mat.score([t1], maglev, {}).base == Mat.score([t1], cp.call(""), {}).base and Mat.mods(maglev).stack == 3, "capstone: Maglev Train, tier 1 3 to a slot, no points of its own")
