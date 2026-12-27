@@ -1151,6 +1151,12 @@ func _pack_prices(of: Dictionary) -> void:
 	var one: Dictionary = s.duplicate(true)
 	one.elements = {"metal": 1.0}
 	check(DraftPacks.choose_pack(one, "metal") and one.elements.is_empty() and Draft.phase(one) == "cards", "packs: paid for, then opened")
+	# A tier I pack paid with the element chosen, a "?" too; one not held or too many: not opened.
+	for pick in [["metal", {"organic": 1.0}, 1], ["?", {"metal": 1.0, "organic": 1.0}, 0]]:
+		var own: Dictionary = s.duplicate(true)
+		own.emptyElements = 1
+		check(not DraftPacks.choose_pack(own, "The Ocean", {"metal": 2, "organic": 1}) and not DraftPacks.choose_pack(own, "The Ocean", {"earth": 1, "reactive": 1}), "packs: 1 element, no more")
+		check(DraftPacks.choose_pack(own, "The Ocean", {pick[0]: 1}) and own.elements == pick[1] and int(own.emptyElements) == pick[2], "packs: paid with the %s chosen (%s)" % [pick[0], own.elements])
 	DraftPacks.skip(one)
 	check(Draft.phase(one) in ["map", "ready"] and not one.draft.has("shop"), "packs: the rest can't be paid for: on")
 	DraftPacks.choose_pack(s, "metal")

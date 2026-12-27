@@ -47,6 +47,17 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 11. Trick Taking mode.** Paused by the user (2026-12-26). Brainstorm only, nothing built: MECHANICS.md "H".
 
+### Recipes instead of collections (asked 2026-12-26; to talk through, nothing built)
+
+The user wants to try the game without the named collections (kept: the 8 "<Station> Complete"), the window after a play
+showing the recipes completed instead, and recipes that happen at every stage: tier 1 and tier 2 of about 10 points early,
+about 20 points in the middle, tier 3 as a reliable end-game strategy. Waits for the user's answers to the proposal.
+
+**Found:** only 3 things tie in besides the window: `DRAFT_START_SETS` (the opening packs hold a collection), the Grand
+Opening badge and the "collector" challenge; then Quick Rules, the Collections menu, clues, Stars and trophies. The user's 21 recorded runs
+(312 displays, challenges 1-4 / 5-8 / 9+): a complete recipe on 31 / 48 / 46% of displays, a tier 3 one on 0 / 1 / 2%;
+any collection on 48 / 70 / 52%.
+
 ### The animation overhaul (asked 2026-12-26)
 
 Goal: the board reacts to a play by how much it adds ("+X"), each capstone's
@@ -463,6 +474,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-26: the pay window: `CapConfirm.show_pack` (a tier I pack's element chosen, `DraftPacks.choose_pack`'s `mix`; skipped with one kind held); Space Station's window a fixed size (`_most_room`), its elements beside each effect. Shot states `draft_pay`, `draft_core_empty`, `draft_core_two`. Looked at on phone size, not tried on a phone.
 - 2026-12-26: step 10: Classic's deck of 20 (`Hand.deck_of`, `DeckPick`) and one capstone with abilities (`DraftCaps.works/box`, `s.capRun`; `CapConfirm` pays with chosen elements). Save version 17. The rules lock re-recorded (101 steps: the capstones' scores and the new key). Tests: `_classic_caps_tests`, `_deck_tests`, play test `abilities`; shot states `classic_*`. Balance not measured, not tried on a phone.
 - 2026-12-26: the "any element" icon (`suitdisc:any`, the user's pick A: the 4-colour pie with the elements' rim and shine; also a sale's any-colour payout, was a die); prices larger: packs and badges 26 -> 34 px, the capstone's button 28 -> 32, its window 30 -> 38. Looked at on phone size.
 - 2026-12-26: Station Shop: `MatChoice.back_arrow` (`from_shop`), Sell Items a `GlossButton`; the capstone's mark gone from its set's cards (`ItemCard.goal_mark` deleted).

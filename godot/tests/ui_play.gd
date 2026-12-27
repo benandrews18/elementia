@@ -733,6 +733,7 @@ func _draft(app: App) -> void:
 				_find_meta(app.panel_node, "choice:" + p.name).gui_input.emit(_release())
 				check(app.home_face() == "open", "draft 1: a pack picked: Open")
 				app.on_hub("home")
+				_pay_pack(app)
 				await get_tree().process_frame
 				check(Draft.phase(Game.state) in ["cards", "galactic"], "draft 1: the pack opens")
 				_find_meta(app.panel_node, "shop:back").gui_input.emit(_release())
@@ -792,7 +793,16 @@ func _draft(app: App) -> void:
 			app.panel_node._redraw()
 			var cost := DraftPay.payment(Game.state, app.panel_node.draft.price())
 			check(["metal", "organic", "reactive", "earth"].filter(func(x): return _find_meta(app.panel_node, "suits:ring:" + x).has_node("Lit")).size() == cost.use.size(), "draft %d: the counter lights what it costs" % (n + 1))
+			var any: bool = app.panel_node.draft.price().has(DraftPay.ANY)
 			app.on_hub("home")
+			if any:  # which element pays: another than the one in place
+				check(Draft.phase(Game.state) == "pick", "draft %d: asks which element pays" % (n + 1))
+				var ask: CapConfirm = app.get_children().filter(func(c): return c is CapConfirm)[-1]
+				var other: String = "metal" if ask.mix != ["metal"] else "earth"
+				_find_meta(ask, "core:pick:" + other).gui_input.emit(_release())
+				await get_tree().process_frame
+				_find_meta(ask, "pack:pay").gui_input.emit(_release())
+				check(Game.state.elements[other] == 3.0, "draft %d: the one chosen paid" % (n + 1))
 			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == 16.0 - cost.use.values().reduce(func(a, b): return a + b, 0), "draft %d: paid" % (n + 1))
 			await get_tree().process_frame
 			check(app.home_face() == "add" and app.hub.muted, "draft %d: then Add, muted with no card picked" % (n + 1))
@@ -975,6 +985,12 @@ func _draft(app: App) -> void:
 	finished.draft = true
 
 
+## A pack of any colour asks which element pays: the one in place.
+func _pay_pack(app: App) -> void:
+	for c in app.get_children().filter(func(c): return c is CapConfirm and not c.is_queued_for_deletion()):
+		_find_meta(c, "pack:pay").gui_input.emit(_release())
+
+
 ## Space Station's Core through the screen: 3 elements tapped in its window, one put back, a "?" for a colour
 ## not held; Activate; the Supply Drop, then the card to turn silver, each in its window.
 func _draft_core(app: App) -> void:
@@ -1002,11 +1018,15 @@ func _draft_core(app: App) -> void:
 	var tap := func(tag: String) -> void:
 		_find_meta(win, tag).gui_input.emit(_release())
 		await get_tree().process_frame
+	await get_tree().process_frame
+	var room: Rect2 = win.get_node("Window").get_rect()
 	act.gui_input.emit(_release())
 	check(Mat.caps_on(s).is_empty(), "core: Activate does nothing with no elements chosen")
 	for su in ["metal", "earth", "reactive"]:
 		await tap.call("core:pick:" + su)
-	check(win.mix == ["metal", "earth", "reactive"] and win.short.is_empty() and win.get_node("Window/Content/Effects").get_child_count() == 3, "core: 3 elements chosen, a line for each (%s)" % [win.mix])
+	check(win.mix == ["metal", "earth", "reactive"] and win.short.is_empty() and ["metal", "earth", "reactive"].all(func(su): return _find_meta(win, "core:line:" + su) != null) and _find_meta(win, "core:line:any") == null, "core: 3 elements chosen, a line for each (%s)" % [win.mix])
+	await get_tree().process_frame
+	check(win.get_node("Window").get_rect() == room, "core: the window stays as it was (%s, %s)" % [room, win.get_node("Window").get_rect()])
 	await tap.call("core:pick:earth")
 	check(win.mix.size() == 3, "core: a 4th isn't taken")
 	await tap.call("core:slot2")

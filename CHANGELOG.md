@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+- Draft & Craft: a Tier I pack asks which element pays for it. The one you have most to spare is already picked; tap another to swap it. With only one kind of element there's nothing to ask.
+- Space Station: its button's window keeps its size while you choose elements, so nothing moves under your finger. Each effect has the elements it comes from on its left, in the order you picked them.
 - Classic, Hard and Zen: capstones have the abilities from Draft & Craft, one always on and one on a button. You use one capstone at a time; change it on the Capstones tab before your first play. The button costs its 3 colours, paid with your own elements, once a challenge.
 - Classic's Robot: its button gives +1 multiplier for each Reactive card on your display. Space Station's Metal gives +1 multiplier for every 3, 2 or 1 Metal cards.
 - Classic and Hard: at most 20 cards in a challenge's deck. With more, you choose the 20 first; your last deck is already picked and new cards are marked.

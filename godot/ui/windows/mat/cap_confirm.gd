@@ -1,7 +1,7 @@
 ## The capstone button's window (the user, 2026-12-24): small, just over the button, so the
 ## viewer's row under it shows the capstone. Its button's name, what it does, the elements it
 ## costs (those you're short of faded) and Activate (faded too: it does nothing then).
-## Activate's press is the opener's (MatButtons).
+## Activate's press is the opener's (MatButtons). Also a pack's that any element pays (show_pack, MatChoice).
 class_name CapConfirm
 extends ParchDialog
 
@@ -9,6 +9,8 @@ const SCENE := "res://ui/windows/mat/cap_confirm.tscn"
 const LAND_TIME := 0.4
 const COST := 38.0  # an element it costs
 var cap := ""
+var pack := {}  # a pack to pay instead of a capstone
+var places := DraftCaps.CORE  # how many elements a price of any takes
 var over := 0.0  # the button's top on the screen
 var short: Array = []  # the suits it costs that you're short of
 var mix: Array = []  # Space Station's: the elements chosen so far, any 3; Classic: those that pay, for any capstone
@@ -23,7 +25,34 @@ static func show_for(on: Control, nm: String, y: float) -> CapConfirm:
 	return d
 
 
+## Which element pays for a pack of any colour (the user, 2026-12-26), just over the hub.
+static func show_pack(on: Control, o: Dictionary) -> CapConfirm:
+	var d: CapConfirm = Tok.make(SCENE)
+	d.pack = o
+	d.over = on.size.y - HubBar.H
+	d.size = on.size
+	on.add_child(d)
+	return d
+
+
+## A pack's window: the element it would take by itself is in place already, a tap on another swaps it.
+func _pack_ready() -> void:
+	var need := DraftPay.pack_price(Game.state, pack)
+	places = int(need[DraftPay.ANY])
+	var pay := DraftPay.payment(Game.state, need)
+	mix = pay.use.keys() if not pay.use.is_empty() else ["?"]
+	$Window.title = "Pay with"
+	$Window/Content/Text.visible = false
+	$Window/Content/ActRow/Activate/Text.text = "Open"
+	$Window/Content/ActRow/Activate.set_meta("cmp", "pack:pay")
+	_show_mix()
+
+
 func _ready() -> void:
+	if not pack.is_empty():
+		_pack_ready()
+		super()
+		return
 	var ab := DraftCaps.ability_now(Game.state, cap, "button")
 	$Window.title = ab[0]
 	$Window/Content/Text.text = ab[1]
@@ -63,21 +92,21 @@ func _show_mix() -> void:
 		var left := int(Util.get_or(s, "emptyElements", 0)) - int(pay.unknown) if su == "?" else int(Catalog.count(s, su)) - int(pay.use.get(su, 0))
 		if su == "?" and int(Util.get_or(s, "emptyElements", 0)) == 0:
 			continue
-		var can: bool = left > 0 if su == "?" else mix.size() < DraftCaps.CORE and DraftPay.lacks(s, DraftPay.counted(mix + [su])).is_empty()
+		var can: bool = left > 0 or mix.has(su) if places == 1 else left > 0 if su == "?" else mix.size() < places and DraftPay.lacks(s, DraftPay.counted(mix + [su])).is_empty()
 		var b := _disc(StationScreen.unknown_ring(PICK) if su == "?" else Tok.icon("suitdisc:" + su, PICK), PICK, 1.0 if can else 0.35)
 		b.add_child(StationScreen.count_bubble(left, Vector2(PICK - 14, -6), 1.2))
 		b.set_meta("cmp", "core:pick:" + su)
-		if su != "?" and can:  # a "?" pays for a colour you're out of
-			b.gui_input.connect(func(ev): if Tap.tap(ev): _mix(mix + [su]))
+		if can and (su != "?" or places == 1):  # among several, a "?" pays for a colour you're out of
+			b.gui_input.connect(func(ev): if Tap.tap(ev): _mix([su] if places == 1 else mix + [su]))
 		content.get_node("Picks").add_child(b)
-	for i in DraftCaps.CORE:
+	for i in places:
 		var full := i < mix.size()
-		var b := _disc(Tok.icon("suitdisc:" + (mix[i] if full else DraftPay.ANY), COST), COST, 1.0 if full else 0.35)
+		var b := _disc(StationScreen.unknown_ring(COST) if full and mix[i] == "?" else Tok.icon("suitdisc:" + (mix[i] if full else DraftPay.ANY), COST), COST, 1.0 if full else 0.35)
 		b.set_meta("cmp", "core:slot%d" % i)
 		if full:
 			b.gui_input.connect(func(ev): if Tap.tap(ev): _mix(mix.slice(0, i) + mix.slice(i + 1)))
 		content.get_node("ActRow/Suits").add_child(b)
-	short = [] if mix.size() == DraftCaps.CORE else [DraftPay.ANY]
+	short = [] if mix.size() == places else [DraftPay.ANY]
 	$Window/Content/ActRow/Activate.modulate.a = 1.0 if short.is_empty() else 0.4
 
 
@@ -90,16 +119,66 @@ func _clear() -> void:
 			c.queue_free()
 
 
-## What the Core does with these colours, {suit: n}, a line each.
+const LINE_PX := 13
+const ICON := 26.0  # an element beside what it does
+const STEP := 13.0  # several of a colour lie over each other
+const ICONS_W := ICON + STEP * (DraftCaps.CORE - 1)
+const GAP := 8.0
+
+func _line_w() -> float:
+	return minf(max_width, size.x - side_margin * 2) - 2 * $Window/Content.position.x - ICONS_W - GAP
+
+
+## What the Core does with these colours, {suit: n}: a line each, its elements left of it; a faded
+## one for each place still empty. The room is the tallest choice's from the start, so nothing moves.
 func _say(suits: Dictionary) -> void:
-	var content: Control = $Window/Content
-	for line in DraftCaps.core_lines(suits, Game.state) if cap == "Space Station" else []:
-		var l := Tok.label(line, 13, Tok.PARCH_TEXT, 700)
+	var box: VBoxContainer = $Window/Content/Effects
+	box.visible = cap == "Space Station"
+	if not box.visible:
+		return
+	if box.custom_minimum_size.y == 0:
+		box.custom_minimum_size.y = _most_room(box.get_theme_constant("separation"))
+	for su in suits:  # in the order they were chosen
+		box.add_child(_line(su, int(suits[su]), DraftCaps.core_lines({su: suits[su]}, Game.state)[0]))
+	for i in DraftCaps.CORE - mix.size():
+		box.add_child(_line(DraftPay.ANY, 1, ""))
+
+
+## The tallest any 3 elements' lines get.
+func _most_room(sep: float) -> float:
+	var all: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
+	var most := 0.0
+	for a in all.size():
+		for b in range(a, all.size()):
+			for c in range(b, all.size()):
+				var lines := DraftCaps.core_lines(DraftPay.counted([all[a], all[b], all[c]]), Game.state)
+				most = maxf(most, lines.reduce(func(h, t): return h + maxf(ICON, EffectText.text_h(t, _line_w(), LINE_PX, 0)), (lines.size() - 1) * sep))
+	return most
+
+
+func _line(su: String, n: int, text: String) -> Control:
+	var row := HBoxContainer.new()
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", int(GAP))
+	row.set_meta("cmp", "core:line:" + su)
+	var icons := Control.new()
+	icons.custom_minimum_size = Vector2(ICONS_W, ICON)
+	icons.size_flags_vertical = SIZE_SHRINK_CENTER
+	for i in n:
+		var ic := Tok.icon("suitdisc:" + su, ICON)
+		ic.position.x = (ICONS_W - ICON - STEP * (n - 1)) / 2 + STEP * i
+		icons.add_child(ic)
+	icons.modulate.a = 0.35 if text == "" else 1.0
+	Juice._ignore_mouse(icons)
+	row.add_child(icons)
+	if text != "":
+		var l := Tok.label(text, LINE_PX, Tok.PARCH_TEXT, 700)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.custom_minimum_size.x = max_width - 2 * content.position.x
-		content.get_node("Effects").add_child(l)
+		l.custom_minimum_size.x = _line_w()
+		l.size_flags_vertical = SIZE_SHRINK_CENTER
+		row.add_child(l)
 		EffectText.of(l)
+	return row
 
 
 ## Classic pays with its elements: those held of the price's colours over it, the most held already in

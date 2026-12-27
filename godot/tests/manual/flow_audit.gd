@@ -237,5 +237,7 @@ func _choose(mat: DisplayMatScreen) -> void:
 			mat.choice = ""
 	if mat.draft.chosen():
 		mat.draft.take_choice()
+		for c in app.get_children().filter(func(c): return c is CapConfirm and not c.is_queued_for_deletion()):  # which element pays: the one in place
+			c.pressed.emit("Activate")
 	else:
 		app.draft_flow.draft_skip()

@@ -505,11 +505,16 @@ static var _offer_px := 0  # the badges on offer's text size: Your Badges' under
 ## The picked pack opens, its cards in its place; a badge or an effect is taken.
 func _chosen() -> void:
 	var n := mat.choice
-	mat.choice = ""
 	if Draft.phase(Game.state) in ["pick", "shop"]:
-		Sfx.play("coin")
-		Game.draft_do(DraftPacks.choose_pack, [n])
+		if price().has(DraftPay.ANY) and _payers() > 1 and App.current:
+			var d := CapConfirm.show_pack(App.current, _pack())
+			d.pressed.connect(func(b): if b == "Activate" and mat.choice == n:
+				d.close()
+				_buy(n, DraftPay.counted(d.mix)))
+			return
+		_buy(n)
 		return
+	mat.choice = ""
 	if Draft.phase(Game.state) == "galactic":  # done, or its cards to pick
 		var free: bool = int(Data.t("GALACTIC_BY_ID")[n].cards) == 0 and App.current != null
 		var reveal: GalacticReveal = GalacticReveal.open_free(App.current, n) if free else null  # the card-less: shown (the user, 2026-12-17)
@@ -544,6 +549,18 @@ func _chosen() -> void:
 		fly.queue_free()
 	if Draft.phase(Game.state) in ["ready", "map"] and App.current:
 		App.current.draft_flow._draft_next()
+
+
+func _buy(n: String, mix := {}) -> void:
+	mat.choice = ""
+	Sfx.play("coin")
+	Game.draft_do(DraftPacks.choose_pack, [n, mix])
+
+
+## How many kinds of element could pay for a pack of any colour: the colours held, and a "?".
+static func _payers() -> int:
+	var s := Game.state
+	return Data.t("ELEMENT_SUIT_LABEL").keys().filter(func(su): return DraftPay.held(s, su) > 0).size() + (1 if int(Util.get_or(s, "emptyElements", 0)) > 0 else 0)
 
 
 ## The badge taken flies into Your Badges: the first empty place, or onto the one it replaces,
