@@ -1976,8 +1976,15 @@ func _collections(app: App) -> void:
 	check(MatHand.power(50, 1000, 0) == 0 and MatHand.power(100, 1000, 0) == 1 and MatHand.power(250, 1000, 0) == 2 and MatHand.power(500, 1000, 0) == 3, "a play lands by its share of the goal")
 	check(MatHand.power(600, 1000, 700) == 2 and MatHand.power(-5, 1000, 0) == 0, "the strongest only for the best play so far")
 	check(await _until(func(): return flying.call() == 0 and dm.mat_nodes[first].modulate.a == 1.0), "the flight ends: its copy freed, the card shows in its slot")
-	PlayShow.start(dm, [first], {first: Rect2(20, 600, 90, 120)}, 0.0, 3, {"combos": [], "complete": [], "cols": []})
-	await get_tree().create_timer(0.4, false).timeout
+	for i in 3:  # the pick put back: its redraw first
+		await get_tree().process_frame
+	PlayShow.start(dm, [first], {first: Rect2(20, 600, 90, 120)}, 0.0, 3, {"combos": [{"kind": "component", "name": "Steel", "k": 3}], "complete": [], "cols": []})
+	var fast := Engine.time_scale
+	Engine.time_scale = 1.0  # a landing is over in one of the fast frames
+	var ps: PlayShow = dm.play_show
+	check(await _until(func(): return is_instance_valid(ps) and is_instance_valid(ps._banner)) and dm.mat_nodes[first].modulate.a == 0.0, "down but not settled: still over the capstone button")
+	check(dm.play_show._banner.position.y > dm.page.position.y + dm.page.size.y, "the play's combos show over the hand, not the board")
+	Engine.time_scale = fast
 	dm._redraw()
 	check(flying.call() == 0 and dm.play_show == null and dm.mat_nodes[first].modulate.a == 1.0 and dm.mat_nodes[first].offset_transform_scale == Vector2.ONE and dm.page.offset_transform_position == Vector2.ZERO and dm._qm.score() == counted, "a redraw mid-landing: everything in its place, the score whole")
 	dm._redraw()

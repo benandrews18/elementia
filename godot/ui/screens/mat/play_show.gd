@@ -8,6 +8,7 @@ class_name PlayShow
 extends Control
 
 const FALL := 420.0  # px from the landing where the other cards hop least
+const SETTLE := 0.2  # a landed card's bounce
 const LINE := 0.25  # a banner of several lines stays this much longer for each
 const COLORS := ["#ffd75e", "#fff3c0", "#3fd47a", "#ff9a3c"]
 
@@ -15,6 +16,7 @@ static var _rng := RandomNumberGenerator.new()  # its own: the dice use the glob
 
 var mat: DisplayMatScreen
 var _banner: Control
+var _landed: Control  # the cards down but not settled, over the capstone button that overlaps the board; it jolts with the page
 var _moved: Array = []  # what moves in place: put back at the end
 
 
@@ -67,11 +69,19 @@ func _run(names: Array, from: Dictionary, was: float, power: int, tg: Dictionary
 	var step: float = minf(j.play_stagger, 2 * j.play_stagger / maxf(1, names.size() - 1))  # many cards: no longer than 3
 	var land := (names.size() - 1) * step + j.play_fly
 	var hub := Vector2.ZERO  # the middle of where they land
+	_landed = Control.new()
+	_landed.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_landed)
 	for i in names.size():
 		var to: ItemCard = mat.mat_nodes[names[i]]
 		var dest := App.current.local_rect(to.get_global_rect())
 		hub += dest.get_center() / names.size()
 		_fly(names[i], App.current.local_rect(from[names[i]]), dest, to, i * step, power)
+	_after(land + SETTLE, func():  # all at once: onto the board
+		_landed.queue_free()
+		for n in names:
+			if is_instance_valid(mat.mat_nodes.get(n)):
+				mat.mat_nodes[n].modulate.a = 1.0)
 	_after(land, func():
 		Juice.buzz(power == 3)
 		if power >= 2:
@@ -120,7 +130,8 @@ func _fly(n: String, a: Rect2, b: Rect2, to: ItemCard, delay: float, power: int)
 	var there := b.get_center() - a.size / 2
 	Juice._ignore_mouse(card)
 	add_child(card)
-	to.modulate.a = 0.0  # shows as the flight lands
+	to.modulate.a = 0.0  # shows once they have all settled (_run)
+	_moved.append(to)
 	var up: float = j.play_fly * 0.6
 	var tw := card.create_tween().set_trans(Tween.TRANS_QUAD)
 	tw.tween_interval(maxf(delay, 0.001))
@@ -130,11 +141,13 @@ func _fly(n: String, a: Rect2, b: Rect2, to: ItemCard, delay: float, power: int)
 	tw.parallel().tween_property(card, "scale", Vector2.ONE * end, j.play_fly - up).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		card.queue_free()
-		if is_instance_valid(to):
-			to.modulate.a = 1.0)
-	var settle := _move(to, "offset_transform_scale").set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	settle.tween_interval(delay + j.play_fly)
-	settle.tween_property(to, "offset_transform_scale", Vector2.ONE, 0.2).from(Vector2.ONE * (1 + (j.play_land[power] - 1) / 2))  # evenly: a card never bends (the user, 2026-12-26)
+		var down := ItemCard.make(n, to.opts)  # as on the board
+		down.size = b.size
+		down.position = b.position
+		down.pivot_offset = b.size / 2
+		Juice._ignore_mouse(down)
+		_landed.add_child(down)
+		down.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(down, "scale", Vector2.ONE, SETTLE).from(Vector2.ONE * (1 + (j.play_land[power] - 1) / 2)))  # evenly: a card never bends (the user, 2026-12-26)
 
 
 ## The board knocked down and springing back.
@@ -142,10 +155,11 @@ func _jolt(px: float, land: float) -> void:
 	if px <= 0 or not is_instance_valid(mat.page):
 		return
 	var t := Juice.cfg.play_jolt_time
-	var tw := _move(mat.page, "offset_transform_position").set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(land)
-	for s in [[1.0, 0.15], [-0.5, 0.3], [0.2, 0.27], [0.0, 0.28]]:
-		tw.tween_property(mat.page, "offset_transform_position", Vector2(0, px * s[0]), t * s[1])
+	for c in [mat.page, _landed]:
+		var tw := _move(c, "offset_transform_position").set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(land)
+		for s in [[1.0, 0.15], [-0.5, 0.3], [0.2, 0.27], [0.0, 0.28]]:
+			tw.tween_property(c, "offset_transform_position", Vector2(0, px * s[0]), t * s[1])
 
 
 ## The other cards hop, the nearest first, as a ring spreads from the landing.

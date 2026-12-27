@@ -455,7 +455,7 @@ static func power(added: float, goal: float, best: float) -> int:
 	return p if added > best else mini(p, 2)
 
 
-## The banner of a play's own combos, over the mat's top as the cards land: each
+## The banner of a play's own combos, over the hand as the cards land: the board stays in sight (the user, 2026-12-26): each
 ## line the icons it's made of, then its name, like a card hand's: a station's
 ## set ("Triple" ... "Decuple"), a shared component ("3 of a Kind"), a suit
 ## ("Flush"); a whole recipe (in Quick Rules a collection too) by its own. The fewest icons on top;
@@ -505,8 +505,9 @@ func _together_banner(tg: Dictionary) -> Control:
 			row.create_tween().tween_property(row, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(r * minf(0.12, 0.5 / lines.size()))
 	box.size = Vector2(widest + 2 * PAD, 20 + lines.size() * ROW_H)
 	box.position = (mat.size - box.size) / 2
-	if is_instance_valid(mat.page):
-		box.position.y = mat.page.position.y + 4
+	if is_instance_valid(mat.hand_view):  # over the hand, never the board; many lines grow up from its foot
+		var r := mat.hand_view.get_rect()
+		box.position.y = minf(r.get_center().y - box.size.y / 2, r.end.y - box.size.y)
 	mat.body.add_child(box)
 	Juice.pop_in(box)
 	return box

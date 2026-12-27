@@ -13,6 +13,7 @@
 - Playing cards feels stronger the more they add. The cards land on the display with weight, "+X" flies into the Quark Meter and the score counts up. Bigger plays shake the display, make the other cards hop and throw sparks; the strongest landing is for your best play of the challenge.
 - The combos in a play ("Triple", "Flush") show as the cards land, so you no longer wait for them.
 - Cards keep their shape as they fly from your hand and land: no more squishing.
+- Landing cards stay on top of the capstone button until they have settled, and a play's combos show over your hand, so the display stays in sight.
 - Draft & Craft badges, evened out: Ripples gives the cards of your first play +8 points each (it was x2), Tall Tree makes your biggest card score x2 (it was x3), and Botanical Beach gives living things +8 points (it was +5).
 
 ## 2026-12-25
