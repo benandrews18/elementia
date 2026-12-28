@@ -669,6 +669,14 @@ static func find_cmp(n: Node, tag: String) -> Control:
 	return null
 
 
+## The same anywhere under n.
+static func find_in(n: Node, tag: String) -> Control:
+	for c in n.find_children("*", "Control", true, false):
+		if c.get_meta("cmp", "") == tag and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
 # ---- capstones
 
 ## The Capstones tab: every capstone owned, two to a row,

@@ -47,37 +47,34 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 11. Trick Taking mode.** Paused by the user (2026-12-26). Brainstorm only, nothing built: MECHANICS.md "H".
 
-### The Station Shop: review and polish (asked 2026-12-28; the plan waits for the user's go)
+### The Station Shop: review and polish (asked 2026-12-28; S1 done, next: the user's answer on E, then S2)
 
 Goal: sound code, smooth moves between its screens, and a cleaner look. Worked in rounds: round 1 below, then the user's notes, then round 2.
 Every screen of it: `python godot/tools/shot_diff.py shoot godot/build/shop draft_shop draft_shop_part draft_shop_pick draft_badges draft_swap draft_boosters draft_cards draft_won_cards draft_sell draft_craft`.
 
-**Found by reading the code and the screens (2026-12-28; nothing changed yet):**
-1. Coming back from Sell or Craft the shop's parts don't pop in, from badges or a pack they do (`shop_new` is only set in `_choice()` after selling and crafting have returned).
-2. The Sell page keeps room at its foot for a round button that is now the hub's.
-3. Buying a part flies its icon and plays the coin before it's known the purchase went through.
-4. Pass and Back both leave the badges and a bought pack; Back asks first when a pack is paid for, Pass doesn't.
-5. The header says "Power Plant Shop", then "The Power Plant" on the shop's other screens: the name jumps.
-6. "Old Growth Forest" spills off a small pack's band. "Badges 4/4" (held) reads as stock.
-7. Badges are shown twice: in the shop, then the same 3 again on their own screen.
-8. Craft has two Craft buttons (bench, hub), and the list doesn't say which items can be paid for. Sell's list doesn't say what a card pays.
-9. Clutter: 3 gold-edged wooden bands, a gold glow round a page that fills the screen, a dark box behind every badge text, 4 colour icons on "Sell Items" that do nothing, a picked item's card that covers badges and packs.
-Not looked at yet: the moves themselves (needs recording), taps during an animation, a relaunch in each screen.
+**Still to fix** (found in the code, the screens and the film, 2026-12-28):
+1. The header says "Power Plant Shop", then "The Power Plant" on the shop's other screens: the name jumps.
+2. "Old Growth Forest" spills off a small pack's band. "Badges 4/4" (held) reads as stock.
+3. Craft has two Craft buttons (bench, hub), and the list doesn't say which items can be paid for. Sell's list doesn't say what a card pays (E).
+4. Clutter: 3 gold-edged wooden bands, a gold glow round a page that fills the screen, 4 colour icons on "Sell Items" that do nothing.
+5. Moves (film): Sell opens with no move at all; a sale made cuts straight to the shop; into the badges the page drops down from the top, into the shop it comes up from below; the badge screen's stock bar and Back fade in 0.3 s late; a pack bought has no opening of its own.
+
+The film: `tests/manual/shop_film.tscn` (every change of screen, a picture each 50 ms). A relaunch in each screen: `flow_audit.tscn -- --only shop`.
 
 **Round 1** (each step built, checked, committed; published together):
-- **S1. Sound:** fix 1-4; go through every screen for a double tap, leaving mid-animation, a relaunch, nothing left to buy; `godot-code-review` and `ponytail-review` on `mat_shop.gd`, `mat_choice.gd` (1,245 lines: the shop's own screens into their own file, if it reads better), `draft_shop.gd`. A test for each bug.
+- **S1. Sound:** done 2026-12-28 (see the log). Not done: `mat_choice.gd` (1,250 lines) split; the shop's own screens move out of it with E.
 - **S2. Moves:** record each change of screen (shop to badges, pack, cards, sell, craft, back, Continue), fix jumps, blinks and late parts; one move for "into a screen", its reverse for Back. Bought: the thing flies to the deck, its gap stays, the elements paid leave the bar.
-- **S3. Look:** decisions A-E below; 5 and 6; one spacing, one text size a level, tablets too.
+- **S3. Look:** decisions B-D below; 1, 2 and 4; one spacing, one text size a level, tablets too.
 - **S4.** Full checks, before / after pictures to the user, publish.
 
 **Round 2:** the user's notes from the pictures and a run, small steps. So round 1 keeps sizes, gaps and colours as constants at the top of `mat_shop.gd`.
 
-**To decide (recommendation first):**
-- **A. Badges:** bought in the shop like packs and parts (tap, then Buy); their own screen only to replace one at 4 held. Or: as now.
-- **B. Section names:** plain text on the parchment, no bands. Or: one thin line beside the name.
-- **C. Badge texts:** dark ink straight on the parchment, no dark boxes. Or: only the picked badge's text shows.
-- **D. A picked part:** a compact row over the shelf (its recipe, points, icons) in place of the big card. Or: the big card, the rest dimmed.
-- **E. Craft and Sell:** the bench's Craft button goes (the hub's crafts); items that can be paid for first, the rest faded; each Sell row shows what it pays. Or: as now.
+**Decided (the user, 2026-12-28):**
+- **A. Badges:** they still open their own screen, with as few taps as possible: the badge tapped arrives picked, ready for Buy on the hub (built with S1).
+- **B. Section names:** plain text on the parchment, no bands.
+- **C. Badge texts:** the dark card behind them stays: it stands out and shows which badge the text belongs to.
+- **D. The shelf:** no compact row, no added UI; the picked part's big card stays. A checkmark in the top right corner of items the player already has, the text "Upgrade" under them.
+- **E. Sell and Craft:** one sub-screen for both: liked, being workshopped. Don't build before the user approves the design.
 
 ### Recipes instead of collections (the user's go, 2026-12-27)
 
@@ -257,6 +254,8 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-28 (the user): no item names on the Display Mat, for any item; the hand's cards keep theirs.
+- 2026-12-28 (the user): the Station Shop's look: A to E in the work queue, "The Station Shop: review and polish".
 - 2026-12-28 (the user): the Station Shop sells parts: as many as the player can pay for, any 1 element for tier 1, their own for tier 2 (from challenge 7); an owned one turns silver or gold. At a station the elements held are a bar in the middle over the hub, the same place and size on all its screens; Back at its left, Classic's Convert button at its right, each in a place kept free; Continue is the hub's Draw button there (greyed on the shop's own screens), the middle one only buys; no Collections button there. The shop from the top: badges, packs, parts, Sell and Craft.
 - 2026-12-28 (the user): **a capstone turns gold with its own full recipe on the mat** (was its station's whole set).
 - 2026-12-28 (the user): **collections are out of the game for now**, in every mode: no points for them on the mat.
@@ -515,6 +514,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-28: the shop's S1: icons bought or crafted never flew (`find_cmp` looks at direct children only; `find_in` looks deeper), so a hurried second tap on Craft also paid twice; the parts pop in after Sell and Craft; lists open at their top; no Pass in the shop's own screens (`from_shop`), Back asks for anything paid for, a Comet's badge too; coin and craft sounds only once paid; `Juice.to_inventory` frees what it flew. The badge screen: Buy, badges there at once. Tests in `_shelf_buy` and `_draft`.
+- 2026-12-28: `BandCard`: no name on the mat.
 - 2026-12-28: BandCard: tier squares left of the points, the name on top (also on a tucked card, one line); a challenge's deck button x1.5 (`MatButtons.DECK`) under the element counter.
 - 2026-12-28: gold capstones by their own recipe (`DraftCaps.goal`).
 - 2026-12-28: collections off (`Mat.collections_on`; the goldens re-recorded), the opening packs (`DraftPacks.start_packs`, `START_TWOS`; `DRAFT_START_SETS` and the item packs gone).

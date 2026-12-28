@@ -117,7 +117,7 @@ func play_free() -> void:
 		var live := flying.filter(func(c): return is_instance_valid(c))
 		for c in live:
 			c.reparent(App.current)
-		Juice.to_inventory(live, func(): pass)
+		Juice.to_inventory(live)
 
 
 func _title(text: String) -> void:

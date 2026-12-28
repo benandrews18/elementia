@@ -23,12 +23,14 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	sell.position = Vector2(GAP, page.size.y - SELL_H - 14)
 	sell.size = Vector2((w - 3 * GAP) / 2, SELL_H)
 	page.add_child(sell)
-	sell.gui_input.connect(func(ev): if Tap.tap(ev):
+	sell.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing:
 		if not can:
 			mat.show_toast("You already sold here." if s.draft.shop.sold else "Your deck keeps at least %d cards." % DraftPay.LEAST)
 			return
 		mat.choice = ""
-		Game.draft_do(DraftShop.open_sale))
+		Game.draft_do(DraftShop.open_sale)
+		if App.current:
+			App.current.sync_hub())
 	sell.set_meta("cmp", "shop:sell")
 	sell.modulate.a = 1.0 if can else SOLD
 	var craft: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
@@ -38,10 +40,11 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	craft.size = sell.size
 	page.add_child(craft)
 	craft.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing:
-		mat.choice = ""
-		if not Game.draft_do(DraftShop.open_craft):
+		if DraftShop.craftable(Game.state).is_empty():
 			mat.show_toast("You need all the parts of an item.")
 			return
+		mat.choice = ""
+		Game.draft_do(DraftShop.open_craft)
 		if App.current:
 			App.current.sync_hub())
 	craft.set_meta("cmp", "shop:craft")

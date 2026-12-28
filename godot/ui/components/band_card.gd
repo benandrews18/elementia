@@ -1,9 +1,9 @@
-## A card at a challenge, in the hand and on the Display Mat: its name, a band in its station's
+## A card at a challenge, in the hand and on the Display Mat: (in the hand) its name, a band in its station's
 ## colour and its picture. The band has two lines: (in the hand) its tier, its points and stations; then its elements. Every icon is the same ringed circle, one or many, and a
 ## line never wraps: too many lap. All of it scales with the card's width, so the hand's cards are
 ## alike, and the mat's.
 ##   BandCard.of("Clock", {"hand": true})
-## opts: hand (its tier in the corner, a galactic effect on its picture), tucked (this much of its foot is under another card), mini (a tier 1 card on the mat, flat: one line, no name),
+## opts: hand (its tier in the corner, a galactic effect on its picture), tucked (this much of its foot is under another card), mini (a tier 1 card on the mat, flat: one line),
 ## and ItemCard's level, combo, complete, zero, lit_suits, lit_stations.
 ## Its face is drawn, not built of nodes: ten or more show at once on a phone.
 class_name BandCard
@@ -109,7 +109,7 @@ func _place() -> void:
 	var inner := size.x - 2 * _b
 	_end = size.y - maxf(_b, opts.get("tucked", 0.0))
 	_name_h = 0.0
-	if not _flat():
+	if hand and not _flat():
 		var most := clampi(roundi(11 * _u), Tok.MIN_TEXT, NAME_MAX)
 		_name = _fit_name(Catalog.shown(item), inner - 2, most, 0.7 if opts.get("tucked", 0.0) > 0 else 0.88)  # a tucked card has little room: one line
 		_name_h = (most if _name[0].size() == 1 else _name[1] * 2) + 5 * minf(_u, 1.3)

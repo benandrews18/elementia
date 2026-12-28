@@ -701,6 +701,7 @@ func _draft(app: App) -> void:
 			check(app.panel_node.get_children().filter(func(c): return c == app.panel_node._scroll and c.visible).is_empty() and Game.state.draft.opts.all(func(p): return _find_meta(app.panel_node, "choice:" + p.name) != null), "draft 1: its packs in it, no deck list")
 			_find_meta(app.panel_node, "shop:badge:" + Game.state.draft.shop.badges[0]).gui_input.emit(_release())
 			check(await _until(func(): return Draft.phase(Game.state) == "badges" and app.panel_node.choice != ""), "draft 1: a badge tapped: the badges to choose from, it picked")
+			check(app.home_face() == "buy" and Game.state.draft.opts.all(func(b): var t: Control = _find_meta(app.panel_node, "choice:" + b); return t.position == t.get_meta("slot")), "draft 1: Buy, its badges there at once")
 			_find_meta(app.panel_node, "shop:back").gui_input.emit(_release())
 			check(await _until(func(): return Draft.phase(Game.state) == "shop") and app.panel_node.choice == "" and _find_meta(app.panel_node, "shop:back") == null, "draft 1: Back: in the shop, no Back there")
 			_find_meta(app.panel_node, "shop:badges").gui_input.emit(_release())
@@ -710,7 +711,7 @@ func _draft(app: App) -> void:
 			Game.state.elements = {}
 			Game.state.emptyElements = 0
 			app.panel_node._redraw()
-			check(_find_meta(app.panel_node, "choice:pass") != null and _find_meta(app.panel_node, "badge:cost0").modulate.a < 1.0, "draft 1: Pass with none picked; its price faded, short of it")
+			check(_find_meta(app.panel_node, "choice:pass") == null and _find_meta(app.panel_node, "badge:cost0").modulate.a < 1.0, "draft 1: no Pass in the shop's screens, only Back; its price faded, short of it")
 			_find_meta(app.panel_node, "choice:" + badge).gui_input.emit(_release())
 			await get_tree().process_frame
 			check(_find_meta(app.panel_node, "choice:take") == null, "draft 1: no Take button: the hub's middle button takes it")
@@ -741,7 +742,7 @@ func _draft(app: App) -> void:
 				var ask: Array = app.get_children().filter(func(c): return c is ConfirmDialog and not c.is_queued_for_deletion())
 				check(Draft.phase(Game.state) in ["cards", "galactic"] and ask.size() == 1, "draft 1: the arrow asks before leaving a paid pack")
 				ask[0].queue_free()
-				_find_meta(app.panel_node, "choice:pass").pressed.emit()
+				app.panel_node.draft._to_shop()
 				check(await _until(func(): return Draft.phase(Game.state) == "shop") and not Game.state.draft.opts.any(func(o): return o.name == p.name), "draft 1: back in the shop, the pack gone")
 			_find_meta(app.panel_node, "shop:sell").gui_input.emit(_release())
 			check(await _until(func(): return Draft.phase(Game.state) == "sell" and app.home_face() == "done"), "draft 1: 12 cards: some to sell, Done with none picked")
@@ -1007,6 +1008,7 @@ func _shelf_buy(app: App) -> void:
 	app.on_hub("home")
 	_pay_pack(app)
 	check(await _until(func(): return _find_meta(dm, "choice:" + n) == null), "shelf: bought, it's off the shelf")
+	check(app.get_children().any(func(c): return c.has_meta("flying")), "shelf: its icon flies into the deck")
 	check(s.items.has(n) and s.draft.shop.shelf[0] == "" and Draft.phase(s) == "shop" and s.elements.values().reduce(func(a, b): return a + b, 0.0) == 2.0, "shelf: in the deck for 1 element, still in the shop")
 	# Craft, on Classic's bench: the elements paid, the parts kept.
 	for p in ["Furnace", "Clock"]:
@@ -1018,6 +1020,7 @@ func _shelf_buy(app: App) -> void:
 	_find_meta(dm, "shop:craft").gui_input.emit(_release())
 	check(await _until(func(): return Draft.phase(s) == "craft" and _find_meta(dm, "craft:bench") != null) and app.home_face() == "craft", "craft: the Crafting Bench")
 	_find_meta(dm, "shop:back").gui_input.emit(_release())
+	check(_find_meta(dm, "shop:badges").scale.x < 1.0, "craft: Back, the shop's parts pop in")
 	check(await _until(func(): return Draft.phase(s) == "shop" and _find_meta(dm, "shop:craft") != null) and dm.choice == "", "craft: Back in the shop")
 	_find_meta(dm, "shop:craft").gui_input.emit(_release())
 	await get_tree().process_frame
@@ -1026,6 +1029,8 @@ func _shelf_buy(app: App) -> void:
 	await get_tree().process_frame
 	check(dm.choice == "Diamond" and _find_meta(dm, "suits:take:earth") != null, "craft: picked, on the bench, what it takes lit")
 	_find_meta(dm, "craft:Diamond").gui_input.emit(_release())
+	app.on_hub("home")
+	check(int(s.get("ups", {}).get("Diamond", 0)) == 0 and dm.playing, "craft: a second tap in a hurry isn't an upgrade")
 	check(await _until(func(): return s.items.has("Diamond") and not dm.playing) and s.items.has("Furnace") and s.items.has("Clock") and s.elements.is_empty(), "craft: 2 elements paid, the parts kept, the item in the deck")
 	await get_tree().process_frame
 	check(Draft.phase(s) == "craft" and _find_meta(dm, "row:up") != null and not dm.draft.chosen(), "craft: owned now: an upgrade, out of elements")

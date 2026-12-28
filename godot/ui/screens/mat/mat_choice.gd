@@ -132,6 +132,16 @@ static func from_shop() -> bool:
 	return DraftShop.on(s) and s.draft.shop.station != "" and Draft.phase(s) in ["badges", "galactic", "cards", "sell", "craft"] and not s.draft.get("from", {}).get("won")
 
 
+## The shop's badges on their own screen, to buy one (not a Comet's, which is free, nor a badge to count twice).
+func _shop_badges() -> bool:
+	return Draft.phase(Game.state) == "badges" and from_shop() and not Game.state.draft.get("freeBadge")
+
+
+## A badge to pay for: the hub says Buy.
+func buys_badge() -> bool:
+	return _shop_badges() and not Game.state.draft.has("twin")
+
+
 ## The choices are a station's: under its header, what's held in a bar over the hub.
 func at_station() -> bool:
 	return _draft_cards() and str(Game.state.draft.get("buyer", "")) != ""
@@ -186,7 +196,7 @@ func _back(at: Vector2) -> Control:
 	b.size = Vector2(FOOT_W, STOCK_H)
 	b.set_meta("cmp", "shop:back")
 	b.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing and App.current:
-		if Draft.phase(Game.state) in ["cards", "galactic"] or Game.state.draft.has("twin"):
+		if Draft.phase(Game.state) in ["cards", "galactic"] or Game.state.draft.has("twin") or Game.state.draft.get("freeBadge"):
 			ConfirmDialog.ask(App.current, "Leave this pack without taking anything?", _to_shop)
 		else:
 			_to_shop())
@@ -198,10 +208,10 @@ func _to_shop() -> void:
 	if selling():
 		sale.clear()
 		Game.draft_do(DraftPay.sell, [[]])
-		App.current.draft_flow._draft_next()
+		App.current.sync_hub()
 	elif crafting():
 		Game.draft_do(DraftShop.back)
-		App.current.draft_flow._draft_next()
+		App.current.sync_hub()
 	else:
 		App.current.draft_flow.draft_skip()
 
@@ -276,6 +286,11 @@ static func _places(opt: Variant) -> int:
 
 
 func _choice(page: Control) -> void:
+	if shopping():
+		mat._scroll.scroll_vertical = 0  # the next list it opens starts at its top
+		MatShop.fill(page, self)
+		return
+	shop_new = true
 	if selling():
 		_sell_page(page)
 		return
@@ -284,10 +299,6 @@ func _choice(page: Control) -> void:
 		if not mat.choice in all:
 			mat.choice = all[0]
 		return
-	if shopping():
-		MatShop.fill(page, self)
-		return
-	shop_new = true
 	var opts: Array = Game.state.draft.opts
 	var places := 0
 	for n in opts:
@@ -297,7 +308,10 @@ func _choice(page: Control) -> void:
 	if Draft.phase(Game.state) == "pick":  # packs: 1.3x the cards inside (3 across), not the whole mat (the user, 2026-12-19)
 		cw = minf(cw, 1.3 * (page.size.x - (DraftPacks.PACK + 1) * DisplayMatScreen.CHOICE_GAP) / DraftPacks.PACK)
 	var x := (page.size.x - places * cw - (places - 1) * DisplayMatScreen.CHOICE_GAP) / 2
-	if _jumped != opts:
+	if _shop_badges():  # just seen in the shop: there at once, the one tapped ready to buy (the user, 2026-12-28)
+		_jumped = opts.duplicate()
+		_jumped_at = 0
+	elif _jumped != opts:
 		_jumped = opts.duplicate()
 		_jumped_at = Time.get_ticks_msec() + 10000  # not yet: _jump() sets off
 	var phase := Draft.phase(Game.state)
@@ -628,20 +642,18 @@ func _chosen() -> void:
 
 func _buy(n: String, mix := {}) -> void:
 	var part := _part()
+	var ic := DisplayMatScreen.find_in(mat.page, "shelf:icon:" + n) if part else null
+	var fly: Control = _icon_over(n, ic) if ic and App.current and Juice.on() else null  # off the shelf into the deck
 	mat.choice = ""
-	Sfx.play("coin")
-	if part:
-		var ic: Control = DisplayMatScreen.find_cmp(mat.page, "shelf:icon:" + n)
-		var fly: Control = null
-		if ic and App.current and Juice.on():  # off the shelf into the deck
-			fly = _icon_over(n, ic)
-		Game.draft_do(DraftShop.buy_part, [n, mix])
-		if fly:
-			Juice.to_inventory([fly], fly.queue_free)
-		if App.current:
-			App.current.sync_hub()
-		return
-	Game.draft_do(DraftPacks.choose_pack, [n, mix])
+	var ok: bool = Game.draft_do(DraftShop.buy_part if part else DraftPacks.choose_pack, [n, mix])
+	if ok:
+		Sfx.play("coin")
+	if fly and ok:
+		Juice.to_inventory([fly])
+	elif fly:
+		fly.queue_free()
+	if App.current:
+		App.current.sync_hub()
 
 
 ## The item's icon over everything, where this one is: to fly into the deck.
@@ -730,7 +742,7 @@ func _pays(of: Dictionary) -> void:
 		ic.position = Vector2(_tally.size.x / 2 + (i - suits.size() / 2.0) * (SUIT + 4) + 2, band.position.y + BAND - SUIT / 2)
 		_tally.add_child(ic)
 	var top := band.position.y + BAND + SUIT / 2 + 6
-	var foot := _tally.size.y - RoundButton.D / 2 - 6  # the round button on the page's foot
+	var foot := _tally.size.y - 12
 	var h := foot - top
 	var col := minf(h * 0.72, (w - GAP) * 0.3)  # a card's width; a column is a card's height
 	var cols := 2
@@ -848,10 +860,7 @@ func _sold(names: Array) -> void:
 		Juice.pop_in(d)
 	var tw := create_tween()
 	tw.tween_interval(0.9 if Juice.on() else 0.0)  # seen first
-	tw.tween_callback(Juice.to_inventory.bind(fly, func():
-		for d in fly:
-			d.queue_free()
-		App.current.draft_flow._draft_next()))
+	tw.tween_callback(Juice.to_inventory.bind(fly, func(): App.current.draft_flow._draft_next()))
 
 
 # ---- crafting
@@ -888,25 +897,24 @@ func pick_craft(n: String) -> void:
 ## Paid and crafted: its icon jumps off the bench into the deck. It stays picked, to upgrade.
 func _craft(mix := {}) -> void:
 	var n := mat.choice
-	var row := DisplayMatScreen.find_cmp(mat.body, "row:" + n)
+	var bench := DisplayMatScreen.find_cmp(mat.body, "craft:bench")
+	var row := DisplayMatScreen.find_in(bench, "row:" + n) if bench else null
 	var fly: Control = _icon_over(n, row.get_node("IconBox/Icon")) if row and App.current and Juice.on() else null
-	Sfx.play("craft")
-	Juice.buzz()
 	if not Game.draft_do(DraftShop.craft, [n, mix]):
 		if fly:
 			fly.queue_free()
 		return
+	Sfx.play("craft")
+	Juice.buzz()
 	if Draft.phase(Game.state) != "craft":
 		mat.choice = ""
 		mat._redraw()
 	if App.current:
 		App.current.sync_hub()
+	mat.playing = true  # a second tap in a hurry isn't an upgrade
 	if fly:
-		mat.playing = true  # a second tap in a hurry isn't an upgrade
-		Juice.to_inventory([fly], func():
-			fly.queue_free()
-			if is_instance_valid(mat):
-				mat.playing = false)
+		Juice.to_inventory([fly])
+	create_tween().tween_callback(func(): mat.playing = false).set_delay(0.5)
 
 
 # ---- the spotlight, the action button, the swap row
@@ -957,7 +965,7 @@ func _spotlight(page: Control) -> Control:
 ## top-right corner (the user, 2026-12-18).
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
-	if phase in ["pick", "galactic", "badges", "cards"]:
+	if phase in ["pick", "galactic", "badges", "cards"] and not from_shop():  # out of the shop's own screens: Back, which asks if something's paid for
 		var pass_b := RoundButton.make("Pass", Color("#3fb46c"), PASS_D)
 		pass_b.add_theme_font_size_override("font_size", 14)
 		pass_b.position = Vector2(r.end.x - PASS_D - 4, r.position.y - PASS_D / 2)  # over the station's header too (_draw_choosing)

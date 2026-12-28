@@ -136,6 +136,10 @@ func _step() -> void:
 				take.pressed.emit()
 			elif skip:
 				skip.pressed.emit()
+			elif app.panel_node.draft.shopping():
+				app.panel_node.draft.leave_shop()
+			elif _meta(app.panel_node, "shop:back"):
+				_meta(app.panel_node, "shop:back").gui_input.emit(_release())
 			else:
 				app.on_hub("home")
 		elif app.home_face() == "start" and Game.ctx.get("tracked") == null and not Progress.prefs.pinnedItems.is_empty():

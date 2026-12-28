@@ -2,6 +2,7 @@
 ## to JSON and back as a relaunch would, then Continue and n more steps. Lists
 ## runs that lost something on the way or that stop moving on.
 ## `--only edges,<mode>`: leaving at an awkward moment, and the Combo Lab's exits.
+## `--only shop`: a relaunch in each of the Station Shop's screens.
 ##   G --headless --path godot --quit-after 400000 res://tests/manual/flow_audit.tscn -- --only draft [--steps 2,7]   (--fixed-fps 60: as fast as it can)
 extends "res://tests/manual/restart_audit.gd"
 
@@ -17,7 +18,9 @@ func _ready() -> void:
 	var args: Dictionary = load("res://tests/shots/shot.gd")._args()
 	var steps: Array = STEPS if not args.has("steps") else Array(args.steps.split(",")).map(func(x): return int(x))
 	var only: String = args.get("only", "")
-	if only.begins_with("edges"):
+	if only == "shop":
+		await _shop()
+	elif only.begins_with("edges"):
 		await _edges(only.get_slice(",", 1), steps)
 	else:
 		for mode in MODES if only == "" else only.split(","):
@@ -94,6 +97,34 @@ func _reload(mode: String, k: int) -> void:
 		seen[_sig() + str(Game.state.get("mat")) + str(Game.state.get("items", []).size()) + str(Game.state.get("draft", {}))] = true
 	if seen.size() <= 2:
 		_note("stands still after a relaunch", sc + " [" + _sig() + "]")
+
+
+func _shop() -> void:
+	var opens := {"shop": func(_s): pass, "badges": DraftShop.open_badges, "sell": DraftShop.open_sale, "craft": DraftShop.open_craft,
+		"cards": func(s): DraftPacks.choose_pack(s, s.draft.opts[0].name)}
+	for want: String in opens:
+		await _begin("draft", 0)
+		for i in 60:
+			if Draft.phase(Game.state) == "shop" and _windows().is_empty():
+				break
+			await _step()
+		for n in ["Glass", "Furnace", "Clock", "Tree", "Water"]:
+			if not Game.state.items.has(n):
+				Game.state.items.append(n)
+		Game.state.elements = {"organic": 9.0, "reactive": 9.0, "earth": 9.0, "metal": 9.0}
+		Game.draft_do(opens[want])
+		await _frames(30)
+		var before := _sig()
+		await _relaunch()
+		_title()._leave()
+		await _frames(60)
+		print("%s  before: %s\n    after relaunch + Continue: %s" % [want, before, _sig()])
+		if Draft.phase(Game.state) != want or app.hub.face != before.get_slice("face=", 1).get_slice(" ", 0):
+			_note("another screen after a relaunch", want)
+		app.panel_node.draft._to_shop() if want != "shop" else app.panel_node.draft.leave_shop()
+		await _frames(90)
+		if (Draft.phase(Game.state) == "shop") == (want == "shop"):
+			_note("no way out of it after a relaunch", want + " [" + _sig() + "]")
 
 
 func _edges(mode: String, steps: Array) -> void:

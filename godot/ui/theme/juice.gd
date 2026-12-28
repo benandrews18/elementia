@@ -511,7 +511,7 @@ static func _dot() -> GradientTexture2D:
 
 ## Things collected fly into the hub's Inventory one after another, shrinking
 ## into it, freed there; then `then`. The button lights over whatever's open.
-static func to_inventory(things: Array, then: Callable) -> void:
+static func to_inventory(things: Array, then := Callable()) -> void:
 	var hub: HubBar = App.current.hub
 	hub.spotlight("inv", true)
 	for i in things.size():
@@ -522,7 +522,11 @@ static func to_inventory(things: Array, then: Callable) -> void:
 	end.tween_interval(maxi(0, things.size() - 1) * 0.045 + 0.5)
 	end.tween_callback(func():
 		hub.spotlight("inv", false)
-		then.call())
+		for c in things:
+			if is_instance_valid(c):
+				c.queue_free()
+		if then.is_valid():  # its screen may be gone by now
+			then.call())
 
 
 ## One of them (the i-th), its pivot its middle: to `at` (global), the Inventory's bounce as it lands.
