@@ -24,7 +24,7 @@ static func _combo_counts(sc: Dictionary) -> Dictionary:
 
 
 ## The chips a play would add or grow (before -> after), and a chip for
-## each item it would complete (with its recipe: x2, x3 made in one play).
+## each recipe it would complete (its item there: x2, x3 made in one play; else its points).
 static func _preview_chips(before: Dictionary, after: Dictionary) -> Array:
 	var was := _combo_counts(before)
 	var now := _combo_counts(after)
@@ -40,6 +40,9 @@ static func _preview_chips(before: Dictionary, after: Dictionary) -> Array:
 		if not before.completeNames.has(nm):
 			var x: int = recipe + (1 if after.together.complete.has(nm) else 0)
 			out.append(_chip(_icon_circle(Data.t("ITEM_EMOJI").get(nm, ""), Tok.PARCHMENT, Tok.GOLD, 2), "×%d" % x))
+	for r in after.recipes:
+		if not before.recipes.any(func(b): return b.name == r.name):
+			out.append(_chip(_icon_circle(Data.t("ITEM_EMOJI").get(r.name, ""), Tok.PARCHMENT, Tok.GOLD, 2), "+%d" % (r.points * (recipe - 1))))
 	return out
 
 
@@ -287,20 +290,4 @@ static func combo_members(cards: Array, sc: Dictionary) -> Dictionary:
 	for c in cards:
 		if sc.combos.station.any(func(g): return c.stations.has(g.name)) or sc.combos.suit.any(func(g): return c.pips.has(g.name)) 				or sc.combos.component.any(func(g): return c.name == g.name or Mat.direct_items(c).has(g.name)):
 			out[c.name] = true
-	return out
-
-
-## The cards that get a ⭐ (name -> the collection's id; the user,
-## 2026-11-26): each known collection
-## whose cards are all on screen (the hand and the mat) with at least one
-## still in the hand (not when all are on the mat).
-static func starred(h: Dictionary) -> Dictionary:
-	var out := {}
-	var found: Array = Util.get_or(Progress.prefs, "everUnlockedMatCollections", [])
-	var on_mat: Array = Game.state.get("mat", [])
-	for col in Mat.collections():
-		if found.has(col.id) and col.items.all(func(n): return h.hand.has(n) or on_mat.has(n)) and col.items.any(func(n): return h.hand.has(n)):
-			for n in col.items:
-				if not out.has(n):  # in two: its first collection's
-					out[n] = col.id
 	return out

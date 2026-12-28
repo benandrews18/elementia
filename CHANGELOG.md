@@ -2,6 +2,9 @@
 
 ## 2026-12-27
 
+- Recipes score by themselves: show all the parts of an item and you get that item's points, even if the item isn't on your display (at least 2 parts). If the item is there too, it scores x2 as before.
+- After a play, a window shows the recipes you completed. The small collections (Fruits, Bedrock...) are gone; the 8 station sets stay.
+- The Collector challenge and the Grand Opening badge are no longer offered.
 - Challenges: your hand has a new layout. Every card's full width shows, in one or two straight rows. The row above still shows the last card you tapped, with its parts.
 - New cards in the hand and on the display: a band in the station's colour holds the points, stations and elements in tidy lines, with the picture and name below.
 - You start a challenge with 6 cards (it was 7). Draw still takes you up to 10.

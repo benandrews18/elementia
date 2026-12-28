@@ -1889,8 +1889,8 @@ func _items(app: App) -> void:
 	finished.items = true
 
 
-## Collections: a collection complete on the mat brings "New collection!"
-## (Add: found, a Star); its row has no on/off switch;
+## Collections: a station's set complete on the mat brings its window
+## (Nice!: found, a Star); its row has no on/off switch;
 ## from the title screen a clue costs Stars and opens as a gift; Combo Lab
 ## swaps in a sandbox run and Exit puts the real one back, unsaved.
 func _collections(app: App) -> void:
@@ -1898,16 +1898,22 @@ func _collections(app: App) -> void:
 		if c is Control:
 			c.queue_free()
 	Game.load_snapshot(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/mat_visit18.json")))
-	Progress.prefs.everUnlockedMatCollections = ["bedrock", "fruits"]
+	Progress.prefs.everUnlockedMatCollections = ["ocean-complete", "city-complete"]
+	Game.state.mat = []
+	for c in Mat.collections():
+		if c.id in ["bakery-complete", "deep-mine-complete"]:
+			for n in c.items:
+				if not Game.state.mat.has(n):
+					Game.state.mat.append(n)
 	Progress.prefs.collectionClues = {}
 	Progress.prefs.stars = 7
 	app.close_panel()
 	for i in 2:
 		await get_tree().process_frame
 	var top := func(cls): return app.get_children().filter(func(c): return is_instance_of(c, cls) and not c.is_queued_for_deletion())
-	check(top.call(CollectionFound).size() == 1 and top.call(CollectionFound)[0].collections.map(func(c): return c.id) == ["alloys", "prosthesis"], "two complete on the mat, never found: one window for both")
+	check(top.call(CollectionFound).size() == 1 and top.call(CollectionFound)[0].collections.map(func(c): return c.id) .all(func(id): return id in ["bakery-complete", "deep-mine-complete"]) and top.call(CollectionFound)[0].collections.size() == 2, "two complete on the mat, never found: one window for both")
 	top.call(CollectionFound)[0].get_node("Window/Content/Add").gui_input.emit(_release())
-	check(Progress.prefs.everUnlockedMatCollections.has("alloys") and Progress.prefs.stars == 9, "both found for good, a Star each")
+	check(Progress.prefs.everUnlockedMatCollections.has("bakery-complete") and Progress.prefs.stars == 9, "both found for good, a Star each")
 	await get_tree().process_frame
 	var cw := CollectionsWindow.show_on(app)
 	await get_tree().process_frame
@@ -2029,14 +2035,8 @@ func _collections(app: App) -> void:
 	if not bigs.is_empty() and full_h > 0:
 		var r: Array = dm.hand._landings([bigs[0]])
 		check(r.size() == 1 and absf(r[0].size.y - full_h) < 1.0, "a bigger card's landing is a whole slot (%s)" % [r])
-	# The ⭐: a known collection the hand and the mat can finish, one of its cards still in the hand.
-	var col: Dictionary = Mat.collections()[0]
 	var was_found: Array = Progress.prefs.everUnlockedMatCollections.duplicate()
-	Progress.prefs.everUnlockedMatCollections = [col.id]
-	var fake := {"hand": [col.items[0]]}
 	var mat_was: Array = Game.state.mat
-	Game.state.mat = col.items.slice(1)
-	check(MatChips.starred(fake).has(col.items[0]) and MatChips.starred(fake).size() == col.items.size(), "⭐ on each card of a known collection the hand can finish")
 	# A challenge's cards (BandCard): every icon on its line, in the card, all one size.
 	for nm in ["Sand", "Planet", "Cruise Ship", "Water", "Lighthouse"]:
 		var c: Dictionary = Mat.card(Game.state, nm)
@@ -2066,23 +2066,8 @@ func _collections(app: App) -> void:
 	for c in part_pops:
 		c.free()
 	wr.free()
-	var sc := ItemCard.make(col.items[0], {"star": col.id})
-	sc.size = Vector2(100, 140)
-	app.add_child(sc)
-	var star := _find_meta(sc, "card:star")
-	check(star != null and star.get_parent().get_meta("cmp", "").ends_with(":icon"), "the ⭐ rides the item's picture")
-	if star:
-		Tap._down = null
-		check(star.mouse_filter == Control.MOUSE_FILTER_IGNORE and star.get_parent().mouse_filter == Control.MOUSE_FILTER_IGNORE, "a tap on the ⭐ is the card's")
-	sc.queue_free()
-	fake.hand = []
-	Game.state.mat = col.items.duplicate()
-	check(MatChips.starred(fake).is_empty(), "no ⭐ when all of it is on the mat")
-	Progress.prefs.everUnlockedMatCollections = []
-	fake.hand = [col.items[0]]
-	Game.state.mat = col.items.slice(1)
-	check(MatChips.starred(fake).is_empty(), "no ⭐ for a collection not found yet")
-	# A collection a play finds: its reveal window first, then the cards land.
+	# A recipe a play completes: its window first (the item, its parts, what it pays), then the cards land.
+	var col := {"items": ["Glass", "Wire", "Battery"]}
 	var plays_was: Array = Game.state.matPlays.duplicate(true)
 	var hand_before: Array = hd.hand.duplicate()
 	var items_before: Array = Game.state.items.duplicate()
@@ -2097,21 +2082,21 @@ func _collections(app: App) -> void:
 	dm.hand.hand_play()
 	await get_tree().process_frame
 	var reveal: Array = top.call(CollectionFound)
-	check(reveal.size() == 1 and reveal[0].collections.map(func(c): return c.id) == [col.id] and not Game.state.mat.has(col.items[0]), "a play that finds a collection: its window first, the card not played yet")
-	if reveal.size() == 1:
-		reveal[0].get_node("Window/Content/Add").gui_input.emit(_release())
+	check(reveal.size() == 1 and reveal[0].collections.any(func(c): return c.id == "recipe:Light Bulb" and c.items.size() == 3) and not reveal[0].get_node("Window/Content/Add").visible and not Game.state.mat.has(col.items[0]), "a play that completes a recipe: its window first, no button, the card not played yet")
 	check(await _until(func(): return Game.state.mat.has(col.items[0])), "then the card lands")
-	check(Progress.prefs.everUnlockedMatCollections.has(col.id) and top.call(CollectionFound).is_empty(), "found once, no second window")
-	# Known ones and new ones in one window; all known: it goes by itself.
+	check(top.call(CollectionFound).is_empty(), "the recipe's window went by itself, no second one")
+	# A recipe and a new station set in one window; recipes alone: it goes by itself.
+	var bulb := {"id": "recipe:Light Bulb", "name": "Light Bulb", "items": col.items, "bonus": 10.0}
 	var bakery: Dictionary = Mat.collections().filter(func(c): return c.id == "bakery-complete")[0]
-	var cf := CollectionFound.show_on(app, [bakery, col], [col.id])
+	Progress.prefs.everUnlockedMatCollections = []
+	var cf := CollectionFound.show_on(app, [bakery, bulb])
 	await get_tree().process_frame
 	var made := cf.get_node("Window/Content/CardHolder/Rows").get_children()
-	check(cf.collections == [col, bakery] and made.size() == 2 and not made[0].get_node("Over/New").visible and made[1].get_node("Over/New").visible, "one window: the new one marked, a station's set last")
-	check(made[1].get_node("Art").visible and not made[0].get_node("Art").visible and made[0].get_node("Pad/Box/Plate/Head/Bonus").text == "+%d" % (int(col.bonus) * 2), "a station's set has its picture; made in one play, the bonus twice")
+	check(cf.collections == [bulb, bakery] and made.size() == 2 and not made[0].get_node("Over/New").visible and made[1].get_node("Over/New").visible, "one window: the new one marked, a station's set last")
+	check(made[1].get_node("Art").visible and not made[0].get_node("Art").visible and made[0].get_node("Pad/Box/Plate/Head/Bonus").text == "+10", "a station's set has its picture; a recipe says what it pays")
 	check(Progress.is_found(bakery.id) and cf.get_node("Window/Content/Add").visible, "the new one found, waits for Nice")
 	cf.get_node("Window/Content/Add").gui_input.emit(_release())
-	CollectionFound.show_on(app, [col])
+	CollectionFound.show_on(app, [bulb])
 	check(await _until(func(): return top.call(CollectionFound).is_empty()), "none new: it goes by itself")
 	await _until(func(): return flying.call() == 0)
 	Game.state.matPlays = plays_was

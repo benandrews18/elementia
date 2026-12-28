@@ -5,7 +5,7 @@ class_name Orders
 
 ## id -> [kind, level], in the rules lock's recorded order (drawing depends on it).
 const KINDS := {
-	"stationWeek": ["request", null], "collector": ["request", null], "fullRecipe": ["request", null],
+	"stationWeek": ["request", null], "collector": ["request", "retired"], "fullRecipe": ["request", null],
 	"suitSet": ["request", null], "commonThread": ["request", null],
 	"rainbow": ["request", null], "grandTour": ["request", null],  # the user, 2026-11-26
 	"drought": ["restriction", "easy"], "closedStation": ["restriction", "easy"],
@@ -45,7 +45,7 @@ static func params(id: String, owned: Array, s: Dictionary) -> Array:
 		return [home(id)]
 	match id:
 		"stationWeek": return stations.filter(func(st): return _station_count(owned, st) >= 3)
-		"collector": return [null] if not Mat.completed_in(owned).is_empty() else []
+		"collector": return [null] if not Mat.completed_in(owned, true).is_empty() else []
 		"fullRecipe": return [null] if owned.any(func(c): return Mat.is_complete(c, owned)) else []
 		"suitSet": return _suits().filter(func(su): return _suit_cards(owned, su) >= 3)
 		"commonThread": return [null] if Mat.groups(owned).cp.values().any(func(n): return n >= 3) else []
@@ -83,7 +83,7 @@ static func ok(id: String, cards: Array, p: Variant, s: Dictionary) -> bool:
 		return true
 	match id:
 		"stationWeek": return _station_count(cards, p) >= 3
-		"collector": return not Mat.completed_in(cards).is_empty()
+		"collector": return not Mat.completed_in(cards, true).is_empty()  # never drawn now; a save or a ghost may hold it
 		"fullRecipe": return cards.any(func(c): return Mat.is_complete(c, cards, Badges.spare(s)))
 		"suitSet": return _suit_cards(cards, p) >= 3
 		"commonThread": return Mat.groups(cards).cp.values().any(func(n): return n >= 3)
@@ -134,7 +134,7 @@ static func draw(s: Dictionary, round: int, avoid: Variant) -> Variant:
 ## The shared pool's ids at a difficulty (the user, 2026-12-19: one pool, every mode; each mode only says
 ## when it gets harder): "request", "easy" (easy restrictions, gentle rules) or "hard".
 static func tier_ids(tier: String) -> Array:
-	return KINDS.keys().filter(func(id): return KINDS[id][0] == "request" if tier == "request" else KINDS[id][0] != "request" and KINDS[id][1] == tier)
+	return KINDS.keys().filter(func(id): return KINDS[id][0] == "request" and KINDS[id][1] == null if tier == "request" else KINDS[id][0] != "request" and KINDS[id][1] == tier)
 
 
 ## Every challenge of that difficulty the owned cards allow, {id, p, round} (Eclipse: its suit, the deck's main).

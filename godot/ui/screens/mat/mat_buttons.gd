@@ -187,19 +187,6 @@ func _flip_view() -> void:
 ## Collections, in the bottom-left corner: with the item or deck list, not over the hand.
 func _show_collections() -> void:
 	mat.put(_collections, Vector2(3, mat.size.y - mat.hub_h - 6 - DisplayMatScreen.CORNER))
-	var h = Game.check_hand()
-	var ready: bool = h != null and not MatChips.starred(h).is_empty()  # a known collection on screen, one card at least in the hand (the user, 2026-12-14)
-	if ready != _collections.has_node("Ready"):
-		if ready:
-			var mark := MatChips._text_circle("!", 22, Color.WHITE, Tok.BAD, Color.WHITE, 2)
-			mark.name = "Ready"
-			mark.scale = Vector2.ONE * 20 / mark.size.x
-			mark.position = Vector2(DisplayMatScreen.CORNER - 16, -4)
-			mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			mark.set_meta("cmp", "mat:collections:ready")
-			_collections.add_child(mark)
-		else:
-			_collections.get_node("Ready").free()
 
 
 ## The deck and what's left in it, at the right end of the row at y, its size.

@@ -22,7 +22,7 @@ static func start_packs(s: Dictionary, station: String) -> Array:
 	if not common.is_empty():
 		kinds.append({"kind": "item", "name": Rng.pick(common)})
 	var of: String = Rng.pick(Data.t("DRAFT_START_SETS")[station])
-	var whole: Array = Mat.collections().filter(func(c): return c.id == of)[0].items
+	var whole: Array = Mat.collections(true).filter(func(c): return c.id == of)[0].items
 	var out := []
 	var own: Array = s.items
 	s.items = own.duplicate()

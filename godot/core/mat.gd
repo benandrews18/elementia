@@ -3,6 +3,9 @@
 class_name Mat
 
 static var _collections: Array  # MAT_COLLECTIONS: the raw list minus any with a missing card
+static var _sets: Array  # collections()
+static var _recipes := {}  # item -> its item parts, those with RECIPE_PARTS or more
+const RECIPE_PARTS := 2  # parts on the mat, at least, for a recipe to pay without its item: else one Furnace makes four
 
 
 ## The cards that count: those played (s.mat) and the picked capstones
@@ -290,7 +293,53 @@ static func is_complete(c: Dictionary, cards: Array, spare := 0, pantry := []) -
 	return not need.is_empty() and missing <= mini(spare, need.size() - 1)
 
 
-static func collections() -> Array:
+## The recipes complete on the mat whose own item isn't there (the user, 2026-12-27): they pay the item's points
+## all the same. [{name, points, items: its parts there}]. An item on the mat is is_complete()'s; a capstone's
+## recipe and an item still locked pay nothing.
+static func recipes(cards: Array, s: Dictionary) -> Array:
+	if _recipes.is_empty():
+		for c in Data.t("MAT_CARDS"):
+			if not is_capstone(c) and direct_items(c).size() >= RECIPE_PARTS:
+				_recipes[c.name] = direct_items(c)
+	var spare := Badges.spare(s)
+	var pantry: Array = DraftCaps.pantry(s)
+	var there := {}
+	var shown := {}  # a Mirror is its card's item too, never its part
+	for c in cards:
+		there[c.name] = true
+		shown[c.get("mirror", c.name)] = true
+	var out := []
+	for n in _recipes:
+		if shown.has(n):
+			continue
+		var parts: Array = _recipes[n].filter(func(i): return there.has(i))
+		if parts.size() < RECIPE_PARTS or _recipes[n].filter(func(i): return not there.has(i) and not pantry.has(i)).size() > spare:
+			continue
+		if Data.t("UNLOCKED_BY").has(n) and not Catalog.item_open({"items": [], "mode": ""}.merged(s, true), n):
+			continue
+		out.append({"name": n, "points": card(s, n).points, "items": parts})
+	return out
+
+
+## Every recipe a score has complete, for the window of those a play made (CollectionFound): {id, name, items, bonus}.
+static func recipes_in(cards: Array, sc: Dictionary) -> Array:
+	var x := int(sc.get("recipeX", 2)) - 1
+	var out := []
+	for c in cards:
+		if sc.completeNames.has(c.name):
+			out.append({"id": "recipe:" + c.name, "name": c.get("mirror", c.name), "items": direct_items(c), "bonus": c.points * (x + (1 if sc.together.complete.has(c.name) else 0))})
+	for r in sc.recipes:
+		out.append({"id": "recipe:" + r.name, "name": r.name, "items": direct_items(Catalog.mat_card(r.name)), "bonus": r.points * x})
+	return out
+
+
+## The collections in the game: each station's whole set. all: the named ones too (Fruits, Bedrock...), out of
+## the game since 2026-12-27 (recipes pay instead) but kept in the data: opening packs and an old challenge use them.
+static func collections(all := false) -> Array:
+	if not all:
+		if _sets.is_empty():
+			_sets = collections(true).filter(func(c): return station_of(c) != "")
+		return _sets
 	if _collections.is_empty():
 		for col in Data.t("MAT_COLLECTIONS_RAW"):
 			if col.items.all(func(i): return Catalog.mat_card(i) != null):
@@ -303,12 +352,12 @@ static func collections() -> Array:
 	return _collections
 
 
-static func completed_in(cards: Array) -> Array:
+static func completed_in(cards: Array, all := false) -> Array:
 	var names := {}  # looked up, not searched: every score goes through all the collections
 	for c in cards:
 		names[c.name] = true
 	var out := []
-	for col in collections():
+	for col in collections(all):
 		if names.has_all(col.items):
 			out.append(col)
 	return out
@@ -348,7 +397,7 @@ static func together(cards: Array, s: Dictionary) -> Dictionary:
 	return out
 
 
-## (points + collection bonuses) x combo multiplier, with the
+## (points + recipe and collection bonuses) x combo multiplier, with the
 ## capstone signature rules (and Cruise Ship's, the one non-capstone) and the challenge in force; what a play made by
 ## itself counts once more (together()).
 static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
@@ -391,6 +440,9 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var col_bonus := 0.0
 	for col in cols + tg.cols:
 		col_bonus += col.bonus
+	var extra := recipes(cards, s)
+	for r in extra:
+		col_bonus += r.points * (recipe - 1)
 	var stations_on := {}
 	for c in cards:
 		for x in c.stations:
@@ -431,7 +483,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	if has(cards, "Space Station"): sigs.append({"name": "Space Station", "label": "+%d" % mission, "on": mission > 0})
 	var out := {"base": base, "colBonus": col_bonus, "mult": mult, "layered": layered, "orderMult": order_mult,
 		"combos": {"station": all_groups(g.st), "suit": all_groups(g.su), "component": all_groups(g.cp)},
-		"cols": cols, "completeNames": complete, "sigs": sigs, "together": tg, "held": held,
+		"cols": cols, "recipes": extra, "completeNames": complete, "sigs": sigs, "together": tg, "held": held,
 		"total": Util.js_round((pre * 2 if layered else pre) * order_mult * gold_x)}
 	if gold_x > 1:
 		out.goldX = gold_x

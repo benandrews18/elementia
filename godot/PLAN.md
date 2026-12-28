@@ -47,16 +47,13 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 11. Trick Taking mode.** Paused by the user (2026-12-26). Brainstorm only, nothing built: MECHANICS.md "H".
 
-### Recipes instead of collections (asked 2026-12-26; to talk through, nothing built)
+### Recipes instead of collections (the user's go, 2026-12-27)
 
-The user wants to try the game without the named collections (kept: the 8 "<Station> Complete"), the window after a play
-showing the recipes completed instead, and recipes that happen at every stage: tier 1 and tier 2 of about 10 points early,
-about 20 points in the middle, tier 3 as a reliable end-game strategy. Waits for the user's answers to the proposal.
-
-**Found:** only 3 things tie in besides the window: `DRAFT_START_SETS` (the opening packs hold a collection), the Grand
-Opening badge and the "collector" challenge; then Quick Rules, the Collections menu, clues, Stars and trophies. The user's 21 recorded runs
-(312 displays, challenges 1-4 / 5-8 / 9+): a complete recipe on 31 / 48 / 46% of displays, a tier 3 one on 0 / 1 / 2%;
-any collection on 48 / 70 / 52%.
+1. **The swap:** built 2026-12-27, every mode (rules: "Decisions"). The named collections are hidden, not deleted: `Mat.collections(true)`.
+2. **Recipes the player can hunt** (research, then the user picks): packs, how often they come, how cards appear, and recipes that
+   are bottlenecks, impossible or too hard may all change. Never by forcing it: see "Decisions". Wanted: tier 1 and about 10-point tier 2
+   recipes early, about 20 points in the middle, tier 3 as a reliable end-game strategy for a player who knows what to look for.
+   Open with it: the opening packs still hold one whole hidden collection (`DRAFT_START_SETS`, 2026-12-21).
 
 ### The animation overhaul (asked 2026-12-26)
 
@@ -224,6 +221,8 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-27 (the user): **never force the packs.** Cards on offer are not picked because the player needs them: no guaranteed recipe, no "always one that fits". Make recipes huntable by what packs hold, how often they come, how cards appear, and the recipes themselves. Changes there need data first.
+- 2026-12-27 (the user): recipes instead of named collections, every mode. A recipe whose parts are all displayed pays its item's points, with or without the item there; with it, the item scores x2 as before. The window after a play shows the recipes it completed. Only the 8 "<Station> Complete" sets stay; Grand Opening and the Collector challenge aren't offered any more. No "!" on the Collections button. Claude's details: without the item, at least 2 of its parts must be displayed (one Furnace would finish four), and items still locked don't count.
 - 2026-12-27 (the user): the challenge hand: no fan. 1 to 5 cards in one row; 6 to 8 are 4 below and the rest above, the 9th below, the 10th above, the top row's names tucked under the bottom row. A tablet keeps its one row. A hand starts with 6 cards (was 7). A picked card keeps its size (raised, ticked): the last one tapped is in the row over the hand (an enlarged card covered its neighbours). Hand and display cards share one face (`BandCard`): a two-line band in the station's colour (points, stations; then tier under the points, elements), icons large (19.5 on a 61-wide card), all in the same circle, never wrapping (3 or 4 elements lap); a bottom row of 4 or of 5 fills the width; no tier on the display. The deck's button is in the row under the mat, Draft & Craft's element counter under it; Collections shows only with a deck or item list.
 - 2026-12-26 (the user): Classic, Hard and Zen: at most 20 cards in the deck (`DECK_MAX`), the player's choice, and one capstone at a time with Draft & Craft's abilities (MECHANICS.md "F17"). Missions keep the older effects and two capstones. No gold capstones there. Ends the Mega Projects pairs.
 - 2026-12-24 (the user): every collection a play completes, known or new, shows in one window; new ones gold with "New"; a station's whole set bigger, its picture the card's background, with its own fanfare. No hints toward them. Known ones only: the window goes by itself; a new one waits for "Nice!".
@@ -475,6 +474,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-27: recipes instead of collections: `Mat.recipes()`, `Mat.recipes_in()`, `CollectionFound` shows both; goldens re-recorded (scores; Collector no longer drawn).
 - 2026-12-27: the new challenge hand: `BandCard` (extends `ItemCard`; drawn in `_draw`, icons as children), `HandView.rows_of`, `HAND_START` 6. `ItemCard`'s hand options and the tablet's button block are gone.
 - 2026-12-26: the pay window: `CapConfirm.show_pack` (a tier I pack's element chosen, `DraftPacks.choose_pack`'s `mix`; skipped with one kind held); Space Station's window a fixed size (`_most_room`), its elements beside each effect. Shot states `draft_pay`, `draft_core_empty`, `draft_core_two`. Looked at on phone size, not tried on a phone.
 - 2026-12-26: step 10: Classic's deck of 20 (`Hand.deck_of`, `DeckPick`) and one capstone with abilities (`DraftCaps.works/box`, `s.capRun`; `CapConfirm` pays with chosen elements). Save version 17. The rules lock re-recorded (101 steps: the capstones' scores and the new key). Tests: `_classic_caps_tests`, `_deck_tests`, play test `abilities`; shot states `classic_*`. Balance not measured, not tried on a phone.

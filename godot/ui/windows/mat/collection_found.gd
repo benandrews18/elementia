@@ -1,6 +1,6 @@
-## The collections just completed on the mat, all in one window: known ones
-## plain, new ones gold with a "New" mark, a station's whole set last, with its
-## picture and its own fanfare. New ones are discovered for good (a Star each)
+## What a play completed, all in one window: each recipe (its item, its parts, what it pays), then a
+## station's whole set, gold with a "New" mark the first time, with its
+## picture and its own fanfare. New sets are discovered for good (a Star each)
 ## as it opens, however it's closed. With a new one it waits for "Nice!"; with
 ## none it goes by itself. A tap hurries it. The layout is
 ## ui/windows/mat/collection_found.tscn.
@@ -8,10 +8,10 @@ class_name CollectionFound
 extends ParchDialog
 
 const SCENE := "res://ui/windows/mat/collection_found.tscn"
-const STEP := 0.22  # from one collection to the next
+const STEP := 0.22  # from one row to the next
 const READ := 1.1  # none new: this long to read, and as long again for a station's set
 
-var collections: Array = []  # Mat.collections() entries, in the order shown
+var collections: Array = []  # Mat.recipes_in() and Mat.collections() entries, in the order shown
 var twice: Array = []  # the ids whose bonus counts twice: made whole in one play
 var _new: Array = []
 var _shut := false
@@ -26,13 +26,13 @@ static func show_on(on: Control, cols: Array, twice_ids := []) -> CollectionFoun
 	return d
 
 
-## Small ones first, a station's whole set after them all.
+## The recipes that pay least first, a station's whole set after them all.
 static func _rank(c: Dictionary) -> int:
-	return c.items.size() + (100 if Mat.station_of(c) != "" else 0)
+	return int(c.bonus) + (10000 if Mat.station_of(c) != "" else 0)
 
 
 func _ready() -> void:
-	_new = collections.filter(func(c): return not Progress.is_found(c.id)).map(func(c): return c.id)
+	_new = collections.filter(func(c): return Mat.station_of(c) != "" and not Progress.is_found(c.id)).map(func(c): return c.id)
 	for id in _new:
 		Progress.discover_collection.call_deferred(id)  # saves
 	$Window/Content/Add.visible = not _new.is_empty()

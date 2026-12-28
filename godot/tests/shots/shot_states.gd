@@ -877,9 +877,9 @@ func _ready() -> void:
 					CollectionsWindow.from_button(DisplayMatScreen.find_cmp(app.panel_node.body, "hand:collections").get_global_rect())
 				"coll_menu":
 					CollectionsWindow.show_on(app, true)
-				"clue_box", "clue_card":  # a gift (a clue to People Power: Canoe known, Bicycle new)
-					var c: Dictionary = Mat.collections().filter(func(x): return x.id == "people-power")[0]
-					var co := ClueOpen.show_on(app, [{"c": c, "item": "Bicycle", "known": ["Canoe", "Bicycle"], "discovered": true}])
+				"clue_box", "clue_card":  # a gift (a clue to Deep Mine Complete: Clay known, Steel new)
+					var c: Dictionary = Mat.collections().filter(func(x): return x.id == "deep-mine-complete")[0]
+					var co := ClueOpen.show_on(app, [{"c": c, "item": "Steel", "known": ["Clay", "Steel"], "discovered": false}])
 					if state == "clue_card":
 						co._card()
 		"pins", "tracked_card":  # Metropolis tracked: the pins tray open; its card from the pill
@@ -1002,15 +1002,17 @@ func _ready() -> void:
 				{"kind": "component", "name": "Steel", "k": 3}, {"kind": "suit", "name": su0, "k": 10}],
 				"complete": ["Bridge"], "cols": [Mat.collections()[0]]})
 			await get_tree().create_timer(1.0).timeout
-		"made_new", "made_many", "made_known":  # the collections a play completed
+		"made_new", "made_many", "made_known":  # the recipes and station sets a play completed
 			app.lab_flow.open_combo_lab()
 			app.lab_flow.start_challenge_test(12)
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
-			var ids: Array = {"made_new": ["fruits", "old-growth-complete"], "made_known": ["fruits"], "made_many": ["fruits", "alloys", "bedrock", "beach-town", "metal-works", "greenhouse-complete"]}[state]
-			var cols := Mat.collections().filter(func(c): return ids.has(c.id))
-			Progress.prefs.everUnlockedMatCollections = ["fruits", "bedrock"]
+			var on: Array = {"made_new": ["Tree", "Water", "Tools"], "made_known": ["Tree", "Water", "Sugar"], "made_many": ["Glass", "Wire", "Battery", "Light Bulb", "Tree", "Tools", "Water", "Dough", "Apple", "Furnace", "Clock"]}[state].map(func(n): return Catalog.mat_card(n))
+			var cols := Mat.recipes_in(on, Mat.score(on, {"visits": 12, "items": []}, {}))
+			if state == "made_new":
+				cols += Mat.collections().filter(func(c): return c.id == "old-growth-complete")
+			Progress.prefs.everUnlockedMatCollections = []
 			CollectionFound.show_on(app, cols)
 			await get_tree().create_timer(0.7 if state == "made_known" else 2.0).timeout
 		"play_together", "hand_preview":  # a station's three cards picked: the preview's combo and score (hand_preview); Play: they land, their own combo over the mat
@@ -1046,7 +1048,7 @@ func _ready() -> void:
 			for c in app.get_children():
 				if c is OrderInfo:
 					c.queue_free()
-		"hand_combo", "hand_glow", "mat_big", "mat_cave":  # a check: a station combo on the mat (gold borders), a known collection the hand can finish (⭐), one card picked (big, in the fan)
+		"hand_combo", "hand_glow", "mat_big", "mat_cave":  # a check: a station combo on the mat (gold borders), one card picked (big, in the fan)
 			app.lab_flow.open_combo_lab()
 			Rng.feed(range(60).map(func(i): return fmod(i * 0.37, 1.0)))
 			app.lab_flow.start_challenge_test(12)
@@ -1065,7 +1067,7 @@ func _ready() -> void:
 					trio = by3[st].slice(0, 3)
 					break
 			var col3 = null
-			for col in Mat.collections():
+			for col in Mat.collections(true):
 				if col.items.size() <= 3 and col.items.all(func(n): return not trio.has(n) and not Mat.is_capstone(Catalog.mat_card(n))):
 					col3 = col
 					break
@@ -1077,7 +1079,6 @@ func _ready() -> void:
 			var hd: Dictionary = Game.state.hand
 			var keep: Array = hd.hand.filter(func(n): return not trio.has(n) and not col3.items.has(n))
 			hd.hand = col3.items + keep.slice(0, 7 - col3.items.size())
-			Progress.prefs.everUnlockedMatCollections = [col3.id]
 			var mat6 := app.panel_node as DisplayMatScreen
 			mat6.picks = [hd.hand[0]]
 			mat6._redraw()

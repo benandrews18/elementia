@@ -2258,7 +2258,7 @@
   {"id": "second_helping", "station": "The Bakery", "cost": ["reactive", "reactive"], "name": "Second Helping", "kind": "score", "text": "Cards in your second play score ×2 points."},
   {"id": "corner_lot", "station": "The City", "cost": ["earth", "metal"], "name": "Corner Lot", "kind": "hand", "text": "+1 display slot."},
   {"id": "rush_hour", "station": "The City", "cost": ["reactive", "reactive"], "name": "Rush Hour", "kind": "score", "text": "+3 multiplier if the display is full."},
-  {"id": "grand_opening", "station": "The City", "cost": ["earth", "earth"], "name": "Grand Opening", "kind": "score", "text": "+2 multiplier for each collection displayed."},
+  {"gone": true, "id": "grand_opening", "station": "The City", "cost": ["earth", "earth"], "name": "Grand Opening", "kind": "score", "text": "+2 multiplier for each collection displayed."},
   {"id": "high_rise", "station": "The City", "cost": ["metal", "metal"], "name": "High-Rise", "kind": "score", "text": "+1 multiplier for each Tier 3 card displayed."},
   {"id": "city_hall", "station": "The City", "cost": ["earth", "reactive"], "name": "City Hall", "kind": "score", "text": "+1 multiplier for each badge you have."},
   {"id": "building_permit", "station": "The City", "cost": ["metal", "reactive"], "name": "Building Permit", "kind": "score", "text": "1 card on the display can ignore the challenge restriction."},

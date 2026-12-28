@@ -127,11 +127,11 @@ static func all() -> Array:
 			["layered", "🎂", "Layered", "Lock In Fruit Cake with its ×2 active"]]:
 		var feat: String = f[0]
 		add.call("mat-" + feat, f[1], f[2], f[3], func(st, _p): return Util.get_or(st, "matFeats", []).has(feat))
-	for c in [[5, "🔍", "Collector"], [20, "🗂️", "Curator"], [0, "🏛️", "Every Collection"]]:
+	for c in [[5, "🔍", "Collector"], [0, "🏛️", "Every Collection"]]:
 		var n: int = c[0]
 		add.call("collections-%d" % n if n else "collections-all", c[1], c[2],
 			"Discover %d collections on your Display Mat (across runs)" % n if n else "Discover every collection (across runs)",
-			func(_st, p): return Util.get_or(p, "everUnlockedMatCollections", []).size() >= (n if n else Mat.collections().size()))
+			func(_st, p): return Mat.collections().filter(func(c): return Util.get_or(p, "everUnlockedMatCollections", []).has(c.id)).size() >= (n if n else Mat.collections().size()))
 	add.call("explorer", "🧭", "Explorer", "Visit all 8 stations by turn 8",
 		func(st, _p):
 			var seen := {}

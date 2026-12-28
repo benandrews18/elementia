@@ -8,7 +8,7 @@ const BOOST := 5  # a colour's badge: points a card
 const LIVING := 8  # Botanical Beach's
 const FIRST := 8  # Ripples', a card of the first play
 ## Badges marked "gone" in the data are never offered any more: a run that has one keeps it.
-## shortcut: their rules stay in this file (COLOUR, Food Chain, Layers, Treasure Chest, Savings Bank, Spare Battery) for those runs, delete them once none can be left.
+## shortcut: their rules stay in this file (COLOUR, Food Chain, Layers, Treasure Chest, Savings Bank, Spare Battery, Grand Opening) for those runs, delete them once none can be left.
 const COLOUR := {"live_wire": "reactive", "green_thumb": "organic", "forest_floor": "earth"}
 
 
@@ -186,7 +186,7 @@ static func shares(s: Dictionary, cards: Array, cols: int, g := {}) -> Dictionar
 	if bs.has("quiet_forest") and s.items.size() <= 12: out.quiet_forest = count(s, "quiet_forest") * (3)
 	if bs.has("sugar_rush") and full and plays.size() <= 2: out.sugar_rush = count(s, "sugar_rush") * (4)
 	if bs.has("rush_hour") and full: out.rush_hour = count(s, "rush_hour") * (3)
-	if bs.has("grand_opening"): out.grand_opening = count(s, "grand_opening") * (2 * cols)
+	if bs.has("grand_opening"): out.grand_opening = count(s, "grand_opening") * 2 * Mat.completed_in(cards, true).size()
 	if bs.has("constellation"): out.constellation = count(s, "constellation") * (stations.size())
 	if bs.has("high_rise"): out.high_rise = count(s, "high_rise") * (cards.filter(func(c): return c.tier == "CREATION").size())
 	if bs.has("booster") and not g.is_empty() and Mat.combo_tier(int(g.su.get("reactive", 0))) > 0: out.booster = count(s, "booster") * (1)
@@ -198,7 +198,7 @@ static func shares(s: Dictionary, cards: Array, cols: int, g := {}) -> Dictionar
 		out.full_bloom = 4 * count(s, "full_bloom") * int(Data.t("ELEMENT_SUIT_LABEL").keys().map(func(su): return cards.reduce(func(a, c): return a + c.pips.count(su), 0)).min())
 	if bs.has("family_recipe"):
 		var pantry: Array = DraftCaps.pantry(s)
-		out.family_recipe = 2 * count(s, "family_recipe") * cards.filter(func(c): return Mat.is_complete(c, cards, spare(s), pantry)).size()
+		out.family_recipe = 2 * count(s, "family_recipe") * cards.filter(func(c): return Mat.is_complete(c, cards, spare(s), pantry)).size() + 2 * count(s, "family_recipe") * Mat.recipes(cards, s).size()
 	for id in out.keys():
 		if out[id] == 0:
 			out.erase(id)

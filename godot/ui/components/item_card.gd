@@ -9,8 +9,7 @@
 ## item), no_stations (no station badges: the station shop), on (already on the mat: dimmed), lit_suits / lit_stations (names in a live
 ## combo: their badges get a solid gold ring), combo (the card is in a live
 ## combo: a solid gold border, the rest black; no glow: the user,
-## 2026-11-26), star (a ⭐ in the top right: a known collection it's part of
-## can be finished from the hand), size (a hand card, and one offered for the
+## 2026-11-26), size (a hand card, and one offered for the
 ## deck: the size badge bottom right), level (its upgrade,
 ## Mat.level: a silver or gold face, more points; default the run's), up (an
 ## "Upgrade" tag on its top edge), k (its badges and name this many times as
@@ -191,12 +190,7 @@ func _show_picture(card: Dictionary) -> void:
 	col.add_child(ic)
 	if name_box:
 		col.add_child(name_box)
-	if opts.get("star"):  # on the picture's top-right corner
-		var star := card_star(minf(16.0 if _mini else 24.0, icon_px * 0.6))
-		star.name = "Star"
-		star.position = Vector2(icon_px - star.size.x * 0.6, -star.size.x * 0.3)
-		ic.add_child(star)
-	if opts.has("uses"):  # Hard Mode: the uses left, at the star's height, centred (the user, 2026-12-03)
+	if opts.has("uses"):  # Hard Mode: the uses left, at the picture's top, centred (the user, 2026-12-03)
 		var ut := Tok.uses_tag(int(opts.uses), 22.0 if _mini else 26.0)  # the check fan's star size, whatever the picture
 		ut.position = Vector2((icon_px - ut.size.x) / 2, Tok.corner(icon_px, ut).y)
 		ic.add_child(ut)
@@ -340,17 +334,7 @@ func _name_box(text: String, one_line: bool, width: float) -> Control:
 
 ## "Lit" (part of a live combo): a 3.5px gold ring and a 10px glow, behind
 ## the badge.
-## The collection ⭐ (a found collection the hand can finish; the user,
-## 2026-11-26): a gold star in 🔍's round rim, on the item picture's top
-## right. Only a mark: a tap on it is the card's (the user, 2026-12-13).
-static func card_star(px: float) -> Control:
-	var b := round_star(px)
-	b.set_meta("cmp", "card:star")
-	b.mouse_filter = MOUSE_FILTER_IGNORE
-	return b
-
-
-## The star in the round rim alone: the Collections buttons too.
+## A gold star in 🔍's round rim: the Collections buttons.
 static func round_star(px: float) -> TextureRect:
 	var b := round_rim(px)
 	var st := Tok.star(Tok.STAR_GOLD, px * 0.56)

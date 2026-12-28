@@ -316,7 +316,7 @@ func _craft_and_pins() -> void:
 	check(not Game.craft(costly), "%s: craft() refuses without paying its suit cost" % costly)
 
 	var sets := Mat.collections().map(Mat.station_of).filter(func(st): return st != "")
-	check(sets.size() == 8 and Data.t("STATION_BG").keys().all(func(st): return sets.has(st)), "each station has its Complete collection")
+	check(sets.size() == 8 and Mat.collections().size() == 8 and Data.t("STATION_BG").keys().all(func(st): return sets.has(st)), "each station has its Complete collection")
 
 	# Collections: discovery pays a Star; clues cost Stars and can discover
 	s = fresh()
@@ -649,7 +649,7 @@ func _draft_tests() -> void:
 			var dealt := []
 			for p in sp:
 				dealt.append_array(p.cards)
-			var sets: Array = Mat.collections().filter(func(c): return Data.t("DRAFT_START_SETS")[st].has(c.id))
+			var sets: Array = Mat.collections(true).filter(func(c): return Data.t("DRAFT_START_SETS")[st].has(c.id))
 			if sets.size() != 2 or not sets.any(func(c): return c.items.all(func(n): return dealt.has(n))):
 				check(false, "draft: %s's starting packs hold one of its collections: %s" % [st, dealt])
 	check(DraftPacks.start_packs(ds, "The City").any(func(p): return p.kind == "station" and p.cards.has("Building")), "draft: The City's starting pack holds a Building (the user, 2026-12-20)")
@@ -1320,6 +1320,24 @@ func _classic_mat_tests() -> void:
 	check(t1.together.complete.has(whole[0]) and is_equal_approx(t1.base - b1, Catalog.mat_card(whole[0]).points), "together: an item played with its whole recipe scores x3, not x2")
 	check(Mat.together(Mat.on_mat({"mat": [whole[0]]}), s).combo == 0 and Mat.together(Mat.on_mat({"mat": [whole[0]]}), s).complete.is_empty(), "together: a play only counts on a mat that has all of it")
 
+	# A recipe pays its item's points with or without the item (the user, 2026-12-27).
+	var rs := {"items": [], "visits": 3, "mat": ["Glass", "Wire", "Battery"]}
+	var rsc: Dictionary = Mat.score(Mat.on_mat(rs), rs, {})
+	var rn: Array = rsc.recipes.map(func(r): return r.name)
+	check(rn.has("Light Bulb") and rn.has("Clock") and rsc.colBonus == rsc.recipes.reduce(func(a, r): return a + Catalog.mat_card(r.name).points, 0.0), "recipes: complete without the item, its points (%s)" % [rn])
+	rs.mat = ["Glass", "Wire", "Battery", "Light Bulb"]
+	var rsd: Dictionary = Mat.score(Mat.on_mat(rs), rs, {})
+	check(not rsd.recipes.any(func(r): return r.name == "Light Bulb") and rsd.completeNames == ["Light Bulb"] and rsd.base == rsc.base + 2 * Catalog.mat_card("Light Bulb").points, "recipes: with the item there too, its points x2 as ever, not x3")
+	rs.mat = ["Furnace"]
+	check(Mat.score(Mat.on_mat(rs), rs, {}).recipes.is_empty(), "recipes: one card alone completes none")
+	rs.mat = ["Glass", "Wire"]
+	check(not Mat.recipes(Mat.on_mat(rs), rs).any(func(r): return r.name == "Light Bulb"), "recipes: a part missing, nothing")
+	for n in Data.t("UNLOCKED_BY"):
+		var need: Array = Mat.direct_items(Catalog.mat_card(n)) if Catalog.mat_card(n) != null else []
+		rs.mat = need
+		check(not Mat.recipes(Mat.on_mat(rs), rs).any(func(r): return r.name == n), "recipes: %s is still locked: nothing said of it" % n)
+	check(Mat.recipes_in(Mat.on_mat({"mat": ["Glass", "Wire", "Battery"]}), rsc).size() == rsc.recipes.size(), "recipes: all of them in the window's list")
+
 	# One place reads a card (Mat.card): bonus, marks, gained icons, upgrades (Draft & Craft, 2026-12-04).
 	var egg: Dictionary = Catalog.mat_card("Egg")
 	var mcs := {"items": ["Egg"], "ups": {"Egg": 1}, "cardBonus": {"Egg": 2}, "gains": {"Egg": ["metal"]}}
@@ -1705,7 +1723,7 @@ func _badge_tests() -> void:
 	check(more.call("rush_hour", full) and more.call("sugar_rush", full), "badges: Rush Hour and Sugar Rush, a full mat")
 	var stacks: Dictionary = base.merged({"mat": t1s.slice(0, 6), "items": t1s.slice(0, 6), "matPlays": [t1s.slice(0, 6)]}, true)
 	check(more.call("under_pressure", stacks), "badges: Under Pressure, 3 full stacks")
-	var col: Array = Mat.collections()[0].items
+	var col: Array = Mat.collections(true)[0].items
 	check(more.call("grand_opening", base.merged({"mat": col, "items": col, "matPlays": [col]}, true)), "badges: Grand Opening, a collection")
 	var ruled: Dictionary = base.merged({"order": {"id": "lowBranches", "p": "Old Growth Forest", "round": Draft.round_of(4)}}, true)
 	check(more.call("building_permit", ruled), "badges: Building Permit, one card free of the rule")
@@ -2245,7 +2263,7 @@ func _challenge_tests() -> void:
 	check(twice == 0, "challenges: none twice in a stretch, nor the station's own")
 	check(early.request > late.request and late.hard > 2 * early.get("hard", 0) and late.hard > late.request, "challenges: requests right after a station, hard ones before the next: %s, %s" % [early, late])
 	var counts: Array = seen.values()
-	check(seen.size() == 22 and counts.max() < 4 * counts.min(), "challenges: every type, about as often: %s" % seen)
+	check(seen.size() == 21 and counts.max() < 4 * counts.min(), "challenges: every type, about as often: %s" % seen)
 	check(at.call(5, 2, 1).hash() == at.call(5, 2, 1, {"items": ["Wire", "Steel"], "matPlays": [], "elements": {"earth": 3.0}}).hash(), "challenges: never the player's cards")
 	check(range(12).all(func(i): return Orders.KINDS.has(at.call(5, 6, i).id)), "challenges: a long stretch still has one a turn")
 	var o: Dictionary = at.call(5, 2, 1)

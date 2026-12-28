@@ -366,9 +366,14 @@ func hand_play() -> void:
 		mat.show_toast(Hand.play(h, Game.state, played))  # why not (changes nothing)
 		return
 	var tg := Mat.together(Mat.on_mat({"mat": played}), {"matPlays": [played]})
-	if App.current and not Game.ctx.get("demo"):  # the collections it completes: their window first, then the count
-		var had := Mat.completed_in(Mat.on_mat(Game.state)).map(func(c): return c.id)
-		var made: Array = Hand.score_after(Game.state, Game.ctx, played).cols.filter(func(c): return not had.has(c.id) or not Progress.is_found(c.id))
+	if App.current and not Game.ctx.get("demo"):  # the recipes and station sets it completes: their window first, then the count
+		var had := Mat.completed_in(Mat.on_mat(Game.state)).map(func(c): return c.id) \
+			+ Mat.recipes_in(Mat.on_mat(Game.state), Mat.score(Mat.on_mat(Game.state), Game.state, Game.ctx)).map(func(r): return r.id)
+		var after: Dictionary = Hand.score_after(Game.state, Game.ctx, played)
+		var there := Mat.on_mat(Game.state)
+		there.append_array(played.map(func(n): return Mat.card(Game.state, n)))
+		var made: Array = Mat.recipes_in(there, after).filter(func(r): return not had.has(r.id)) \
+			+ after.cols.filter(func(c): return not had.has(c.id) or not Progress.is_found(c.id))
 		if not made.is_empty():
 			mat.playing = true
 			await CollectionFound.show_on(App.current, made, tg.cols.map(func(c): return c.id)).closed
@@ -381,6 +386,7 @@ func hand_play() -> void:
 			if not is_same(Game.check_hand(), h):
 				return
 		tg.cols = []  # shown already; Quick Rules has no window: its banner says them
+		tg.complete = []
 	if is_instance_valid(mat.play_show):  # the last one still landing
 		mat.play_show.finish()
 	var from := {}
@@ -427,7 +433,7 @@ static func power(added: float, goal: float, best: float) -> int:
 ## The banner of a play's own combos, over the hand as the cards land: the board stays in sight (the user, 2026-12-26): each
 ## line the icons it's made of, then its name, like a card hand's: a station's
 ## set ("Triple" ... "Decuple"), a shared component ("3 of a Kind"), a suit
-## ("Flush"); a whole recipe (in Quick Rules a collection too) by its own. The fewest icons on top;
+## ("Flush"); in Quick Rules a whole recipe by its own. The fewest icons on top;
 ## the lines come in one after another (the user, 2026-12-03).
 func _together_banner(tg: Dictionary) -> Control:
 	const ICON := 32.0

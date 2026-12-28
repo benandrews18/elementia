@@ -87,7 +87,7 @@ static func _order(o: Variant) -> Variant:
 	elif rules.has(id):
 		ok = p == rules[id]
 	else:
-		ok = id in DraftChallenges.GENTLE + DraftChallenges.MIXED and p == null
+		ok = id in DraftChallenges.GENTLE + DraftChallenges.MIXED + ["collector"] and p == null  # an older ghost's
 	return {"id": id, "p": p} if ok else null
 
 

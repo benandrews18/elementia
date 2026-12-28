@@ -1,10 +1,10 @@
 ## Draft & Craft's challenges (MECHANICS.md "F14", the user 2026-12-20): every challenge has one,
-## all 22 types from one pool. They come from the run's seed and the place on the board alone, never
+## all 21 types from one pool. They come from the run's seed and the place on the board alone, never
 ## the player's cards, so whoever races a run's ghost works around the same ones.
 ## A place is [k, i]: at station k (i = -1), or the i-th challenge after it (from 0).
 class_name DraftChallenges
 
-const GENTLE := ["stationWeek", "collector", "fullRecipe", "suitSet", "commonThread", "rainbow", "grandTour", "lowBranches"]  # stations 0 to 2
+const GENTLE := ["stationWeek", "fullRecipe", "suitSet", "commonThread", "rainbow", "grandTour", "lowBranches"]  # stations 0 to 2
 const MIXED := ["drought", "closedStation", "dayOld", "keepOffGrass", "shortTable", "thinStock", "trendShift", "doubleDrought",
 	"spreadOut", "flood", "shortCircuit", "cropRotation", "caveIn", "eclipse"]  # stations 3 on, in any order (the user)
 const GENTLE_TO := 2
@@ -40,7 +40,7 @@ static func between(s: Dictionary, again: Variant = null) -> Variant:
 	var i: int = at[1] if at[1] < TURNS else TURNS - 3 + at[1] % 3
 	var ids := _turns(_seed(s), at[0], i)
 	if again != null:
-		ids.append(Rng.pick((GENTLE + MIXED).filter(func(id): return id != again.id)))
+		ids.append(Rng.pick((GENTLE + MIXED).filter(func(id): return id != again.id and not (id == "trendShift" and again.id == "spreadOut"))))  # Trend Shift can turn into Spread Out (_made())
 	return _made(s, at[0], at[1], ids[-1])
 
 

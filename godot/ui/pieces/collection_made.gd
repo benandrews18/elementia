@@ -1,5 +1,5 @@
-## One collection in the window of those a play completed (CollectionFound):
-## its name, its bonus and its items. A new one is gold, with a "New" mark; a
+## One recipe or station set in the window of those a play completed (CollectionFound):
+## its name (a recipe's item pictured before it), its bonus and its items. A new set is gold, with a "New" mark; a
 ## station's whole set has the station's picture behind it all. The look is
 ## ui/pieces/collection_made.tscn.
 class_name CollectionMade
@@ -28,7 +28,12 @@ func _fill(c: Dictionary, bonus: int, is_new: bool) -> void:
 	var st := Mat.station_of(c)
 	var nm: Label = $Pad/Box/Plate/Head/Name
 	nm.text = c.name
-	nm.add_theme_font_size_override("font_size", Tok.fit_px(c.name, nm.get_theme_font("font"), nm.get_theme_font_size("font_size"), 190 if st == "" else 182))
+	nm.add_theme_font_size_override("font_size", Tok.fit_px(c.name, nm.get_theme_font("font"), nm.get_theme_font_size("font_size"), 150 if st == "" else 182))
+	if st == "":
+		var item := Tok.icon(Data.t("ITEM_EMOJI").get(c.name, ""), 34)
+		item.custom_minimum_size = Vector2(34, 34)
+		$Pad/Box/Plate/Head.add_child(item)
+		$Pad/Box/Plate/Head.move_child(item, 0)
 	$Pad/Box/Plate/Head/Bonus.text = "+%d" % bonus
 	for n in c.items:
 		var t := Panel.new()

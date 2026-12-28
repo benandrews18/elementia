@@ -759,7 +759,7 @@ One commit each, the game playable after each; `check.py fast --only draft` as i
      An older run gets it from what's been made. A station's display can play them too: watch the late goals.
    - `Hand.suit_draw` picks at random here; `draws_left` and `suit_cards` without tier 1. A tap on an element draws at once, no `CardPick`; "?" as now.
      Classic, Hard, Zen and Quick Rules keep choosing. Help and hint texts that say you choose.
-5. **The collections' sign** (decided and built 2026-12-14, every mode: a "!" on the star button when `MatChips.starred()` has a known collection on screen; every other "!" stays; the cards' ⭐ stays for now). The star on cards goes; a sign on the Collections button,
+5. **The collections' sign** (gone 2026-12-27, with the named collections; decided and built 2026-12-14, every mode: a "!" on the star button when `MatChips.starred()` has a known collection on screen; every other "!" stays; the cards' ⭐ stays for now). The star on cards goes; a sign on the Collections button,
    bottom left, shows when the cards in hand can finish a collection. The user said "!", but the combo row's "!" already means a collection not
    found yet: proposed, the star itself on the button. Open: this mode only, or everywhere?
 
@@ -883,7 +883,7 @@ Unchanged: hand size, plays per challenge, capstone abilities, the run ending th
 
 Length (`you_sim`, 24 runs with the user's habits, 2026-12-20): about 17 challenges, 11 for the fastest, 30 for the slowest (Ecosystem); their own runs were 12-22.
 
-**The opening's collection (the user, 2026-12-21, after the Fruit Cake run P27SW8):** every station's 4 opening packs always hold one whole collection, 1 of 2 a station (`DRAFT_START_SETS`), spread over the packs whose icon its cards show. Collections whose cards share a station, suit or part: played together they count twice. The best 4 cards of a typical opening, before -> after: Ocean 324 -> 440, Power Plant 350 -> 350, Greenhouse 252 -> 290, Deep Mine 413 -> 495, Old Growth 243 -> 396, Bakery 413 -> 455, City 220 -> 322, Observatory 348 -> 348. No new collections needed.
+**The opening's collection (still so after the named collections went, 2026-12-27; the user, 2026-12-21, after the Fruit Cake run P27SW8):** every station's 4 opening packs always hold one whole collection, 1 of 2 a station (`DRAFT_START_SETS`), spread over the packs whose icon its cards show. Collections whose cards share a station, suit or part: played together they count twice. The best 4 cards of a typical opening, before -> after: Ocean 324 -> 440, Power Plant 350 -> 350, Greenhouse 252 -> 290, Deep Mine 413 -> 495, Old Growth 243 -> 396, Bakery 413 -> 455, City 220 -> 322, Observatory 348 -> 348. No new collections needed.
 
 ### F15. Buying: packs with a price and the Station Shop (the user, 2026-12-25)
 

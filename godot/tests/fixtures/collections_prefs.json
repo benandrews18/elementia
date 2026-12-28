@@ -23,13 +23,13 @@
   }
  ],
  "everUnlockedMatCollections": [
-  "alloys",
-  "bedrock",
-  "fruits"
+  "ocean-complete",
+  "bakery-complete",
+  "city-complete"
  ],
  "collectionClues": {
-  "people-power": [
-   "Canoe"
+  "deep-mine-complete": [
+   "Clay"
   ]
  },
  "stars": 7

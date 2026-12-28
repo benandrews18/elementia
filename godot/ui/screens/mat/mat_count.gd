@@ -257,6 +257,8 @@ static func score_beats(cards: Array, sc: Dictionary) -> Array:
 		if sc.completeNames.has(c.name):  # Secret Recipe's too
 			var need := Mat.direct_items(c)
 			beats.append({"cards": [c.name] + cards.filter(func(m): return need.has(m.name)).map(func(m): return m.name), "points": c.points * (int(sc.get("recipeX", 2)) - 1), "mult": 0})
+	for r in sc.get("recipes", []):  # complete, its item not there: the parts bounce
+		beats.append({"cards": r.items, "points": r.points * (int(sc.get("recipeX", 2)) - 1), "mult": 0})
 	for col in sc.cols:
 		beats.append({"cards": cards.filter(func(c): return col.items.has(c.name)).map(func(c): return c.name), "points": col.bonus, "mult": 0, "chip": "collection"})
 	for kind in ["station", "suit", "component"]:
