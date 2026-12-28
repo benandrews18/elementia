@@ -491,9 +491,9 @@ func _hand_tests() -> void:
 	Rng.feed(range(20).map(func(i): return 0.37))
 	check(Hand.deal(s).hand == hd.hand, "hand: the shuffle comes from Rng (repeatable)")
 	check(s.mat.is_empty() and s.matPlays.is_empty(), "hand: a check's deal clears the mat and its plays")
-	check(hd.hand.size() == 7 and hd.deck.size() == 5 and hd.discards.is_empty(), "hand: deals 7, the rest is the deck")
+	check(hd.hand.size() == 6 and hd.deck.size() == 6 and hd.discards.is_empty(), "hand: deals 6, the rest is the deck")
 	check((hd.hand + hd.deck).all(func(n): return n != "H"), "hand: the deck is the owned mat cards")
-	check(Hand.draw(hd, 2) == 2 and hd.hand.size() == 9 and Hand.draw(hd, 2) == 1 and hd.hand.size() == 10, "hand: draws never past 10")
+	check(Hand.draw(hd, 3) == 3 and hd.hand.size() == 9 and Hand.draw(hd, 2) == 1 and hd.hand.size() == 10, "hand: draws never past 10")
 	check(hd.tosses == int(Data.t("HAND_DISCARDS")) and not hd.has("plays"), "hand: a check's discards; plays aren't counted")
 	# The fresh side deck: cards crafted since the last check come first.
 	s.visits = 6

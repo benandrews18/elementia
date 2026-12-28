@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27
+
+- Challenges: your hand has a new layout. Every card's full width shows, in one or two straight rows. The row above still shows the last card you tapped, with its parts.
+- New cards in the hand and on the display: a band in the station's colour holds the points, stations and elements in tidy lines, with the picture and name below.
+- You start a challenge with 6 cards (it was 7). Draw still takes you up to 10.
+- The deck button is now in the row under your display. Collections is there while you look through your deck.
+
 ## 2026-12-26
 
 - Draft & Craft: a Tier I pack asks which element pays for it. The one you have most to spare is already picked; tap another to swap it. With only one kind of element there's nothing to ask.

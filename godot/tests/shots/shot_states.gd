@@ -872,6 +872,8 @@ func _ready() -> void:
 					LayoutsWindow.show_on(app)
 				"coll_run":
 					app.open_panel("drawer")
+					if Game.check_hand() != null:  # it shows with the deck's list
+						app.panel_node.browse(true)
 					CollectionsWindow.from_button(DisplayMatScreen.find_cmp(app.panel_node.body, "hand:collections").get_global_rect())
 				"coll_menu":
 					CollectionsWindow.show_on(app, true)

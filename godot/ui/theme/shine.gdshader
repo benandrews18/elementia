@@ -11,7 +11,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = COLOR * texture(TEXTURE, UV);
+	vec4 c = COLOR;  // already times the texture
 	float d = (p.x + p.y * 0.5) / 1.5;
 	float band = 1.0 - smoothstep(0.0, 0.08, abs(d - pos));
 	float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));

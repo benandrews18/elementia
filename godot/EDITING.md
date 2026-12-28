@@ -90,6 +90,7 @@ Screens and windows are added to it while you play.
 | Piece | Scene |
 |---|---|
 | Every item card | `ui/components/item_card.tscn` |
+| A challenge's cards (hand and display) | `ui/components/band_card.gd` (drawn by code: its measures are the constants on top) |
 | Every Draft & Craft badge (its frame, and where its picture sits) | `ui/components/badge_view.tscn` |
 | The Crafting Bench's row | `ui/components/shop_row.tscn` |
 | An element chip | `ui/pieces/element_chip.tscn` |

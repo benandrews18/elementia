@@ -32,7 +32,7 @@ static func start(on: DisplayMatScreen, played: Array, from: Dictionary, was: fl
 	App.current.add_child(show)
 	on.play_show = show
 	on.tree_exiting.connect(show.queue_free, CONNECT_ONE_SHOT)
-	show._run(played.filter(func(n): return on.mat_nodes.get(n) is ItemCard and from.has(n)), from, was, power, tg)
+	show._run(played.filter(func(n): return on.mat_nodes.get(n) is BandCard and from.has(n)), from, was, power, tg)
 
 
 ## Over, now: the cards in their places, the score counted.
@@ -43,7 +43,7 @@ func finish() -> void:
 				Juice._tween(c, prop).kill()
 			c.offset_transform_scale = Vector2.ONE
 			c.offset_transform_position = Vector2.ZERO
-			if c is ItemCard:
+			if c is BandCard:
 				c.modulate.a = 1.0
 	if is_instance_valid(_banner):
 		_banner.queue_free()
@@ -73,7 +73,7 @@ func _run(names: Array, from: Dictionary, was: float, power: int, tg: Dictionary
 	_landed.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_landed)
 	for i in names.size():
-		var to: ItemCard = mat.mat_nodes[names[i]]
+		var to: BandCard = mat.mat_nodes[names[i]]
 		var dest := App.current.local_rect(to.get_global_rect())
 		hub += dest.get_center() / names.size()
 		_fly(names[i], App.current.local_rect(from[names[i]]), dest, to, i * step, power)
@@ -120,9 +120,9 @@ func _move(c: Control, prop: String) -> Tween:
 
 
 ## One card: up from the hand, grown over the board, then slammed into its slot.
-func _fly(n: String, a: Rect2, b: Rect2, to: ItemCard, delay: float, power: int) -> void:
+func _fly(n: String, a: Rect2, b: Rect2, to: BandCard, delay: float, power: int) -> void:
 	var j := Juice.cfg
-	var card := ItemCard.make(n, {"size": true, "hand": true})  # as in the hand all the way: its slot's shape (a small card's is flat) only once it's there
+	var card := BandCard.of(n, {"hand": true})  # as in the hand all the way: its slot's shape (a small card's is flat) only once it's there
 	card.size = a.size
 	card.pivot_offset = a.size / 2
 	card.position = a.position
@@ -141,7 +141,7 @@ func _fly(n: String, a: Rect2, b: Rect2, to: ItemCard, delay: float, power: int)
 	tw.parallel().tween_property(card, "scale", Vector2.ONE * end, j.play_fly - up).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		card.queue_free()
-		var down := ItemCard.make(n, to.opts)  # as on the board
+		var down := BandCard.of(n, to.opts)  # as on the board
 		down.size = b.size
 		down.position = b.position
 		down.pivot_offset = b.size / 2
@@ -167,7 +167,7 @@ func _ripple(names: Array, hub: Vector2, px: float, land: float) -> void:
 	var speed := Juice.cfg.play_speed
 	for n in mat.mat_nodes:
 		var c = mat.mat_nodes[n]
-		if names.has(n) or not c is ItemCard:
+		if names.has(n) or not c is BandCard:
 			continue
 		var far := App.current.local_rect(c.get_global_rect()).get_center().distance_to(hub)
 		var h := px * maxf(0.35, 1 - far / FALL)

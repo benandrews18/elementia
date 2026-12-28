@@ -2,7 +2,7 @@
 ## reworked", the user 2026-11-23). The mat clears when the hand is dealt.
 ## The deck is every owned mat card (Classic: at most DECK_MAX, the player's choice): the cards crafted since the last check
 ## first (the fresh side deck), then the rest, each part shuffled. A hand of
-## 7. A play is any number of picked hand cards, packed onto the mat
+## HAND_START. A play is any number of picked hand cards, packed onto the mat
 ## automatically (Mat.pack; where a card sits never changes the score), as
 ## many plays as fit; "a card laid is a card played": nothing comes off the
 ## mat until the check ends, so a full mat ends it. Every card played or
@@ -23,7 +23,7 @@ static func most() -> int:  # the most a hand holds
 
 
 ## A fresh check: the mat clears; the fresh side deck on top, the rest
-## under it, each shuffled (Rng, so tests can feed it); deal 7.
+## under it, each shuffled (Rng, so tests can feed it); deal HAND_START.
 static func deal(s: Dictionary) -> Dictionary:
 	DraftCaps.begin(s)
 	s.mat = []

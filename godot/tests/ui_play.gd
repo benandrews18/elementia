@@ -1960,7 +1960,7 @@ func _collections(app: App) -> void:
 		c.queue_free()
 	var hd: Dictionary = Game.state.get("hand", {})
 	check(Game.state != real and Game.state != lab and int(Game.state.visits) == 12 and Game.state.order != null, "the test: a copy of the run at check 12, with its challenge")
-	check(hd.get("hand", []).size() == 7 and Game.state.mat.is_empty(), "a hand of 7; the mat cleared for the check")
+	check(hd.get("hand", []).size() == int(Data.t("HAND_START")) and Game.state.mat.is_empty(), "the hand dealt; the mat cleared for the check")
 	var dm := app.panel_node as DisplayMatScreen
 	check(not dm._scroll.visible and _find_meta(app.hub, "hand:discard") != null and _find_meta(dm, "hand:lockin") == null and _find_meta(app.hub, "hand:draw") != null, "the hand in place of the item list; Discard and Draw on the hub (Inventory and Market), no Lock In")
 	check(_find_meta(dm, "tab:Elements") != null and app.hub.visible and app.hub.hand and app.hub.face.begins_with("pass") and not app.hub.muted, "the page's tabs show in a check too (the user, 2026-11-28); the hub's middle button is Pass with nothing picked")
@@ -1983,7 +1983,7 @@ func _collections(app: App) -> void:
 	check(_find_meta(dm.page, "hand:landing") != null, "picked: the slot it would take lights up")
 	var deck_n: int = hd.deck.size()
 	app.on_hub("home")
-	check(Game.state.mat == [first] and hd.hand.size() == 7 and hd.deck.size() == deck_n - 1 and Game.state.matPlays == [[first]], "Play: the card on the mat, the hand refilled 1 for 1")
+	check(Game.state.mat == [first] and hd.hand.size() == int(Data.t("HAND_START")) and hd.deck.size() == deck_n - 1 and Game.state.matPlays == [[first]], "Play: the card on the mat, the hand refilled 1 for 1")
 	var flying := func(): return app.get_children().filter(func(c): return c.has_meta("flying") and not c.is_queued_for_deletion()).size()
 	dm = app.panel_node as DisplayMatScreen
 	check(flying.call() == 1 and dm.mat_nodes[first].modulate.a == 0.0, "the played card flies to its slot (hidden there until it lands)")
@@ -2037,17 +2037,24 @@ func _collections(app: App) -> void:
 	var mat_was: Array = Game.state.mat
 	Game.state.mat = col.items.slice(1)
 	check(MatChips.starred(fake).has(col.items[0]) and MatChips.starred(fake).size() == col.items.size(), "⭐ on each card of a known collection the hand can finish")
-	var hc := ItemCard.make("Water", {"size": true})  # a hand card: stations from the top left, points bottom left, its tier bottom right (the user, 2026-12-11)
-	hc.size = Vector2(112, 157)
-	add_child(hc)
-	check(hc._stations.position.y < 10 and hc._stations.position.x < 10 and hc.get_node("Badge").get_rect().position.x < 6 and hc.size.y - hc.get_node("Badge").get_rect().end.y < 6 and hc.get_node("Size").get_rect().end.distance_to(hc.size) < 6, "a hand card: its stations top left, its points bottom left, its tier bottom right")
-	check(hc._stations.position.x + hc._stations.size.x * hc._stations.scale.x <= hc.size.x - hc._pip_px(), "a hand card: its stations clear of its suits")
-	hc.queue_free()
-	var mat_c := ItemCard.make("Water", {"mini": true, "in_grid": false, "no_name": true, "complete": true})  # a mat card: the same corners
-	mat_c.size = Vector2(90, 62)
-	add_child(mat_c)
-	check(mat_c._stations.position.y < 10 and mat_c.get_node("Badge").get_rect().position.x < 6 and mat_c.size.y - mat_c.get_node("Badge").get_rect().end.y < 6 and mat_c.get_node("Glow").get_rect().encloses(mat_c.get_node("Badge").get_rect()), "a mat card: points bottom left, the completed glow round them")
-	mat_c.queue_free()
+	# A challenge's cards (BandCard): every icon on its line, in the card, all one size.
+	for nm in ["Sand", "Planet", "Cruise Ship", "Water", "Lighthouse"]:
+		var c: Dictionary = Mat.card(Game.state, nm)
+		for o in [{"hand": true}, {"mini": true}]:
+			var bc := BandCard.of(nm, o)
+			bc.size = Vector2(72, 130) if o.has("hand") else Vector2(90, 62)
+			add_child(bc)
+			var icons: Array = bc.get_node("Stations").get_children() + bc.get_node("Pips").get_children()
+			var lines := {}
+			for ic in icons:
+				lines[roundi(ic.global_position.y - bc.global_position.y)] = true
+			check(icons.size() == c.stations.size() + c.pips.size() and lines.size() <= (2 if o.has("hand") else 1) and icons.all(func(ic): return ic.size.is_equal_approx(icons[0].size) and Rect2(bc.global_position, bc.size).encloses(ic.get_global_rect())), "%s's icons: one size, no wrapping, on the card (%s)" % [nm, o])
+			check(bc.get_node("Badge/Num").text == str(int(c.points)) and bc.icons_for("station", c.stations[0]).size() == 1, "%s: its points and its station" % nm)
+			bc.free()
+	# 5 in one row; then 4 below, the top row building to 4; the 9th below, the 10th on top.
+	for n in range(1, 11):
+		var rows := HandView.rows_of(range(n))
+		check(rows.map(func(r): return r.size()) == ([n] if n <= 5 else [4, n - 4] if n <= 8 else [5, n - 5]), "a hand of %d: %s" % [n, rows])
 	var wr := StationScreen.wide_row("Bicycle", 354)
 	var glows := wr.find_children("*", "", true, false).map(func(n): return n.get_meta("glow", ""))
 	check(Mat.card(Game.state, "Bicycle").pips.all(func(su): return glows.has("suit:" + su)) and Mat.card(Game.state, "Bicycle").stations.all(func(st): return glows.has("station:" + st)), "an item's row: its suits and stations")
@@ -2129,19 +2136,19 @@ func _collections(app: App) -> void:
 			break
 	# Several picked: Discard throws them all out, for one discard.
 	var two: Array = hd.hand.slice(0, 2)
-	var order_was: Array = dm.hand_view.get_children().map(func(c): return c.get_meta("hand", ""))
 	dm.hand._lift(two[0])
 	dm.hand._lift(two[1])
-	check(dm.picks == two and _find_meta(dm, "hand:viewer:" + two[1]) != null, "two hand cards picked: both raised, the last tapped in the row above")
-	check(dm.hand_view.get_children().map(func(c): return c.get_meta("hand", "")) == order_was, "and in its own place in the fan, not over the others")
+	check(dm.picks == two and _find_meta(dm, "hand:viewer:" + two[1]) != null, "two hand cards picked: the last tapped in the row above")
+	var raised := dm.hand_view.get_children().filter(func(c): return c.picked).map(func(c): return c.item)
+	check(dm.hand_view.get_child_count() == hd.hand.size() and raised.size() == 2 and two.all(func(n): return raised.has(n)), "both ticked in their places, every card still there")
 	dm.hand._lift(two[1])
-	check(dm.picks == [two[0]] and dm.hand_view.top == "", "a picked card tapped again goes back; the other stays picked")
+	check(dm.picks == [two[0]], "a picked card tapped again goes back; the other stays picked")
 	dm.hand._lift(two[1])
 	var tosses: int = hd.tosses
 	var held: Array = hd.hand.duplicate()
 	Tap._down = null
 	_find_meta(app.hub, "hand:discard").gui_input.emit(_release())
-	check(hd.hand.size() == 7 and hd.discards == two and hd.tosses == tosses - 1, "Discard: both cards out for one discard, the hand refilled")
+	check(hd.hand.size() == int(Data.t("HAND_START")) and hd.discards == two and hd.tosses == tosses - 1, "Discard: both cards out for one discard, the hand refilled")
 	check(flying.call() == 2 and hd.hand.filter(func(n): return not held.has(n)).all(func(n): return HandView._arrive.has(n)), "the discards fly off, the refills rise")
 	dm = app.panel_node as DisplayMatScreen
 	_find_meta(dm, "hand:deck").gui_input.emit(_release())
@@ -2216,8 +2223,11 @@ func _collections(app: App) -> void:
 	dm = app.panel_node as DisplayMatScreen
 	app.on_hub("inv")
 	check(app.panel == "drawer", "Discard (the Inventory's place) can't close the Inventory during a challenge")
-	var coll := _find_meta(dm, "hand:collections")
-	check(coll != null and coll.position.x < 20 and coll.position.y == _find_meta(dm, "hand:deck").position.y and coll.position.y > _find_meta(dm, "tab:Display Mat").position.y, "Collections and the deck in the bottom corners")
+	var row_y: float = _find_meta(dm, "tab:Display Mat").position.y
+	check(_find_meta(dm, "hand:collections") == null and _find_meta(dm, "hand:deck").position.y == row_y and _find_meta(dm, "hand:deck").position.x > dm.size.x / 2, "the hand: the deck across from the view buttons, no Collections")
+	dm.browse(true)
+	check(_find_meta(dm, "hand:collections") != null and _find_meta(dm, "hand:deck").position.y == row_y, "the deck's list: Collections, and the way back where the deck was")
+	dm.browse(false)
 	# Element draws on the mat's Elements tab; Convert works as ever.
 	var esym := ""
 	for sym in Data.t("CLASSIC_ELEMENTS"):
@@ -3007,7 +3017,7 @@ func _tutorial(app: App) -> void:
 				await get_tree().process_frame
 				check(TodoTray.detail != "" and tut.i == at, "the details panel can't be closed mid-tutorial")
 			var r0: Rect2 = tut._target.get_global_rect()
-			if st.target == "hand":  # a card in the fan, not the gaps
+			if st.target == "hand":  # a card in the hand, not the gaps
 				r0 = tut._target.get_children().filter(func(c): return c.has_meta("hand"))[0].get_global_rect()
 			_vtap(r0.get_center())
 		check(await _until(func(): return tut.i != at or not tut.running()), "step %d (%s) moves on" % [at, st.target if st.target else st.until])

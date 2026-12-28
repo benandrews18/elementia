@@ -252,8 +252,6 @@ func _draw_mat() -> void:
 	_draw_list(y)
 	ring_selected()
 	buttons._show_collections()
-	if h != null:  # the deck view: the deck button, as Hand, back to the hand (the user, 2026-12-10)
-		buttons._show_deck(h.deck.size())
 	inventory._filter_button()
 
 
@@ -394,7 +392,7 @@ func _page_room(open: int, choosing: bool, y: float) -> Dictionary:
 		# to edge, its cards a little squarer if need be (the user, 2026-12-04). The deck's
 		# list gets the lower half.
 		if Tok.wide():
-			mat_h = minf(mat_h, size.y * 0.5 - UNDER - 14 - y if browsing else size.y - hub_h - 18 - WIDE_HAND - PICKS - hand.block_h() - 12 - 14 - y)
+			mat_h = minf(mat_h, size.y * 0.5 - UNDER - 14 - y if browsing else size.y - hub_h - 18 - WIDE_HAND - ROW - 6 - buttons.cap_room() - StationScreen.WIDE_ROW_H - 12 - 14 - y)
 		row_h = (mat_h - rows_b) / rows_k
 		pw = minf(size.x, row_h / (WIDE_RATIO if Tok.wide() else card_ratio) * open + 14 + (open - 1) * cols_gap)
 	return {"width": pw, "height": mat_h, "row": row_h}
@@ -637,11 +635,9 @@ func mark_where(row: Control, n: String) -> void:
 
 
 const ROW := 34.0  # a check's buttons under the mat: the "?"'s size
-const PICKS := 24.0  # room over the hand for raised picks
-const UNDER := 6 + ROW + 6 + StationScreen.WIDE_ROW_H + PICKS  # from the mat's foot to the hand
+const UNDER := 6 + ROW + 6 + StationScreen.WIDE_ROW_H + 24  # from the mat's foot to the deck's list
 const CORNER := 50.0  # the buttons in the bottom corners
 const WIDE_HAND := 168.0  # a tablet's hand
-const WIDE_BLOCK := 2 * ROW + 4  # and the strip over it: buttons, the last card's row, buttons
 const WIDE_RATIO := 1.15  # the squarest its mat's cards get
 
 
@@ -1062,9 +1058,9 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 	var in_combo := MatChips.combo_members(cards, sc)
 	var zero := Mat.zeroes(Game.state, cards) if rival.is_empty() else []
 	var card_opts := func(c: Dictionary, mini: bool) -> Dictionary:
-		return {"mini": mini, "in_grid": false, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
-			"combo": in_combo.has(c.name), "zero": zero.has(c.name), "no_name": true,  # no collection star: the Collections button's "!" is the sign (the user, 2026-12-18)
-			"level": Mat.level(Game.state, c.name) if rival.is_empty() else int(rival.get("ghost", {}).get("u", {}).get(c.name, 0)), "k": ItemCard.MAT_TIER1 if mini else 1.0}  # no names on the mat (the user, 2026-11-27)
+		return {"mini": mini, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
+			"combo": in_combo.has(c.name), "zero": zero.has(c.name),
+			"level": Mat.level(Game.state, c.name) if rival.is_empty() else int(rival.get("ghost", {}).get("u", {}).get(c.name, 0))}
 	var at_col := []  # a column's place among the open ones: the extra column (Corner Lot, Metropolis) sits right after them, not past locked ones off the page (the user, 2026-12-20)
 	for c in cols:
 		at_col.append(range(c).filter(func(j): return L.kinds[j] != "locked" or L.get("rocks", {}).has(j)).size())  # a Cave-In rock keeps its place
@@ -1106,13 +1102,13 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 func _mat_card(n: String, o: Dictionary, r: Rect2) -> void:
 	var key := str(n, o, r.size)
 	if not keep(_cards.get(key)):
-		var made := ItemCard.make(n, o)
+		var made := BandCard.of(n, o)
 		made.gui_input.connect(on_card_input.bind(n))
 		made.size = r.size
 		page.add_child(made)
 		made.set_meta("look", key)
 		_cards[key] = made
-	var card: ItemCard = _cards[key]
+	var card: BandCard = _cards[key]
 	card.position = r.position
 	card.size = r.size
 	mat_nodes[n] = card

@@ -9,72 +9,45 @@ var _fits := false  # the picked cards fit on the mat (_show_preview works it ou
 var _best_in: Variant = null  # the check whose best play so far _best is
 var _best := 0.0
 var _ending := false  # the mat is full: its Lock In is on its way
-const WIDE_SIDE := 3 * DisplayMatScreen.ROW + 2 * 4 + 6  # the buttons at each end of it
 const SET_NAMES := {3: "Triple", 4: "Quadruple", 5: "Quintuple", 6: "Hextuple", 7: "Septuple", 8: "Octuple", 9: "Nonuple", 10: "Decuple"}
 
 
-## Card playing (PLAN.md steps 14-15): under the mat the page's views,
-## Collections and the deck (Play or Pass, Discard and Draw on the hub, the
+## Card playing (PLAN.md steps 14-15): under the mat the page's views and
+## the deck (Play or Pass, Discard and Draw on the hub, the
 ## challenge on its chip above the mat); no Lock In: the check
 ## ends itself once nothing in the hand or deck fits; the hand
-## fanned in two rows below. Picked hand cards play together from the hub's
+## below (HandView). Picked hand cards play together from the hub's
 ## middle button (CheckFlow._hand_tap), packed onto the mat automatically; what
 ## they'd add shows over the mat.
 func _hand_area(h: Dictionary, page: Panel) -> void:
 	mat.picks = mat.picks.filter(func(n): return h.hand.has(n))
 	mat.selected = ""
-	var bottom := mat.size.y - mat.hub_h - 18  # clear of the hub's raised buttons
+	var bottom := mat.size.y - mat.hub_h - 22  # clear of the hub's raised buttons
 	var row_y := page.position.y + page.size.y + 6  # right under the page
-	var wide := Tok.wide()
-	var block := wide and not Draft.on(Game.state)  # Draft & Craft's buttons are placed as on a phone (the user, 2026-12-11)
-	var block_y := row_y
-	mat.buttons._check_row(row_y, block)
-	if block:
-		_add_viewer(row_y + (DisplayMatScreen.WIDE_BLOCK - StationScreen.WIDE_ROW_H) / 2, WIDE_SIDE)
-		row_y += DisplayMatScreen.WIDE_BLOCK + 6
-	else:
-		row_y = _add_viewer(row_y + DisplayMatScreen.ROW + 6 + mat.buttons.cap_room())
+	mat.buttons._check_row(row_y)
 	if not _ending and HandView.deal_at >= 0 and Hand.mat_full(h, Game.state) and App.current:  # nothing more fits: the check ends itself
 		_ending = true
 		get_tree().create_timer(1.3, false).timeout.connect(func(): if App.current and is_same(Game.check_hand(), h): App.current.check_flow.auto_lock_in())  # no node captured: a freed one errors
-	var top_y := row_y + DisplayMatScreen.PICKS
+	var top_y := _add_viewer(row_y + DisplayMatScreen.ROW + 6 + mat.buttons.cap_room()) + 2
 	if not mat.keep(mat.hand_view):
 		mat.hand_view = HandView.new()
 		mat.hand_view.lift.connect(_lift)
 		mat.body.add_child(mat.hand_view)
-	mat.hand_view.one_row = wide
-	mat.hand_view.arc = 0.9 if wide else 1.5
-	mat.hand_view.tilt_deg = 1.8 if wide else 3.0
-	mat.hand_view.foot_side = 12.0 if block else DisplayMatScreen.CORNER + (12.0 if wide else 0.0)  # the front row between the corner buttons
-	mat.hand_view.front_spread = not wide and not block  # a phone: spread as wide as the back row
-	mat.hand_view.front_clear = Draft.on(Game.state)
+	mat.hand_view.one_row = Tok.wide()
 	mat.hand_view.position = Vector2(0, top_y)
 	mat.hand_view.size = Vector2(mat.size.x, bottom - top_y)
-	if block:
-		mat.buttons._show_collections(block_y - 4)
-		mat.buttons._show_deck(h.deck.size(), block_y + DisplayMatScreen.ROW + 2)
-	else:
-		mat.buttons._show_collections()
-		mat.buttons._show_deck(h.deck.size())
-	mat.hand_view.show_hand(h.hand, mat.picks, {}, mat.last_tap)  # no stars in the hand: the Collections button's "!" says it (the user, 2026-12-17)
+	mat.hand_view.show_hand(h.hand, mat.picks)
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
 
 
-## A tablet's room between the mat and the hand, and under the hand: its buttons and the last card's row.
-func block_h() -> float:
-	if not Draft.on(Game.state):
-		return DisplayMatScreen.WIDE_BLOCK + mat.buttons.cap_room()
-	return DisplayMatScreen.ROW + mat.buttons.cap_room() + StationScreen.WIDE_ROW_H
-
-
 ## The last card tapped, its compact row, at y; empty, the same room (the
 ## user, 2026-11-29: no jumping). Returns its bottom.
-func _add_viewer(y: float, inset := 0.0) -> float:
+func _add_viewer(y: float) -> float:
 	mat.viewer = Control.new()
-	mat.viewer.position = Vector2(mat.side + inset, y)
-	mat.viewer.size = Vector2(mat.size.x - 2 * (mat.side + inset), StationScreen.WIDE_ROW_H)
+	mat.viewer.position = Vector2(mat.side, y)
+	mat.viewer.size = Vector2(mat.size.x - 2 * mat.side, StationScreen.WIDE_ROW_H)
 	mat.viewer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mat.viewer.set_meta("cmp", "hand:viewer")
 	mat.body.add_child(mat.viewer)
@@ -168,7 +141,7 @@ func _lift(n: String) -> void:
 		mat.view = "mat"
 		mat._redraw()
 		return
-	mat.hand_view.show_hand(Game.state.hand.hand, mat.picks, {}, mat.last_tap)
+	mat.hand_view.show_hand(Game.state.hand.hand, mat.picks)
 	_show_preview()
 	if App.current:
 		App.current.sync_hub()
@@ -253,18 +226,14 @@ func _show_glow() -> void:
 		for g in mat._sc.combos[kind]:
 			live[kind + ":" + g.name] = true
 	for card in mat.hand_view.get_children():
-		if not mat.picks.has(card.get_meta("hand")) or not card is ItemCard:
+		if not card is BandCard or not mat.picks.has(card.item):
 			continue
 		var c: Dictionary = Mat.card(Game.state, card.item)  # gained icons glow too
 		for key in ["component:" + c.name] + Mat.direct_items(c).map(func(n): return "component:" + n) + c.stations.map(func(n): return "station:" + n) + c.pips.map(func(n): return "suit:" + n):
 			if live.has(key):
 				_glow(mat.chip_nodes.get(key))
-		for i in c.pips.size():
-			if live.has("suit:" + c.pips[i]):
-				_glow(card._pips[i])
-		for i in c.stations.size():
-			if live.has("station:" + c.stations[i]):
-				_glow(card._stations.get_child(i))
+				for icon in card.icons_for(key.get_slice(":", 0), key.get_slice(":", 1)):
+					_glow(icon)
 	if is_instance_valid(mat.viewer):
 		for n in mat.viewer.find_children("*", "Control", true, false):
 			if live.has(n.get_meta("glow", "")):
@@ -367,15 +336,15 @@ func hand_discard() -> void:
 	Sfx.play("discard")
 	for i in tossed.size():  # off to the left, the refill rising in their place (HandView)
 		if from.has(tossed[i]):
-			Juice.toss(ItemCard.make(tossed[i], {"size": true}), from[tossed[i]][0], from[tossed[i]][1], i)
+			Juice.toss(BandCard.of(tossed[i], {"hand": true}), from[tossed[i]][0], from[tossed[i]][1], i)
 
 
-## The fan cards of these hand cards: name -> [global rect, rotation].
+## The cards of these hand cards: name -> [global rect, rotation].
 func _hand_rects(names: Array) -> Dictionary:
 	var out := {}
 	if is_instance_valid(mat.hand_view):
 		for c in mat.hand_view.get_children():
-			if c is ItemCard and c.has_meta("hand") and names.has(c.get_meta("hand")):
+			if c.has_meta("hand") and names.has(c.get_meta("hand")):
 				out[c.get_meta("hand")] = [Rect2(c.global_position, c.size * c.get_global_transform().get_scale()), c.rotation]
 	return out
 
@@ -442,7 +411,7 @@ func hand_play() -> void:
 		mat.show_toast("Short Circuit!")
 	for i in lost.size():
 		if at.has(lost[i]):
-			Juice.toss(ItemCard.make(lost[i], {"size": true}), at[lost[i]][0], at[lost[i]][1], i)
+			Juice.toss(BandCard.of(lost[i], {"hand": true}), at[lost[i]][0], at[lost[i]][1], i)
 
 
 ## How strong a play lands, 0 to 3 (PlayShow): what it adds as a share of the goal. The strongest is only

@@ -224,6 +224,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-27 (the user): the challenge hand: no fan. 1 to 5 cards in one row; 6 to 8 are 4 below and the rest above, the 9th below, the 10th above, the top row's names tucked under the bottom row. A tablet keeps its one row. A hand starts with 6 cards (was 7). A picked card keeps its size (raised, ticked): the last one tapped is in the row over the hand (an enlarged card covered its neighbours). Hand and display cards share one face (`BandCard`): a two-line band in the station's colour (points, stations, tier; then elements), icons all in the same circle, never wrapping; no tier on the display. The deck's button is in the row under the mat, Draft & Craft's element counter under it; Collections shows only with a deck or item list.
 - 2026-12-26 (the user): Classic, Hard and Zen: at most 20 cards in the deck (`DECK_MAX`), the player's choice, and one capstone at a time with Draft & Craft's abilities (MECHANICS.md "F17"). Missions keep the older effects and two capstones. No gold capstones there. Ends the Mega Projects pairs.
 - 2026-12-24 (the user): every collection a play completes, known or new, shows in one window; new ones gold with "New"; a station's whole set bigger, its picture the card's background, with its own fanfare. No hints toward them. Known ones only: the window goes by itself; a new one waits for "Nice!".
 - 2026-12-24 (the user): a total of 50,000 ends the run at once, stations not faced yet are skipped (stations still chain below it).
@@ -474,6 +475,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-27: the new challenge hand: `BandCard` (extends `ItemCard`; drawn in `_draw`, icons as children), `HandView.rows_of`, `HAND_START` 6. `ItemCard`'s hand options and the tablet's button block are gone.
 - 2026-12-26: the pay window: `CapConfirm.show_pack` (a tier I pack's element chosen, `DraftPacks.choose_pack`'s `mix`; skipped with one kind held); Space Station's window a fixed size (`_most_room`), its elements beside each effect. Shot states `draft_pay`, `draft_core_empty`, `draft_core_two`. Looked at on phone size, not tried on a phone.
 - 2026-12-26: step 10: Classic's deck of 20 (`Hand.deck_of`, `DeckPick`) and one capstone with abilities (`DraftCaps.works/box`, `s.capRun`; `CapConfirm` pays with chosen elements). Save version 17. The rules lock re-recorded (101 steps: the capstones' scores and the new key). Tests: `_classic_caps_tests`, `_deck_tests`, play test `abilities`; shot states `classic_*`. Balance not measured, not tried on a phone.
 - 2026-12-26: the "any element" icon (`suitdisc:any`, the user's pick A: the 4-colour pie with the elements' rim and shine; also a sale's any-colour payout, was a die); prices larger: packs and badges 26 -> 34 px, the capstone's button 28 -> 32, its window 30 -> 38. Looked at on phone size.
