@@ -115,11 +115,12 @@ func _place() -> void:
 		_name_h = (most if _name[0].size() == 1 else _name[1] * 2) + 5 * minf(_u, 1.3)
 	_top = _b + _name_h
 	_foot = _top + line * (1 if _flat() else 2)
-	var pic := maxf(8, minf(inner - 3, _end - _foot - 4 * minf(_u, 1.2)))
+	var end := size.y - _b  # a tucked card's picture too is full size, its foot behind the card in front (the user, 2026-12-28)
+	var pic := maxf(8, minf(inner - 3, end - _foot - 4 * minf(_u, 1.2)))
 	var wide: float = BIG_ART.get(item, 1.0)
 	_pic.custom_minimum_size = Vector2.ZERO
 	_pic.size = Vector2(minf(pic * wide, inner - 3), pic)
-	_pic.position = Vector2((size.x - _pic.size.x) / 2, (_foot + _end - pic) / 2)
+	_pic.position = Vector2((size.x - _pic.size.x) / 2, (_foot + end - pic) / 2)
 	if _pic.material:
 		_pic.material = Tok.outline(roundf(pic))
 	if _fx:

@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 - Cards on the Display Mat no longer show their name, so their pictures are bigger. Cards in your hand still do.
+- Your hand's top row: pictures are full size, partly behind the cards in front.
 - Station Shop: tap a badge and it's picked and ready to Buy at once; no more waiting for the badges to fly in.
 - Station Shop fixes: tapping Craft twice quickly no longer pays twice; items you buy or craft fly into your Inventory; the Sell and Craft lists open at the top; Back is the only way out of the shop's other screens, and it asks before you leave something you paid for.
 - Challenge cards: the tier squares sit beside the points, and the name is at the top. The deck button is bigger, with your elements above it.

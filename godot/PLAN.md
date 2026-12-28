@@ -74,7 +74,7 @@ The film: `tests/manual/shop_film.tscn` (every change of screen, a picture each 
 - **B. Section names:** plain text on the parchment, no bands.
 - **C. Badge texts:** the dark card behind them stays: it stands out and shows which badge the text belongs to.
 - **D. The shelf:** no compact row, no added UI; the picked part's big card stays. A checkmark in the top right corner of items the player already has, the text "Upgrade" under them.
-- **E. Sell and Craft:** one sub-screen for both: liked, being workshopped. Don't build before the user approves the design.
+- **E. Sell and Craft:** one sub-screen for both: liked, being workshopped. Don't build before the user approves the design. The design (the user wants a mockup of all 5 first): two tabs at the top (Sell, Craft); the list in the middle and one wooden bench at the foot, on both; the bench shows the trade (cards → elements, parts → item); Sell rows show what they pay, Craft lists what can be paid for first, the rest faded; one action button, the hub's. Mockup: `tests/shots/sell_craft_mock.gd`.
 
 ### Recipes instead of collections (the user's go, 2026-12-27)
 
@@ -254,7 +254,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
-- 2026-12-28 (the user): no item names on the Display Mat, for any item; the hand's cards keep theirs.
+- 2026-12-28 (the user): no item names on the Display Mat, for any item; the hand's cards keep theirs. In the hand's top row the pictures are as big as on any card, their foot hidden behind the front row (was: shrunk to fit).
 - 2026-12-28 (the user): the Station Shop's look: A to E in the work queue, "The Station Shop: review and polish".
 - 2026-12-28 (the user): the Station Shop sells parts: as many as the player can pay for, any 1 element for tier 1, their own for tier 2 (from challenge 7); an owned one turns silver or gold. At a station the elements held are a bar in the middle over the hub, the same place and size on all its screens; Back at its left, Classic's Convert button at its right, each in a place kept free; Continue is the hub's Draw button there (greyed on the shop's own screens), the middle one only buys; no Collections button there. The shop from the top: badges, packs, parts, Sell and Craft.
 - 2026-12-28 (the user): **a capstone turns gold with its own full recipe on the mat** (was its station's whole set).
