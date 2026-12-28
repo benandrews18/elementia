@@ -2,6 +2,9 @@
 
 ## 2026-12-28
 
+- Station Shop: its screens slide in from the right, and Back slides the shop in again from the left. The station's name and your elements stay in place.
+- Station Shop: the elements you pay fly from the bar to what you buy, and a sale's elements fly into the bar. A pack you buy moves to the middle and bursts, and its cards come out of it.
+- Choosing a capstone shows its abilities only; "Display together for Gold" is on your own capstone's card.
 - The Crafting Bench, in every mode: the parts now lead to the finished item on the right, and you craft with the big button in the middle of the bottom bar. It's grey when something's missing; tap it to see what. All your elements show on the bench, joined to the Convert button.
 - Station Shop: Sell and Craft share one screen with two tabs. Selling, each card shows what it pays, best first. Crafting, what you can pay for comes first.
 - Station Shop: Back is now the button left of the middle one, and Continue stays on its right.

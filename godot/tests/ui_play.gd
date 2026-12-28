@@ -698,7 +698,7 @@ func _draft(app: App) -> void:
 			check(Game.state.draft.log.any(func(e): return e.k == "skip"), "draft 1: Pass, no card")
 			check(await _until(func(): return Draft.phase(Game.state) == "shop" and _find_meta(app.panel_node, "shop:badges") != null) and app.home_face() == "buy" and app.hub.muted, "draft 1: then its shop, Buy greyed with nothing picked")
 			await _shelf_buy(app)
-			check(app.panel_node.get_children().filter(func(c): return c == app.panel_node._scroll and c.visible).is_empty() and Game.state.draft.opts.all(func(p): return _find_meta(app.panel_node, "choice:" + p.name) != null), "draft 1: its packs in it, no deck list")
+			check(await _until(func(): return not app.panel_node._scroll.visible) and Game.state.draft.opts.all(func(p): return _find_meta(app.panel_node, "choice:" + p.name) != null), "draft 1: its packs in it, no deck list")
 			_find_meta(app.panel_node, "shop:badge:" + Game.state.draft.shop.badges[0]).gui_input.emit(_release())
 			check(await _until(func(): return Draft.phase(Game.state) == "badges" and app.panel_node.choice != ""), "draft 1: a badge tapped: the badges to choose from, it picked")
 			check(app.home_face() == "buy" and Game.state.draft.opts.all(func(b): var t: Control = _find_meta(app.panel_node, "choice:" + b); return t.position == t.get_meta("slot")), "draft 1: Buy, its badges there at once")
@@ -1020,7 +1020,12 @@ func _shelf_buy(app: App) -> void:
 	_find_meta(dm, "shop:craft").gui_input.emit(_release())
 	check(await _until(func(): return Draft.phase(s) == "craft" and _find_meta(dm, "craft:bench") != null) and app.home_face() == "craft", "craft: the Crafting Bench")
 	_find_meta(app.hub, "shop:back").gui_input.emit(_release())
-	check(_find_meta(dm, "shop:badges").scale.x < 1.0, "craft: Back, the shop's parts pop in")
+	check(dm.page.offset_transform_position.x < 0 and _find_meta(dm, "shop:badges").scale.x == 1.0, "craft: Back, the shop slides in from the left")
+	check(MatMoves.cost({"any": 1}, {"metal": 1}) == {"metal": 1} and MatMoves.cost({"earth": 1}, {}) == {"earth": 1}, "paying: the elements that leave the bar")
+	for nm in ["Robot", "Homestead"]:  # the run's own capstone says what turns it gold, one to choose only what it does
+		var boxes := Ability.box(nm, 250)
+		check((_find_meta(boxes, "ability:goal") != null) == (DraftCaps.cap(s) == nm and not s.draft.has("gold")), "abilities: %s, the Gold box only on the run's own" % nm)
+		boxes.free()
 	check(await _until(func(): return Draft.phase(s) == "shop" and _find_meta(dm, "shop:craft") != null) and dm.choice == "", "craft: Back in the shop")
 	_find_meta(dm, "shop:craft").gui_input.emit(_release())
 	await get_tree().process_frame

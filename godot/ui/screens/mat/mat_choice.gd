@@ -16,7 +16,7 @@ var _jumped: Array = []  # the 3 that have flown in, and when: a redraw never st
 var _jumped_at := 0
 var sale: Array = []  # the deck's cards picked to sell
 var payout: Control  # what they pay, on the bench (MatTrade)
-var shop_new := true  # the Station Shop comes on screen next: its parts pop in
+var _burst := false  # they come out of the pack just opened
 
 
 # ---- what's happening
@@ -106,7 +106,7 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {
 	bar.add_theme_stylebox_override("panel", sb)
 	bar.size = Vector2(w, bottom)
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(ghost.get("ghost", {}).get("cap", ""), "👻") if not ghost.is_empty() else Catalog.station(st).emoji, 44)
-	var text: String = str(ghost.nick) if not ghost.is_empty() else Draft.short(st) + " Shop" if Draft.phase(Game.state) == "shop" else Catalog.station(st).name
+	var text: String = str(ghost.nick) if not ghost.is_empty() else Draft.short(st) + " Shop" if Draft.phase(Game.state) == "shop" or from_shop() else Catalog.station(st).name
 	var left := 16.0
 	var px := Tok.fit_px(text, Tok.font(900), 31, w - 60 - left - StationScreen.GEAR_ROOM - 6)
 	var l := Tok.label(text, px, Color.WHITE, 900)
@@ -170,12 +170,24 @@ func shop_foot() -> void:
 			d.position.y = StationScreen.DRAWER + 30.0
 			StationScreen.slide(d, true)
 	_bench_out = trading()
-	var at := Rect2(mat.size.x - App.EDGE - CONVERT, stock_y() + (STOCK_H - CONVERT) / 2, CONVERT, CONVERT)
-	mat.buttons.show_stock(at)
+	stock_now()
 	var conv := StationScreen.convert_button(CONVERT)
 	if conv:
-		conv.position = at.position
+		conv.position = _convert_at().position
 		mat.body.add_child(conv)
+
+
+func _convert_at() -> Rect2:
+	return Rect2(mat.size.x - App.EDGE - CONVERT, stock_y() + (STOCK_H - CONVERT) / 2, CONVERT, CONVERT)
+
+
+## The bar, with what's held now; under the Convert button if that's there already.
+func stock_now() -> void:
+	mat.buttons.show_stock(_convert_at())
+	var conv := DisplayMatScreen.find_cmp(mat.body, "convert")
+	if conv and not conv.is_queued_for_deletion():
+		mat.body.move_child(conv, -1)
+
 
 var _bench_out := false  # it slid in already
 
@@ -300,10 +312,10 @@ static func _places(opt: Variant) -> int:
 
 func _choice(page: Control) -> void:
 	if shopping():
-		mat._scroll.scroll_vertical = 0  # the next list it opens starts at its top
+		if not mat._scroll.visible or not Juice.on():  # the next list it opens starts at its top; one on its way out stays as it was (MatMoves)
+			mat._scroll.scroll_vertical = 0
 		MatShop.fill(page, self)
 		return
-	shop_new = true
 	if selling():
 		sale = sale.filter(func(n): return Game.state.items.has(n))
 		return
@@ -327,6 +339,7 @@ func _choice(page: Control) -> void:
 	elif _jumped != opts:
 		_jumped = opts.duplicate()
 		_jumped_at = Time.get_ticks_msec() + 10000  # not yet: _jump() sets off
+		_burst = _opening
 	var phase := Draft.phase(Game.state)
 	for i in opts.size():
 		var n: String = opts[i].name if phase == "pick" else opts[i]
@@ -418,11 +431,20 @@ func _jump(card: Control, i: int) -> void:
 	if not Juice.on() or gone >= wait + FLY:
 		return
 	card.pivot_offset = card.size / 2
-	card.position.x += mat.size.x
-	card.rotation_degrees = 10
+	if _burst:  # out of the pack, in the page's middle
+		wait = OPEN + i * 0.07
+		card.position = (mat.page.size - card.size) / 2
+		card.scale = Vector2.ONE * 0.3
+		card.modulate.a = 0.0
+	else:
+		card.position.x += mat.size.x
+		card.rotation_degrees = 10
 	var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)  # no overshoot: from so far it would cross the next card
 	tw.tween_property(card, "position", to, FLY).set_delay(wait)
 	tw.tween_property(card, "rotation_degrees", 0.0, FLY).set_trans(Tween.TRANS_BACK).set_delay(wait)
+	if _burst:
+		tw.tween_property(card, "scale", Vector2.ONE, FLY).set_delay(wait)
+		tw.tween_property(card, "modulate:a", 1.0, 0.12).set_delay(wait)
 	if gone > 0.05:
 		tw.custom_step(gone)
 		return
@@ -642,6 +664,9 @@ func _chosen() -> void:
 	var fly: Control = null
 	if not Badges.has(Game.state, n):  # a new one (take_choice checked it can be had): it lands first
 		mat.playing = true
+		var tile := DisplayMatScreen.find_cmp(mat.page, "choice:" + n)
+		if tile and buys_badge():
+			MatMoves.pay(MatMoves.coins(mat, MatMoves.cost(DraftPay.price(n), {})), tile.get_child(0).get_global_rect().get_center())
 		fly = await _badge_flies(n, out)
 		if not is_instance_valid(mat):
 			return
@@ -653,12 +678,31 @@ func _chosen() -> void:
 		App.current.draft_flow._draft_next()
 
 
+const OPEN := 0.34  # a pack to the page's middle, then it bursts
+var _opening := false  # a pack is being paid: what's in it comes out of it
+
 func _buy(n: String, mix := {}) -> void:
 	var part := _part()
+	var paid := MatMoves.coins(mat, MatMoves.cost(price(), mix))
 	var ic := DisplayMatScreen.find_in(mat.page, "shelf:icon:" + n) if part else null
 	var fly: Control = _icon_over(n, ic) if ic and App.current and Juice.on() else null  # off the shelf into the deck
+	var tile := DisplayMatScreen.find_in(mat.page, "choice:" + n) if not part and Juice.on() and App.current else null
+	var pack: Control = null
+	if tile:
+		pack = priced_pack(_pack(), tile.size)
+		pack.set_meta("flying", true)  # not a window (App.window_open)
+		App.current.add_child(pack)
+		pack.global_position = tile.global_position
+	var to: Vector2 = ic.get_global_rect().get_center() if ic else mat.size / 2
 	mat.choice = ""
+	_opening = pack != null
 	var ok: bool = Game.draft_do(DraftShop.buy_part if part else DraftPacks.choose_pack, [n, mix])
+	_opening = false
+	if pack and is_instance_valid(mat.page):
+		to = mat.global_position + Vector2(mat.size.x / 2, mat.page_y + mat.page.size.y / 2)  # where it opens
+	MatMoves.pay(paid, to, ok)
+	if pack:
+		_open(pack, ok)
 	if ok:
 		Sfx.play("coin")
 	if fly and ok:
@@ -667,6 +711,21 @@ func _buy(n: String, mix := {}) -> void:
 		fly.queue_free()
 	if App.current:
 		App.current.sync_hub()
+
+
+## The pack bought: to the page's middle, where it bursts and its cards come out (_jump).
+func _open(pack: Control, ok: bool) -> void:
+	if not ok or not is_instance_valid(mat.page):
+		pack.queue_free()
+		return
+	pack.pivot_offset = pack.size / 2
+	var at := mat.global_position + Vector2(mat.size.x / 2, mat.page_y + mat.page.size.y / 2)
+	var tw := pack.create_tween()
+	tw.tween_property(pack, "global_position", at - pack.size / 2, OPEN - 0.06).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(pack, "scale", Vector2.ONE * 1.15, OPEN - 0.06)
+	tw.tween_property(pack, "scale", Vector2.ONE * 1.5, 0.16).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(pack, "modulate:a", 0.0, 0.16)
+	tw.tween_callback(pack.queue_free)
 
 
 ## The item's icon over everything, where this one is: to fly into the deck.
@@ -744,7 +803,7 @@ func pick_sale(n: String) -> void:
 
 
 ## Sold: the rows go, the dice turn into their elements, which fly to the
-## Inventory; then on. None picked: just on.
+## bar over the hub; then on. None picked: just on.
 func _sell() -> void:
 	var names := sale.duplicate()
 	sale.clear()
@@ -783,8 +842,8 @@ func _sold(names: Array) -> void:
 		d.set_meta("flying", true)  # not a window (App.window_open)
 		Juice.pop_in(d)
 	var tw := create_tween()
-	tw.tween_interval(0.9 if Juice.on() else 0.0)  # seen first
-	tw.tween_callback(Juice.to_inventory.bind(fly, func(): App.current.draft_flow._draft_next()))
+	tw.tween_interval(0.3 if Juice.on() else 0.0)  # seen first
+	tw.tween_callback(MatMoves.to_stock.bind(mat, fly, fly.map(func(d): return d.get_meta("cmp").trim_prefix("sell:")), func(): App.current.draft_flow._draft_next()))
 
 
 # ---- crafting
@@ -803,7 +862,12 @@ func pick_craft(n: String) -> void:
 ## Paid and crafted: it pops on the bench (no flight: the Inventory's place in the hub is Back here). It stays picked, to upgrade.
 func _craft(mix := {}) -> void:
 	var n := mat.choice
-	if not Game.draft_do(DraftShop.craft, [n, mix]):
+	var paid := MatMoves.coins(mat, MatMoves.cost(price(), mix))
+	var on := DisplayMatScreen.find_in(mat.body, "row:" + n)
+	var to: Vector2 = on.get_node("IconBox/Icon").get_global_rect().get_center() if on else mat.size / 2
+	var ok: bool = Game.draft_do(DraftShop.craft, [n, mix])
+	MatMoves.pay(paid, to, ok)
+	if not ok:
 		return
 	Sfx.play("craft")
 	Juice.buzz()

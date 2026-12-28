@@ -45,7 +45,7 @@ func _ready() -> void:
 	await _film("07_card_picked", _tap.bind("choice:" + takes[0]), 6)
 	await _film("08_card_taken", app.on_hub.bind("home"), 26)
 	await _film("09_sell_open", _tap.bind("shop:sell"))
-	_mat().draft.pick_sale(MatChoice.deck_cards().filter(func(c): return not Mat.is_capstone(c))[0].name)
+	_mat().draft.pick_sale(MatTrade.names(s)[0])
 	await _wait(5)
 	await _film("10_sold", app.on_hub.bind("home"), 46)
 	await _film("11_craft_open", _tap.bind("shop:craft"))

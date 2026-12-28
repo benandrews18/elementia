@@ -529,8 +529,8 @@ static func to_inventory(things: Array, then := Callable()) -> void:
 			then.call())
 
 
-## One of them (the i-th), its pivot its middle: to `at` (global), the Inventory's bounce as it lands.
-static func fly_to(c: Control, at: Vector2, i: int) -> void:
+## One of them (the i-th), its pivot its middle: to `at` (global), the Inventory's bounce as it lands (or `landed`).
+static func fly_to(c: Control, at: Vector2, i: int, landed := Callable()) -> void:
 	var to: Vector2 = c.get_parent().get_global_transform().affine_inverse() * at - c.size / 2
 	var tw := c.create_tween()
 	tw.tween_interval(i * 0.045)
@@ -539,7 +539,9 @@ static func fly_to(c: Control, at: Vector2, i: int) -> void:
 	tw.tween_property(c, "scale", Vector2(0.15, 0.15), 0.48 * 0.28)
 	tw.parallel().tween_property(c, "modulate:a", 0.0, 0.48 * 0.28)
 	tw.tween_callback(Sfx.play.bind("plink", i))
-	if App.current:
+	if landed.is_valid():
+		tw.tween_callback(landed)
+	elif App.current:
 		tw.tween_callback(App.current.hub.punch.bind("inv"))  # the Inventory bounces as each lands (the user, 2026-11-23)
 
 

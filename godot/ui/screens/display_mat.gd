@@ -64,6 +64,10 @@ var slot_rects := {}  # slot index -> its rect on screen (the expansion reveal)
 var stage_override := -1  # the growth reveal draws the mat as it was first (grow())
 var page: Panel
 var page_y := -1.0  # where the page was last drawn (-1: not shown): a move up or down slides
+var _place := ""  # which of the Station Shop's screens was last drawn (MatMoves),
+var _place_from := ""  # the one before it,
+var _placed_at := -10000  # and when it changed
+var shop_opens := false  # the Station Shop comes on now, from elsewhere: its parts pop in
 var _slid_at := 0  # when it last started sliding: what rides on it fades in after
 var picks: Array = []  # the hand cards picked (up to 5), for Play (the hub's middle button) or Discard
 var glows: Array = []  # _show_glow's
@@ -116,13 +120,33 @@ func _redraw() -> void:
 	_old.clear()
 	for c in body.get_children() + (page.get_children() if is_instance_valid(page) else []):
 		_old[c] = true
+	var place := MatMoves.place(self)
+	var turned := place != _place
+	shop_opens = turned and _place == "" and place == "shop"
+	if turned:
+		_place_from = _place
+		_place = place
+		_placed_at = Time.get_ticks_msec() if _place_from != "" and place != "" and Juice.on() else -10000
+	var paper := {"rect": page.get_rect(), "look": page.get_theme_stylebox("panel"), "shown": page.visible} if is_instance_valid(page) else {}
 	_draw_mat()
+	var leaving: Array = []
+	var push := turned and _placed_at > 0 and "shop" in [place, _place_from] and not paper.is_empty()
 	for c: Node in _old:
 		_cards.erase(c.get_meta("look", ""))
+		if push and c is Control and not _own.has(c) and not c.is_queued_for_deletion():
+			var tag: String = c.get_meta("cmp", "")
+			c.set_meta("was", "page" if c.get_parent() == page else tag)
+			if tag.ends_with(":bench") or c.get_parent() == page or c != _qm and not tag in MatMoves.STAYS:
+				leaving.append(c)
 		c.get_parent().remove_child(c)
-		if not _own.has(c):
+		if not _own.has(c) and not c in leaving:
 			c.queue_free()
 	_old.clear()
+	if push:
+		MatMoves.leave(self, leaving, place, paper)
+	var gone := (Time.get_ticks_msec() - _placed_at) / 1000.0
+	if gone < MatMoves.TIME:
+		MatMoves.enter(self, _place_from, _place, gone)
 
 
 ## Is n from the last redraw? Then it stays, over what's drawn so far, as new.
@@ -262,7 +286,7 @@ func _draw_mat() -> void:
 func _slide_page(page: Control, y: float) -> void:
 	var was := page_y
 	page_y = y
-	if was < 0 or absf(was - y) < 30 or not Juice.on():
+	if was < 0 or absf(was - y) < 30 or not Juice.on() or _placed_at > 0 and _place != "":  # the shop's screens push each other sideways
 		return
 	page.position.y = was
 	Juice._tween(page, "position:y").tween_property(page, "position:y", y, SLIDE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

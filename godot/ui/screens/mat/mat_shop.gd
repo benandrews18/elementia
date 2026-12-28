@@ -85,8 +85,7 @@ static func fill(page: Control, choice: MatChoice) -> void:
 			tile.add_child(MatChoice.ring(tile.size))
 			tile.move_child(tile.get_child(-1), 0)
 		packs.add_child(tile)
-	if choice.shop_new:  # the shop opens, or comes back from one of its screens
-		choice.shop_new = false
+	if mat.shop_opens:  # not back from one of its screens: those slide (MatMoves)
 		for i in 5:
 			Juice.pop([badges, packs, shelf, sell, craft][i], i * 0.06, 0.85)
 	if mat.choice != "" and s.draft.shop.shelf.has(mat.choice):  # the item picked, its whole card over the shelf: what it's for

@@ -85,7 +85,7 @@ static func box(cap: String, w: float) -> Control:
 		var p := _box_one(cap, kind, w)
 		all.add_child(p)
 		p.resized.connect(_stack.bind(all, GAP))
-	if Draft.on(Game.state) and not (DraftCaps.cap(Game.state) == cap and Game.state.draft.has("gold")):
+	if Draft.on(Game.state) and DraftCaps.cap(Game.state) == cap and not Game.state.draft.has("gold"):  # the run's own only: choosing one, just its abilities (the user, 2026-12-28)
 		var g := _goal_box(cap, w)
 		all.add_child(g)
 		g.resized.connect(_stack.bind(all, GAP))
@@ -108,8 +108,7 @@ static func _goal_box(cap: String, w: float) -> Panel:
 	const PAD := 12.0
 	var s := Game.state
 	var need := DraftCaps.goal(cap)
-	var run := DraftCaps.cap(s) == cap
-	var got: Array = need.filter(func(n): return s.items.has(n) or DraftCaps.pantry(s).has(n)) if run else []
+	var got: Array = need.filter(func(n): return s.items.has(n) or DraftCaps.pantry(s).has(n))
 	var p := Panel.new()
 	p.add_theme_stylebox_override("panel", Tok.box(Tok.PARCH_WINDOW, 14, 3, Tok.GOLD, 8, 3, Color(0, 0, 0, 0.45)))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,13 +116,12 @@ static func _goal_box(cap: String, w: float) -> Panel:
 	var head := Tok.label("Display together for Gold", 13, Tok.PARCH_NOTE, 900)
 	head.position = Vector2(PAD, PAD - 4)
 	p.add_child(head)
-	if run:
-		var num := Tok.label("%d / %d" % [got.size(), need.size()], 13, Tok.PARCH_INK, 900)
-		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		num.position = Vector2(PAD, PAD - 4)
-		num.size = Vector2(w - 2 * PAD, 0)
-		num.set_meta("cmp", "ability:goal:count")
-		p.add_child(num)
+	var num := Tok.label("%d / %d" % [got.size(), need.size()], 13, Tok.PARCH_INK, 900)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	num.position = Vector2(PAD, PAD - 4)
+	num.size = Vector2(w - 2 * PAD, 0)
+	num.set_meta("cmp", "ability:goal:count")
+	p.add_child(num)
 	var step := (w - 2 * PAD) / need.size()
 	var px := minf(30.0, step - 3)
 	var y := PAD + 20
@@ -135,7 +133,7 @@ static func _goal_box(cap: String, w: float) -> Panel:
 			var tk := Tok.tick(Color.WHITE, 13, Tok.OK)
 			tk.position = Vector2(px - 9, px - 9)
 			ic.add_child(tk)
-		elif run:
+		else:
 			ic.modulate.a = 0.4
 	y += px + 8
 	var tl := Tok.label("%s The first time with its button on, the display scores x2." % Data.t("DRAFT_CAPS")[cap].gold, 13, Tok.PARCH_TEXT, 700)
