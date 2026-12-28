@@ -516,11 +516,15 @@ static func choice_tile(o: Variant, sz: Vector2, tier := 0) -> Panel:
 	l.position = Vector2(6, 19 + px)
 	l.size = Vector2(sz.x - 12, sz.y - px - 19 - 6)
 	if pack:  # on the art's band (y 77-83 %), spilling evenly over it; an item's pack: its name alone, one line (the user, 2026-12-20: "Contains" ran off the band)
-		l.add_theme_font_size_override("font_size", 13)
+		var f := Tok.font(900)
+		var name_px := 13
+		while name_px > Tok.MIN_TEXT and f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, sz.x - 4, name_px).y > 2 * f.get_height(name_px) + 1:
+			name_px -= 1  # a small pack's: two lines at most ("Old Growth Forest")
+		l.add_theme_font_size_override("font_size", name_px)
 		l.add_theme_constant_override("outline_size", 4)
 		l.add_theme_color_override("font_outline_color", Color("#2a0f55"))
-		l.position = Vector2(6, sz.y * 0.70)
-		l.size = Vector2(sz.x - 12, sz.y * 0.20)
+		l.position = Vector2(2, sz.y * 0.70)
+		l.size = Vector2(sz.x - 4, sz.y * 0.20)
 	p.add_child(l)
 	if seen:  # Star Chart: what's inside, small along its foot
 		var k: int = o.cards.size()
@@ -901,7 +905,7 @@ func _spotlight(page: Control) -> Control:
 	spot.draw.connect(func():
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, head_end), dark)  # the deck's list under it stays lit
-		if not phase in ["sell", "craft"]:
+		if not phase in ["sell", "craft", "shop"]:  # the shop fills the screen: nothing to set it off from
 			spot.draw_style_box(glow, r.grow(4)))
 	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "", "craft": "", "shop": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)

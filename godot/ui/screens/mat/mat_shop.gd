@@ -5,7 +5,7 @@ class_name MatShop
 
 const GAP := 12.0
 const PACK_GAP := 20.0  # room for a price and the next one's tier
-const BAND := 30.0
+const BAND := 26.0  # a section's name
 const SELL_H := 46.0
 const BADGE_H := 0.29  # of the page
 const SOLD := 0.45  # how faint a section with nothing left is
@@ -53,9 +53,8 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	shelf.position.y = sell.position.y - 8 - shelf.size.y
 	# Badges: a tap opens the choice, the one tapped picked.
 	var badge_h := page.size.y * BADGE_H
-	var held := "%d/%d" % [Badges.held(s).size(), Badges.room(s)]
 	var ids: Array = s.draft.shop.badges
-	var badges := _section(page, "Badges  " + held, y, badge_h, func(): _open_badges(mat, ""))
+	var badges := _section(page, "Badges", y, badge_h, func(): _open_badges(mat, ""), "You have %d/%d" % [Badges.held(s).size(), Badges.room(s)])
 	badges.set_meta("cmp", "shop:badges")
 	badges.modulate.a = 1.0 if not ids.is_empty() else SOLD
 	var bw := (w - 4 * GAP) / 3
@@ -121,22 +120,14 @@ static func _pick(mat: DisplayMatScreen, n: String) -> void:
 static func _shelf(page: Control, mat: DisplayMatScreen, y: float) -> Control:
 	const PRICE := 24.0
 	const PIC := 58.0
-	const PLANK := 34.0
+	const PLANK := 42.0
 	var s := Game.state
 	var w := page.size.x
 	var names: Array = s.draft.shop.shelf
 	var foot := BAND + 6 + PRICE + PIC  # where they stand
-	var c := _section(page, "Parts", y, foot + PLANK - 3 - BAND - 6, func(): pass)
+	var c := _section(page, "Parts", y, foot + PLANK - 3 - BAND - 6, func(): pass, "New stock!" if s.draft.shop.get("fresh") else "")
 	c.set_meta("cmp", "shop:shelf")
 	c.modulate.a = 1.0 if names.any(func(n): return n != "") else SOLD
-	if s.draft.shop.get("fresh"):
-		var t := Tok.label("New stock!", 13, Tok.GLOW, 900)
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		t.position = Vector2(w - GAP - 110, 0)
-		t.size = Vector2(100, BAND)
-		t.set_meta("cmp", "shop:fresh")
-		c.add_child(t)
 	var plank := Panel.new()
 	plank.add_theme_stylebox_override("panel", Tok.box(Color("#7a4d25"), 6, 2, Color("#3b2412"), 5, 3, Color(0, 0, 0, 0.4)))
 	plank.position = Vector2(GAP, foot - 3)
@@ -184,9 +175,22 @@ static func _shelf(page: Control, mat: DisplayMatScreen, y: float) -> Control:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("line_spacing", -4)
-		l.position = Vector2(0, foot + 3 - it.position.y)
+		l.position = Vector2(0, foot + 10 - it.position.y)
 		it.add_child(l)
-		l.size = Vector2(cell, PLANK - 6)
+		l.size = Vector2(cell, PLANK - 14)
+		if s.items.has(n):  # owned: ticked, and what buying it again does
+			var tk := Tok.tick(Color.WHITE, 20, Tok.OK)
+			tk.position = ic.position + Vector2(px - 14, -4)
+			tk.set_meta("cmp", "shelf:owned:" + n)
+			it.add_child(tk)
+			var up := ItemCard.up_tag(Draft.next_level(s, n))
+			up.add_theme_font_size_override("font_size", 11)
+			up.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			up.clip_text = true
+			it.add_child(up)
+			var tag := Vector2(minf(60, cell - 4), 18)  # 6 on the shelf: clear of its neighbours'
+			up.set_deferred("size", tag)  # in the tree by then: before, a label keeps its first, wider least size
+			up.position = Vector2((cell - tag.x) / 2, foot - 8 - it.position.y)
 		Juice._ignore_mouse(it)
 		it.mouse_filter = Control.MOUSE_FILTER_STOP
 		it.gui_input.connect(func(ev): if Tap.tap(ev): _pick(mat, n))
@@ -210,30 +214,37 @@ static func _open_badges(mat: DisplayMatScreen, id: String) -> void:
 		App.current.sync_hub()
 
 
-## A section: its name in the wooden band, room for h under it; a tap anywhere on it.
-static func _section(page: Control, title: String, y: float, h: float, tapped: Callable) -> Control:
+## A section: its name on the parchment between two lines, a break from the one above (the user, 2026-12-28; what's
+## to say of it at its right end), room for h under it; a tap anywhere on it.
+static func _section(page: Control, title: String, y: float, h: float, tapped: Callable, note := "") -> Control:
 	var c := Control.new()
 	c.position = Vector2(0, y)
 	c.size = Vector2(page.size.x, BAND + 6 + h)
-	c.add_child(band(title, page.size.x - 2 * GAP, BAND))
-	c.get_child(0).position = Vector2(GAP, 0)
+	var name := _line(title, 19, Tok.PARCH_INK, c)
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var half := Tok.font(900).get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x / 2 + 10
+	var end := c.size.x - GAP - (Tok.font(900).get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 8 if note != "" else 0.0)
+	for x: Vector2 in [Vector2(GAP, c.size.x / 2 - half), Vector2(c.size.x / 2 + half, end)]:
+		var ln := ColorRect.new()
+		ln.color = Color(Tok.PARCH_INK, 0.45)
+		ln.position = Vector2(x.x, BAND / 2)
+		ln.size = Vector2(x.y - x.x, 2)
+		ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(ln)
+	if note != "":
+		var l := _line(note, 13, Tok.PARCH_TEXT, c)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.set_meta("cmp", "shop:note")
 	c.gui_input.connect(func(ev): if Tap.tap(ev): tapped.call())
 	page.add_child(c)
 	return c
 
 
-## The wooden band a part of the page is named on.
-static func band(title: String, w: float, h: float, label_h := 0.0) -> Panel:
-	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", Tok.box(Color("#5a3d1e"), 10, 3, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.35)))
-	p.size = Vector2(w, h)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := Tok.label(title, 19 if label_h > 0 else 17, Color.WHITE, 900)
-	l.add_theme_color_override("font_shadow_color", Color.BLACK)
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+static func _line(text: String, px: int, ink: Color, on: Control) -> Label:
+	var l := Tok.label(text, px, ink, 900)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.size = Vector2(w, label_h if label_h > 0 else h)
+	l.position = Vector2(GAP, 0)
+	l.size = Vector2(on.size.x - 2 * GAP, BAND)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(l)
-	return p
+	on.add_child(l)
+	return l

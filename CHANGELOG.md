@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+- Station Shop: a cleaner look. Section names are plain text between two lines, the gold glow is gone, and parts you already own have a checkmark and "Upgrade" under them.
 - Station Shop: its screens slide in from the right, and Back slides the shop in again from the left. The station's name and your elements stay in place.
 - Station Shop: the elements you pay fly from the bar to what you buy, and a sale's elements fly into the bar. A pack you buy moves to the middle and bursts, and its cards come out of it.
 - Choosing a capstone shows its abilities only; "Display together for Gold" is on your own capstone's card.

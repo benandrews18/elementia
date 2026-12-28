@@ -1020,6 +1020,8 @@ func _shelf_buy(app: App) -> void:
 	_find_meta(dm, "shop:craft").gui_input.emit(_release())
 	check(await _until(func(): return Draft.phase(s) == "craft" and _find_meta(dm, "craft:bench") != null) and app.home_face() == "craft", "craft: the Crafting Bench")
 	_find_meta(app.hub, "shop:back").gui_input.emit(_release())
+	for nm in s.draft.shop.shelf.filter(func(x): return x != ""):
+		check((_find_meta(dm, "shelf:owned:" + nm) != null) == s.items.has(nm), "shelf: %s, ticked only if owned" % nm)
 	check(dm.page.offset_transform_position.x < 0 and _find_meta(dm, "shop:badges").scale.x == 1.0, "craft: Back, the shop slides in from the left")
 	check(MatMoves.cost({"any": 1}, {"metal": 1}) == {"metal": 1} and MatMoves.cost({"earth": 1}, {}) == {"earth": 1}, "paying: the elements that leave the bar")
 	for nm in ["Robot", "Homestead"]:  # the run's own capstone says what turns it gold, one to choose only what it does

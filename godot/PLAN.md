@@ -47,31 +47,26 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 11. Trick Taking mode.** Paused by the user (2026-12-26). Brainstorm only, nothing built: MECHANICS.md "H".
 
-### The Station Shop: review and polish (asked 2026-12-28; S1, E and S2 done, next: S3)
+### The Station Shop: review and polish (asked 2026-12-28; round 1 done, next: the user's notes, round 2)
 
 Goal: sound code, smooth moves between its screens, and a cleaner look. Worked in rounds: round 1 below, then the user's notes, then round 2.
 Every screen of it: `python godot/tools/shot_diff.py shoot godot/build/shop draft_shop draft_shop_part draft_shop_pick draft_badges draft_swap draft_boosters draft_cards draft_won_cards draft_sell draft_craft`.
 
-**Still to fix** (found in the code, the screens and the film, 2026-12-28):
-1. Done with S2 (the shop's name on all its screens).
-2. "Old Growth Forest" spills off a small pack's band. "Badges 4/4" (held) reads as stock.
-3. Done with E (one Craft button; both lists say what's paid).
-4. Clutter: 3 gold-edged wooden bands, a gold glow round a page that fills the screen.
-5. Done with S2.
+**Found in the code, the screens and the film, 2026-12-28:** all done with S1-S3 and E.
 
 The film: `tests/manual/shop_film.tscn` (every change of screen, a picture each 50 ms). A relaunch in each screen: `flow_audit.tscn -- --only shop`.
 
 **Round 1** (each step built, checked, committed; published together):
 - **S1. Sound:** done 2026-12-28 (see the log). Sell and Craft's screen moved out of `mat_choice.gd` with E (`mat_trade.gd`).
 - **S2. Moves:** done 2026-12-28 (`mat_moves.gd`): into a screen, the shop is pushed off left and the screen comes in from the right; Back is the reverse; header, element bar and Convert stay. Elements paid fly from the bar to the thing, a sale's into the bar, a pack bursts in the page's middle. Left: the hub's buttons already turn to the shop's while a sale is still counted.
-- **S3. Look:** decisions B-D below; 2 and 4; one spacing, one text size a level, tablets too.
-- **S4.** Full checks, before / after pictures to the user, publish.
+- **S3. Look:** done 2026-12-28: B, C and D; the badges held at the section's right end ("You have 4/4"); no glow round the shop; a small pack's name in two lines at most.
+- **S4.** Done 2026-12-28.
 
 **Round 2:** the user's notes from the pictures and a run, small steps. So round 1 keeps sizes, gaps and colours as constants at the top of `mat_shop.gd`.
 
 **Decided (the user, 2026-12-28):**
 - **A. Badges:** they still open their own screen, with as few taps as possible: the badge tapped arrives picked, ready for Buy on the hub (built with S1).
-- **B. Section names:** plain text on the parchment, no bands.
+- **B. Section names:** plain text on the parchment, no bands, between two thin lines: they must make a clear break between the sections (the user, 2026-12-28).
 - **C. Badge texts:** the dark card behind them stays: it stands out and shows which badge the text belongs to.
 - **D. The shelf:** no compact row, no added UI; the picked part's big card stays. A checkmark in the top right corner of items the player already has, the text "Upgrade" under them.
 - **E. Sell and Craft:** built 2026-12-28 as approved (`mat_trade.gd`): one screen, two tabs, the list, one bench at the foot. Sell rows show what they pay, best first; Craft lists what can be paid for first. **The Crafting Bench, every mode:** the parts lead by an arrow to the finished item on the right, no green Craft button: the hub's middle button is Craft while it's open (greyed: what's missing bounces). X closes it. The whole element bar on it, its strip running in under Convert. On the shop's own screens the hub's button left of the middle is Back (Discard in a challenge), the right one Continue (Draw). The bench riding on the Convert tray and the Market's window keep their own Craft button: the hub's middle one is Close there.
@@ -515,6 +510,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-28: S3: the shop's look (`mat_shop.gd`): plain section names, owned parts ticked with "Upgrade".
 - 2026-12-28: S2: the shop's screens push each other sideways (`MatMoves`, called from `DisplayMatScreen._redraw` when the phase changes), payments and sales seen in the element bar, packs burst; no Gold box when choosing a capstone.
 - 2026-12-28: E built: the Sell and Craft screen (`mat_trade.gd`), the Crafting Bench crafted from the hub in every mode (`App.bench_row()`, `ShopRow.hub_craft`; Home's `cmp` is `craft:<item>` meanwhile, for the tutorials), `StationScreen.stock_bar`, the hub's Back (`HubBar.SHOP_BACK`).
 - 2026-12-28: the shop's S1: icons bought or crafted never flew (`find_cmp` looks at direct children only; `find_in` looks deeper), so a hurried second tap on Craft also paid twice; the parts pop in after Sell and Craft; lists open at their top; no Pass in the shop's own screens (`from_shop`), Back asks for anything paid for, a Comet's badge too; coin and craft sounds only once paid; `Juice.to_inventory` frees what it flew. The badge screen: Buy, badges there at once. Tests in `_shelf_buy` and `_draft`.

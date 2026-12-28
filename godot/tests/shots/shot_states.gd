@@ -659,6 +659,7 @@ func _ready() -> void:
 					DraftShop.stock(Game.state, Game.state.draft.shop.station)
 					Game.state.draft.shop.packs[1] = DraftPacks.TOP.duplicate()
 					Game.state.draft.shop.badges.pop_back()
+					Game.state.items.append_array(["Rubber", "Clock"].filter(func(n): return not Game.state.items.has(n)))  # owned, on the shelf: ticked, Upgrade
 					DraftShop.back(Game.state)
 				if state == "draft_pay":
 					Game.state.draft.n = 2
