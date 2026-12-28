@@ -1,9 +1,8 @@
 ## Mockup of the shared Sell and Craft screen (not the game's: PLAN.md, the Station Shop's review, E).
-##   G --path godot --position -20000,-20000 res://tests/shots/shot.tscn -- --screen res://tests/shots/sell_craft_mock.gd --save res://tests/fixtures/station_visit7.json --mock sell|craft --wait 4 --out C:/x/y.png
+##   G --path godot --position -20000,-20000 res://tests/shots/shot.tscn -- --screen res://tests/shots/sell_craft_mock.gd --save res://tests/fixtures/station_visit7.json --mock sell|craft|classic --wait 4 --out C:/x/y.png
 extends Control
 
 const TAB_H := 40.0
-const BENCH := 150.0  # the wood over the stock bar's row
 const SIDE := 12.0
 
 var mat: DisplayMatScreen
@@ -12,14 +11,18 @@ var layer: Control
 
 
 func _ready() -> void:
-	craft = load("res://tests/shots/shot.gd")._args().get("mock", "sell") == "craft"
+	var mock: String = load("res://tests/shots/shot.gd")._args().get("mock", "sell")
+	craft = mock == "craft"
 	var screen: Control = load("res://tests/shots/shot_states.gd").new()
-	screen.state = "draft_craft" if craft else "draft_sell"
+	screen.state = "station" if mock == "classic" else "draft_craft" if craft else "draft_sell"
 	add_child(screen)
 	screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	await get_tree().create_timer(2.5).timeout
+	if mock == "classic":
+		_classic()
+		return
 	mat = App.current.panel_node
-	Game.state.elements = {"reactive": 1.0, "metal": 1.0}
+	Game.state.elements = {"organic": 1.0, "reactive": 1.0, "metal": 1.0}
 	if craft:
 		mat.choice = _makes()[0]
 	mat._redraw()
@@ -40,9 +43,9 @@ func _build() -> void:
 	mat.body.add_child(layer)
 	mat.body.move_child(layer, 0)
 	var top: float = mat.draft.head_end + 8
-	var bench_y := mat.draft.stock_y() - BENCH + 6
+	var bench_y := mat.size.y - HubBar.H - StationScreen.DRAWER
 	_tabs(top)
-	_list(top + TAB_H + 8, bench_y - 12)
+	_list(top + TAB_H + 8, bench_y - (16 if craft else 6))
 	_bench(bench_y)
 
 
@@ -122,24 +125,26 @@ func _list(y: float, end: float) -> void:
 
 
 func _bench(y: float) -> void:
+	if craft:
+		var e: Dictionary = Catalog.entry(mat.choice).duplicate()
+		e.reqs = e.reqs.filter(func(r): return r.kind != "element")
+		layer.add_child(new_bench(e, mat.size, DraftPay.part_price(mat.choice)))
+		return
 	var b := BenchPanel.new()
 	b.title = ""
 	b.position = Vector2(0, y)
 	b.size = Vector2(mat.size.x, mat.size.y - y + 20)
 	layer.add_child(b)
-	var mid := y + 74.0
+	var mid := y + 61.0
 	var arrow := Tok.icon("⬅️", 34)
 	arrow.flip_h = true
 	layer.add_child(arrow)
-	if craft:
-		_trade_craft(mid, arrow)
-	else:
-		_trade_sell(mid, arrow)
+	_trade_sell(mid, arrow)
 
 
 ## The cards picked, in the 4 squares, and what they pay.
 func _trade_sell(mid: float, arrow: Control) -> void:
-	const H := 104.0
+	const H := 92.0
 	const COL := 76.0
 	var top := mid - H / 2
 	var used := [0, 0]
@@ -167,36 +172,50 @@ func _trade_sell(mid: float, arrow: Control) -> void:
 		i += 1
 
 
-## The parts, and the item they make; its name and price over them.
-func _trade_craft(mid: float, arrow: Control) -> void:
-	var n := mat.choice
-	var name_l := Tok.label(n, 21, Color.WHITE, 900)
-	name_l.add_theme_constant_override("outline_size", 5)
-	name_l.add_theme_color_override("font_outline_color", Color("#3b2312"))
-	name_l.position = Vector2(24, mid - 52)
-	layer.add_child(name_l)
-	var x := 24 + Tok.font(900).get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 10
-	var need := DraftPay.part_price(n)
-	for su in need:
-		for k in int(need[su]):
-			var d := Tok.icon("suitdisc:" + su, 28)
-			d.position = Vector2(x, mid - 52)
-			layer.add_child(d)
-			x += 32
-	var parts: Array = Mat.direct_items(Mat.card(Game.state, n))
-	var px := minf(48, 200.0 / parts.size() - 6)
-	for i in parts.size():
-		var ic := Tok.icon(Data.t("ITEM_EMOJI")[parts[i]], px)
-		ic.position = Vector2(24 + i * (px + 6), mid - 10)
-		layer.add_child(ic)
-		var t := Tok.tick(Color.WHITE, 18, Tok.OK, Tok.CARD)
-		t.position = ic.position + Vector2(px - 14, -5)
-		layer.add_child(t)
-	arrow.position = Vector2(236, mid - 10 + (px - 34) / 2)
-	var made := Tok.icon(Data.t("ITEM_EMOJI")[n], 88)
-	made.position = Vector2(mat.size.x - 22 - 88, mid - 46)
-	layer.add_child(made)
-	if Game.state.items.has(n):
-		var up := ItemCard.up_tag(Draft.next_level(Game.state, n))
-		layer.add_child(up)
-		up.position = Vector2(made.position.x + 13, made.position.y + 76)
+## Classic's Crafting Bench, the finished item on its right, no Craft button: the hub's middle one crafts.
+static func new_bench(e: Dictionary, sz: Vector2, price = null) -> Control:
+	var row := ShopRow.make(e, sz.x - 36, Callable(), Callable())
+	row.price = price
+	var d := StationScreen.drawer(row, sz)
+	d.ready.connect(func():
+		row.get_node("Craft").visible = false
+		var made: Control = row.get_node("IconBox")
+		made.scale = Vector2.ONE * ITEM / 72
+		made.position = Vector2(row.size.x - ITEM - 6, (ShopRow.H - ITEM) / 2 + 4)
+		row.get_node("Name").position.x = LEFT
+		row.get_node("Badges").position.x += LEFT - 88
+		var rec: Control = row.get_node("Recipe")
+		var end := 88.0
+		for c: Control in rec.get_children():
+			end = maxf(end, c.position.x + c.size.x)
+		var room := made.position.x - 46 - LEFT
+		var k := minf(1.45, room / (end - 88))
+		rec.scale = Vector2(k, k)
+		rec.position = Vector2(LEFT - 88 * k, 66 * (1 - k))
+		var arrow := Tok.icon("⬅️", 32)
+		arrow.flip_h = true
+		arrow.position = Vector2(made.position.x - 40, 50)
+		row.add_child(arrow))
+	return d
+
+
+const ITEM := 84.0
+const LEFT := 10.0
+
+
+## Classic's station, the same bench on it.
+func _classic() -> void:
+	var item := "Building"
+	for r in Catalog.entry(item).reqs:
+		if r.kind != "element" and not Game.state.items.has(r.name):
+			Game.state.items.append(r.name)
+	App.current.open_card(item)
+	await get_tree().create_timer(0.8).timeout
+	var st: Control = App.current.screen
+	for c in st.find_children("*", "Control", true, false):
+		if c is BenchPanel:
+			c.visible = false
+			var d := new_bench(Catalog.entry(item), st.size)
+			c.get_parent().get_parent().add_child(d)
+			c.get_parent().get_parent().move_child(d, c.get_parent().get_index())
+	App.current.hub.show_state("craft", {}, {})
