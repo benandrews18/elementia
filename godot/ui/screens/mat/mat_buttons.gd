@@ -240,10 +240,9 @@ func show_suits(y := _suits_y) -> void:
 
 
 ## At a station, what's held in a bar just over the hub (the user, 2026-12-28): each suit and "?" with
-## its count beside it. What the picked thing takes is lit, with how many (light_suits). A tap: Convert.
+## its count on its foot. What the picked thing takes is lit, with how many (light_suits). A tap: Convert.
 func show_stock(r: Rect2) -> void:
-	const D := 30.0
-	const GAP := 7.0  # a lit one's glow clear of its count
+	const D := 31.0
 	if is_instance_valid(_suits):
 		_suits.queue_free()
 	_suits = Panel.new()
@@ -256,17 +255,12 @@ func show_stock(r: Rect2) -> void:
 	for i in suits.size():
 		var su: String = suits[i]
 		var n := int(Util.get_or(Game.state, "emptyElements", 0)) if su == "?" else DraftPay.held(Game.state, su)
-		var l := Tok.label(str(n), 19, Color.WHITE, 900)
-		var tw := Tok.font(900).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-		var x := 4 + i * cell + (cell - D - GAP - tw) / 2
 		var ring := StationScreen.unknown_ring(D) if su == "?" else StationScreen.suit_ring(su, D)
-		ring.position = Vector2(x, (r.size.y - D) / 2)
+		ring.position = Vector2(4 + (i + 0.5) * cell - D / 2 - 3, 3)
 		ring.set_meta("cmp", "suits:ring:" + su)
-		l.position = Vector2(x + D + GAP, 0)
-		l.size = Vector2(tw + 2, r.size.y)
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var l := StationScreen.count_bubble(n, ring.position + Vector2(D - 13, D - 18), 1.15)
 		l.set_meta("cmp", "suits:" + su)
-		for c: Control in [ring, l]:
+		for c: Control in [ring, l]:  # the count over its icon, lit too
 			c.modulate.a = 1.0 if n > 0 else 0.4
 			Juice._ignore_mouse(c)
 			_suits.add_child(c)
@@ -321,7 +315,7 @@ func light_suits(pay: Dictionary) -> void:
 		ring.move_child(glow, 0)
 		if mat.draft.at_station():  # and how many it takes
 			var su := tag.trim_prefix("suits:ring:")
-			var take := StationScreen.count_bubble(-int(pay.unknown if su == "?" else pay.use[su]), Vector2(-3, -13))
+			var take := StationScreen.count_bubble(-int(pay.unknown if su == "?" else pay.use[su]), Vector2(-7, -13))
 			take.add_theme_stylebox_override("normal", Tok.box(Tok.BAD, 9, 1.5, Color.WHITE))
 			take.set_meta("cmp", "suits:take:" + su)
 			ring.add_child(take)

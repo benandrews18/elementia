@@ -139,7 +139,7 @@ func at_station() -> bool:
 
 const STOCK_H := 40.0
 const STOCK_UP := 30.0  # its foot over the hub's: clear of the raised middle button
-const FOOT_W := 98.0  # Back, Continue
+const FOOT_W := 74.0  # Back's and Continue's places, kept free either side: what's held never moves or resizes (the user, 2026-12-28)
 
 func stock_y() -> float:
 	return mat.size.y - mat.hub_h - STOCK_UP - STOCK_H
@@ -150,16 +150,16 @@ func foot() -> float:
 	return STOCK_UP + STOCK_H + 8 if at_station() else FOOT
 
 
-## A station's row over the hub (the user, 2026-12-28): what's held, Back on its left in the shop's own
-## screens, Continue on its right in the shop.
+## A station's row over the hub (the user, 2026-12-28): what's held in the middle, Back on its left in the
+## shop's own screens, Continue on its right in the shop.
 func shop_foot() -> void:
-	var r := Rect2(6, stock_y(), mat.size.x - 12, STOCK_H)
+	var r := Rect2(5, stock_y(), mat.size.x - 10, STOCK_H)
 	if from_shop():
 		mat.body.add_child(_back(r.position))
-		r = r.grow_side(SIDE_LEFT, -FOOT_W - 6)
 	elif shopping():
 		var go: Control = Tok.make("res://ui/pieces/pill_button.tscn")
 		go.get_node("Text").text = "Continue"
+		go.get_node("Text").add_theme_font_size_override("font_size", 13)
 		go.position = Vector2(r.end.x - FOOT_W, r.position.y)
 		go.size = Vector2(FOOT_W, STOCK_H)
 		go.set_meta("cmp", "shop:continue")
@@ -167,8 +167,7 @@ func shop_foot() -> void:
 			mat.choice = ""
 			App.current.draft_flow.draft_skip())
 		mat.body.add_child(go)
-		r = r.grow_side(SIDE_RIGHT, -FOOT_W - 6)
-	mat.buttons.show_stock(r)
+	mat.buttons.show_stock(r.grow_individual(-FOOT_W - 5, 0, -FOOT_W - 5, 0))
 
 
 ## Back to the shop. A pack is paid for: leaving its cards asks first.
@@ -176,7 +175,7 @@ func _back(at: Vector2) -> Control:
 	var b: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
 	b.text = "Back"
 	b.emoji = "⬅️"
-	b.font_size = 17
+	b.font_size = 14
 	b.position = at
 	b.size = Vector2(FOOT_W, STOCK_H)
 	b.set_meta("cmp", "shop:back")
