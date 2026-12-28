@@ -139,7 +139,9 @@ func at_station() -> bool:
 
 const STOCK_H := 40.0
 const STOCK_UP := 30.0  # its foot over the hub's: clear of the raised middle button
-const FOOT_W := 74.0  # Back's and Continue's places, kept free either side: what's held never moves or resizes (the user, 2026-12-28)
+const FOOT_W := 74.0  # Back's and Convert's places, kept free either side: what's held never moves or resizes (the user, 2026-12-28)
+
+const CONVERT := 58.0  # as big as Classic's
 
 func stock_y() -> float:
 	return mat.size.y - mat.hub_h - STOCK_UP - STOCK_H
@@ -151,7 +153,7 @@ func foot() -> float:
 
 
 ## A station's row over the hub (the user, 2026-12-28): what's held in the middle, Back on its left in the
-## shop's own screens, Continue on its right in the shop.
+## shop's own screens, Convert on its right, as in Classic. Continue is the hub's (HubBar.SHOP).
 func shop_foot() -> void:
 	var r := Rect2(5, stock_y(), mat.size.x - 10, STOCK_H)
 	if crafting():
@@ -160,18 +162,18 @@ func shop_foot() -> void:
 		_bench_out = false
 	if from_shop():
 		mat.body.add_child(_back(r.position))
-	elif shopping():
-		var go: Control = Tok.make("res://ui/pieces/pill_button.tscn")
-		go.get_node("Text").text = "Continue"
-		go.get_node("Text").add_theme_font_size_override("font_size", 13)
-		go.position = Vector2(r.end.x - FOOT_W, r.position.y)
-		go.size = Vector2(FOOT_W, STOCK_H)
-		go.set_meta("cmp", "shop:continue")
-		go.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing and App.current:
-			mat.choice = ""
-			App.current.draft_flow.draft_skip())
-		mat.body.add_child(go)
+	var conv := StationScreen.convert_button(CONVERT)
+	if conv:
+		conv.position = Vector2(mat.size.x - App.EDGE - CONVERT, r.get_center().y - CONVERT / 2)
+		mat.body.add_child(conv)
 	mat.buttons.show_stock(r.grow_individual(-FOOT_W - 5, 0, -FOOT_W - 5, 0))
+
+
+## Continue: on from the Station Shop.
+func leave_shop() -> void:
+	if shopping() and not mat.playing:
+		mat.choice = ""
+		App.current.draft_flow.draft_skip()
 
 
 ## Back to the shop. A pack is paid for: leaving its cards asks first.

@@ -749,6 +749,7 @@ func sync_hub() -> void:
 	var mat := hand_mat()
 	hub.muted = false
 	hub.board = Draft.on(s)
+	hub.shop = Draft.on(s) and (Draft.phase(s) == "shop" or MatChoice.from_shop())
 	if mat:  # a check with cards: Play in the middle (muted until picked cards fit), with none picked Pass (the user, 2026-12-13)
 		hub.greyed = mat.playing
 		var passes := mat.hand.can_pass()
@@ -779,7 +780,7 @@ func sync_hub() -> void:
 		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing() and not panel_node.draft.chosen() \
 			or panel == "" and Draft.phase(s) == "start" and screen is DraftScreen and screen.choice == ""
 		_start_lock(false)
-		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"market": true})
+		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"market": not (hub.shop and panel == "drawer" and (panel_node as DisplayMatScreen).draft.shopping())})
 		return
 	hub.muted = home_face() == "start" and Game.ctx.get("tracked") == null
 	_start_lock(hub.muted)
@@ -926,6 +927,8 @@ func on_hub(id: String) -> void:
 			draft_flow._draft_home()
 		elif id == "jobs":
 			DraftBoard.show_on(self)
+		elif panel == "drawer":  # Continue, at a Station Shop
+			panel_node.draft.leave_shop()
 		return
 	if id == "market" and Game.state.get("mode") == "mission":
 		return

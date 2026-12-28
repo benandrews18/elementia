@@ -1,6 +1,6 @@
 ## The Station Shop on the Display Mat's page (DraftShop, phase "shop"): badges, packs, the parts
 ## shelf, selling and crafting, one under the other (the user, 2026-12-28). Selling, crafting and badges open their own screens (MatChoice); an item or
-## a pack tapped is picked, and the hub's middle button buys it. Continue goes on (MatChoice.shop_foot).
+## a pack tapped is picked, and the hub's middle button buys it. Continue, in the hub, goes on (MatChoice.leave_shop).
 class_name MatShop
 
 const GAP := 12.0

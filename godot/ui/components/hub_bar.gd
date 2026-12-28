@@ -25,9 +25,11 @@ const HAND := {"inv": ["cards_scatter.png", "Discard", "hand:discard"], "market"
 ## Draft & Craft always: Map, Discard, Home, Draw, Items (the user, 2026-12-13);
 ## between challenges Discard is the Inventory, Draw greyed.
 const BOARD := {"jobs": ["icon_map.webp", "Map", "draft:map"], "market": HAND.market}
+## At a Station Shop (shop) Draw is Continue, on to the map (the user, 2026-12-28); greyed on the shop's own screens.
+const SHOP := {"market": ["⬅️", "Continue", "shop:continue"]}  # the arrow, turned round
 
 ## The colour behind a side button's icon, by its cmp (the user, 2026-12-13).
-const BACKS := {"hand:draw": Color("#2668d8"), "hand:discard": Color("#c93434")}
+const BACKS := {"hand:draw": Color("#2668d8"), "hand:discard": Color("#c93434"), "shop:continue": Color("#1f7a45")}
 
 ## A side button's own sound, a little like what it opens (the user,
 ## 2026-12-13), by its cmp; the rest (Discard, a greyed one): a plain button's.
@@ -55,6 +57,7 @@ var active := {}  # id -> true for a lit side button (its panel is open)
 var badges := {}  # id -> text of its red badge ("!")
 var via_air := false  # Travel by helicopter (off the paths): 🚁 instead of 🥾
 var board := false  # Draft & Craft: BOARD's faces (app.sync_hub() sets it before show_state())
+var shop := false  # at a Station Shop: SHOP's, set as board is
 var hand := false  # a check with cards (CheckFlow._hand_tap() takes some taps)
 var off := {}  # id -> true for a greyed side button (its tap still comes, the screen says why)
 
@@ -163,11 +166,12 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 	b.size = r.size
 	b.modulate = Color(0.6, 0.6, 0.6, 0.75) if off.get(id) else Color.WHITE
 	var ic: TextureRect = b.get_node("Icon")
-	var faces_now: Dictionary = HAND.merged(BOARD if board else {}) if hand else BOARD if board else {}
+	var faces_now: Dictionary = HAND.merged(BOARD if board else {}) if hand else BOARD.merged(SHOP if shop else {}, true) if board else {}
 	var swap: bool = faces_now.has(id)
-	ic.texture = load("res://assets/ui/" + faces_now[id][0]) if swap else _own[id][0]
+	ic.texture = _own[id][0] if not swap else load("res://assets/ui/" + faces_now[id][0]) if faces_now[id][0].contains(".") else Data.icon(faces_now[id][0])
 	b.get_node("Label").text = faces_now[id][1] if swap else _own[id][1]
 	b.set_meta("cmp", faces_now[id][2] if swap else _own[id][2])
+	ic.flip_h = b.get_meta("cmp") == "shop:continue"
 	if SOUNDS.has(b.get_meta("cmp")) and not off.get(id):
 		b.set_meta("quiet", true)  # not a plain button's too (Juice)
 	else:

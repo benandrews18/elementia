@@ -6,7 +6,7 @@
 - Station Shop: Craft, beside Sell. Have all the parts of an item? Pay the elements on its card and it's yours, at any station, on the Crafting Bench. You keep the parts. If you already own the item, it upgrades.
 - The shop's order is new: badges, packs, parts, then Sell and Craft.
 - Your elements now show in a bar along the bottom of the station's screens, with how many you have of each. Pick something to buy and the elements it takes light up.
-- A Continue button, bottom right, leaves the Station Shop. Back is now bottom left on the shop's other screens, and the Collections button is gone from them.
+- At a Station Shop the Draw button is Continue: it leaves the shop. The Convert button sits right of your elements, as in Classic. Back is now bottom left on the shop's other screens, and the Collections button is gone from them.
 
 ## 2026-12-27
 

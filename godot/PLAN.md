@@ -225,7 +225,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
-- 2026-12-28 (the user): the Station Shop sells parts: as many as the player can pay for, any 1 element for tier 1, their own for tier 2 (from challenge 7); an owned one turns silver or gold. At a station the elements held are a bar in the middle over the hub, the same place and size on all its screens; Back at its left, Continue at its right, each in a place kept free (no longer the hub's middle button, which only buys); no Collections button there. The shop from the top: badges, packs, parts, Sell and Craft.
+- 2026-12-28 (the user): the Station Shop sells parts: as many as the player can pay for, any 1 element for tier 1, their own for tier 2 (from challenge 7); an owned one turns silver or gold. At a station the elements held are a bar in the middle over the hub, the same place and size on all its screens; Back at its left, Classic's Convert button at its right, each in a place kept free; Continue is the hub's Draw button there (greyed on the shop's own screens), the middle one only buys; no Collections button there. The shop from the top: badges, packs, parts, Sell and Craft.
 - 2026-12-28 (the user): **Craft** at any Station Shop: with all the parts of an item in the deck, pay the elements on its card; the parts stay. Never capped by tier or challenge: whoever has the parts can make it. On Classic's Crafting Bench. (Replaces the same day's first version: parts traded in, free.) Claude's details: recipes of 2 parts or more, any station's items, a tier 1 item (no elements on its card) costs any 1, an owned item is upgraded.
 - 2026-12-27 (the user): **never force the packs.** Cards on offer are not picked because the player needs them: no guaranteed recipe, no "always one that fits". Make recipes huntable by what packs hold, how often they come, how cards appear, and the recipes themselves. Changes there need data first.
 - 2026-12-27 (the user): recipes instead of named collections, every mode. A recipe whose parts are all displayed pays its item's points, with or without the item there; with it, the item scores x2 as before. The window after a play shows the recipes it completed. Only the 8 "<Station> Complete" sets stay; Grand Opening and the Collector challenge aren't offered any more. No "!" on the Collections button. Claude's details: without the item, at least 2 of its parts must be displayed (one Furnace would finish four), and items still locked don't count.
@@ -480,6 +480,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-28: Continue in the hub (`HubBar.SHOP`, `MatChoice.leave_shop`), Convert by the stock bar (`shop_foot`).
 - 2026-12-28: Craft costs the card's elements and keeps the parts, on Classic's bench (`MatChoice._bench`: `StationScreen.drawer` with a `ShopRow`, its `price` set).
 - 2026-12-28: Craft (`DraftShop.craftable`, `craft`, phase "craft").
 - 2026-12-28: the parts shelf (`DraftShop._shelf`, `buy_part`; `MatShop._shelf`), the stock bar (`MatButtons.show_stock`), Back and Continue (`MatChoice.shop_foot`). `CapConfirm.show_price` (was `show_pack`) asks which element pays. The sims don't buy from the shelf.
