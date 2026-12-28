@@ -1,6 +1,6 @@
 ## A card at a challenge, in the hand and on the Display Mat: a band in its station's colour over its
-## picture, the name under it. The band has two lines: points, stations and (in the hand) its tier;
-## then its elements, the card's full width. Every icon is the same ringed circle, one or many, and a
+## picture, the name under it. The band has two lines: points and stations; then (in
+## the hand) its tier, under the points, and its elements. Every icon is the same ringed circle, one or many, and a
 ## line never wraps: too many lap. All of it scales with the card's width, so the hand's cards are
 ## alike, and the mat's.
 ##   BandCard.of("Clock", {"hand": true})
@@ -11,8 +11,8 @@ class_name BandCard
 extends ItemCard
 
 const BASE_W := 61.0  # the width every measure is for (u: the card's scale)
-const ICON := 13.0
-const LINE := 15.5
+const ICON := 19.5
+const LINE := 20.5
 const NAME_MAX := 13  # the largest name text
 const PLATE := [Color("#fffdf6"), Color("#f3e6c8")]  # the name's
 const TAB := [Color("#ffe07a"), Color("#f7ab1c")]  # the points'
@@ -102,7 +102,7 @@ func _flat() -> bool:
 ## Where everything goes, by the card's size.
 func _place() -> void:
 	var hand: bool = opts.get("hand", false)
-	_u = minf(size.x, size.y / (0.6 if _flat() else 1.4)) / BASE_W  # a squarer card (a tablet's mat): room left for its picture
+	_u = minf(size.x, size.y / (0.75 if _flat() else 1.5)) / BASE_W  # a squarer card (a tablet's mat): room left for its picture
 	_b = ceili(1.7 * minf(_u, 1.5)) if hand else 3
 	var line := LINE * _u
 	var px := ICON * _u
@@ -126,12 +126,12 @@ func _place() -> void:
 	if _fx:
 		_fx.scale = Vector2.ONE * pic * 0.45 / _fx.size.x
 		_fx.position = _pic.position + (_pic.size - _fx.size * _fx.scale) / 2
-	# The band's first line: points, stations; its second: elements.
+	# The band's first line: points, stations; its second: tier, elements.
 	var num: Label = $Badge/Num
 	var num_px := maxi(Tok.MIN_TEXT, roundi(12.5 * _u))
 	num.add_theme_font_size_override("font_size", num_px)
 	_tab_w = ceilf(Tok.font(900).get_string_size(num.text, HORIZONTAL_ALIGNMENT_LEFT, -1, num_px).x) + 3.5 * _u
-	_tier_w = 6.6 * _u if hand and _tiers() > 0 else 0.0
+	_tier_w = 9.9 * _u if hand and _tiers() > 0 else 0.0
 	$Badge.position = Vector2(_b, _b)
 	$Badge.size = Vector2(_tab_w, line)
 	var glow: StyleBox = Tok.box(Color.TRANSPARENT, 5 * _u, 2, Color.WHITE, 4, 0, Tok.GLOW) if opts.get("complete") else StyleBoxEmpty.new()  # its whole recipe is out: points doubled
@@ -141,8 +141,8 @@ func _place() -> void:
 	var first: Array = _stations.get_children()
 	_stations.position = Vector2(_b + _tab_w + 0.6 * _u, _b + (line - px) / 2)
 	var second: Array = _pips
-	$Pips.position = Vector2(_b + 1.2 * _u, _b + line + (line - px) / 2)
-	var room := inner - _tab_w - _tier_w - 0.6 * _u
+	$Pips.position = Vector2(_b + _tier_w + 0.6 * _u, _b + line + (line - px) / 2)
+	var room := inner - _tab_w - 0.6 * _u
 	if _flat():  # its one line holds them all (a planet gives a tier 1 card an element)
 		var n := first.size() + second.size()
 		var step := minf(px + 0.6, (room - px) / maxf(1, n - 1))
@@ -152,7 +152,7 @@ func _place() -> void:
 		_line_up(first, px, room - second.size() * step)
 	else:
 		_line_up(first, px, room)
-		_line_up(second, px, inner - 2 * _u)
+		_line_up(second, px, inner - _tier_w - 0.6 * _u)
 	_tick.position = Vector2(size.x - 17, _end - 22)  # beside the picture, clear of the icons and the name
 	queue_redraw()
 
@@ -193,10 +193,10 @@ func _draw() -> void:
 	_slab(Rect2(1, 1, _b + _tab_w - 1, _b + line - 1), TAB[0], TAB[1], [rad - 1, 0, 5 * _u, 0])
 	if _tier_w > 0:
 		var n := _tiers()
-		var q := 4.4 * _u
-		_slab(Rect2(w - _b - _tier_w, 1, _tier_w + _b - 1, _b + line - 1), Color("#111c27"), Color("#111c27"), [0, rad - 1, 0, 4 * _u])
+		var q := 6.6 * _u
+		_slab(Rect2(1, _b + line, _b + _tier_w - 1, line), Color("#111c27"), Color("#111c27"), [0, 0, 4 * _u, 0])
 		for i in n:
-			draw_rect(Rect2(w - _b - _tier_w + (_tier_w - q) / 2 + 0.3, _b + (line - n * q - (n - 1) * _u) / 2 + i * (q + _u), q, q), Color("#ffc93c"))
+			draw_rect(Rect2(_b + (_tier_w - q) / 2 - 0.3, _b + line + (line - n * q - (n - 1) * _u) / 2 + i * (q + _u), q, q), Color("#ffc93c"))
 	draw_style_box(_style("glint", rad - _b), Rect2(_b, _b, w - 2 * _b, size.y - 2 * _b))
 	draw_style_box(_style("pick" if picked else "combo" if opts.get("combo") else "edge", rad, _b), Rect2(Vector2.ZERO, size))
 

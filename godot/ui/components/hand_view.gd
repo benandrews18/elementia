@@ -8,7 +8,6 @@ extends Control
 
 signal lift(name: String)  # a card tapped (pick or put back); "": a blank tap, let go of all
 
-@export var per_row := 5
 @export var full_w := 150.0  # full_card's width (a capstone's landscape card: full_cap_w)
 @export var full_cap_w := 260.0
 
@@ -87,7 +86,7 @@ func _rows(names: Array) -> void:
 	if names.is_empty():
 		return
 	var rows: Array = [names] if one_row else rows_of(names)
-	var per := names.size() if one_row else per_row  # a phone's cards: the same width however many
+	var per := names.size() if one_row else clampi(rows[0].size(), 4, 5)  # a phone's bottom row fills its width
 	var w := (size.x - 2 * SIDE - (per - 1) * GAP) / per
 	var h := minf(w * TALL, (size.y - LIFT + (rows.size() - 1) * TUCK) / rows.size())
 	if one_row:  # few cards: no wider than their height asks
