@@ -1,5 +1,5 @@
-## The Station Shop on the Display Mat's page (DraftShop, phase "shop"): sell cards, the parts shelf,
-## badges, packs, one under the other. Selling and badges open their own screens (MatChoice); an item or
+## The Station Shop on the Display Mat's page (DraftShop, phase "shop"): badges, packs, the parts
+## shelf, selling cards, one under the other (the user, 2026-12-28). Selling and badges open their own screens (MatChoice); an item or
 ## a pack tapped is picked, and the hub's middle button buys it. Continue goes on (MatChoice.shop_foot).
 class_name MatShop
 
@@ -20,7 +20,7 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	var sell: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
 	sell.text = "Sell Items"
 	sell.font_size = 24
-	sell.position = Vector2(GAP, y)
+	sell.position = Vector2(GAP, page.size.y - SELL_H - 14)
 	sell.size = Vector2(w - 2 * GAP, SELL_H)
 	page.add_child(sell)
 	sell.gui_input.connect(func(ev): if Tap.tap(ev):
@@ -31,9 +31,8 @@ static func fill(page: Control, choice: MatChoice) -> void:
 		Game.draft_do(DraftShop.open_sale))
 	sell.set_meta("cmp", "shop:sell")
 	sell.modulate.a = 1.0 if can else SOLD
-	y += SELL_H + 10
-	var shelf := _shelf(page, mat, y)
-	y += shelf.size.y + 8
+	var shelf := _shelf(page, mat, 0)
+	shelf.position.y = sell.position.y - 8 - shelf.size.y
 	# Badges: a tap opens the choice, the one tapped picked.
 	var badge_h := page.size.y * BADGE_H
 	var held := "%d/%d" % [Badges.held(s).size(), Badges.room(s)]
@@ -52,7 +51,7 @@ static func fill(page: Control, choice: MatChoice) -> void:
 		badges.add_child(tile)
 	y += BAND + 6 + badge_h + 8
 	# Packs.
-	var pack_h := page.size.y - y - BAND - 16
+	var pack_h := shelf.position.y - y - BAND - 6
 	var packs := _section(page, "Packs", y, pack_h, func(): pass)
 	packs.set_meta("cmp", "shop:packs")
 	var opts: Array = s.draft.opts
@@ -71,10 +70,10 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	if choice.shop_new:  # the shop opens, or comes back from one of its screens
 		choice.shop_new = false
 		for i in 4:
-			Juice.pop([sell, shelf, badges, packs][i], i * 0.06, 0.85)
-	if mat.choice != "" and s.draft.shop.shelf.has(mat.choice):  # the item picked, its whole card under the shelf: what it's for
+			Juice.pop([badges, packs, shelf, sell][i], i * 0.06, 0.85)
+	if mat.choice != "" and s.draft.shop.shelf.has(mat.choice):  # the item picked, its whole card over the shelf: what it's for
 		var big := CardPop.side_card(mat.choice, CARD_W, false, 0.0, false, Draft.next_level(s, mat.choice))
-		big.position = Vector2((w - CARD_W) / 2, shelf.position.y + shelf.size.y + 6)
+		big.position = Vector2((w - CARD_W) / 2, shelf.position.y - big.size.y * big.scale.y - 6)
 		big.set_meta("cmp", "shop:card")
 		Juice._ignore_mouse(big)
 		big.mouse_filter = Control.MOUSE_FILTER_STOP
