@@ -1,5 +1,5 @@
 ## The Station Shop on the Display Mat's page (DraftShop, phase "shop"): badges, packs, the parts
-## shelf, selling cards, one under the other (the user, 2026-12-28). Selling and badges open their own screens (MatChoice); an item or
+## shelf, selling and crafting, one under the other (the user, 2026-12-28). Selling, crafting and badges open their own screens (MatChoice); an item or
 ## a pack tapped is picked, and the hub's middle button buys it. Continue goes on (MatChoice.shop_foot).
 class_name MatShop
 
@@ -18,10 +18,10 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	var y := 8.0
 	var can := DraftShop.can_sell(s)
 	var sell: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
-	sell.text = "Sell Items"
+	sell.text = "Sell"
 	sell.font_size = 24
 	sell.position = Vector2(GAP, page.size.y - SELL_H - 14)
-	sell.size = Vector2(w - 2 * GAP, SELL_H)
+	sell.size = Vector2((w - 3 * GAP) / 2, SELL_H)
 	page.add_child(sell)
 	sell.gui_input.connect(func(ev): if Tap.tap(ev):
 		if not can:
@@ -31,6 +31,21 @@ static func fill(page: Control, choice: MatChoice) -> void:
 		Game.draft_do(DraftShop.open_sale))
 	sell.set_meta("cmp", "shop:sell")
 	sell.modulate.a = 1.0 if can else SOLD
+	var craft: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
+	craft.text = "Craft"
+	craft.font_size = 24
+	craft.position = sell.position + Vector2(sell.size.x + GAP, 0)
+	craft.size = sell.size
+	page.add_child(craft)
+	craft.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing:
+		mat.choice = ""
+		if not Game.draft_do(DraftShop.open_craft):
+			mat.show_toast("You need all the parts of an item." if DraftShop.craftable(s, true).is_empty() else "Your deck keeps at least %d cards." % DraftPay.LEAST)
+			return
+		if App.current:
+			App.current.sync_hub())
+	craft.set_meta("cmp", "shop:craft")
+	craft.modulate.a = 1.0 if not DraftShop.craftable(s).is_empty() else SOLD
 	var shelf := _shelf(page, mat, 0)
 	shelf.position.y = sell.position.y - 8 - shelf.size.y
 	# Badges: a tap opens the choice, the one tapped picked.
@@ -69,8 +84,8 @@ static func fill(page: Control, choice: MatChoice) -> void:
 		packs.add_child(tile)
 	if choice.shop_new:  # the shop opens, or comes back from one of its screens
 		choice.shop_new = false
-		for i in 4:
-			Juice.pop([badges, packs, shelf, sell][i], i * 0.06, 0.85)
+		for i in 5:
+			Juice.pop([badges, packs, shelf, sell, craft][i], i * 0.06, 0.85)
 	if mat.choice != "" and s.draft.shop.shelf.has(mat.choice):  # the item picked, its whole card over the shelf: what it's for
 		var big := CardPop.side_card(mat.choice, CARD_W, false, 0.0, false, Draft.next_level(s, mat.choice))
 		big.position = Vector2((w - CARD_W) / 2, shelf.position.y - big.size.y * big.scale.y - 6)

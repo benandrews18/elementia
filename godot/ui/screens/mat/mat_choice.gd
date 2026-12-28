@@ -24,7 +24,7 @@ var shop_new := true  # the Station Shop comes on screen next: its parts pop in
 ## Draft & Craft: 1 of 3 packs or cards to choose, on the mat once
 ## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) in ["pick", "shop", "badges", "galactic", "cards", "sell"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("prize") and not Game.ctx.get("comboLab")
+	return Draft.phase(Game.state) in ["pick", "shop", "badges", "galactic", "cards", "sell", "craft"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("prize") and not Game.ctx.get("comboLab")
 
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
@@ -129,7 +129,7 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {
 ## One of the Station Shop's own screens: its badges, a pack opened from it, the sale.
 static func from_shop() -> bool:
 	var s := Game.state
-	return DraftShop.on(s) and s.draft.shop.station != "" and Draft.phase(s) in ["badges", "galactic", "cards", "sell"] and not s.draft.get("from", {}).get("won")
+	return DraftShop.on(s) and s.draft.shop.station != "" and Draft.phase(s) in ["badges", "galactic", "cards", "sell", "craft"] and not s.draft.get("from", {}).get("won")
 
 
 ## The choices are a station's: under its header, what's held in a bar over the hub.
@@ -193,8 +193,15 @@ func _to_shop() -> void:
 		sale.clear()
 		Game.draft_do(DraftPay.sell, [[]])
 		App.current.draft_flow._draft_next()
+	elif crafting():
+		Game.draft_do(DraftShop.back)
+		App.current.draft_flow._draft_next()
 	else:
 		App.current.draft_flow.draft_skip()
+
+
+func crafting() -> bool:
+	return Draft.phase(Game.state) == "craft" and _draft_cards()
 
 
 func selling() -> bool:
@@ -241,6 +248,9 @@ func take_choice() -> void:
 	if selling():
 		_sell()
 		return
+	if crafting():
+		_craft()
+		return
 	if Draft.phase(Game.state) != "cards":
 		_chosen()
 		return
@@ -255,6 +265,9 @@ static func _places(opt: Variant) -> int:
 func _choice(page: Control) -> void:
 	if selling():
 		_sell_page(page)
+		return
+	if crafting():
+		_craft_page(page)
 		return
 	if shopping():
 		MatShop.fill(page, self)
@@ -820,6 +833,98 @@ func _sold(names: Array) -> void:
 		App.current.draft_flow._draft_next()))
 
 
+# ---- crafting
+
+const CRAFT_GAP := 12.0
+const ARROW := 34.0
+
+## The picked item's trade: its parts on the left, an arrow, the item as it will be. The first of the list to begin with.
+func _craft_page(page: Control) -> void:
+	var all := DraftShop.craftable(Game.state)
+	if not mat.choice in all:
+		mat.choice = all[0]
+	const BAND := 34.0
+	var w := page.size.x - 2 * CRAFT_GAP
+	var band := MatShop.band("Craft", w, BAND)
+	band.position = Vector2(CRAFT_GAP, 8)
+	page.add_child(band)
+	var top := 8 + BAND + 12
+	var h := page.size.y - top - 14
+	var iw := minf(h / mat.card_ratio, w * 0.4)
+	var parts := Mat.direct_items(Catalog.mat_card(mat.choice))
+	var rows := 1 if parts.size() <= 2 else 2
+	var cols := ceili(parts.size() / float(rows))
+	var room := w - iw - ARROW - 16
+	var pw := minf((room - (cols - 1) * 6) / cols, ((h - (rows - 1) * 6) / rows) / (mat.card_ratio if rows == 1 else 1.0))
+	var ph := minf(pw * mat.card_ratio, (h - (rows - 1) * 6) / rows)
+	var left := CRAFT_GAP + (room - cols * pw - (cols - 1) * 6) / 2
+	for i in parts.size():
+		var in_row := mini(cols, parts.size() - i / cols * cols)
+		var c := ItemCard.make(parts[i], {"mini": true, "in_grid": false})
+		c.size = Vector2(pw, ph)
+		c.position = Vector2(left + (cols - in_row) * (pw + 6) / 2 + i % cols * (pw + 6), top + (h - rows * ph - (rows - 1) * 6) / 2 + i / cols * (ph + 6))
+		c.set_meta("cmp", "craft:part:" + parts[i])
+		Juice._ignore_mouse(c)
+		page.add_child(c)
+		var pts := c.get_node_or_null("Badge")
+		if pts:
+			pts.visible = false
+	var arrow := Tok.icon("⬅️", ARROW)
+	arrow.flip_h = true
+	arrow.position = Vector2(CRAFT_GAP + room + 8, top + (h - ARROW) / 2)
+	page.add_child(arrow)
+	var item := ItemCard.make(mat.choice, {"size": true, "level": Draft.next_level(Game.state, mat.choice), "up": Game.state.items.has(mat.choice)})
+	item.size = Vector2(iw, minf(h, iw * mat.card_ratio))
+	item.position = Vector2(CRAFT_GAP + w - iw, top + (h - item.size.y) / 2)
+	item.set_meta("cmp", "craft:item")
+	Juice._ignore_mouse(item)
+	page.add_child(item)
+
+
+## A row of the list tapped: its trade shown.
+func pick_craft(n: String) -> void:
+	if mat.playing or mat.choice == n:
+		return
+	mat.choice = n
+	Sfx.play("pick")
+	mat._redraw()
+	if App.current:
+		App.current.sync_hub()
+
+
+## The parts fly into the item, which bounces and goes to the deck; then the next, or the shop.
+func _craft() -> void:
+	var n := mat.choice
+	var s := Game.state
+	var item := DisplayMatScreen.find_cmp(mat.page, "craft:item")
+	if Juice.on() and item:
+		mat.playing = true
+		Sfx.play("unpick")
+		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		for p in Mat.direct_items(Catalog.mat_card(n)):
+			var c := DisplayMatScreen.find_cmp(mat.page, "craft:part:" + p)
+			c.pivot_offset = c.size / 2
+			tw.tween_property(c, "position", item.position + (item.size - c.size) / 2, 0.35)
+			tw.tween_property(c, "scale", Vector2.ONE * 0.2, 0.35)
+		await tw.finished
+		if not is_instance_valid(item) or not is_same(Game.state, s):
+			return
+		Juice.buzz()
+		Sfx.play("stamp")
+		MatCount.bounce(item, 1.15)
+		await get_tree().create_timer(0.35, false).timeout
+		if not is_instance_valid(item) or not is_same(Game.state, s):
+			return
+		item.reparent(App.current)
+		item.set_meta("flying", true)  # not a window (App.window_open)
+		Juice.to_inventory([item], item.queue_free)
+		mat.playing = false
+	mat.choice = ""
+	Game.draft_do(DraftShop.craft, [n])
+	if App.current:
+		App.current.sync_hub()
+
+
 # ---- the spotlight, the action button, the swap row
 
 ## While they choose (the user, 2026-12-03): all but the mat
@@ -839,7 +944,7 @@ func _spotlight(page: Control) -> Control:
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, head_end), dark)  # the deck's list under it stays lit
 		spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "", "shop": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
+	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "", "craft": "", "shop": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -851,7 +956,7 @@ func _spotlight(page: Control) -> Control:
 			t.text = "Choose a Pack!"
 		else:
 			TierNumeral.in_title(t, "Choose a Tier", Draft.stage(Game.state), "Pack!")
-	t.visible = phase != "sell" and not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it
+	t.visible = not phase in ["sell", "craft"] and not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it
 	spot.add_child(t)
 	mat.body.add_child(spot)
 	mat.body.move_child(spot, page.get_index())  # behind the mat
@@ -1001,11 +1106,12 @@ func _deck_list(y: float) -> void:
 	mat.selected = ""
 	mat._scroll.position = Vector2(0, y)
 	mat._scroll.size = Vector2(mat.size.x, list_end - y)
-	var key := "deck|%d|%d|%s" % [Game.state.items.size(), int(mat.size.x), Game.state.get("ups")]
+	var makes := DraftShop.craftable(Game.state) if crafting() else []
+	var key := "deck|%d|%d|%s|%s" % [Game.state.items.size(), int(mat.size.x), Game.state.get("ups"), makes]
 	if key == mat.inv_key:
 		_lit_rows()
 		return
-	var inv := deck_cards()
+	var inv := makes.map(func(n): return Mat.card(Game.state, n)) if crafting() else deck_cards()
 	if mat.inv_key.begins_with("deck|") and mat.inv_key.get_slice("|", 2) == key.get_slice("|", 2):  # a card taken or upgraded: the other rows stay
 		var looks := inv.map(func(c): return MatInventory.look(c.name))
 		var kept := {}
@@ -1039,6 +1145,9 @@ func _lit_rows() -> void:
 func _lit_row(n: String) -> void:
 	if selling():
 		_ring_row(mat.inv_cards[n], n in sale)
+		return
+	if crafting():
+		_ring_row(mat.inv_cards[n], n == mat.choice)
 		return
 	var pack = null
 	if Draft.phase(Game.state) == "pick":

@@ -188,7 +188,7 @@ func _draw_mat() -> void:
 		var elements := view == "elements"
 		if choosing:  # the choices at the foot, in thumb reach; the deck or badges between the header and them (the user, 2026-12-19)
 			draft.head_end = MatChoice._head_rect(_qm.get_rect()).end.y + 6
-			if Draft.phase(s) == "sell":  # selling picks from the deck: the mat on top, the list under it (the user, 2026-12-19)
+			if Draft.phase(s) in ["sell", "craft"]:  # picked from a list: the mat on top, the list under it (the user, 2026-12-19)
 				y = maxf(y, draft.head_end + 8)
 				draft.list_top = y + room.height + 14 + 12
 				draft.list_end = draft.stock_y() - 6
@@ -320,7 +320,10 @@ func _draw_choosing(y: float) -> void:
 	elif draft.yours():  # the badges held instead of the deck (one to replace when full)
 		draft._swap_row(draft.list_top)
 	else:
-		body.add_child(MatChoice.deck_head(Vector2(0, draft.list_top), size.x))
+		var deck := MatChoice.deck_head(Vector2(0, draft.list_top), size.x)
+		if draft.crafting():
+			deck.text = "You Can Craft  %d" % DraftShop.craftable(s).size()
+		body.add_child(deck)
 		draft._deck_list(draft.list_top + MatChoice.DECK_HEAD)
 	get_tree().create_timer(SLIDE + 0.1).timeout.connect(_page_moved)
 	var spot := draft._spotlight(page)  # this redraw's: find_cmp would find the last one's first, and its title would outlive it
@@ -522,6 +525,9 @@ func on_card_input(ev: InputEvent, name: String) -> void:
 		return
 	if draft.selling():
 		draft.pick_sale(name)
+		return
+	if draft.crafting():
+		draft.pick_craft(name)
 		return
 	if draft._draft_cards() or _plain_list():
 		App.current.show_card(name)

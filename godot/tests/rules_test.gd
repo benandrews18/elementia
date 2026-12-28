@@ -1193,6 +1193,18 @@ func _pack_prices(of: Dictionary) -> void:
 	sh.items.append(two[0])
 	Util.get_or(sh, "ups", {}).erase(two[0])
 	check(DraftShop.buy_part(sh, two[0]) and Mat.level(sh, two[0]) == 1 and sh.elements.is_empty(), "shelf: one owned turns silver")
+	# Crafting: an item's parts traded in for it.
+	var cr: Dictionary = sh.duplicate(true)
+	cr.items = ["Coral Reef", "Glass", "Plastic", "Wire", "Sand", "Water", "Sugar"]
+	cr.ups = {"Glass": 2}
+	DraftShop.back(cr)
+	check(DraftShop.craftable(cr).is_empty() and DraftShop.craftable(cr, true).has("Fiberglass") and not DraftShop.open_craft(cr), "craft: the deck keeps 6 cards")
+	cr.items.append("Clock")
+	check(DraftShop.open_craft(cr) and Draft.phase(cr) == "craft" and not DraftShop.craft(cr, "Battery") and DraftShop.craft(cr, "Fiberglass"), "craft: from the shop, only what every part is there for")
+	check(cr.items.has("Fiberglass") and not cr.items.has("Glass") and not cr.items.has("Plastic") and not cr.ups.has("Glass") and Draft.phase(cr) == "shop" and cr.draft.log[-1].k == "craft", "craft: the parts gone, the item in; nothing more to craft: the shop")
+	cr.items.append_array(["Glass", "Plastic"])
+	check(DraftShop.open_craft(cr) and DraftShop.craft(cr, "Fiberglass") and Mat.level(cr, "Fiberglass") == 1 and cr.items.count("Fiberglass") == 1, "craft: one owned turns silver")
+	check(DraftShop.craftable(cr).all(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE"), "craft: never a capstone")
 	DraftShop.stock(sh, "The Bakery")
 	check(not sh.draft.shop.has("fresh"), "shelf: New stock! once a run")
 	sh.draft.shop.erase("shelf")  # a save from before the shelf
