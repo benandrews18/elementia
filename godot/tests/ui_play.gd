@@ -1217,8 +1217,8 @@ func _draft_gold(app: App) -> void:
 	dm.picks = need.slice(-2)
 	dm.hand.hand_play()
 	var found := func() -> Array: return app.get_children().filter(func(c): return c is CollectionFound and not c.is_queued_for_deletion())
-	check(await _until(func(): return not found.call().is_empty()), "gold: the set is a collection: its window first")
-	found.call()[0].close()
+	if await _until(func(): return not found.call().is_empty() or not dm.playing) and not found.call().is_empty():  # recipes it completes
+		found.call()[0].close()
 	check(await _until(func(): return not dm.playing), "gold: the last 2 played")
 	check(not Game.mat_score().has("goldX"), "gold: no x2 with the button off")
 	s.capsOn = ["Coral Reef"]
@@ -1681,22 +1681,12 @@ func _cards(app: App) -> void:
 		check(ci.size() == 1 and ComboInfo.cards_for("station", Game.ctx.current).size() >= 3, "a tap on a combo chip lists the cards making it")
 		for c in ci:
 			c.queue_free()
-	var trophy := _find_meta(app.panel_node, "hand:collections")
-	if trophy:
-		Tap._down = null
-		trophy.gui_input.emit(_release())
-		check(open.call(CollectionsWindow).size() == 1, "the Inventory's 🏆 opens Collections")
-		var away := _find_meta(open.call(CollectionsWindow)[0], "coll:away")
-		check(away != null and away.position.distance_to(app.local_rect(trophy.get_global_rect()).position) < 1, "its star stays over the window, to put it away")
-		for c in open.call(CollectionsWindow):
-			c.queue_free()
-	else:
-		check(false, "the Inventory's 🏆 is there")
+	check(_find_meta(app.panel_node, "hand:collections") == null, "no Collections button while they're out of the game")
 	# As at a challenge (the user, 2026-12-03): the view buttons, the filter and
-	# "?" in a row under the mat; Collections in the bottom-left corner.
+	# "?" in a row under the mat.
 	var dmi := app.panel_node as DisplayMatScreen
-	check(_find_meta(dmi, "tab:Elements").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "hand:lab").position.y == _find_meta(dmi, "btn:rules").position.y and trophy.position.x < 20 and trophy.position.y > dmi._scroll.position.y and _find_meta(dmi, "inv:filter").position.y == _find_meta(dmi, "inv:listview").position.y,
-		"as at a challenge: the views, the Combo Lab and ? in a row under the mat, Collections and the filter in the corners")
+	check(_find_meta(dmi, "tab:Elements").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "hand:lab").position.y == _find_meta(dmi, "btn:rules").position.y and _find_meta(dmi, "inv:filter").position.y == _find_meta(dmi, "inv:listview").position.y,
+		"as at a challenge: the views, the Combo Lab and ? in a row under the mat, the filter in the corner")
 	dmi.inventory.flush()
 	var shown_n: int = dmi.inv_cards.size()
 	_find_meta(dmi, "inv:filter").gui_input.emit(_release())
@@ -1946,6 +1936,7 @@ func _items(app: App) -> void:
 ## from the title screen a clue costs Stars and opens as a gift; Combo Lab
 ## swaps in a sandbox run and Exit puts the real one back, unsaved.
 func _collections(app: App) -> void:
+	Mat.collections_on = true  # out of the game for now, kept working
 	for c in app.get_children().slice(app.hub.get_index() + 1):
 		if c is Control:
 			c.queue_free()
@@ -2004,6 +1995,7 @@ func _collections(app: App) -> void:
 	ldm.on_card_input(_release(), it)
 	app.lab_flow.close_combo_lab()
 	check(Game.state == real and app.hub.visible and not Game.ctx.get("comboLab", false), "Exit puts the real run back")
+	Mat.collections_on = false
 	# The Challenge Test (card playing, tried in the lab): a copy of the run at
 	# the picked check, a hand to play; Lock In goes back to the lab.
 	var real_mat: Array = real.mat.duplicate()
@@ -2139,7 +2131,7 @@ func _collections(app: App) -> void:
 	check(top.call(CollectionFound).is_empty(), "the recipe's window went by itself, no second one")
 	# A recipe and a new station set in one window; recipes alone: it goes by itself.
 	var bulb := {"id": "recipe:Light Bulb", "name": "Light Bulb", "items": col.items, "bonus": 10.0}
-	var bakery: Dictionary = Mat.collections().filter(func(c): return c.id == "bakery-complete")[0]
+	var bakery: Dictionary = Mat.collections(true).filter(func(c): return c.id == "bakery-complete")[0]
 	Progress.prefs.everUnlockedMatCollections = []
 	var cf := CollectionFound.show_on(app, [bakery, bulb])
 	await get_tree().process_frame
@@ -2263,7 +2255,7 @@ func _collections(app: App) -> void:
 	var row_y: float = _find_meta(dm, "tab:Display Mat").position.y
 	check(_find_meta(dm, "hand:collections") == null and _find_meta(dm, "hand:deck").position.y == row_y and _find_meta(dm, "hand:deck").position.x > dm.size.x / 2, "the hand: the deck across from the view buttons, no Collections")
 	dm.browse(true)
-	check(_find_meta(dm, "hand:collections") != null and _find_meta(dm, "hand:deck").position.y == row_y, "the deck's list: Collections, and the way back where the deck was")
+	check(_find_meta(dm, "hand:collections") == null and _find_meta(dm, "hand:deck").position.y == row_y, "the deck's list: no Collections, the way back where the deck was")
 	dm.browse(false)
 	# Element draws on the mat's Elements tab; Convert works as ever.
 	var esym := ""

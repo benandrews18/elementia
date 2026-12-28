@@ -84,7 +84,7 @@ static var _goals := {}  # capstone -> that set's cards
 
 static func goal(name: String) -> Array:
 	if not _goals.has(name):
-		var of := Mat.collections().filter(func(c): return Mat.station_of(c) == Catalog.entry(name).station)
+		var of := Mat.collections(true).filter(func(c): return Mat.station_of(c) == Catalog.entry(name).station)
 		_goals[name] = [] if of.is_empty() else of[0].items
 	return _goals[name]
 

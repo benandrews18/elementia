@@ -873,6 +873,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 			app.mouse.coach(3, "Every visit you roll the station's dice. Tap [b]Roll[/b]!", app.hub.button("home"), false, false)
 		"layouts", "coll_run", "coll_menu", "clue_box", "clue_card":  # from tests/fixtures/collections_prefs.json
+			Mat.collections_on = true
 			Progress.prefs.merge(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/collections_prefs.json")), true)
 			match state:
 				"layouts":  # the Combo Lab's (the run's mat is locked in)
@@ -1009,7 +1010,7 @@ func _ready() -> void:
 			var su0: String = Data.t("ELEMENT_SUIT_LABEL").keys()[0]
 			(app.panel_node as DisplayMatScreen).hand._together_banner({"combos": [{"kind": "station", "name": st0, "k": 4},
 				{"kind": "component", "name": "Steel", "k": 3}, {"kind": "suit", "name": su0, "k": 10}],
-				"complete": ["Bridge"], "cols": [Mat.collections()[0]]})
+				"complete": ["Bridge"], "cols": [Mat.collections(true)[0]]})
 			await get_tree().create_timer(1.0).timeout
 		"made_new", "made_many", "made_known":  # the recipes and station sets a play completed
 			app.lab_flow.open_combo_lab()
@@ -1020,7 +1021,7 @@ func _ready() -> void:
 			var on: Array = {"made_new": ["Tree", "Water", "Tools"], "made_known": ["Tree", "Water", "Sugar"], "made_many": ["Glass", "Wire", "Battery", "Light Bulb", "Tree", "Tools", "Water", "Dough", "Apple", "Furnace", "Clock"]}[state].map(func(n): return Catalog.mat_card(n))
 			var cols := Mat.recipes_in(on, Mat.score(on, {"visits": 12, "items": []}, {}))
 			if state == "made_new":
-				cols += Mat.collections().filter(func(c): return c.id == "old-growth-complete")
+				cols += Mat.collections(true).filter(func(c): return c.id == "old-growth-complete")
 			Progress.prefs.everUnlockedMatCollections = []
 			CollectionFound.show_on(app, cols)
 			await get_tree().create_timer(0.7 if state == "made_known" else 2.0).timeout

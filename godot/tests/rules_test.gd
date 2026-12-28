@@ -315,6 +315,16 @@ func _craft_and_pins() -> void:
 			s.elements[el] = Catalog.count(s, el) + 5
 	check(not Game.craft(costly), "%s: craft() refuses without paying its suit cost" % costly)
 
+	# Off for now: a whole station set on the mat scores no bonus, is no find, has no trophy.
+	var whole: Array = Mat.collections(true).filter(func(c): return c.id == "bakery-complete")[0].items
+	s = fresh()
+	s.visits = 19
+	s.items = whole.duplicate()
+	s.mat = whole.duplicate()
+	var off: Dictionary = Mat.score(whole.map(func(n): return Mat.card(s, n)), s, {})
+	check(off.cols.is_empty() and Progress.undiscovered_on_mat().is_empty() and not Trophies.all().any(func(t): return t.id.begins_with("collections")), "collections: out of the game")
+	Mat.collections_on = true
+	check(Mat.score(whole.map(func(n): return Mat.card(s, n)), s, {}).total > off.total, "collections: back with the switch")
 	var sets := Mat.collections().map(Mat.station_of).filter(func(st): return st != "")
 	check(sets.size() == 8 and Mat.collections().size() == 8 and Data.t("STATION_BG").keys().all(func(st): return sets.has(st)), "each station has its Complete collection")
 
@@ -333,6 +343,7 @@ func _craft_and_pins() -> void:
 	var clues := Progress.buy_clues(5)
 	check(clues.size() == 2 and Progress.prefs.stars == 1, "two clues bought with the Stars there were")
 	check(clues.all(func(c): return not c.c.id == col.id), "clues are for hidden collections")
+	Mat.collections_on = false
 
 	# Saved layouts
 	Progress.prefs.savedMatLayouts = []
@@ -649,9 +660,10 @@ func _draft_tests() -> void:
 			var dealt := []
 			for p in sp:
 				dealt.append_array(p.cards)
-			var sets: Array = Mat.collections(true).filter(func(c): return Data.t("DRAFT_START_SETS")[st].has(c.id))
-			if sets.size() != 2 or not sets.any(func(c): return c.items.all(func(n): return dealt.has(n))):
-				check(false, "draft: %s's starting packs hold one of its collections: %s" % [st, dealt])
+			var twos: Array = dealt.filter(func(n): return Data.t("ITEM_TIER")[n] != "MATERIAL")
+			if twos.size() != DraftPacks.START_TWOS or not Catalog.mat_card(sp[0].cards[0]).stations.has(st) or dealt.any(func(n): return dealt.count(n) > 1) \
+					or twos.any(func(n): return Data.t("ITEM_TIER")[n] != "COMPONENT" or Catalog.mat_card(n).points > DraftPacks.FIRST_MOST and n != "Building"):
+				check(false, "draft: %s's starting packs: tier 1 and 2 low tier 2 cards, one its own: %s" % [st, dealt])
 	check(DraftPacks.start_packs(ds, "The City").any(func(p): return p.kind == "station" and p.cards.has("Building")), "draft: The City's starting pack holds a Building (the user, 2026-12-20)")
 	ds.draft.opts = ["Coral Reef", "Robot", "Homestead"]
 	check(not Draft.begin(ds, "Fruit Cake") and Draft.begin(ds, "Coral Reef") and ds.items == ["Coral Reef"]
@@ -1774,8 +1786,10 @@ func _badge_tests() -> void:
 	check(more.call("rush_hour", full) and more.call("sugar_rush", full), "badges: Rush Hour and Sugar Rush, a full mat")
 	var stacks: Dictionary = base.merged({"mat": t1s.slice(0, 6), "items": t1s.slice(0, 6), "matPlays": [t1s.slice(0, 6)]}, true)
 	check(more.call("under_pressure", stacks), "badges: Under Pressure, 3 full stacks")
-	var col: Array = Mat.collections(true)[0].items
+	Mat.collections_on = true
+	var col: Array = Mat.collections()[0].items
 	check(more.call("grand_opening", base.merged({"mat": col, "items": col, "matPlays": [col]}, true)), "badges: Grand Opening, a collection")
+	Mat.collections_on = false
 	var ruled: Dictionary = base.merged({"order": {"id": "lowBranches", "p": "Old Growth Forest", "round": Draft.round_of(4)}}, true)
 	check(more.call("building_permit", ruled), "badges: Building Permit, one card free of the rule")
 	check(Mat.card(base.merged({"draft": {"badges": ["prize_crop"]}}, true), mat[4]).points == row.call(mat[4]).points * 3, "badges: Prize Crop, silver x3")

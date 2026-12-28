@@ -883,7 +883,7 @@ Unchanged: hand size, plays per challenge, capstone abilities, the run ending th
 
 Length (`you_sim`, 24 runs with the user's habits, 2026-12-20): about 17 challenges, 11 for the fastest, 30 for the slowest (Ecosystem); their own runs were 12-22.
 
-**The opening's collection (still so after the named collections went, 2026-12-27; the user, 2026-12-21, after the Fruit Cake run P27SW8):** every station's 4 opening packs always hold one whole collection, 1 of 2 a station (`DRAFT_START_SETS`), spread over the packs whose icon its cards show. Collections whose cards share a station, suit or part: played together they count twice. The best 4 cards of a typical opening, before -> after: Ocean 324 -> 440, Power Plant 350 -> 350, Greenhouse 252 -> 290, Deep Mine 413 -> 495, Old Growth 243 -> 396, Bakery 413 -> 455, City 220 -> 322, Observatory 348 -> 348. No new collections needed.
+**The opening packs (the user, 2026-12-28; before: one whole collection of the station's):** 4 packs of 3: the station's own, one of each of its two colours, one colour again. Tier 1 cards but for 2 tier 2 ones of 10 points: 1 of the station's own (The City's: the Building, for Metropolis' Rent), 1 from any of the packs (`DraftPacks.start_packs`).
 
 ### F15. Buying: packs with a price and the Station Shop (the user, 2026-12-25)
 

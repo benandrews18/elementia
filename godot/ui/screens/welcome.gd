@@ -32,7 +32,7 @@ func _ready() -> void:
 	$Gear.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.open_settings())
 	$Actions/Continue.gui_input.connect(func(ev): if Tap.tap(ev): _continue())
 	$Actions/NewGame.gui_input.connect(func(ev): if Tap.tap(ev): _new_game())
-	for d in DOCK:
+	for d in DOCK.filter(func(d): return d[0] != "collections" or Mat.collections_on):
 		$Dock/Buttons.add_child(_dock_button(d[0], d[1], d[2]))
 	_show_save()
 	resized.connect(_layout)

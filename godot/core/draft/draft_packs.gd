@@ -8,45 +8,33 @@ class_name DraftPacks
 const PACK := 3  # cards in a pack
 const OFFER := [2, 2, 3]  # packs on offer in the run's early, middle and late stage (Draft.stage)
 const START := 4  # packs a run opens with: 12 cards, more than a hand (the user, 2026-12-18; was 2)
-const ITEM_MOST := 12  # points: the most an item pack's tier 2 cards have (every station has an item then)
+const START_TWOS := 2  # tier 2 cards among them, of FIRST_MOST points at most; the rest is tier 1 (the user, 2026-12-28)
 
 
-## The deck's first START packs, each with its cards: tier I, of two of the
-## station's colours, the station itself and a tier 1 item found there that
-## other cards need (that pack holds the item and cards made with it). Among
-## them always one whole collection of the station's (DRAFT_START_SETS; the user, 2026-12-21).
+## The deck's first START packs, each with its cards: the station's own, one of each of its two colours,
+## and one colour again. Tier 1 but for START_TWOS tier 2 cards: one of the station's (The City's: DRAFT_START_CARDS),
+## the other in any of the packs.
 static func start_packs(s: Dictionary, station: String) -> Array:
-	var kinds: Array = Data.t("DRAFT_PACK_SUITS")[station].map(func(su): return {"kind": "suit", "name": su})
-	kinds.append({"kind": "station", "name": station})
-	var common := pool(s, ["MATERIAL"], station).filter(func(n): return pack_pool(s, {"kind": "item", "name": n}, 1).size() >= PACK)
-	if not common.is_empty():
-		kinds.append({"kind": "item", "name": Rng.pick(common)})
-	var of: String = Rng.pick(Data.t("DRAFT_START_SETS")[station])
-	var whole: Array = Mat.collections(true).filter(func(c): return c.id == of)[0].items
-	var out := []
+	var colours: Array = Hand._shuffled(Data.t("DRAFT_PACK_SUITS")[station])
+	var out: Array = [{"kind": "station", "name": station, "cards": []}]
+	for su in colours + [Rng.pick(colours)]:
+		out.append({"kind": "suit", "name": su, "cards": []})
 	var own: Array = s.items
 	s.items = own.duplicate()
-	var order: Array = Hand._shuffled(kinds) + Hand._shuffled(kinds)  # a kind can come twice: none of the same cards
-	if Data.t("DRAFT_START_CARDS").has(station):  # its given card's pack always among them (a kind could otherwise be left out)
-		order.push_front({"kind": "station", "name": station})
-	for k in order:
-		var p: Dictionary = k.duplicate()
-		if out.size() == START or pack_pool(s, p, 1).size() < PACK or p.kind == "item" and s.items.has(p.name):
-			continue
-		p.cards = [p.name] if p.kind == "item" else []
-		var given: String = Data.t("DRAFT_START_CARDS").get(p.name, "") if p.kind == "station" else ""
-		if given != "" and not s.items.has(given):  # The City's: a Building for Metropolis' Rent from the start (the user, 2026-12-20)
-			p.cards = [given]
-		s.items.append_array(p.cards)
-		var fits := pack_pool(s, p, 1)
-		for n in whole:
-			if p.cards.size() < PACK and fits.has(n) and not s.items.has(n):
-				p.cards.append(n)
-				s.items.append(n)
-		var more: Array = draw_cards(s, p, 1, PACK - p.cards.size(), false) if p.cards.size() < PACK else []
-		s.items.append_array(more)  # the second has none of the first's
-		p.cards.append_array(more)
-		out.append(p)
+	var add := func(p: Dictionary, n: String) -> void:
+		p.cards.append(n)
+		s.items.append(n)
+	var low := func(p: Dictionary, tier: String) -> Array:  # not dealt yet
+		return pack_pool(s, p, 1).filter(func(n): return Data.t("ITEM_TIER")[n] == tier)
+	var given: String = Data.t("DRAFT_START_CARDS").get(station, "")
+	add.call(out[0], given if given != "" else Rng.pick(low.call(out[0], "COMPONENT")))
+	for i in START_TWOS - 1:
+		var p: Dictionary = Rng.pick(out.filter(func(x): return not low.call(x, "COMPONENT").is_empty()))
+		add.call(p, Rng.pick(low.call(p, "COMPONENT")))
+	for p in out:
+		var ones: Array = Hand._shuffled(low.call(p, "MATERIAL"))
+		for n in ones.slice(0, PACK - p.cards.size()):
+			add.call(p, n)
 	s.items = own
 	return out
 
@@ -85,7 +73,7 @@ static func shows(name: String, pack: Dictionary) -> bool:
 			return card.stations.has(pack.name)
 		"suit":
 			return card.pips.has(pack.name) or Data.t("ITEM_TIER")[name] == "MATERIAL" and card.stations.any(func(st): return Data.t("DRAFT_PACK_SUITS")[st].has(pack.name))
-	return name == pack.name or Mat.direct_items(card).has(pack.name)  # an item's: a starting pack
+	return name == pack.name or Mat.direct_items(card).has(pack.name)  # an item's: a starting pack of an older save
 
 
 ## A deck card that shares the pack's own icon (the user, 2026-12-10): its
@@ -120,8 +108,7 @@ static func pack_pool(s: Dictionary, pack: Dictionary, tier: int, owned := false
 		return []
 	if tier == 3:
 		return _tier3_pool(s, pack).filter(func(n): return owned or not s.items.has(n))
-	return pool(s, PLAIN, "", owned).filter(func(n): return shows(n, pack) \
-		and (open_at(n, tier) or pack.kind == "item" and Data.t("ITEM_TIER")[n] == "COMPONENT" and Catalog.mat_card(n).points <= ITEM_MOST))
+	return pool(s, PLAIN, "", owned).filter(func(n): return shows(n, pack) and open_at(n, tier))
 
 
 ## A station short of tier 3 cards (Old Growth Forest has 1, Greenhouse 2): its tier 2 cards of
@@ -246,8 +233,8 @@ static func rare_ok(n: String) -> bool:
 	return not Data.t("DRAFT_RARE").has(n) or Rng.next() < float(Data.t("DRAFT_RARE")[n])
 
 
-static func draw_cards(s: Dictionary, pack: Dictionary, tier: int, n: int, owned := true) -> Array:
-	var all := pack_pool(s, pack, tier, owned).filter(rare_ok)
+static func draw_cards(s: Dictionary, pack: Dictionary, tier: int, n: int) -> Array:
+	var all := pack_pool(s, pack, tier, true).filter(rare_ok)
 	var left := all.filter(func(n): return not s.items.has(n) or Rng.next() < OWNED_ODDS)
 	if left.size() < n:  # owned ones skipped: back in, so a pack stays full
 		for c in all:

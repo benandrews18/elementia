@@ -2,6 +2,9 @@
 ## into slots, combos, collections and the score. `cards` are MAT_CARD rows.
 class_name Mat
 
+## Collections are out of the game for now (the user, 2026-12-28): none score, none are found, no button,
+## window or trophy. True brings them all back (the tests of them do).
+static var collections_on := false
 static var _collections: Array  # MAT_COLLECTIONS: the raw list minus any with a missing card
 static var _sets: Array  # collections()
 static var _recipes := {}  # item -> its item parts, those with RECIPE_PARTS or more
@@ -334,9 +337,11 @@ static func recipes_in(cards: Array, sc: Dictionary) -> Array:
 
 
 ## The collections in the game: each station's whole set. all: the named ones too (Fruits, Bedrock...), out of
-## the game since 2026-12-27 (recipes pay instead) but kept in the data: opening packs and an old challenge use them.
+## the game since 2026-12-27 (recipes pay instead) but kept in the data: gold capstones and an old challenge use them.
 static func collections(all := false) -> Array:
 	if not all:
+		if not collections_on:
+			return []
 		if _sets.is_empty():
 			_sets = collections(true).filter(func(c): return station_of(c) != "")
 		return _sets

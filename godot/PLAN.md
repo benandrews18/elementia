@@ -49,15 +49,15 @@ One step at a time, in this order. "Found" is what the code does today.
 
 ### Recipes instead of collections (the user's go, 2026-12-27)
 
-1. **The swap:** built 2026-12-27, every mode (rules: "Decisions"). The named collections are hidden, not deleted: `Mat.collections(true)`.
+1. **The swap:** built 2026-12-27, every mode (rules: "Decisions"). **Collections are off altogether for now** (the user, 2026-12-28), the 8 station sets too: `Mat.collections_on`, true brings back their points, window, button and trophies (`Mat.collections(true)`: all of them in the data). Gold capstones still need their station's whole set: asked the user.
 2. **Recipes the player can hunt** (researched 2026-12-27: `playtests/2026-12-27_recipes.md`; the 4th late pack felt forced to the user, 2026-12-28; **recipes stay as they are**, the user: carefully balanced in Classic).
    - The parts shelf: built 2026-12-28 (MECHANICS.md "F15").
-   - Craft: built 2026-12-28 (MECHANICS.md "F15"). **Open: the opening packs, tier 1 only** (the user's idea, 2026-12-28; waits for the go). Of 640 openings today 36% have all the parts of a 20+ point tier 3 item. Compared in the engine (`tests/sims/openings.tscn`, 20 decks a capstone, the best display from 8 random cards, no button): median now / tier 1 only: Coral Reef 144/117, Robot 86/129, Homestead 60/58, Maglev Train 105/111, Ecosystem 99/153, Fruit Cake 90/90, Metropolis 120/135, Space Station 50/82. So none needs a tier 2 card. To settle with it: the starting whole collections that hold tier 2 cards (`DRAFT_START_SETS`: fruits, water-cycle, road-trip, closed-circuit, bedtime, lab-bench) and The City's Building.
+   - Craft: built 2026-12-28 (MECHANICS.md "F15").
+   - The opening packs: tier 1 but for 2 tier 2 cards: built 2026-12-28. To watch: the first challenges (`tests/sims/openings.tscn`: Homestead opens weakest, about 50-60 from a typical first display).
    - Parked: 6 fixed + 6 random starter cards per capstone, late Tier II packs, a free tier 2 card.
    - The brief: packs, how often they come, how cards appear, and recipes that
    are bottlenecks, impossible or too hard may all change. Never by forcing it: see "Decisions". Wanted: tier 1 and about 10-point tier 2
    recipes early, about 20 points in the middle, tier 3 as a reliable end-game strategy for a player who knows what to look for.
-   Open with it: the opening packs still hold one whole hidden collection (`DRAFT_START_SETS`, 2026-12-21).
 
 ### The animation overhaul (asked 2026-12-26)
 
@@ -226,6 +226,8 @@ trip, the house rules and the glossary.
 ## Decisions
 
 - 2026-12-28 (the user): the Station Shop sells parts: as many as the player can pay for, any 1 element for tier 1, their own for tier 2 (from challenge 7); an owned one turns silver or gold. At a station the elements held are a bar in the middle over the hub, the same place and size on all its screens; Back at its left, Classic's Convert button at its right, each in a place kept free; Continue is the hub's Draw button there (greyed on the shop's own screens), the middle one only buys; no Collections button there. The shop from the top: badges, packs, parts, Sell and Craft.
+- 2026-12-28 (the user): **collections are out of the game for now**, in every mode: no points for them on the mat.
+- 2026-12-28 (the user): **the opening packs** are tier 1 cards but for 1 or 2 low tier 2 ones (about 10 points) per capstone; Metropolis always gets its Building. Built as 2 each: 1 of the capstone's own station, 1 from any of the packs. Replaces the opening's whole collection (2026-12-21).
 - 2026-12-28 (the user): **Craft** at any Station Shop: with all the parts of an item in the deck, pay the elements on its card; the parts stay. Never capped by tier or challenge: whoever has the parts can make it. On Classic's Crafting Bench. (Replaces the same day's first version: parts traded in, free.) Claude's details: recipes of 2 parts or more, any station's items, a tier 1 item (no elements on its card) costs any 1, an owned item is upgraded.
 - 2026-12-27 (the user): **never force the packs.** Cards on offer are not picked because the player needs them: no guaranteed recipe, no "always one that fits". Make recipes huntable by what packs hold, how often they come, how cards appear, and the recipes themselves. Changes there need data first.
 - 2026-12-27 (the user): recipes instead of named collections, every mode. A recipe whose parts are all displayed pays its item's points, with or without the item there; with it, the item scores x2 as before. The window after a play shows the recipes it completed. Only the 8 "<Station> Complete" sets stay; Grand Opening and the Collector challenge aren't offered any more. No "!" on the Collections button. Claude's details: without the item, at least 2 of its parts must be displayed (one Furnace would finish four), and items still locked don't count.
@@ -480,6 +482,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-28: collections off (`Mat.collections_on`; the goldens re-recorded), the opening packs (`DraftPacks.start_packs`, `START_TWOS`; `DRAFT_START_SETS` and the item packs gone).
 - 2026-12-28: Continue in the hub (`HubBar.SHOP`, `MatChoice.leave_shop`), Convert by the stock bar (`shop_foot`).
 - 2026-12-28: Craft costs the card's elements and keeps the parts, on Classic's bench (`MatChoice._bench`: `StationScreen.drawer` with a `ShopRow`, its `price` set).
 - 2026-12-28: Craft (`DraftShop.craftable`, `craft`, phase "craft").

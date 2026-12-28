@@ -187,7 +187,7 @@ func _flip_view() -> void:
 ## Collections, in the bottom-left corner: with the item or deck list, not over the hand.
 ## Not at a station's shop (the user, 2026-12-28).
 func _show_collections() -> void:
-	if not mat.draft.at_station():
+	if Mat.collections_on and not mat.draft.at_station():
 		mat.put(_collections, Vector2(3, mat.size.y - mat.hub_h - 6 - DisplayMatScreen.CORNER))
 
 
