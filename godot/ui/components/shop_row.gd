@@ -3,6 +3,8 @@
 ## outlined chips, items as icons, joined by "+", a tick on what you have),
 ## and the Craft button at the right; the pin hangs off the top-left corner.
 ## The Crafting Bench shows one; the list view a column of them.
+## On a bench over the hub (hub_craft) the parts lead by an arrow to the item, big on the right, and there
+## is no Craft button: the hub's middle one crafts (App.bench_row()).
 class_name ShopRow
 extends Control
 
@@ -21,6 +23,9 @@ var entry: Dictionary
 var on_craft: Callable
 var on_pin: Callable
 var price = null  # Draft & Craft's, {suit: n} (DraftPay): set, it's a card crafted into the deck, one owned upgraded
+var hub_craft := false
+var can := false  # it can be crafted now
+var _room := 0.0  # where the name's line and the recipe end
 var plain := false  # the Inventory's row: no have/missing marks
 
 
@@ -41,7 +46,7 @@ func _ready() -> void:
 	var draft: bool = price != null
 	var owned: bool = s.items.has(e.name) and not draft
 	var lacks: Array = DraftPay.lacks(s, price) if draft else []
-	var can: bool = lacks.is_empty() if draft else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
+	can = lacks.is_empty() if draft else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
 	set_meta("cmp", "row:" + e.name)
 	if owned:
 		$IconBox.modulate.a = 0.62
@@ -49,6 +54,19 @@ func _ready() -> void:
 	$IconBox/Icon.material = Tok.outline(72)
 	_opens_card($IconBox, e.name)  # the picture and the component icons open the full card (the user, 2026-11-26)
 	var name_l: Label = $Name
+	var left := name_l.position.x
+	_room = $Craft.position.x if not owned else size.x - 12
+	if hub_craft:
+		left = LEFT
+		$IconBox.scale = Vector2.ONE * MADE / 72
+		$IconBox.position = Vector2(size.x - MADE - 6, (H - MADE) / 2 + 4)
+		name_l.position.x = left
+		_room = $IconBox.position.x
+		var arrow := Tok.icon("⬅️", ARROW)
+		arrow.flip_h = true
+		arrow.position = Vector2(_room - ARROW - 8, 50)
+		arrow.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(arrow)
 	name_l.text = e.name
 	# Suit-cost badges after the name: lit while the surplus covers them.
 	var x := name_l.position.x + name_l.get_theme_font("font").get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_l.get_theme_font_size("font_size")).x + 12
@@ -80,17 +98,20 @@ func _ready() -> void:
 		var g := Tok.icon("suitdisc:" + su, 28)  # the card's suit disc (the user, 2026-11-28); short of it: grey
 		if not lit:
 			g.material = Tok.grey()
+			b.set_meta("short", true)
 		b.add_child(g)
 		$Badges.add_child(b)
 		x += 32
-	var fit := minf(1.0, ($Craft.position.x - 6 - x0) / maxf(1.0, x - 4 - x0)) if not owned else 1.0
-	$Badges.scale = Vector2(fit, fit)  # never under Craft (Ecosystem's three)
+	var fit := minf(1.0, (_room - 6 - x0) / maxf(1.0, x - 4 - x0)) if not owned else 1.0
+	$Badges.scale = Vector2(fit, fit)  # never under Craft or the item (Ecosystem's three)
 	$Badges.position = Vector2(x0, 20) * (1.0 - fit)
-	_recipe(Vector2(88, 53))
+	if hub_craft:
+		_room -= ARROW + 8
+	_recipe(Vector2(left, 53))
 	# Craft (centred down the right edge), or the owned tick.
 	var btn: Label = $Craft
 	btn.set_meta("cmp", "craft:" + e.name)
-	btn.visible = not owned
+	btn.visible = not owned and not hub_craft
 	# The pill buttons' 3D green with its gold rim (the user, 2026-11-28: not flat); greyed when it can't craft
 	btn.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	var pill: NineSlice = Tok.make("res://ui/pieces/pill_button.tscn")
@@ -143,6 +164,21 @@ func _ready() -> void:
 	pin.gui_input.connect(func(ev): if Tap.tap(ev): on_pin.call(e.name))
 
 
+const LEFT := 10.0
+const MADE := 84.0
+const ARROW := 32.0
+
+## The hub's Craft. It can't be made yet: what's missing bounces.
+func craft() -> void:
+	if can:
+		on_craft.call(entry.name, _tax_anchor($Craft))
+		return
+	Sfx.play("unpick")
+	for c: Control in $Recipe.get_children() + $Badges.get_children():
+		if c.has_meta("short"):
+			Juice.pop(c, 0.0, 1.35)
+
+
 ## What a suit cost's picker points at (the user, 2026-11-23): the row's
 ## suit badges, why it asks; the Craft button when there are none.
 func _tax_anchor(btn: Control) -> Rect2:
@@ -175,10 +211,11 @@ func _recipe_rows(els: Array, n: Dictionary, at: Vector2) -> void:
 		chip.set_meta("part", sym)
 		if not have:
 			chip.set_meta("cmp", "need:" + sym)
+			chip.set_meta("short", true)
 			chip.mouse_filter = MOUSE_FILTER_STOP
 			chip.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.open_convert(sym, entry.name))
 		$Recipe.add_child(chip)
-	var room: float = ($Craft.position.x if $Craft.visible else size.x - 12) - 8 - at.x
+	var room := _room - 8 - at.x
 	var k := minf(1.0, room / (ROW_OF * cw + (ROW_OF - 1) * gap))
 	$Recipe.scale = Vector2(k, k)
 	$Recipe.position = Vector2(at.x, top) * (1.0 - k)  # shrinks toward its top-left
@@ -252,6 +289,7 @@ func _recipe(at: Vector2) -> void:
 			if not have:  # .tok.el.need: a tap opens Convert with it on the To side
 				var sym: String = r.name
 				chip.set_meta("cmp", "need:" + sym)
+				chip.set_meta("short", true)
 				chip.mouse_filter = MOUSE_FILTER_STOP
 				chip.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.open_convert(sym, e.name))
 			if not have and convertible > 0:  # "Convert could cover this"
@@ -270,6 +308,8 @@ func _recipe(at: Vector2) -> void:
 			item_ic.position = Vector2(x, at.y)
 			item_ic.material = Tok.outline(26.0 * 1.5 / 1.0)  # 1px black outline
 			_opens_card(item_ic, r.name)
+			if not have:
+				item_ic.set_meta("short", true)
 			$Recipe.add_child(item_ic)
 			var left := Game.uses_left(r.name)
 			if left >= 0:  # Hard Mode: uses left under the part (the user, 2026-11-29), no owned tick (most important here)
@@ -283,7 +323,7 @@ func _recipe(at: Vector2) -> void:
 			$Recipe.add_child(t)
 		x += w
 	# Never under the Craft button (the user, 2026-11-23): a long recipe shrinks to fit beside it.
-	var room: float = ($Craft.position.x if $Craft.visible else size.x - 12) - 8 - at.x
+	var room := _room - 8 - at.x
 	var k := minf(1.3, room / maxf(1.0, x - at.x))  # and grows into the bench's room (the user, 2026-11-28)
 	$Recipe.scale = Vector2(k, k)
 	$Recipe.position = at * (1.0 - k) + Vector2(0, 13 * (1.0 - k))  # shrinks toward its start, kept on the line's middle

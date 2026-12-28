@@ -413,8 +413,8 @@ func _draft_sells(app: App) -> void:
 	of.erase("Wire")
 	of.push_front("Wire")  # tier 1: its own station gives 1 of its elements
 	var tap := func(n: String): _find_meta(dm, "inv:" + n).gui_input.emit(_release())
-	tap.call(s.items[0])  # the capstone, on top of the list
-	check(Mat.is_capstone(Mat.card(s, s.items[0])) and dm.draft.sale.is_empty() and is_instance_valid(dm.toast), "sell: never the capstone")
+	dm.inventory.flush()
+	check(Mat.is_capstone(Mat.card(s, s.items[0])) and _find_meta(dm, "inv:" + s.items[0]) == null and dm.inv_cards.size() == 7, "sell: never the capstone")
 	var pays := DraftPay.sale(s, [of[0]])
 	tap.call(of[0])
 	await get_tree().process_frame
@@ -429,7 +429,7 @@ func _draft_sells(app: App) -> void:
 	var had: float = s.elements.values().reduce(func(a, b): return a + b, 0.0)
 	s.draft.unmapped = true  # as after a station: the map comes after the shop
 	app.on_hub("home")
-	check(s.items.has(of[0]) and is_instance_valid(dm.draft._payout), "sell: the cards shrink away first, the Payout bounces")
+	check(s.items.has(of[0]) and is_instance_valid(dm.draft.payout), "sell: the cards shrink away first, the Payout bounces")
 	await _until(func(): return not s.items.has(of[0]))
 	check(not s.items.has(of[0]) and s.elements.values().reduce(func(a, b): return a + b, 0.0) == had + pays.values()[0], "sell: sold, its elements in")
 	app.on_hub("home")  # a second tap does nothing
@@ -693,7 +693,7 @@ func _draft(app: App) -> void:
 			await get_tree().process_frame
 			check(Game.state.elements.values().reduce(func(a, b): return a + b, 0.0) == had and int(Game.state.emptyElements) == 0 and Game.state.draft.opts != shown and _find_meta(app.panel_node, "choice:" + Game.state.draft.opts[0]) != null, "draft 1: rerolled for a ? element, other cards on the mat")
 			check(_find_meta(app.panel_node, "choice:reroll") == null, "draft 1: once a choice")
-			check(_find_meta(app.panel_node, "shop:back") == null, "draft 1: a won card isn't the shop's: no arrow")
+			check(_find_meta(app.hub, "shop:back") == null, "draft 1: a won card isn't the shop's: no arrow")
 			_find_meta(app.panel_node, "choice:pass").pressed.emit()
 			check(Game.state.draft.log.any(func(e): return e.k == "skip"), "draft 1: Pass, no card")
 			check(await _until(func(): return Draft.phase(Game.state) == "shop" and _find_meta(app.panel_node, "shop:badges") != null) and app.home_face() == "buy" and app.hub.muted, "draft 1: then its shop, Buy greyed with nothing picked")
@@ -702,8 +702,8 @@ func _draft(app: App) -> void:
 			_find_meta(app.panel_node, "shop:badge:" + Game.state.draft.shop.badges[0]).gui_input.emit(_release())
 			check(await _until(func(): return Draft.phase(Game.state) == "badges" and app.panel_node.choice != ""), "draft 1: a badge tapped: the badges to choose from, it picked")
 			check(app.home_face() == "buy" and Game.state.draft.opts.all(func(b): var t: Control = _find_meta(app.panel_node, "choice:" + b); return t.position == t.get_meta("slot")), "draft 1: Buy, its badges there at once")
-			_find_meta(app.panel_node, "shop:back").gui_input.emit(_release())
-			check(await _until(func(): return Draft.phase(Game.state) == "shop") and app.panel_node.choice == "" and _find_meta(app.panel_node, "shop:back") == null, "draft 1: Back: in the shop, no Back there")
+			_find_meta(app.hub, "shop:back").gui_input.emit(_release())
+			check(await _until(func(): return Draft.phase(Game.state) == "shop") and app.panel_node.choice == "" and _find_meta(app.hub, "shop:back") == null, "draft 1: Back: in the shop, no Back there")
 			_find_meta(app.panel_node, "shop:badges").gui_input.emit(_release())
 			await get_tree().process_frame
 			var badge: String = Game.state.draft.opts[0]
@@ -738,7 +738,7 @@ func _draft(app: App) -> void:
 				_pay_pack(app)
 				await get_tree().process_frame
 				check(Draft.phase(Game.state) in ["cards", "galactic"], "draft 1: the pack opens")
-				_find_meta(app.panel_node, "shop:back").gui_input.emit(_release())
+				_find_meta(app.hub, "shop:back").gui_input.emit(_release())
 				var ask: Array = app.get_children().filter(func(c): return c is ConfirmDialog and not c.is_queued_for_deletion())
 				check(Draft.phase(Game.state) in ["cards", "galactic"] and ask.size() == 1, "draft 1: the arrow asks before leaving a paid pack")
 				ask[0].queue_free()
@@ -748,7 +748,7 @@ func _draft(app: App) -> void:
 			check(await _until(func(): return Draft.phase(Game.state) == "sell" and app.home_face() == "done"), "draft 1: 12 cards: some to sell, Done with none picked")
 			_find_meta(app.hub, "shop:continue").gui_input.emit(_release())
 			check(Draft.phase(Game.state) == "sell" and app.hub.off.market and _find_meta(app.panel_node, "convert") != null, "draft 1: Continue greyed in the shop's own screens, Convert by the elements")
-			_find_meta(app.panel_node, "shop:back").gui_input.emit(_release())
+			_find_meta(app.hub, "shop:back").gui_input.emit(_release())
 			check(await _until(func(): return Draft.phase(Game.state) == "shop") and DraftShop.can_sell(Game.state), "draft 1: the arrow: out of the sale, still to be had")
 			_find_meta(app.panel_node, "shop:sell").gui_input.emit(_release())
 			await _until(func(): return Draft.phase(Game.state) == "sell")
@@ -1019,7 +1019,7 @@ func _shelf_buy(app: App) -> void:
 	dm._redraw()
 	_find_meta(dm, "shop:craft").gui_input.emit(_release())
 	check(await _until(func(): return Draft.phase(s) == "craft" and _find_meta(dm, "craft:bench") != null) and app.home_face() == "craft", "craft: the Crafting Bench")
-	_find_meta(dm, "shop:back").gui_input.emit(_release())
+	_find_meta(app.hub, "shop:back").gui_input.emit(_release())
 	check(_find_meta(dm, "shop:badges").scale.x < 1.0, "craft: Back, the shop's parts pop in")
 	check(await _until(func(): return Draft.phase(s) == "shop" and _find_meta(dm, "shop:craft") != null) and dm.choice == "", "craft: Back in the shop")
 	_find_meta(dm, "shop:craft").gui_input.emit(_release())
@@ -1028,13 +1028,25 @@ func _shelf_buy(app: App) -> void:
 	dm.draft.pick_craft("Diamond")
 	await get_tree().process_frame
 	check(dm.choice == "Diamond" and _find_meta(dm, "suits:take:earth") != null, "craft: picked, on the bench, what it takes lit")
-	_find_meta(dm, "craft:Diamond").gui_input.emit(_release())
+	if DraftShop.can_turn(s):  # the other tab and back
+		_find_meta(dm, "trade:tab:sell").gui_input.emit(_release())
+		check(Draft.phase(s) == "sell" and app.home_face() == "done" and _find_meta(dm, "sell:bench") != null, "craft: its Sell tab")
+		_find_meta(dm, "trade:tab:craft").gui_input.emit(_release())
+		check(Draft.phase(s) == "craft" and app.home_face() == "craft", "sell: its Craft tab")
+	_find_meta(dm, "bench:close").gui_input.emit(_release())
+	check(Draft.phase(s) == "shop", "craft: the bench's X: the shop")
+	_find_meta(dm, "shop:craft").gui_input.emit(_release())
+	await get_tree().process_frame
+	dm.inventory.flush()
+	dm.draft.pick_craft("Diamond")
+	await get_tree().process_frame
+	_find_meta(app.hub, "craft:Diamond").gui_input.emit(_release())
 	app.on_hub("home")
 	check(int(s.get("ups", {}).get("Diamond", 0)) == 0 and dm.playing, "craft: a second tap in a hurry isn't an upgrade")
 	check(await _until(func(): return s.items.has("Diamond") and not dm.playing) and s.items.has("Furnace") and s.items.has("Clock") and s.elements.is_empty(), "craft: 2 elements paid, the parts kept, the item in the deck")
 	await get_tree().process_frame
 	check(Draft.phase(s) == "craft" and _find_meta(dm, "row:up") != null and not dm.draft.chosen(), "craft: owned now: an upgrade, out of elements")
-	_find_meta(dm, "shop:back").gui_input.emit(_release())
+	_find_meta(app.hub, "shop:back").gui_input.emit(_release())
 	check(await _until(func(): return Draft.phase(s) == "shop" and _find_meta(dm, "shop:craft") != null), "craft: then the shop")
 	s.elements = was[0]
 	s.emptyElements = was[1]
@@ -1639,6 +1651,9 @@ func _cards(app: App) -> void:
 		var missing: String = want[0].reqs.filter(func(r): return r.kind == "element" and Catalog.count(Game.state, r.name) == 0)[0].name
 		var need := _find_meta(app.screen, "need:" + missing)
 		check(need != null, "the bench's recipe marks %s as missing" % missing)
+		check(app.hub.face == "craft" and app.hub.muted and _find_meta(app.screen._drawer, "suits:ring:?") != null, "Craft greyed in the hub, the whole element bar on the bench")
+		app.on_hub("home")
+		check(app.screen.open_card == want[0].name, "a greyed Craft stays on the bench")
 		if need:
 			need.gui_input.emit(_press(Vector2.ZERO))
 			need.gui_input.emit(_release())
@@ -1720,7 +1735,8 @@ func _cards(app: App) -> void:
 		app.open_card(craftable[0].name)
 		app.show_card(craftable[0].name)
 		var full: CardPop = app.get_children().filter(func(c): return c is CardPop).back()
-		check(_find_meta(full, "craft:" + craftable[0].name) != null, "a shop item's full card has a Crafting Bench below")
+		await get_tree().process_frame
+		check(full.bench_row() != null and app.home_face() == "craft" and _find_meta(app.hub, "craft:" + craftable[0].name) != null and not app.hub.muted, "a shop item's full card has a Crafting Bench below, Craft in the hub")
 		app.hub.pressed.emit("codex")
 		await get_tree().process_frame
 		check(app.panel == "codex" and not is_instance_valid(full) and app.hub.z_index == 0, "the hub works under it, and closes the card")
@@ -1739,7 +1755,13 @@ func _cards(app: App) -> void:
 		check(full._bench == null, "none over the Display Mat")
 		app.panel = ""
 		full.show_item(craftable[0].name)
-		Game.craft(craftable[0].name, Game.suggest_suit_picks(craftable[0].name))
+		app.hub.pressed.emit("home")
+		if not Game.state.items.has(craftable[0].name):
+			_pay_balloon(app, Game.suit_cost_need(craftable[0].name))
+		check(Game.state.items.has(craftable[0].name), "the hub's Craft makes it")
+		var was: String = Game.ctx.screen
+		app.on_hub("home")
+		check(Game.ctx.screen == was and app.home_face() != "craft", "a second tap in a hurry isn't the Map's")
 		check(app.screen.open_card == "", "a crafted card leaves the Crafting Bench")
 		check(full.is_queued_for_deletion(), "and its full card closes")
 		await get_tree().process_frame

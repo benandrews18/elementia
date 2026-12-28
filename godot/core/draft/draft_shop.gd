@@ -117,7 +117,23 @@ static func craft(s: Dictionary, name: String, mix := {}) -> bool:
 
 ## Cards can be sold: once a shop, and only those over the deck's least.
 static func can_sell(s: Dictionary) -> bool:
-	return Draft.phase(s) == "shop" and not s.draft.shop.sold and DraftPay.most_sold(s) > 0
+	return Draft.phase(s) == "shop" and _sale_left(s)
+
+
+static func _sale_left(s: Dictionary) -> bool:
+	return not s.draft.shop.sold and DraftPay.most_sold(s) > 0
+
+
+## From selling to crafting, or back.
+static func can_turn(s: Dictionary) -> bool:
+	return Draft.phase(s) == "sell" and not craftable(s).is_empty() or Draft.phase(s) == "craft" and _sale_left(s)
+
+
+static func turn(s: Dictionary) -> bool:
+	if not can_turn(s):
+		return false
+	s.draft.phase = "craft" if Draft.phase(s) == "sell" else "sell"
+	return true
 
 
 ## The deck, to sell from (DraftPay.sell; no cards: back).

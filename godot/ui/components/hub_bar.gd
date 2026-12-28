@@ -28,8 +28,11 @@ const BOARD := {"jobs": ["icon_map.webp", "Map", "draft:map"], "market": HAND.ma
 ## At a Station Shop (shop) Draw is Continue, on to the map (the user, 2026-12-28); greyed on the shop's own screens.
 const SHOP := {"market": ["⬅️", "Continue", "shop:continue"]}  # the arrow, turned round
 
+## On the shop's own screens (back) Discard's place is Back, to the shop (the user, 2026-12-28).
+const SHOP_BACK := {"inv": ["⬅️", "Back", "shop:back"]}
+
 ## The colour behind a side button's icon, by its cmp (the user, 2026-12-13).
-const BACKS := {"hand:draw": Color("#2668d8"), "hand:discard": Color("#c93434"), "shop:continue": Color("#1f7a45")}
+const BACKS := {"hand:draw": Color("#2668d8"), "hand:discard": Color("#c93434"), "shop:continue": Color("#1f7a45"), "shop:back": Color("#35566b")}
 
 ## A side button's own sound, a little like what it opens (the user,
 ## 2026-12-13), by its cmp; the rest (Discard, a greyed one): a plain button's.
@@ -58,6 +61,8 @@ var badges := {}  # id -> text of its red badge ("!")
 var via_air := false  # Travel by helicopter (off the paths): 🚁 instead of 🥾
 var board := false  # Draft & Craft: BOARD's faces (app.sync_hub() sets it before show_state())
 var shop := false  # at a Station Shop: SHOP's, set as board is
+var back := false  # on one of its own screens: SHOP_BACK's too
+var crafting := ""  # what the Craft face makes: Home is its "craft:<item>" to the tutorials
 var hand := false  # a check with cards (CheckFlow._hand_tap() takes some taps)
 var off := {}  # id -> true for a greyed side button (its tap still comes, the screen says why)
 
@@ -166,7 +171,7 @@ func _side_button(id: String, b: Frame9, r: Rect2) -> void:
 	b.size = r.size
 	b.modulate = Color(0.6, 0.6, 0.6, 0.75) if off.get(id) else Color.WHITE
 	var ic: TextureRect = b.get_node("Icon")
-	var faces_now: Dictionary = HAND.merged(BOARD if board else {}) if hand else BOARD.merged(SHOP if shop else {}, true) if board else {}
+	var faces_now: Dictionary = HAND.merged(BOARD if board else {}) if hand else BOARD.merged(SHOP if shop else {}, true).merged(SHOP_BACK if back else {}, true) if board else {}
 	var swap: bool = faces_now.has(id)
 	ic.texture = _own[id][0] if not swap else load("res://assets/ui/" + faces_now[id][0]) if faces_now[id][0].contains(".") else Data.icon(faces_now[id][0])
 	b.get_node("Label").text = faces_now[id][1] if swap else _own[id][1]
@@ -218,6 +223,7 @@ func _home_button(at: Vector2) -> void:
 	var f: Array = faces.get(face, faces.map)
 	var b: Control = $Home
 	b.position = at
+	b.set_meta("cmp", "craft:" + crafting if face == "craft" and crafting != "" else "hub:home")
 	$Home/Flat.visible = f[2] == ""  # Close: flat pale blue-grey, deliberately inert
 	$Home/Ball.visible = f[2] != ""
 	if f[2] != "":

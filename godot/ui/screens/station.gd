@@ -89,13 +89,13 @@ func _redraw() -> void:
 	_scroll.size = Vector2(w, size.y - top)
 	var y := _shop_title(_header(_page, st, w))
 	_foot_y = _shop_list(_page, name, w, y) if list_mode else _shop(_page, name, w, y)
-	_picked(keep)
 	if Game.state.get("matChecked"):
 		var qt := QuarkTopBar.make()
 		qt.size = Vector2(w, TOP)
 		$Top.add_child(qt)
 	var qr = Game.ctx.get("qr")  # Quick Rules: no Settings; Convert once its step comes
 	corner_buttons($Top, qr == null, qr == null or qr.get("convert", false))
+	_picked(keep)
 
 
 ## A shop card tapped ("": none): its row on the Crafting Bench. The cards stay
@@ -284,10 +284,13 @@ func _craft(n: String, at: Rect2) -> void:
 ## the row, then the corner buttons (Convert, the suits held) in their place.
 const DRAWER := 24 + ShopRow.H + 4 + 72
 
-static func drawer(row: ShopRow, sz: Vector2) -> Control:
+static func drawer(row: Control, sz: Vector2, title := "Crafting Bench") -> Control:
+	if row is ShopRow:
+		row.hub_craft = true
 	var d := Control.new()
 	d.mouse_filter = MOUSE_FILTER_IGNORE
 	var b := BenchPanel.new()
+	b.title = title
 	b.size = Vector2(sz.x, DRAWER + HubBar.H + 20)  # its foot past the screen's
 	b.position = Vector2(0, sz.y - HubBar.H - DRAWER)
 	b.below = b.size.y - 24 - ShopRow.H - 18
@@ -295,6 +298,27 @@ static func drawer(row: ShopRow, sz: Vector2) -> Control:
 	b.add_child(row)
 	d.add_child(b)
 	return d
+
+
+## The X on a drawer's top right corner (the user, 2026-11-23), all of it on the screen.
+static func bench_close(sz: Vector2, fn: Callable) -> TextureRect:
+	var close := TextureRect.new()
+	close.texture = load("res://assets/ui/btn_close.webp")
+	close.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	close.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	close.size = Vector2(38, 38)
+	close.position = Vector2(sz.x - 38 - 2, sz.y - HubBar.H - DRAWER - 6)
+	Tok.grow_hit(close, 12)  # play testers missed it (the user, 2026-11-28)
+	close.set_meta("cmp", "bench:close")
+	close.gui_input.connect(func(ev): if Tap.tap(ev): fn.call())
+	return close
+
+
+## The row on the bench (null: none).
+func bench_row() -> ShopRow:
+	if not is_instance_valid(_drawer):
+		return null
+	return _drawer.get_child(0).get_children().filter(func(c): return c is ShopRow)[0]
 
 
 ## The drawer sliding out (up) or back in behind the hub, from where it is.
@@ -319,6 +343,10 @@ func _bench() -> void:
 	var old: Control = _drawer if is_instance_valid(_drawer) else null
 	_drawer = null
 	var e = Catalog.entry(open_card) if open_card != "" else null
+	var strips := $Top.get_children().filter(func(c): return c.get_meta("cmp", "") == "suits" and not c.is_queued_for_deletion())
+	for c in strips:  # the bench has the whole element bar instead (the user, 2026-12-28)
+		c.visible = e == null
+	_tell_app.call_deferred()
 	if e == null:
 		if old:
 			old.name = "Going"
@@ -328,15 +356,9 @@ func _bench() -> void:
 			slide(old, false)
 		return
 	_drawer = drawer(ShopRow.make(e, size.x - 36, _craft, func(n): App.pin(n)), size)
-	var close := TextureRect.new()
-	close.texture = load("res://assets/ui/btn_close.webp")
-	close.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	close.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	close.size = Vector2(38, 38)
-	close.position = Vector2(size.x - 38 - 2, size.y - HubBar.H - DRAWER - 6)  # the top-right corner (the user, 2026-11-23), all of it on the screen
-	Tok.grow_hit(close, 12)  # play testers missed it (the user, 2026-11-28)
-	close.gui_input.connect(func(ev): if Tap.tap(ev): select(""))
-	_drawer.add_child(close)
+	if not strips.is_empty():
+		_drawer.add_child(stock_bar(convert_at(size)))
+	_drawer.add_child(bench_close(size, select.bind("")))
 	$Bench.add_child(_drawer)
 	if old:
 		_drawer.position.y = old.position.y
@@ -345,6 +367,13 @@ func _bench() -> void:
 		_drawer.position.y = DRAWER + 30.0
 	if _drawer.position.y > 0:
 		slide(_drawer, true)
+
+
+## The hub's middle button is the bench's Craft, or its own again; the tracked pill makes room.
+func _tell_app() -> void:
+	if App.current and App.current.screen == self:
+		App.current.sync_hub()
+		App.current.sync_floats()
 
 
 # ---- the shop
@@ -761,10 +790,65 @@ static func corner_buttons(on: Control, settings: bool, convert := true, suits :
 		on.add_child(gear_button(w))
 	var conv := convert_button(58) if convert else null
 	if conv:
-		conv.position = Vector2(w - App.EDGE - 58, on.size.y - HubBar.H - 14 - 58)
+		conv.position = convert_at(on.size).position
 		if suits:
 			on.add_child(suit_pill(conv.position))
 		on.add_child(conv)
+
+
+## Convert's place on a screen this big.
+static func convert_at(sz: Vector2) -> Rect2:
+	return Rect2(sz.x - App.EDGE - 58, sz.y - HubBar.H - 14 - 58, 58, 58)
+
+
+## How many elements of each suit are held, {suit: n}; "?" too.
+static func suits_held() -> Dictionary:
+	var held := {"?": int(Util.get_or(Game.state, "emptyElements", 0))}
+	for sym in Util.get_or(Game.state, "elements", {}):
+		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
+		held[su] = held.get(su, 0) + int(Catalog.count(Game.state, sym))
+	return held
+
+
+const BAR_W := 222.0
+const BAR_H := 40.0
+
+## What's held where something is bought or crafted (the user, 2026-12-28), the same in every mode: each suit
+## and "?" with its count on its foot, on a bar that runs in under Convert (conv: its rect). A tap: Convert
+## (on_tap: instead); a suit's own, with on_tap unset: which of its elements are held.
+static func stock_bar(conv: Rect2, on_tap := Callable()) -> Panel:
+	const D := 31.0
+	var w := BAR_W * Tok.up(1.35)
+	var bar := Panel.new()
+	bar.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), 12, 2, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.4)))
+	bar.position = Vector2(conv.position.x - w, conv.get_center().y - BAR_H / 2)
+	bar.size = Vector2(w + conv.size.x / 2, BAR_H)
+	bar.set_meta("cmp", "suits")
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys() + ["?"]
+	var held := suits_held()
+	var cell := (w - 8) / suits.size()
+	for i in suits.size():
+		var su: String = suits[i]
+		var ring := unknown_ring(D) if su == "?" else suit_ring(su, D)
+		ring.position = Vector2(4 + (i + 0.5) * cell - D / 2 - 3, 3)
+		ring.set_meta("cmp", "suits:ring:" + su)
+		var l := count_bubble(held.get(su, 0), ring.position + Vector2(D - 13, D - 18), 1.15)
+		l.set_meta("cmp", "suits:" + su)
+		for c: Control in [ring, l]:  # the count over its icon, lit too
+			c.modulate.a = 1.0 if held.get(su, 0) > 0 else 0.4
+			bar.add_child(c)
+		if on_tap.is_valid():
+			Juice._ignore_mouse(ring)
+		elif su == "?":
+			ring.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.show_tip("unknown"))
+		else:
+			SuitSpend.on_tap(ring, su, true)
+	bar.gui_input.connect(func(ev): if Tap.tap(ev):
+		if on_tap.is_valid():
+			on_tap.call()
+		elif App.current:
+			App.current.open_panel("convert"))
+	return bar
 
 
 ## The suit strip (the user, 2026-11-26): left of Convert, each suit's icon
@@ -779,14 +863,10 @@ static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
 	var D := SUIT_D * k  # a ring (four fit right of the screen's middle, clear of the tracked pill)
 	var GAP := 4.0 * k
 	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
-	var held := {}
-	for sym in Util.get_or(Game.state, "elements", {}):
-		var su: String = Data.t("ELEMENT_SUIT").get(sym, "")
-		held[su] = held.get(su, 0) + int(Catalog.count(Game.state, sym))
+	var held := suits_held()
 	var own := on_tap.is_valid()
 	if own:  # "?" pays for any suit there
 		suits = suits + ["?"]
-		held["?"] = int(Util.get_or(Game.state, "emptyElements", 0))
 		D *= 0.9  # five in the room of four, clear of the hub's middle button
 		GAP = 3.0 * k
 	var strip := Control.new()

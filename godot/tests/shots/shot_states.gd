@@ -5,7 +5,7 @@
 ## Animations are left to settle (--wait); nothing random is shown.
 extends Control
 
-const STATES := ["map", "map_card", "station", "bench", "drawer", "drawer_elements", "drawer_selected", "drawer_list", "drawer_mini", "station_list",
+const STATES := ["map", "map_card", "station", "bench", "bench_long", "bench_short", "drawer", "drawer_elements", "drawer_selected", "drawer_list", "drawer_mini", "station_list",
 	"convert", "picker", "unknown", "market", "explain", "suit_counts", "market_craft", "row_reward", "todo", "todo_list", "todo_quest", "todo_tools", "pin_ask", "confirm", "reward",
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
@@ -47,6 +47,10 @@ func _ready() -> void:
 			Game.state_changed.emit()
 		"bench":
 			app.open_card("Glass")
+		"bench_long":  # 16 elements
+			app.open_card("Planet")
+		"bench_short":  # parts missing, a cost of 2
+			app.open_card("Skyscraper")
 		"card_bench":  # a shop item's full card: the Crafting Bench below
 			app.show_card("Glass")
 		"drawer":

@@ -427,19 +427,32 @@ func _put_bench() -> void:
 	_bench = StationScreen.drawer(row, size)
 	_bench.set_meta("item", entry.name)
 	_bench.size = size
-	StationScreen.corner_buttons(_bench, false)
+	StationScreen.corner_buttons(_bench, false, true, false)
+	if _bench.get_child_count() > 1:  # Convert's there: the bar runs in under it
+		_bench.add_child(StationScreen.stock_bar(StationScreen.convert_at(size)))
+		_bench.move_child(_bench.get_child(-1), 1)
 	add_child(_bench)
 	row.get_node("IconBox").mouse_filter = MOUSE_FILTER_IGNORE  # its card is this one
 	if fresh and not (App.current.screen is StationScreen and App.current.screen.open_card == entry.name):  # out already
 		_bench.position.y = StationScreen.DRAWER + 30.0
 		StationScreen.slide(_bench, true)
+	App.current.sync_hub()
 
 
-## The hub over this card's drawer, its taps its own (they close the card
+## The row on its bench: the hub crafts it (null: none).
+func bench_row() -> ShopRow:
+	if not is_instance_valid(_bench):
+		return null
+	return _bench.get_child(0).get_children().filter(func(c): return c is ShopRow)[0]
+
+
+## The hub over this card's drawer, its taps its own (all but Craft close the card
 ## too), or back in its place.
 func _hub_over(over: bool) -> void:
 	if App.current == null or not is_instance_valid(App.current.hub):
 		return
+	if not over and App.current.hub.z_index == 1:
+		App.current.sync_hub.call_deferred()  # Craft was this card's
 	App.current.hub.z_index = 1 if over else 0
 	mouse_filter = MOUSE_FILTER_IGNORE if over else MOUSE_FILTER_STOP
 	$Dim.offset_bottom = -HubBar.H if over else 0.0
@@ -447,7 +460,9 @@ func _hub_over(over: bool) -> void:
 		App.current.hub.pressed.connect(_close)
 
 
-func _close(_id := "") -> void:
+func _close(id := "") -> void:
+	if is_queued_for_deletion() or id == "home" and is_instance_valid(_bench):  # Craft: closed once it's made
+		return
 	Juice.window_out(self, $Card)
 
 

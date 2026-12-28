@@ -239,33 +239,13 @@ func show_suits(y := _suits_y) -> void:
 	mat.body.add_child(_suits)
 
 
-## At a station, what's held in a bar just over the hub (the user, 2026-12-28): each suit and "?" with
-## its count on its foot. What the picked thing takes is lit, with how many (light_suits). A tap: Convert.
-func show_stock(r: Rect2) -> void:
-	const D := 31.0
+## At a station, what's held in a bar just over the hub (StationScreen.stock_bar), Convert (at conv) on its
+## end. What the picked thing takes is lit, with how many (light_suits). A tap: Convert.
+func show_stock(conv: Rect2) -> void:
 	if is_instance_valid(_suits):
 		_suits.queue_free()
-	_suits = Panel.new()
-	_suits.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), 12, 2, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.4)))
-	_suits.position = r.position
-	_suits.size = r.size
+	_suits = StationScreen.stock_bar(conv, func(): if not mat.playing and App.current: App.current.open_panel("convert"))
 	_suits.set_meta("cmp", "mat:suits")
-	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys() + ["?"]
-	var cell := (r.size.x - 8) / suits.size()
-	for i in suits.size():
-		var su: String = suits[i]
-		var n := int(Util.get_or(Game.state, "emptyElements", 0)) if su == "?" else DraftPay.held(Game.state, su)
-		var ring := StationScreen.unknown_ring(D) if su == "?" else StationScreen.suit_ring(su, D)
-		ring.position = Vector2(4 + (i + 0.5) * cell - D / 2 - 3, 3)
-		ring.set_meta("cmp", "suits:ring:" + su)
-		var l := StationScreen.count_bubble(n, ring.position + Vector2(D - 13, D - 18), 1.15)
-		l.set_meta("cmp", "suits:" + su)
-		for c: Control in [ring, l]:  # the count over its icon, lit too
-			c.modulate.a = 1.0 if n > 0 else 0.4
-			Juice._ignore_mouse(c)
-			_suits.add_child(c)
-	_suits.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing and App.current:
-		App.current.open_panel("convert"))
 	mat.body.add_child(_suits)
 
 

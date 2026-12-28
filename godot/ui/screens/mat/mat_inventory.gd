@@ -253,12 +253,12 @@ func _inv_list(list: Control, inv: Array, pad: float, w: float, y: float, width:
 	for i in inv.size():
 		var c: Dictionary = inv[i]
 		_stage_in(list, y + i * step, func():
-			var row: Control = kept.get(look(c.name))
+			var row: Control = kept.get(mat.draft.look(c.name))
 			if row == null:
-				row = StationScreen.wide_row(c.name, w, true, true)  # laid out as the hand's viewer (the user, 2026-12-20)
+				row = mat.draft.row(c.name, w)
 				row.set_meta("cmp", "inv:" + c.name)
 				row.gui_input.connect(mat.on_card_input.bind(c.name))
-				row.set_meta("look", look(c.name))
+				row.set_meta("look", mat.draft.look(c.name))
 				list.add_child(row)
 			row.position = Vector2(pad, at[0])
 			mat.inv_cards[c.name] = row

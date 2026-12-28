@@ -188,15 +188,11 @@ func _draw_mat() -> void:
 		var elements := view == "elements"
 		if choosing:  # the choices at the foot, in thumb reach; the deck or badges between the header and them (the user, 2026-12-19)
 			draft.head_end = MatChoice._head_rect(_qm.get_rect()).end.y + 6
-			if draft.crafting():  # the list down to the bench, no page
+			if draft.trading():  # the tabs, the list down to the bench, no page
 				y = draft.head_end + 8
 				room = {"width": size.x, "height": 0.0, "row": 0.0}
-				draft.list_top = y
-				draft.list_end = size.y - hub_h - StationScreen.DRAWER - 16  # its title sits on its edge
-			elif Draft.phase(s) == "sell":  # picked from a list: the mat on top, the list under it (the user, 2026-12-19)
-				y = maxf(y, draft.head_end + 8)
-				draft.list_top = y + room.height + 14 + 12
-				draft.list_end = draft.stock_y() - 6
+				draft.list_top = y + MatTrade.TAB_H + 8
+				draft.list_end = size.y - hub_h - StationScreen.DRAWER - (16 if draft.crafting() else 6)  # its title sits on its edge
 			elif draft.shopping():  # the shop: the whole screen under the station's header, but what there is to spend
 				y = draft.head_end + 8
 				room = {"width": size.x, "height": size.y - hub_h - draft.foot() - y - 14, "row": 0.0}
@@ -211,7 +207,7 @@ func _draw_mat() -> void:
 		_slide_page(page, y)
 		page.size = Vector2(room.width, room.height + 14)
 		page.clip_contents = elements
-		page.visible = not draft.crafting()
+		page.visible = not draft.trading()
 		if elements:
 			_elements(page)
 		elif view == "caps":
@@ -325,11 +321,11 @@ func _draw_choosing(y: float) -> void:
 		pass
 	elif draft.yours():  # the badges held instead of the deck (one to replace when full)
 		draft._swap_row(draft.list_top)
+	elif draft.trading():
+		MatTrade.tabs(draft, draft.head_end + 8)
+		draft._deck_list(draft.list_top)
 	else:
-		var deck := MatChoice.deck_head(Vector2(0, draft.list_top), size.x)
-		if draft.crafting():
-			deck.text = "You Can Craft  %d" % DraftShop.craftable(s).size()
-		body.add_child(deck)
+		body.add_child(MatChoice.deck_head(Vector2(0, draft.list_top), size.x))
 		draft._deck_list(draft.list_top + MatChoice.DECK_HEAD)
 	get_tree().create_timer(SLIDE + 0.1).timeout.connect(_page_moved)
 	var spot := draft._spotlight(page)  # this redraw's: find_cmp would find the last one's first, and its title would outlive it

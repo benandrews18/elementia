@@ -553,6 +553,8 @@ func home_face() -> String:
 		return "map"
 	if panel != "":
 		return "close"
+	if bench_row() != null:
+		return "craft"
 	if c.current and not s.get("rolledHere"):
 		return "roll"
 	if c.screen == "map" and sel and sel == s.get("lastStation"):
@@ -562,6 +564,27 @@ func home_face() -> String:
 	if c.screen == "map" and not sel and s.get("lastStation"):
 		return "shop"
 	return "map"
+
+
+## The item on the Crafting Bench over the hub, the station's or its full card's: the hub's middle button
+## crafts it (the user, 2026-12-28). null: none.
+func bench_row() -> ShopRow:
+	if panel != "" or not is_instance_valid(screen) or not screen is StationScreen:
+		return null
+	var pops := get_children().filter(func(c): return c is CardPop and not c.is_queued_for_deletion())
+	return pops[-1].bench_row() if not pops.is_empty() else screen.bench_row()
+
+
+## The hub on a bench's item: greyed until it can be made.
+func _hub_bench() -> void:
+	var row := bench_row()
+	hub.crafting = row.entry.name if row else ""
+	if row and home_face() == "craft":
+		hub.muted = not row.can
+
+
+const CRAFT_HOLD := 700  # ms: Home is Map or Roll again once it's made, a second tap in a hurry isn't theirs
+var _craft_tap := -CRAFT_HOLD
 
 
 ## Every 📌 tap: pins or unpins (Game.toggle_pin). A new pin that isn't
@@ -657,7 +680,7 @@ func sync_floats() -> void:
 	var y := size.y - HubBar.H - 14 - 58
 	var t = Game.ctx.get("tracked")
 	var e = Catalog.entry(t) if t else null
-	if e != null:
+	if e != null and bench_row() == null:  # the bench's element bar is in its place
 		# The station card's pill (the user, 2026-11-26): one size for every name, the thin gold edge.
 		var px0 := EDGE + 58 - 12
 		var pill := MapScreen.tracked_pill(e, (size.x - 272 if Tok.wide() else size.x / 2 + 40) - px0)  # clear of the suit strip
@@ -750,6 +773,8 @@ func sync_hub() -> void:
 	hub.muted = false
 	hub.board = Draft.on(s)
 	hub.shop = Draft.on(s) and (Draft.phase(s) == "shop" or MatChoice.from_shop())
+	hub.back = Draft.on(s) and panel == "drawer" and MatChoice.from_shop()
+	hub.crafting = ""
 	if mat:  # a check with cards: Play in the middle (muted until picked cards fit), with none picked Pass (the user, 2026-12-13)
 		hub.greyed = mat.playing
 		var passes := mat.hand.can_pass()
@@ -774,16 +799,20 @@ func sync_hub() -> void:
 		hub.muted = false
 		_start_lock(false)
 		var face: String = Game.ctx.qr.face if Game.ctx.qr.face != "" else home_face()
+		_hub_bench()
 		hub.show_state("map" if panel == "market" else face, {"market": panel == "market", "inv": panel == "drawer", "jobs": panel == "todo"}, {})
 		return
 	if Draft.on(s):  # the To-Do List is its map; Draw waits for a challenge
 		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing() and not panel_node.draft.chosen() \
 			or panel == "" and Draft.phase(s) == "start" and screen is DraftScreen and screen.choice == ""
 		_start_lock(false)
-		hub.show_state(home_face(), {"inv": panel == "drawer", "codex": panel == "codex"}, {}, false, false, {"market": not (hub.shop and panel == "drawer" and (panel_node as DisplayMatScreen).draft.shopping())})
+		if Draft.phase(s) == "craft" and panel == "drawer":
+			hub.crafting = panel_node.choice
+		hub.show_state(home_face(), {"inv": panel == "drawer" and not hub.back, "codex": panel == "codex"}, {}, false, false, {"market": not (hub.shop and panel == "drawer" and (panel_node as DisplayMatScreen).draft.shopping())})
 		return
 	hub.muted = home_face() == "start" and Game.ctx.get("tracked") == null
 	_start_lock(hub.muted)
+	_hub_bench()
 	hub.show_state(home_face(), {"inv": panel == "drawer", "market": panel == "market", "jobs": panel == "todo", "codex": panel == "codex"}, badges,
 		sel != null and not Catalog.is_map_connected(s.get("lastStation"), sel), false, {"market": true} if mission else {})
 
@@ -913,12 +942,17 @@ var _dip_frame := -1
 # ---- the hub's buttons
 
 func on_hub(id: String) -> void:
+	if id == "home" and Time.get_ticks_msec() - _craft_tap < CRAFT_HOLD and not tutorial.running():  # its next step is the Map
+		return
 	var mat_h := hand_mat()
 	if mat_h and check_flow._hand_tap(mat_h, id):
 		return
 	if check_flow._check_convert():
 		if id == "home":
 			close_panel()
+		return
+	if id == "inv" and hub.back and panel == "drawer":
+		(panel_node as DisplayMatScreen).draft.go_back()
 		return
 	if Draft.on(Game.state) and (id in ["jobs", "market"] or id == "home" and not home_face() in ["close", "gather", "wait"]):
 		if id == "home" and panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing():
@@ -967,6 +1001,11 @@ func on_hub(id: String) -> void:
 						draft_flow._draft_next()  # the mat can't close here: on to the board, never a dead Close
 					else:
 						close_panel()
+				"craft":
+					var row := bench_row()
+					if row.can:
+						_craft_tap = Time.get_ticks_msec()
+					row.craft()
 				"roll":
 					_roll()
 				"gather":

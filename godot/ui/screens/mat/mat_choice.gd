@@ -5,7 +5,7 @@
 ##   what's happening: choosing, chosen, swapping, selling ...
 ##   the tiles: station and deck heads, packs, cards, galactic effects, badges
 ##   taking a choice: the picked pack opens, a badge flies in
-##   selling cards to a beaten station
+##   selling cards to a beaten station, crafting (their screen: MatTrade)
 ##   the spotlight, the action button, the swap row
 ##   the deck's list under the choice
 class_name MatChoice
@@ -15,7 +15,7 @@ extends Node
 var _jumped: Array = []  # the 3 that have flown in, and when: a redraw never starts them over
 var _jumped_at := 0
 var sale: Array = []  # the deck's cards picked to sell
-var _tally: Control  # what they pay, on the mat
+var payout: Control  # what they pay, on the bench (MatTrade)
 var shop_new := true  # the Station Shop comes on screen next: its parts pop in
 
 
@@ -149,8 +149,6 @@ func at_station() -> bool:
 
 const STOCK_H := 40.0
 const STOCK_UP := 30.0  # its foot over the hub's: clear of the raised middle button
-const FOOT_W := 74.0  # Back's and Convert's places, kept free either side: what's held never moves or resizes (the user, 2026-12-28)
-
 const CONVERT := 58.0  # as big as Classic's
 
 func stock_y() -> float:
@@ -162,21 +160,24 @@ func foot() -> float:
 	return STOCK_UP + STOCK_H + 8 if at_station() else FOOT
 
 
-## A station's row over the hub (the user, 2026-12-28): what's held in the middle, Back on its left in the
-## shop's own screens, Convert on its right, as in Classic. Continue is the hub's (HubBar.SHOP).
+## Over the hub at a station (the user, 2026-12-28): what's held, Convert on its end, at the same place
+## all through; selling and crafting, on their bench's wood. Back and Continue are the hub's (HubBar.SHOP).
 func shop_foot() -> void:
-	var r := Rect2(5, stock_y(), mat.size.x - 10, STOCK_H)
-	if crafting():
-		_bench()
-	else:
-		_bench_out = false
-	if from_shop():
-		mat.body.add_child(_back(r.position))
+	if trading():
+		var d := MatTrade.bench(self)
+		mat.body.add_child(d)
+		if not _bench_out:
+			d.position.y = StationScreen.DRAWER + 30.0
+			StationScreen.slide(d, true)
+	_bench_out = trading()
+	var at := Rect2(mat.size.x - App.EDGE - CONVERT, stock_y() + (STOCK_H - CONVERT) / 2, CONVERT, CONVERT)
+	mat.buttons.show_stock(at)
 	var conv := StationScreen.convert_button(CONVERT)
 	if conv:
-		conv.position = Vector2(mat.size.x - App.EDGE - CONVERT, r.get_center().y - CONVERT / 2)
+		conv.position = at.position
 		mat.body.add_child(conv)
-	mat.buttons.show_stock(r.grow_individual(-FOOT_W - 5, 0, -FOOT_W - 5, 0))
+
+var _bench_out := false  # it slid in already
 
 
 ## Continue: on from the Station Shop.
@@ -186,21 +187,14 @@ func leave_shop() -> void:
 		App.current.draft_flow.draft_skip()
 
 
-## Back to the shop. A pack is paid for: leaving its cards asks first.
-func _back(at: Vector2) -> Control:
-	var b: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
-	b.text = "Back"
-	b.emoji = "⬅️"
-	b.font_size = 14
-	b.position = at
-	b.size = Vector2(FOOT_W, STOCK_H)
-	b.set_meta("cmp", "shop:back")
-	b.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing and App.current:
-		if Draft.phase(Game.state) in ["cards", "galactic"] or Game.state.draft.has("twin") or Game.state.draft.get("freeBadge"):
-			ConfirmDialog.ask(App.current, "Leave this pack without taking anything?", _to_shop)
-		else:
-			_to_shop())
-	return b
+## The hub's Back: to the shop. A pack is paid for: leaving its cards asks first.
+func go_back() -> void:
+	if mat.playing or not from_shop():
+		return
+	if Draft.phase(Game.state) in ["cards", "galactic"] or Game.state.draft.has("twin") or Game.state.draft.get("freeBadge"):
+		ConfirmDialog.ask(App.current, "Leave this pack without taking anything?", _to_shop)
+	else:
+		_to_shop()
 
 
 func _to_shop() -> void:
@@ -222,6 +216,25 @@ func crafting() -> bool:
 
 func selling() -> bool:
 	return Draft.phase(Game.state) == "sell" and _draft_cards()
+
+
+func trading() -> bool:
+	return selling() or crafting()
+
+
+## The other tab: from selling to crafting, or back.
+func turn() -> void:
+	if mat.playing:
+		return
+	if not DraftShop.can_turn(Game.state):
+		mat.show_toast("You need all the parts of an item." if selling() else MatShop.no_sale())
+		return
+	sale.clear()
+	mat.choice = ""
+	mat._scroll.scroll_vertical = 0
+	Sfx.play("pick")
+	Game.draft_do(DraftShop.turn)
+	App.current.sync_hub()
 
 
 const PASS_D := 58.0  # Pass, smaller than Take, on the mat's top-right corner
@@ -292,10 +305,10 @@ func _choice(page: Control) -> void:
 		return
 	shop_new = true
 	if selling():
-		_sell_page(page)
+		sale = sale.filter(func(n): return Game.state.items.has(n))
 		return
 	if crafting():
-		var all := DraftShop.craftable(Game.state)  # the first of the list to begin with; the bench: shop_foot()
+		var all := MatTrade.names(Game.state)  # the first of the list to begin with
 		if not mat.choice in all:
 			mat.choice = all[0]
 		return
@@ -706,94 +719,6 @@ func _badge_flies(id: String, out: String) -> Control:
 
 # ---- selling
 
-## The station buying, and beside it what the picked cards pay.
-func _sell_page(page: Control) -> void:
-	sale = sale.filter(func(n): return Game.state.items.has(n))
-	_tally = Control.new()  # the whole page: no station card (the user, 2026-12-17)
-	_tally.size = page.size
-	_tally.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tally.set_meta("cmp", "sell:tally")
-	page.add_child(_tally)
-	_pays(DraftPay.sale(Game.state, sale))
-
-
-## "Sell Items" in a band, the 4 colours on its foot (the user, 2026-12-18); under it on
-## the left the station's display of 4 squares (DraftPay.SELL_ROOM), the picked cards
-## filling it (tier 1 one square, the rest a column; picture and icons, a tap: back),
-## on the right a darker "Payout" box with the elements they pay ({suit: n}, "any").
-var _discs: Array = []
-var _payout: Control  # its box: bounces when the sale is made
-func _pays(of: Dictionary) -> void:
-	for c in _tally.get_children():
-		_tally.remove_child(c)
-		c.queue_free()
-	_discs.clear()
-	const GAP := 12.0
-	const BAND := 34.0
-	const SUIT := 24.0
-	var w := _tally.size.x - 2 * GAP
-	var band := MatShop.band("Sell Items", w, BAND, BAND - SUIT / 2 + 4)
-	band.position = Vector2(GAP, 8)
-	band.set_meta("cmp", "sell:head")
-	_tally.add_child(band)
-	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
-	for i in suits.size():  # over the band's bottom border
-		var ic := Tok.icon("suitdisc:" + suits[i], SUIT)
-		ic.position = Vector2(_tally.size.x / 2 + (i - suits.size() / 2.0) * (SUIT + 4) + 2, band.position.y + BAND - SUIT / 2)
-		_tally.add_child(ic)
-	var top := band.position.y + BAND + SUIT / 2 + 6
-	var foot := _tally.size.y - 12
-	var h := foot - top
-	var col := minf(h * 0.72, (w - GAP) * 0.3)  # a card's width; a column is a card's height
-	var cols := 2
-	for c in cols:
-		_tally.add_child(DisplayMatScreen.dashed(Rect2(GAP + c * (col + 6), top, col, h), 10))
-	var half := (h - 6) / 2
-	var used := [0, 0]  # each column's squares
-	for n in sale:
-		var big := DraftPay.sell_room(n) == 2
-		var c := used.find(1) if not big and used.has(1) else used.find(0)
-		if c < 0:
-			continue
-		var card := ItemCard.make(n, {"mini": true, "in_grid": false})
-		card.size = Vector2(col, h if big else half)
-		card.position = Vector2(GAP + c * (col + 6), top + (half + 6 if used[c] == 1 else 0.0))
-		used[c] += 2 if big else 1
-		card.set_meta("cmp", "sell:card:" + n)
-		Juice._ignore_mouse(card)
-		card.mouse_filter = Control.MOUSE_FILTER_STOP
-		card.gui_input.connect(func(ev): if Tap.tap(ev):
-			pick_sale(n))
-		_tally.add_child(card)
-		var pts := card.get_node_or_null("Badge")  # no points here: what it pays is on the right
-		if pts:
-			pts.visible = false
-	var bx := GAP + cols * (col + 6)
-	var box := Panel.new()
-	_payout = box
-	box.add_theme_stylebox_override("panel", Tok.box(Color(0, 0, 0, 0.18), 10))
-	box.position = Vector2(bx, top)
-	box.size = Vector2(GAP + w - bx, h)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tally.add_child(box)
-	var pl := Tok.label("Payout", 14, Tok.CARD_INK, 900)
-	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pl.size = Vector2(box.size.x, 22)
-	pl.position.y = 4
-	box.add_child(pl)
-	var keys: Array = (suits + ["any"]).filter(func(k): return of.has(k))
-	var per := 2 if keys.size() > 2 else 1  # a column, or two
-	var px := minf(Tok.up(1.35) * 46, minf((box.size.x - GAP) / per - GAP, (h - 30) / ceilf(keys.size() / float(per)) - 6))
-	for i in keys.size():  # none (tier 1 cards, not its own): for nothing
-		var d := DraftBoard.element_disc(keys[i], int(of[keys[i]]), px)
-		var in_row := mini(per, keys.size() - i / per * per)
-		var rows := ceili(keys.size() / float(per))
-		d.position = box.position + Vector2((box.size.x - in_row * (px + GAP) + GAP) / 2 + i % per * (px + GAP), 26 + (h - 30 - rows * (px + 6) + 6) / 2 + i / per * (px + 6))
-		d.set_meta("cmp", "sell:" + keys[i])
-		_tally.add_child(d)
-		_discs.append(d)
-
-
 ## A row of the deck's list tapped: on or off.
 func pick_sale(n: String) -> void:
 	if mat.playing:
@@ -827,14 +752,14 @@ func _sell() -> void:
 	if Juice.on() and not names.is_empty():  # seen to go, paid or not: the cards shrink away, the Payout bounces (the user, 2026-12-20)
 		Sfx.play("unpick")
 		for n in names:
-			var gone: Array = [mat.inv_cards.get(n)] + _tally.get_children().filter(func(c): return c.get_meta("cmp", "") == "sell:card:" + n)
+			var gone: Array = [mat.inv_cards.get(n), DisplayMatScreen.find_in(mat.body, "sell:card:" + n)]
 			for c in gone:
 				if c is Control and is_instance_valid(c):
 					c.pivot_offset = c.size / 2
 					var tw: Tween = c.create_tween().set_parallel()
 					tw.tween_property(c, "scale", Vector2.ONE * 0.2, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 					tw.tween_property(c, "modulate:a", 0.0, 0.3)
-		MatCount.bounce(_payout, 1.15)
+		MatCount.bounce(payout, 1.15)
 		create_tween().tween_callback(_sold.bind(names)).set_delay(0.45)
 		return
 	_sold(names)
@@ -848,12 +773,11 @@ func _sold(names: Array) -> void:
 		return
 	Juice.buzz()
 	Sfx.play("coin")
-	_deck_list(mat._scroll.position.y)
 	var of := {}
 	for g in got:
 		of[g.sym] = of.get(g.sym, 0) + 1
-	_pays(of)
-	var fly := _discs.duplicate()
+	MatTrade.discs(payout, of)
+	var fly := payout.get_children()
 	for d: Control in fly:
 		d.reparent(App.current)  # over the hub
 		d.set_meta("flying", true)  # not a window (App.window_open)
@@ -864,24 +788,6 @@ func _sold(names: Array) -> void:
 
 
 # ---- crafting
-
-## Classic's Crafting Bench over the hub (the user, 2026-12-28), the item picked on it: what it costs, its parts, Craft.
-## Back and the elements held sit on its wood.
-var _bench_out := false  # it slid in already
-
-func _bench() -> void:
-	var e: Dictionary = Catalog.entry(mat.choice).duplicate()
-	e.reqs = e.reqs.filter(func(r): return r.kind != "element")  # only the parts count here
-	var row := ShopRow.make(e, mat.size.x - 36, func(_n, _at): take_choice(), Callable())
-	row.price = price()
-	var d := StationScreen.drawer(row, mat.size)
-	d.set_meta("cmp", "craft:bench")
-	mat.body.add_child(d)
-	if not _bench_out:
-		_bench_out = true
-		d.position.y = StationScreen.DRAWER + 30.0
-		StationScreen.slide(d, true)
-
 
 ## A row of the list tapped: on the bench.
 func pick_craft(n: String) -> void:
@@ -894,15 +800,10 @@ func pick_craft(n: String) -> void:
 		App.current.sync_hub()
 
 
-## Paid and crafted: its icon jumps off the bench into the deck. It stays picked, to upgrade.
+## Paid and crafted: it pops on the bench (no flight: the Inventory's place in the hub is Back here). It stays picked, to upgrade.
 func _craft(mix := {}) -> void:
 	var n := mat.choice
-	var bench := DisplayMatScreen.find_cmp(mat.body, "craft:bench")
-	var row := DisplayMatScreen.find_in(bench, "row:" + n) if bench else null
-	var fly: Control = _icon_over(n, row.get_node("IconBox/Icon")) if row and App.current and Juice.on() else null
 	if not Game.draft_do(DraftShop.craft, [n, mix]):
-		if fly:
-			fly.queue_free()
 		return
 	Sfx.play("craft")
 	Juice.buzz()
@@ -912,8 +813,9 @@ func _craft(mix := {}) -> void:
 	if App.current:
 		App.current.sync_hub()
 	mat.playing = true  # a second tap in a hurry isn't an upgrade
-	if fly:
-		Juice.to_inventory([fly])
+	var made := DisplayMatScreen.find_in(mat.body, "row:" + n)
+	if made:
+		Juice.pop(made.get_node("IconBox/Icon"), 0.0, 0.3)
 	create_tween().tween_callback(func(): mat.playing = false).set_delay(0.5)
 
 
@@ -935,7 +837,7 @@ func _spotlight(page: Control) -> Control:
 	spot.draw.connect(func():
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, head_end), dark)  # the deck's list under it stays lit
-		if phase != "craft":
+		if not phase in ["sell", "craft"]:
 			spot.draw_style_box(glow, r.grow(4)))
 	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "", "craft": "", "shop": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
@@ -965,7 +867,7 @@ func _spotlight(page: Control) -> Control:
 ## top-right corner (the user, 2026-12-18).
 func _action(r: Rect2) -> void:
 	var phase := Draft.phase(Game.state)
-	if phase in ["pick", "galactic", "badges", "cards"] and not from_shop():  # out of the shop's own screens: Back, which asks if something's paid for
+	if phase in ["pick", "galactic", "badges", "cards"] and not from_shop():  # out of the shop's own screens: the hub's Back, which asks if something's paid for
 		var pass_b := RoundButton.make("Pass", Color("#3fb46c"), PASS_D)
 		pass_b.add_theme_font_size_override("font_size", 14)
 		pass_b.position = Vector2(r.end.x - PASS_D - 4, r.position.y - PASS_D / 2)  # over the station's header too (_draw_choosing)
@@ -1095,18 +997,29 @@ static func deck_cards() -> Array:
 	return Util.stable_sort(out, func(a, b): return int(Mat.is_capstone(b)) - int(Mat.is_capstone(a)) if Mat.is_capstone(a) != Mat.is_capstone(b) else a.points - b.points if b.points != a.points else a.name.nocasecmp_to(b.name))
 
 
+## A row of the list, and all it shows (the same: it stays).
+func row(n: String, w: float) -> Control:
+	return MatTrade.row(n, w) if trading() else StationScreen.wide_row(n, w, true, true)  # laid out as the hand's viewer (the user, 2026-12-20)
+
+
+func look(n: String) -> String:
+	return MatInventory.look(n) + (MatTrade.tag(n) if trading() else "")
+
+
 func _deck_list(y: float) -> void:
 	mat.selected = ""
 	mat._scroll.position = Vector2(0, y)
 	mat._scroll.size = Vector2(mat.size.x, list_end - y)
-	var makes := DraftShop.craftable(Game.state) if crafting() else []
-	var key := "deck|%d|%d|%s|%s" % [Game.state.items.size(), int(mat.size.x), Game.state.get("ups"), makes]
+	var listed := MatTrade.names(Game.state) if trading() else []
+	var key := "deck|%d|%d|%s|%s" % [Game.state.items.size(), int(mat.size.x), Game.state.get("ups"), listed.map(MatTrade.tag)]
+	var pad := MatTrade.SIDE if trading() else 18.0
+	var head := 4.0 if trading() else 8.0
 	if key == mat.inv_key:
 		_lit_rows()
 		return
-	var inv := makes.map(func(n): return Mat.card(Game.state, n)) if crafting() else deck_cards()
+	var inv := listed.map(func(n): return Mat.card(Game.state, n)) if trading() else deck_cards()
 	if mat.inv_key.begins_with("deck|") and mat.inv_key.get_slice("|", 2) == key.get_slice("|", 2):  # a card taken or upgraded: the other rows stay
-		var looks := inv.map(func(c): return MatInventory.look(c.name))
+		var looks := inv.map(func(c): return look(c.name))
 		var kept := {}
 		for row: Control in mat.inv_cards.values():
 			if row.get_meta("look") in looks:
@@ -1115,7 +1028,7 @@ func _deck_list(y: float) -> void:
 				row.queue_free()
 		mat.inv_cards.clear()
 		mat.inv_ring.queue_free()
-		mat.inventory._inv_list(mat._scroll.get_child(0), inv, 18, mat.size.x - 36, 8, mat.size.x, kept)
+		mat.inventory._inv_list(mat._scroll.get_child(0), inv, pad, mat.size.x - 2 * pad, head, mat.size.x, kept)
 		mat.inventory.flush()
 	else:
 		for c in mat._scroll.get_children():
@@ -1124,7 +1037,7 @@ func _deck_list(y: float) -> void:
 		mat.inv_cards.clear()
 		var list := Control.new()
 		list.mouse_filter = Control.MOUSE_FILTER_PASS
-		mat._scroll.add_child(mat.inventory._inv_list(list, inv, 18, mat.size.x - 36, 8, mat.size.x))
+		mat._scroll.add_child(mat.inventory._inv_list(list, inv, pad, mat.size.x - 2 * pad, head, mat.size.x))
 	mat.inv_key = key
 	_lit_rows()
 

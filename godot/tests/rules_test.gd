@@ -1221,6 +1221,14 @@ func _pack_prices(of: Dictionary) -> void:
 	check(DraftShop.craft(cr, "Diamond") and Mat.level(cr, "Diamond") == 2 and cr.emptyElements == 0 and Draft.phase(cr) == "shop", "craft: a ? pays for one missing; gold, nothing more to craft: the shop")
 	cr.items = ["Coral Reef", "Sand", "Furnace", "Limestone", "Water"]
 	check(DraftShop.craftable(cr).all(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE"), "craft: never a capstone")
+	var tn: Dictionary = cr.duplicate(true)
+	tn.items = ["Coral Reef", "Furnace", "Clock", "Water", "Sand", "Wire", "Glass", "Plastic"]
+	tn.ups = {}
+	tn.draft.phase = "craft"
+	tn.draft.shop = {"station": "The City", "packs": [], "badges": [], "sold": false}
+	check(DraftShop.turn(tn) and Draft.phase(tn) == "sell" and DraftShop.turn(tn) and Draft.phase(tn) == "craft", "craft: to selling and back")
+	tn.draft.shop.sold = true
+	check(not DraftShop.turn(tn) and Draft.phase(tn) == "craft", "craft: no selling twice")
 	cr.elements = {"metal": 1.0, "organic": 1.0}
 	if DraftShop.open_craft(cr):
 		var made: String = DraftShop.craftable(cr).filter(func(n): return Mat.is_tier1(Catalog.mat_card(n)))[0]

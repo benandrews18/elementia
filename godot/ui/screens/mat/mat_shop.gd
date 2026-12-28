@@ -25,7 +25,7 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	page.add_child(sell)
 	sell.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing:
 		if not can:
-			mat.show_toast("You already sold here." if s.draft.shop.sold else "Your deck keeps at least %d cards." % DraftPay.LEAST)
+			mat.show_toast(no_sale())
 			return
 		mat.choice = ""
 		Game.draft_do(DraftShop.open_sale)
@@ -100,6 +100,11 @@ static func fill(page: Control, choice: MatChoice) -> void:
 
 
 const CARD_W := 200.0
+
+
+## Why nothing can be sold.
+static func no_sale() -> String:
+	return "You already sold here." if Game.state.draft.shop.sold else "Your deck keeps at least %d cards." % DraftPay.LEAST
 
 
 ## Picked, or let go again.

@@ -72,7 +72,7 @@ func _wait(n: int) -> void:
 
 
 func _tap(cmp: String) -> void:
-	var of: Array = _mat().find_children("*", "Control", true, false).filter(func(n): return n.get_meta("cmp", "") == cmp and not n.is_queued_for_deletion())
+	var of: Array = App.current.find_children("*", "Control", true, false).filter(func(n): return n.get_meta("cmp", "") == cmp and not n.is_queued_for_deletion())
 	if of.is_empty():
 		print("not there: ", cmp)
 		return

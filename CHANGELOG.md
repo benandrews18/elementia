@@ -2,10 +2,13 @@
 
 ## 2026-12-28
 
+- The Crafting Bench, in every mode: the parts now lead to the finished item on the right, and you craft with the big button in the middle of the bottom bar. It's grey when something's missing; tap it to see what. All your elements show on the bench, joined to the Convert button.
+- Station Shop: Sell and Craft share one screen with two tabs. Selling, each card shows what it pays, best first. Crafting, what you can pay for comes first.
+- Station Shop: Back is now the button left of the middle one, and Continue stays on its right.
 - Cards on the Display Mat no longer show their name, so their pictures are bigger. Cards in your hand still do.
 - Your hand's top row: pictures are full size, partly behind the cards in front.
 - Station Shop: tap a badge and it's picked and ready to Buy at once; no more waiting for the badges to fly in.
-- Station Shop fixes: tapping Craft twice quickly no longer pays twice; items you buy or craft fly into your Inventory; the Sell and Craft lists open at the top; Back is the only way out of the shop's other screens, and it asks before you leave something you paid for.
+- Station Shop fixes: tapping Craft twice quickly no longer pays twice; items you buy fly into your Inventory; the Sell and Craft lists open at the top; Back is the only way out of the shop's other screens, and it asks before you leave something you paid for.
 - Challenge cards: the tier squares sit beside the points, and the name is at the top. The deck button is bigger, with your elements above it.
 - Collections are out of the game for now: completing a set on your display pays nothing extra, and their button, window and trophies are gone. Recipes and combos pay as before.
 - Draft & Craft: a capstone turns gold when every item of its own recipe is on your display together (was every card of its station).
@@ -14,7 +17,7 @@
 - Station Shop: Craft, beside Sell. Have all the parts of an item? Pay the elements on its card and it's yours, at any station, on the Crafting Bench. You keep the parts. If you already own the item, it upgrades.
 - The shop's order is new: badges, packs, parts, then Sell and Craft.
 - Your elements now show in a bar along the bottom of the station's screens, with how many you have of each. Pick something to buy and the elements it takes light up.
-- At a Station Shop the Draw button is Continue: it leaves the shop. The Convert button sits right of your elements, as in Classic. Back is now bottom left on the shop's other screens, and the Collections button is gone from them.
+- At a Station Shop the Draw button is Continue: it leaves the shop. The Convert button sits right of your elements, as in Classic. The Collections button is gone from the shop's other screens.
 
 ## 2026-12-27
 
