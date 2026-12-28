@@ -190,13 +190,13 @@ func _draw_mat() -> void:
 			draft.head_end = MatChoice._head_rect(_qm.get_rect()).end.y + 6
 			if Draft.phase(s) == "sell":  # selling picks from the deck: the mat on top, the list under it (the user, 2026-12-19)
 				y = maxf(y, draft.head_end + 8)
-				draft.list_top = y + room.height + 14 + 6 + ROW + 6
-				draft.list_end = size.y - hub_h
+				draft.list_top = y + room.height + 14 + 12
+				draft.list_end = draft.stock_y() - 6
 			elif draft.shopping():  # the shop: the whole screen under the station's header, but what there is to spend
 				y = draft.head_end + 8
-				room = {"width": size.x, "height": size.y - hub_h - MatChoice.FOOT - y - 14, "row": 0.0}
+				room = {"width": size.x, "height": size.y - hub_h - draft.foot() - y - 14, "row": 0.0}
 			else:
-				y = maxf(y + 50, size.y - hub_h - MatChoice.FOOT - room.height - 14)
+				y = maxf(y + 50, size.y - hub_h - draft.foot() - room.height - 14)
 				draft.list_top = draft.head_end + 8
 				draft.list_end = y - 50  # over the title
 		elif gathering:
@@ -283,7 +283,7 @@ func _after_slide() -> void:
 		return
 	for n in body.get_children():
 		var tag: String = str(n.get_meta("cmp", ""))
-		if n != page and (tag.begins_with("choice:") or tag.begins_with("reroll:") or tag == "mat:suits"):
+		if n != page and (tag.begins_with("choice:") or tag.begins_with("reroll:") or tag.begins_with("shop:") or tag == "mat:suits"):
 			n.modulate.a = 0.0
 			n.create_tween().tween_property(n, "modulate:a", 1.0, 0.15).set_delay(left)
 
@@ -330,8 +330,6 @@ func _draw_choosing(y: float) -> void:
 		for n in body.get_children():  # the title and the gear over it
 			if n.get_meta("cmp", "") == "settings":
 				body.move_child(n, -1)
-		if MatChoice.from_shop():
-			body.add_child(draft.back_arrow(_qm.get_rect(), draft.head_end))
 		var t := find_cmp(spot, "choice:title")
 		if t:
 			t.reparent(body)
@@ -346,7 +344,10 @@ func _draw_choosing(y: float) -> void:
 			body.move_child(chip, -1)
 	for n in body.get_children().filter(func(c): return c.get_meta("cmp", "") in ["choice:pass", "choice:reroll", "reroll:cost0"]):  # last redraw's too (freed after it); Reroll and its price on the other corner
 		body.move_child(n, -1)
-	buttons.show_suits(y)  # what there is to spend, over the dark
+	if draft.at_station():
+		draft.shop_foot()
+	else:
+		buttons.show_suits(y)  # what there is to spend, over the dark
 	if choice != "" and draft.chosen():
 		buttons.light_suits(DraftPay.payment(s, draft.price()))
 	buttons._show_collections()  # what to choose for

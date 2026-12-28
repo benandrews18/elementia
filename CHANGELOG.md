@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28
+
+- Station Shop: a parts shelf. Each station sells 3 of its Tier I items for 1 element of any colour. From challenge 7 it gets new stock: 3 of its Tier II items too, each for its own element. Tap an item to see its card, then Buy. Buying one you own upgrades it to silver or gold.
+- Your elements now show in a bar along the bottom of the station's screens, with how many you have of each. Pick something to buy and the elements it takes light up.
+- A Continue button, bottom right, leaves the Station Shop. Back is now bottom left on the shop's other screens, and the Collections button is gone from them.
+
 ## 2026-12-27
 
 - Recipes score by themselves: show all the parts of an item and you get that item's points, even if the item isn't on your display (at least 2 parts). If the item is there too, it scores x2 as before.

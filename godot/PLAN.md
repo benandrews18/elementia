@@ -50,7 +50,11 @@ One step at a time, in this order. "Found" is what the code does today.
 ### Recipes instead of collections (the user's go, 2026-12-27)
 
 1. **The swap:** built 2026-12-27, every mode (rules: "Decisions"). The named collections are hidden, not deleted: `Mat.collections(true)`.
-2. **Recipes the player can hunt** (researched 2026-12-27: `playtests/2026-12-27_recipes.md`; waits for the user's pick, nothing built; the 4th late pack felt forced to the user, 2026-12-28. On the table: Craft beside Sell at the Station Shop, a parts shelf there, with tier 2 on it from the late stage ("updated stock", the user), 6 fixed + 6 random starter cards per capstone. **Recipes stay as they are** (the user, 2026-12-28: carefully balanced in Classic). Shelf (designed 2026-12-28, waits for the user's OK of the mockup `build/shelf_design.png`, its code `build/shelf_mock.patch`): under Sell and Craft side by side, 3 tier 1 items of the station, 3 of its tier 2 more from challenge 7 ("New stock!"); not free (the user): the price over each image, tier 1 any 1 element, tier 2 its own; a tap shows its card, the hub's button buys): packs, how often they come, how cards appear, and recipes that
+2. **Recipes the player can hunt** (researched 2026-12-27: `playtests/2026-12-27_recipes.md`; the 4th late pack felt forced to the user, 2026-12-28; **recipes stay as they are**, the user: carefully balanced in Classic).
+   - The parts shelf: built 2026-12-28 (MECHANICS.md "F15").
+   - **Next: Craft** beside Sell at the Station Shop (trade an item's parts for the item; its screen to design first; free or not: ask). Sell shares its row with it then.
+   - Parked: 6 fixed + 6 random starter cards per capstone, late Tier II packs, a free tier 2 card.
+   - The brief: packs, how often they come, how cards appear, and recipes that
    are bottlenecks, impossible or too hard may all change. Never by forcing it: see "Decisions". Wanted: tier 1 and about 10-point tier 2
    recipes early, about 20 points in the middle, tier 3 as a reliable end-game strategy for a player who knows what to look for.
    Open with it: the opening packs still hold one whole hidden collection (`DRAFT_START_SETS`, 2026-12-21).
@@ -221,6 +225,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-28 (the user): the Station Shop sells parts: as many as the player can pay for, any 1 element for tier 1, their own for tier 2 (from challenge 7); an owned one turns silver or gold. At a station the elements held are a bar over the hub, Back at its left, Continue at its right (no longer the hub's middle button, which only buys); no Collections button there.
 - 2026-12-27 (the user): **never force the packs.** Cards on offer are not picked because the player needs them: no guaranteed recipe, no "always one that fits". Make recipes huntable by what packs hold, how often they come, how cards appear, and the recipes themselves. Changes there need data first.
 - 2026-12-27 (the user): recipes instead of named collections, every mode. A recipe whose parts are all displayed pays its item's points, with or without the item there; with it, the item scores x2 as before. The window after a play shows the recipes it completed. Only the 8 "<Station> Complete" sets stay; Grand Opening and the Collector challenge aren't offered any more. No "!" on the Collections button. Claude's details: without the item, at least 2 of its parts must be displayed (one Furnace would finish four), and items still locked don't count.
 - 2026-12-27 (the user): the challenge hand: no fan. 1 to 5 cards in one row; 6 to 8 are 4 below and the rest above, the 9th below, the 10th above, the top row's names tucked under the bottom row. A tablet keeps its one row. A hand starts with 6 cards (was 7). A picked card keeps its size (raised, ticked): the last one tapped is in the row over the hand (an enlarged card covered its neighbours). Hand and display cards share one face (`BandCard`): a two-line band in the station's colour (points, stations; then tier under the points, elements), icons large (19.5 on a 61-wide card), all in the same circle, never wrapping (3 or 4 elements lap); a bottom row of 4 or of 5 fills the width; no tier on the display. The deck's button is in the row under the mat, Draft & Craft's element counter under it; Collections shows only with a deck or item list.
@@ -474,6 +479,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-28: the parts shelf (`DraftShop._shelf`, `buy_part`; `MatShop._shelf`), the stock bar (`MatButtons.show_stock`), Back and Continue (`MatChoice.shop_foot`). `CapConfirm.show_price` (was `show_pack`) asks which element pays. The sims don't buy from the shelf.
 - 2026-12-27: recipes instead of collections: `Mat.recipes()`, `Mat.recipes_in()`, `CollectionFound` shows both; goldens re-recorded (scores; Collector no longer drawn).
 - 2026-12-27: the new challenge hand: `BandCard` (extends `ItemCard`; drawn in `_draw`, icons as children), `HandView.rows_of`, `HAND_START` 6. `ItemCard`'s hand options and the tablet's button block are gone.
 - 2026-12-26: the pay window: `CapConfirm.show_pack` (a tier I pack's element chosen, `DraftPacks.choose_pack`'s `mix`; skipped with one kind held); Space Station's window a fixed size (`_most_room`), its elements beside each effect. Shot states `draft_pay`, `draft_core_empty`, `draft_core_two`. Looked at on phone size, not tried on a phone.

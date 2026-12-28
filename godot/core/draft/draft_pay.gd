@@ -176,6 +176,22 @@ static func pack_price(s: Dictionary, pack: Dictionary) -> Dictionary:
 	return {pack.name: 2} if pack.kind == "suit" else counted(Data.t("DRAFT_PACK_SUITS")[pack.name])
 
 
+## An item's on the parts shelf: tier 1 any 1 element, the others the suits printed on them.
+static func part_price(name: String) -> Dictionary:
+	var card: Dictionary = Catalog.mat_card(name)
+	return {ANY: 1} if Mat.is_tier1(card) else counted(card.pips)
+
+
+## What pays a price: itself, or the mix chosen for one of any colour ({suit: n}, "?" too); {}: it can't be paid so.
+static func chosen(s: Dictionary, need: Dictionary, mix: Dictionary) -> Dictionary:
+	var pay := need
+	if need.has(ANY) and not mix.is_empty():
+		if mix.values().reduce(func(a, n): return a + n, 0) != need[ANY]:
+			return {}
+		pay = mix
+	return pay if lacks(s, pay).is_empty() else {}
+
+
 static func can_open(s: Dictionary, pack: Dictionary) -> bool:
 	return lacks(s, pack_price(s, pack)).is_empty()
 

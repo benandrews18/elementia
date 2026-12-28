@@ -436,7 +436,7 @@ func _draft_sells(app: App) -> void:
 	check(await _until(func(): return Draft.phase(s) == "shop" and not dm.playing and _find_meta(dm, "shop:sell") != null) and not DraftShop.can_sell(s), "sell: back in the shop, sold once")
 	_find_meta(dm, "shop:sell").gui_input.emit(_release())
 	check(Draft.phase(s) == "shop" and is_instance_valid(dm.toast), "sell: not twice")
-	app.on_hub("home")
+	_find_meta(dm, "shop:continue").gui_input.emit(_release())
 	check(await _until(func(): return _find_meta(app, "draft:board") != null) and Draft.phase(s) == "ready" and not DraftPath.unmapped(s), "sell: then the map")
 	_find_meta(app, "draft:board")._tap()
 	check(await _until(func(): return Draft.phase(s) == "check"), "sell: then the next challenge")
@@ -696,12 +696,13 @@ func _draft(app: App) -> void:
 			check(_find_meta(app.panel_node, "shop:back") == null, "draft 1: a won card isn't the shop's: no arrow")
 			_find_meta(app.panel_node, "choice:pass").pressed.emit()
 			check(Game.state.draft.log.any(func(e): return e.k == "skip"), "draft 1: Pass, no card")
-			check(await _until(func(): return Draft.phase(Game.state) == "shop" and _find_meta(app.panel_node, "shop:badges") != null) and app.home_face() == "next", "draft 1: then its shop, Next with nothing picked")
+			check(await _until(func(): return Draft.phase(Game.state) == "shop" and _find_meta(app.panel_node, "shop:badges") != null) and app.home_face() == "buy" and app.hub.muted, "draft 1: then its shop, Buy greyed with nothing picked")
+			await _shelf_buy(app)
 			check(app.panel_node.get_children().filter(func(c): return c == app.panel_node._scroll and c.visible).is_empty() and Game.state.draft.opts.all(func(p): return _find_meta(app.panel_node, "choice:" + p.name) != null), "draft 1: its packs in it, no deck list")
 			_find_meta(app.panel_node, "shop:badge:" + Game.state.draft.shop.badges[0]).gui_input.emit(_release())
 			check(await _until(func(): return Draft.phase(Game.state) == "badges" and app.panel_node.choice != ""), "draft 1: a badge tapped: the badges to choose from, it picked")
 			_find_meta(app.panel_node, "shop:back").gui_input.emit(_release())
-			check(await _until(func(): return Draft.phase(Game.state) == "shop") and app.panel_node.choice == "" and _find_meta(app.panel_node, "shop:back") == null, "draft 1: the arrow: back in the shop, no arrow there")
+			check(await _until(func(): return Draft.phase(Game.state) == "shop") and app.panel_node.choice == "" and _find_meta(app.panel_node, "shop:back") == null, "draft 1: Back: in the shop, no Back there")
 			_find_meta(app.panel_node, "shop:badges").gui_input.emit(_release())
 			await get_tree().process_frame
 			var badge: String = Game.state.draft.opts[0]
@@ -749,8 +750,10 @@ func _draft(app: App) -> void:
 			_find_meta(app.panel_node, "shop:sell").gui_input.emit(_release())
 			await _until(func(): return Draft.phase(Game.state) == "sell")
 			app.on_hub("home")
-			check(await _until(func(): return Draft.phase(Game.state) == "shop" and app.home_face() == "next") and DraftShop.can_sell(Game.state), "draft 1: none sold, back in the shop")
+			check(await _until(func(): return Draft.phase(Game.state) == "shop" and app.home_face() == "buy") and DraftShop.can_sell(Game.state), "draft 1: none sold, back in the shop")
 			app.on_hub("home")
+			check(Draft.phase(Game.state) == "shop", "draft 1: Buy with nothing picked stays in the shop")
+			_find_meta(app.panel_node, "shop:continue").gui_input.emit(_release())
 		if n > 0:
 			check(await _until(func(): return app.panel_node.draft._draft_cards()) and _find_meta(app, "draft:board") == null and DraftPath.unmapped(Game.state), "draft %d: gathered, then the choices, no map yet" % (n + 1))
 			await get_tree().process_frame
@@ -986,6 +989,30 @@ func _draft(app: App) -> void:
 
 
 ## A pack of any colour asks which element pays: the one in place.
+## The Station Shop's shelf: an item tapped, what pays for it lit in the stock bar, bought, its gap left.
+func _shelf_buy(app: App) -> void:
+	var dm: DisplayMatScreen = app.panel_node
+	var s := Game.state
+	var was := [s.elements.duplicate(), int(s.emptyElements), s.items.duplicate(), s.get("ups", {}).duplicate()]
+	s.elements = {"metal": 2.0, "earth": 1.0}
+	s.emptyElements = 0
+	dm._redraw()
+	var n: String = s.draft.shop.shelf[0]
+	_find_meta(dm, "choice:" + n).gui_input.emit(_release())
+	await get_tree().process_frame
+	check(dm.choice == n and app.home_face() == "buy" and not app.hub.muted and _find_meta(dm, "shop:card") != null, "shelf: an item tapped: its card, Buy")
+	check(["metal", "earth"].any(func(su): return _find_meta(dm, "suits:take:" + su) != null), "shelf: the element that pays is lit in the stock bar")
+	app.on_hub("home")
+	_pay_pack(app)
+	check(await _until(func(): return _find_meta(dm, "choice:" + n) == null), "shelf: bought, it's off the shelf")
+	check(s.items.has(n) and s.draft.shop.shelf[0] == "" and Draft.phase(s) == "shop" and s.elements.values().reduce(func(a, b): return a + b, 0.0) == 2.0, "shelf: in the deck for 1 element, still in the shop")
+	s.elements = was[0]
+	s.emptyElements = was[1]
+	s.items = was[2]  # the deck as it was, for the checks after this
+	s.ups = was[3]
+	dm._redraw()
+
+
 func _pay_pack(app: App) -> void:
 	for c in app.get_children().filter(func(c): return c is CapConfirm and not c.is_queued_for_deletion()):
 		_find_meta(c, "pack:pay").gui_input.emit(_release())

@@ -192,13 +192,9 @@ static func choose_pack(s: Dictionary, name: String, mix := {}) -> bool:
 	if not Draft.phase(s) in ["pick", "shop"] or not s.draft.opts.any(func(p): return p.name == name):
 		return false
 	var pack: Dictionary = s.draft.opts.filter(func(p): return p.name == name)[0]
-	if not DraftPay.can_open(s, pack):
+	var need := DraftPay.chosen(s, DraftPay.pack_price(s, pack), mix)
+	if need.is_empty():
 		return false
-	var need := DraftPay.pack_price(s, pack)
-	if need.has(DraftPay.ANY) and not mix.is_empty():
-		if mix.values().reduce(func(a, n): return a + n, 0) != need[DraftPay.ANY] or not DraftPay.lacks(s, mix).is_empty():
-			return false
-		need = mix
 	Draft.note(s, "pack", name, s.draft.opts.map(func(p): return p.name))
 	DraftPay.spend(s, need)
 	if DraftShop.on(s):

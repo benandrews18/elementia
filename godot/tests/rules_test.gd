@@ -1169,6 +1169,35 @@ func _pack_prices(of: Dictionary) -> void:
 	Badges.add(s, had)
 	DraftShop.back(s)
 	check(Draft.phase(s) == "shop" and s.draft.shop.badges.size() == 2 and not s.draft.shop.badges.has(had), "shop: a badge held by now isn't on offer")
+	# Its parts shelf.
+	var sh: Dictionary = s.duplicate(true)
+	sh.elements = {"metal": 1.0}
+	sh.emptyElements = 0
+	sh.draft.n = Draft.LATE  # the challenge before the late stage was the last played
+	DraftShop.stock(sh, "The Bakery")
+	check(sh.draft.shop.shelf.size() == DraftShop.SHELF and sh.draft.shop.shelf.all(func(n): return Data.t("ITEM_TIER")[n] == "MATERIAL" and Catalog.mat_card(n).stations.has("The Bakery")), "shelf: 3 tier 1 items of the station")
+	DraftShop.back(sh)
+	var part: String = sh.draft.shop.shelf[1]
+	var lv := Mat.level(sh, part) + 1 if sh.items.has(part) else 0
+	check(not DraftShop.buy_part(sh, part, {"earth": 1}) and not DraftShop.buy_part(sh, "") and DraftShop.buy_part(sh, part) and sh.elements.is_empty() and sh.items.has(part) and Mat.level(sh, part) == lv and sh.draft.shop.shelf[1] == "", "shelf: any 1 element buys one, its place left empty")
+	check(not DraftShop.buy_part(sh, part) and not DraftShop.buy_part(sh, sh.draft.shop.shelf[0]), "shelf: once each, and never unpaid")
+	sh.draft.n = Draft.LATE + 1
+	DraftShop.stock(sh, "The Bakery")
+	var two: Array = sh.draft.shop.shelf.filter(func(n): return Data.t("ITEM_TIER")[n] == "COMPONENT")
+	check(two.size() == DraftShop.SHELF and sh.draft.shop.get("fresh") and not DraftPay.part_price(two[0]).has(DraftPay.ANY), "shelf: tier 2 too from the late stage, for their own elements")
+	DraftShop.back(sh)
+	sh.elements = {}
+	for su in DraftPay.part_price(two[0]):
+		sh.elements[su] = float(DraftPay.part_price(two[0])[su])
+	sh.items.erase(two[0])
+	sh.items.append(two[0])
+	Util.get_or(sh, "ups", {}).erase(two[0])
+	check(DraftShop.buy_part(sh, two[0]) and Mat.level(sh, two[0]) == 1 and sh.elements.is_empty(), "shelf: one owned turns silver")
+	DraftShop.stock(sh, "The Bakery")
+	check(not sh.draft.shop.has("fresh"), "shelf: New stock! once a run")
+	sh.draft.shop.erase("shelf")  # a save from before the shelf
+	DraftShop.back(sh)
+	check(sh.draft.shop.shelf.is_empty() and DraftShop.leave(sh), "shelf: an older save's shop has none")
 	# Saves from the choices one after another (version 15).
 	var old := func(more: Dictionary) -> Dictionary:
 		var o: Dictionary = of.duplicate(true)

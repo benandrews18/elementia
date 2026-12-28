@@ -185,8 +185,10 @@ func _flip_view() -> void:
 
 
 ## Collections, in the bottom-left corner: with the item or deck list, not over the hand.
+## Not at a station's shop (the user, 2026-12-28).
 func _show_collections() -> void:
-	mat.put(_collections, Vector2(3, mat.size.y - mat.hub_h - 6 - DisplayMatScreen.CORNER))
+	if not mat.draft.at_station():
+		mat.put(_collections, Vector2(3, mat.size.y - mat.hub_h - 6 - DisplayMatScreen.CORNER))
 
 
 ## The deck and what's left in it, at the right end of the row at y, its size.
@@ -237,6 +239,42 @@ func show_suits(y := _suits_y) -> void:
 	mat.body.add_child(_suits)
 
 
+## At a station, what's held in a bar just over the hub (the user, 2026-12-28): each suit and "?" with
+## its count beside it. What the picked thing takes is lit, with how many (light_suits). A tap: Convert.
+func show_stock(r: Rect2) -> void:
+	const D := 30.0
+	const GAP := 7.0  # a lit one's glow clear of its count
+	if is_instance_valid(_suits):
+		_suits.queue_free()
+	_suits = Panel.new()
+	_suits.add_theme_stylebox_override("panel", Tok.box(Color("#122e3c"), 12, 2, Tok.GOLD, 4, 2, Color(0, 0, 0, 0.4)))
+	_suits.position = r.position
+	_suits.size = r.size
+	_suits.set_meta("cmp", "mat:suits")
+	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys() + ["?"]
+	var cell := (r.size.x - 8) / suits.size()
+	for i in suits.size():
+		var su: String = suits[i]
+		var n := int(Util.get_or(Game.state, "emptyElements", 0)) if su == "?" else DraftPay.held(Game.state, su)
+		var l := Tok.label(str(n), 19, Color.WHITE, 900)
+		var tw := Tok.font(900).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		var x := 4 + i * cell + (cell - D - GAP - tw) / 2
+		var ring := StationScreen.unknown_ring(D) if su == "?" else StationScreen.suit_ring(su, D)
+		ring.position = Vector2(x, (r.size.y - D) / 2)
+		ring.set_meta("cmp", "suits:ring:" + su)
+		l.position = Vector2(x + D + GAP, 0)
+		l.size = Vector2(tw + 2, r.size.y)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.set_meta("cmp", "suits:" + su)
+		for c: Control in [ring, l]:
+			c.modulate.a = 1.0 if n > 0 else 0.4
+			Juice._ignore_mouse(c)
+			_suits.add_child(c)
+	_suits.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing and App.current:
+		App.current.open_panel("convert"))
+	mat.body.add_child(_suits)
+
+
 const LIT := preload("res://ui/theme/styles/suit_lit.tres")
 const LIT_UP := 1.18  # a lit ring's size
 
@@ -269,7 +307,7 @@ func light_suits(pay: Dictionary) -> void:
 		if ring.has_node("Lit") == lit:
 			continue
 		ring.pivot_offset = ring.size / 2
-		ring.scale = Vector2.ONE * (LIT_UP if lit else 1.0)
+		ring.scale = Vector2.ONE * (LIT_UP if lit and not mat.draft.at_station() else 1.0)
 		if not lit:
 			ring.get_node("Lit").free()
 			continue
@@ -281,3 +319,9 @@ func light_suits(pay: Dictionary) -> void:
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.add_child(glow)
 		ring.move_child(glow, 0)
+		if mat.draft.at_station():  # and how many it takes
+			var su := tag.trim_prefix("suits:ring:")
+			var take := StationScreen.count_bubble(-int(pay.unknown if su == "?" else pay.use[su]), Vector2(-3, -13))
+			take.add_theme_stylebox_override("normal", Tok.box(Tok.BAD, 9, 1.5, Color.WHITE))
+			take.set_meta("cmp", "suits:take:" + su)
+			ring.add_child(take)

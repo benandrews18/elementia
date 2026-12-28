@@ -1,11 +1,13 @@
-## The Station Shop on the Display Mat's page (DraftShop, phase "shop"): sell cards, badges, packs, one
-## under the other. A tap on the first two opens their own screens (MatChoice); a pack tapped is
-## picked, and the hub's middle button opens it, or goes on with none picked.
+## The Station Shop on the Display Mat's page (DraftShop, phase "shop"): sell cards, the parts shelf,
+## badges, packs, one under the other. Selling and badges open their own screens (MatChoice); an item or
+## a pack tapped is picked, and the hub's middle button buys it. Continue goes on (MatChoice.shop_foot).
 class_name MatShop
 
 const GAP := 12.0
 const PACK_GAP := 20.0  # room for a price and the next one's tier
 const BAND := 30.0
+const SELL_H := 46.0
+const BADGE_H := 0.29  # of the page
 const SOLD := 0.45  # how faint a section with nothing left is
 
 
@@ -13,15 +15,13 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	var s := Game.state
 	var mat := choice.mat
 	var w := page.size.x
-	var room := page.size.y - 3 * (BAND + 10) - 16
 	var y := 8.0
 	var can := DraftShop.can_sell(s)
-	var sell_h := room * 0.13
 	var sell: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
 	sell.text = "Sell Items"
 	sell.font_size = 24
 	sell.position = Vector2(GAP, y)
-	sell.size = Vector2(w - 2 * GAP, BAND + sell_h)
+	sell.size = Vector2(w - 2 * GAP, SELL_H)
 	page.add_child(sell)
 	sell.gui_input.connect(func(ev): if Tap.tap(ev):
 		if not can:
@@ -31,9 +31,11 @@ static func fill(page: Control, choice: MatChoice) -> void:
 		Game.draft_do(DraftShop.open_sale))
 	sell.set_meta("cmp", "shop:sell")
 	sell.modulate.a = 1.0 if can else SOLD
-	y += BAND + 10 + sell_h + 4
+	y += SELL_H + 10
+	var shelf := _shelf(page, mat, y)
+	y += shelf.size.y + 8
 	# Badges: a tap opens the choice, the one tapped picked.
-	var badge_h := room * 0.45
+	var badge_h := page.size.y * BADGE_H
 	var held := "%d/%d" % [Badges.held(s).size(), Badges.room(s)]
 	var ids: Array = s.draft.shop.badges
 	var badges := _section(page, "Badges  " + held, y, badge_h, func(): _open_badges(mat, ""))
@@ -48,7 +50,7 @@ static func fill(page: Control, choice: MatChoice) -> void:
 		tile.set_meta("cmp", "shop:badge:" + ids[i])
 		tile.gui_input.connect(func(ev): if Tap.tap(ev): _open_badges(mat, ids[i]))
 		badges.add_child(tile)
-	y += BAND + 10 + badge_h + 4
+	y += BAND + 6 + badge_h + 8
 	# Packs.
 	var pack_h := page.size.y - y - BAND - 16
 	var packs := _section(page, "Packs", y, pack_h, func(): pass)
@@ -61,19 +63,114 @@ static func fill(page: Control, choice: MatChoice) -> void:
 		var tile := MatChoice.priced_pack(opts[i], Vector2(pw, pw * mat.card_ratio))
 		tile.position = Vector2(_x(i, opts.size(), pw, w, PACK_GAP), BAND + 14)
 		tile.set_meta("cmp", "choice:" + opts[i].name)
-		tile.gui_input.connect(func(ev): if Tap.tap(ev):
-			mat.choice = "" if mat.choice == opts[i].name else opts[i].name
-			mat._redraw()
-			if App.current:
-				App.current.sync_hub())
+		tile.gui_input.connect(func(ev): if Tap.tap(ev): _pick(mat, opts[i].name))
 		if mat.choice == opts[i].name:
 			tile.add_child(MatChoice.ring(tile.size))
 			tile.move_child(tile.get_child(-1), 0)
 		packs.add_child(tile)
 	if choice.shop_new:  # the shop opens, or comes back from one of its screens
 		choice.shop_new = false
-		for i in 3:
-			Juice.pop([sell, badges, packs][i], i * 0.06, 0.85)
+		for i in 4:
+			Juice.pop([sell, shelf, badges, packs][i], i * 0.06, 0.85)
+	if mat.choice != "" and s.draft.shop.shelf.has(mat.choice):  # the item picked, its whole card under the shelf: what it's for
+		var big := CardPop.side_card(mat.choice, CARD_W, false, 0.0, false, Draft.next_level(s, mat.choice))
+		big.position = Vector2((w - CARD_W) / 2, shelf.position.y + shelf.size.y + 6)
+		big.set_meta("cmp", "shop:card")
+		Juice._ignore_mouse(big)
+		big.mouse_filter = Control.MOUSE_FILTER_STOP
+		big.gui_input.connect(func(ev): if Tap.tap(ev): _pick(mat, mat.choice))  # put away
+		page.add_child(big)
+
+
+const CARD_W := 200.0
+
+
+## Picked, or let go again.
+static func _pick(mat: DisplayMatScreen, n: String) -> void:
+	if mat.playing:
+		return
+	mat.choice = "" if mat.choice == n else n
+	mat._redraw()
+	if App.current:
+		App.current.sync_hub()
+
+
+## The parts shelf: each item stands on a plank, its price over it (what's short, faded), its name on the
+## plank's front. One bought leaves its gap.
+static func _shelf(page: Control, mat: DisplayMatScreen, y: float) -> Control:
+	const PRICE := 24.0
+	const PIC := 58.0
+	const PLANK := 34.0
+	var s := Game.state
+	var w := page.size.x
+	var names: Array = s.draft.shop.shelf
+	var foot := BAND + 6 + PRICE + PIC  # where they stand
+	var c := _section(page, "Parts", y, foot + PLANK - 3 - BAND - 6, func(): pass)
+	c.set_meta("cmp", "shop:shelf")
+	c.modulate.a = 1.0 if names.any(func(n): return n != "") else SOLD
+	if s.draft.shop.get("fresh"):
+		var t := Tok.label("New stock!", 13, Tok.GLOW, 900)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		t.position = Vector2(w - GAP - 110, 0)
+		t.size = Vector2(100, BAND)
+		t.set_meta("cmp", "shop:fresh")
+		c.add_child(t)
+	var plank := Panel.new()
+	plank.add_theme_stylebox_override("panel", Tok.box(Color("#7a4d25"), 6, 2, Color("#3b2412"), 5, 3, Color(0, 0, 0, 0.4)))
+	plank.position = Vector2(GAP, foot - 3)
+	plank.size = Vector2(w - 2 * GAP, PLANK)
+	plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(plank)
+	var ledge := ColorRect.new()
+	ledge.color = Color("#b98347")
+	ledge.position = Vector2(3, 2)
+	ledge.size = Vector2(plank.size.x - 6, 4)
+	ledge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plank.add_child(ledge)
+	var cell := minf((w - 2 * GAP) / maxf(1, names.size()), 104)
+	var px := minf(PIC, cell - 8)
+	for i in names.size():
+		var n: String = names[i]
+		if n == "":
+			continue
+		var it := Control.new()
+		it.position = Vector2(_x(i, names.size(), cell, w, 0), BAND + 5)
+		it.size = Vector2(cell, c.size.y - BAND - 5)
+		it.set_meta("cmp", "choice:" + n)
+		if n == mat.choice:
+			var r := MatChoice.ring(it.size - Vector2(14, 14))
+			r.position += Vector2(7, 7)
+			it.add_child(r)
+		var need := DraftPay.part_price(n)
+		var short := DraftPay.lacks(s, need)
+		var cost: Array = []
+		for su in need:
+			for k in int(need[su]):
+				cost.append(su)
+		for k in cost.size():
+			var d := Tok.icon("suitdisc:" + cost[k], PRICE)
+			d.position = Vector2(cell / 2 + (k - cost.size() / 2.0) * PRICE, 0)
+			d.modulate.a = 0.35 if short.has(cost[k]) else 1.0
+			d.set_meta("cmp", "shelf:cost%d" % k)
+			it.add_child(d)
+		var ic := Tok.icon(Data.t("ITEM_EMOJI")[n], px)
+		ic.position = Vector2((cell - px) / 2, foot - px - it.position.y)
+		ic.set_meta("cmp", "shelf:icon:" + n)
+		it.add_child(ic)
+		var l := Tok.label(n, 11, Color.WHITE, 800)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_constant_override("line_spacing", -4)
+		l.position = Vector2(0, foot + 3 - it.position.y)
+		it.add_child(l)
+		l.size = Vector2(cell, PLANK - 6)
+		Juice._ignore_mouse(it)
+		it.mouse_filter = Control.MOUSE_FILTER_STOP
+		it.gui_input.connect(func(ev): if Tap.tap(ev): _pick(mat, n))
+		c.add_child(it)
+	return c
 
 
 ## Where the i-th of n goes, centred.

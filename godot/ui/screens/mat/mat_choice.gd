@@ -33,7 +33,7 @@ func choosing() -> bool:
 
 
 func chosen() -> bool:
-	return (mat.choice != "" and not _short() and not _no_twin(mat.choice) and (not swapping() or Badges.has(Game.state, mat.swap_out)) or selling() or shopping() and mat.choice == "") and not mat.playing
+	return (mat.choice != "" and not _short() and not _no_twin(mat.choice) and (not swapping() or Badges.has(Game.state, mat.swap_out)) or selling()) and not mat.playing
 
 
 ## The Station Shop itself, none of its screens open.
@@ -47,8 +47,19 @@ func _pack() -> Dictionary:
 	return {} if of.is_empty() else of[0]
 
 
-## What the pack or badge picked costs, {suit: n}.
+## An item on the shop's shelf is picked.
+func _part() -> bool:
+	return shopping() and mat.choice != "" and Game.state.draft.shop.get("shelf", []).has(mat.choice)
+
+
+func pack_picked() -> bool:
+	return not _pack().is_empty()
+
+
+## What the pack, item or badge picked costs, {suit: n}.
 func price() -> Dictionary:
+	if _part():
+		return DraftPay.part_price(mat.choice)
 	if not _pack().is_empty():
 		return DraftPay.pack_price(Game.state, _pack())
 	return {} if Game.state.draft.get("freeBadge") else DraftPay.price(mat.choice)
@@ -96,7 +107,7 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {
 	bar.size = Vector2(w, bottom)
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(ghost.get("ghost", {}).get("cap", ""), "👻") if not ghost.is_empty() else Catalog.station(st).emoji, 44)
 	var text: String = str(ghost.nick) if not ghost.is_empty() else Draft.short(st) + " Shop" if Draft.phase(Game.state) == "shop" else Catalog.station(st).name
-	var left := 16.0 + (BACK_W if from_shop() else 0.0)
+	var left := 16.0
 	var px := Tok.fit_px(text, Tok.font(900), 31, w - 60 - left - StationScreen.GEAR_ROOM - 6)
 	var l := Tok.label(text, px, Color.WHITE, 900)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
@@ -121,17 +132,54 @@ static func from_shop() -> bool:
 	return DraftShop.on(s) and s.draft.shop.station != "" and Draft.phase(s) in ["badges", "galactic", "cards", "sell"] and not s.draft.get("from", {}).get("won")
 
 
-const BACK_W := 40.0  # what the arrow takes off the header's left
+## The choices are a station's: under its header, what's held in a bar over the hub.
+func at_station() -> bool:
+	return _draft_cards() and str(Game.state.draft.get("buyer", "")) != ""
 
-## Back to the shop, left of its header's name. A pack is paid for: leaving its cards asks first.
-func back_arrow(r: Rect2, bottom: float) -> Control:
-	var b := Control.new()
-	b.size = Vector2(BACK_W + 12, bottom)
+
+const STOCK_H := 40.0
+const STOCK_UP := 30.0  # its foot over the hub's: clear of the raised middle button
+const FOOT_W := 98.0  # Back, Continue
+
+func stock_y() -> float:
+	return mat.size.y - mat.hub_h - STOCK_UP - STOCK_H
+
+
+## The room under the page.
+func foot() -> float:
+	return STOCK_UP + STOCK_H + 8 if at_station() else FOOT
+
+
+## A station's row over the hub (the user, 2026-12-28): what's held, Back on its left in the shop's own
+## screens, Continue on its right in the shop.
+func shop_foot() -> void:
+	var r := Rect2(6, stock_y(), mat.size.x - 12, STOCK_H)
+	if from_shop():
+		mat.body.add_child(_back(r.position))
+		r = r.grow_side(SIDE_LEFT, -FOOT_W - 6)
+	elif shopping():
+		var go: Control = Tok.make("res://ui/pieces/pill_button.tscn")
+		go.get_node("Text").text = "Continue"
+		go.position = Vector2(r.end.x - FOOT_W, r.position.y)
+		go.size = Vector2(FOOT_W, STOCK_H)
+		go.set_meta("cmp", "shop:continue")
+		go.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing and App.current:
+			mat.choice = ""
+			App.current.draft_flow.draft_skip())
+		mat.body.add_child(go)
+		r = r.grow_side(SIDE_RIGHT, -FOOT_W - 6)
+	mat.buttons.show_stock(r)
+
+
+## Back to the shop. A pack is paid for: leaving its cards asks first.
+func _back(at: Vector2) -> Control:
+	var b: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
+	b.text = "Back"
+	b.emoji = "⬅️"
+	b.font_size = 17
+	b.position = at
+	b.size = Vector2(FOOT_W, STOCK_H)
 	b.set_meta("cmp", "shop:back")
-	var ic := Tok.icon("⬅️", 36)
-	ic.position = Vector2(10, clampf(r.get_center().y, 26, bottom - 26) - 18)
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(ic)
 	b.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing and App.current:
 		if Draft.phase(Game.state) in ["cards", "galactic"] or Game.state.draft.has("twin"):
 			ConfirmDialog.ask(App.current, "Leave this pack without taking anything?", _to_shop)
@@ -183,17 +231,16 @@ var list_end := 0.0  # their foot: the title over the choices
 func take_choice() -> void:
 	if not chosen():
 		if _short() and not mat.playing:
-			mat.show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": "this pack"}).name)
+			mat.show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": mat.choice if _part() else "this pack"}).name)
 		elif _no_twin(mat.choice) and not mat.playing:
 			mat.show_toast("That badge can't count twice.")
 		elif swapping() and mat.choice != "" and not mat.playing:
 			mat.show_toast("Tap one of your badges to replace.")
+		elif shopping() and not mat.playing:
+			mat.show_toast("Tap something to buy.")
 		return
 	if selling():
 		_sell()
-		return
-	if shopping() and mat.choice == "":  # done buying
-		App.current.draft_flow.draft_skip()
 		return
 	if Draft.phase(Game.state) != "cards":
 		_chosen()
@@ -354,10 +401,11 @@ static func priced_pack(o: Dictionary, sz: Vector2) -> Panel:
 	var need := DraftPay.pack_price(Game.state, o)
 	var short := DraftPay.lacks(Game.state, need)
 	var i := 0
+	var px := minf(COST, sz.x * 0.32)  # a shop's small pack: clear of its name
 	for su: String in need:
 		for k in int(need[su]):
-			var d := Tok.icon("suitdisc:" + su, COST)
-			d.position = Vector2(sz.x - COST + 4, -8 + i * (COST - 2))
+			var d := Tok.icon("suitdisc:" + su, px)
+			d.position = Vector2(sz.x - px + 4, -8 + i * (px - 2))
 			d.modulate.a = 0.35 if short.has(su) else 1.0
 			d.set_meta("cmp", "pack:cost%d" % i)
 			p.add_child(d)
@@ -507,7 +555,7 @@ func _chosen() -> void:
 	var n := mat.choice
 	if Draft.phase(Game.state) in ["pick", "shop"]:
 		if price().has(DraftPay.ANY) and _payers() > 1 and App.current:
-			var d := CapConfirm.show_pack(App.current, _pack())
+			var d := CapConfirm.show_price(App.current, price(), "Buy" if _part() else "Open")
 			d.pressed.connect(func(b): if b == "Activate" and mat.choice == n:
 				d.close()
 				_buy(n, DraftPay.counted(d.mix)))
@@ -552,8 +600,24 @@ func _chosen() -> void:
 
 
 func _buy(n: String, mix := {}) -> void:
+	var part := _part()
 	mat.choice = ""
 	Sfx.play("coin")
+	if part:
+		var ic: Control = DisplayMatScreen.find_cmp(mat.page, "shelf:icon:" + n)
+		var fly: Control = null
+		if ic and App.current and Juice.on():  # off the shelf into the deck
+			fly = Tok.icon(Data.t("ITEM_EMOJI")[n], ic.size.x)
+			fly.set_meta("flying", true)  # not a window (App.window_open)
+			App.current.add_child(fly)
+			fly.global_position = ic.global_position
+			Juice._ignore_mouse(fly)
+		Game.draft_do(DraftShop.buy_part, [n, mix])
+		if fly:
+			Juice.to_inventory([fly], fly.queue_free)
+		if App.current:
+			App.current.sync_hub()
+		return
 	Game.draft_do(DraftPacks.choose_pack, [n, mix])
 
 

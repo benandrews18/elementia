@@ -1,7 +1,7 @@
 ## The capstone button's window (the user, 2026-12-24): small, just over the button, so the
 ## viewer's row under it shows the capstone. Its button's name, what it does, the elements it
 ## costs (those you're short of faded) and Activate (faded too: it does nothing then).
-## Activate's press is the opener's (MatButtons). Also a pack's that any element pays (show_pack, MatChoice).
+## Activate's press is the opener's (MatButtons). Also what any element pays, a pack or a tier 1 item (show_price, MatChoice).
 class_name CapConfirm
 extends ParchDialog
 
@@ -9,7 +9,8 @@ const SCENE := "res://ui/windows/mat/cap_confirm.tscn"
 const LAND_TIME := 0.4
 const COST := 38.0  # an element it costs
 var cap := ""
-var pack := {}  # a pack to pay instead of a capstone
+var need := {}  # a price of any colour to pay instead of a capstone's
+var act := ""  # its button
 var places := DraftCaps.CORE  # how many elements a price of any takes
 var over := 0.0  # the button's top on the screen
 var short: Array = []  # the suits it costs that you're short of
@@ -25,32 +26,32 @@ static func show_for(on: Control, nm: String, y: float) -> CapConfirm:
 	return d
 
 
-## Which element pays for a pack of any colour (the user, 2026-12-26), just over the hub.
-static func show_pack(on: Control, o: Dictionary) -> CapConfirm:
+## Which element pays a price of any colour (the user, 2026-12-26), just over the hub.
+static func show_price(on: Control, price: Dictionary, button: String) -> CapConfirm:
 	var d: CapConfirm = Tok.make(SCENE)
-	d.pack = o
+	d.need = price
+	d.act = button
 	d.over = on.size.y - HubBar.H
 	d.size = on.size
 	on.add_child(d)
 	return d
 
 
-## A pack's window: the element it would take by itself is in place already, a tap on another swaps it.
-func _pack_ready() -> void:
-	var need := DraftPay.pack_price(Game.state, pack)
+## A price's window: the element it would take by itself is in place already, a tap on another swaps it.
+func _price_ready() -> void:
 	places = int(need[DraftPay.ANY])
 	var pay := DraftPay.payment(Game.state, need)
 	mix = pay.use.keys() if not pay.use.is_empty() else ["?"]
 	$Window.title = "Pay with"
 	$Window/Content/Text.visible = false
-	$Window/Content/ActRow/Activate/Text.text = "Open"
+	$Window/Content/ActRow/Activate/Text.text = act
 	$Window/Content/ActRow/Activate.set_meta("cmp", "pack:pay")
 	_show_mix()
 
 
 func _ready() -> void:
-	if not pack.is_empty():
-		_pack_ready()
+	if not need.is_empty():
+		_price_ready()
 		super()
 		return
 	var ab := DraftCaps.ability_now(Game.state, cap, "button")
