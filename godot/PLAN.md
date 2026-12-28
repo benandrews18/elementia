@@ -50,7 +50,7 @@ One step at a time, in this order. "Found" is what the code does today.
 ### Recipes instead of collections (the user's go, 2026-12-27)
 
 1. **The swap:** built 2026-12-27, every mode (rules: "Decisions"). The named collections are hidden, not deleted: `Mat.collections(true)`.
-2. **Recipes the player can hunt** (researched 2026-12-27: `playtests/2026-12-27_recipes.md`; waits for the user's pick, nothing built): packs, how often they come, how cards appear, and recipes that
+2. **Recipes the player can hunt** (researched 2026-12-27: `playtests/2026-12-27_recipes.md`; waits for the user's pick, nothing built; the 4th late pack felt forced to the user, 2026-12-28. On the table: Craft beside Sell at the Station Shop, a parts shelf there, starter decks per capstone, shorter recipes): packs, how often they come, how cards appear, and recipes that
    are bottlenecks, impossible or too hard may all change. Never by forcing it: see "Decisions". Wanted: tier 1 and about 10-point tier 2
    recipes early, about 20 points in the middle, tier 3 as a reliable end-game strategy for a player who knows what to look for.
    Open with it: the opening packs still hold one whole hidden collection (`DRAFT_START_SETS`, 2026-12-21).
