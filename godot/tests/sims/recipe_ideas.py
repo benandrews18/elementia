@@ -50,9 +50,12 @@ def run(v,target,horizon=14):
         station=n>=3 and n%2==1
         if station:
             sts=random.sample(STN,3)
-            shelf=lambda st:[c for c in C if T[c]==0 and st in C[c]['stations']]
+            top=1 if n>=v.get('stock',99) else 0
+            full_=lambda st:[c for c in C if T[c]<=top and st in C[c]['stations']]
+            some={q:sum((random.sample(g,min(v['show'],len(g))) for g in ([c for c in full_(q) if T[c]==k] for k in (0,1))),[]) if v.get('show') else full_(q) for q in sts}
+            shelf=lambda st:some[st]
             st=max(sts,key=lambda s:max(map(val,shelf(s)),default=0)) if v.get('shelf') else random.choice(sts)
-            pick([c for c in draw('station|'+st,t,own,3,ODDS[t-1],0) if t==1 or T[c]>0])
+            ft=min(t,2) if v.get('free2') else t; pick([c for c in draw('station|'+st,ft,own,3,ODDS[ft-1],0) if t==1 or T[c]>0])
             for _ in range(v.get('shelf',0)): pick(shelf(st))
         if random.random()<.37:
             tr=0 if (n<8 or random.random()<.5) else random.choice([1,1,2])
@@ -99,12 +102,14 @@ if __name__=='__main__':
         print(st,'| in it:',ok,'| 1 away:',[(n,(set(REC[n])-set(dk)).pop()) for n in away],'locked:',[c for c in dk if c in P['locked']])
     n=len(P['starts']); print('random openings: complete recipes avg',round(sum(sum(set(REC[x])<=set(s) for x in REC) for s in P['starts'])/n,1),'tier2 any',round(100*sum(any(T[x]==1 and set(REC[x])<=set(s) for x in REC) for s in P['starts'])/n))
     cr=dict(craft='st')
-    V={'now':{},'decks':dict(deck=12),'half deck half packs':dict(deck=6),'craft (trade in)':cr,'craft, parts kept':dict(cr,keep=1),'station shelf':dict(shelf=1),
-      'shelf+craft':dict(cr,shelf=1),'decks+craft':dict(cr,deck=12),'decks+shelf':dict(shelf=1,deck=12),'decks+shelf+craft':dict(cr,shelf=1,deck=12),'late offers half tier II':dict(mixoffer=.5),
-      'short recipes':dict(ed=SHORT),'all: d+s+c+short':dict(cr,shelf=1,deck=12,ed=SHORT)}
+    b=dict(cr,shelf=1)
+    V={'now':{},'craft+shelf t1':b,'+t2 from 7':dict(b,stock=7),'+t2 from 10':dict(b,stock=10),'+t2 from 4':dict(b,stock=4),
+     'show 3 t1':dict(b,show=3),'show 3+3, t2 from 7':dict(b,show=3,stock=7),'show 2+2, t2 from 7':dict(b,show=2,stock=7),
+     't2 from 7, no craft':dict(shelf=1,stock=7),'free card t2 late':dict(b,free2=1),'late offers half II':dict(b,mixoffer=.5),
+     'show3+3 +6 fixed':dict(b,show=3,stock=7,deck=6)}
     with Pool(7) as p: res=p.map(job,[(a,b,240) for a,b in V.items()],1)
     print('any tier2 @1,4 | any tier3 parts/with item @4,7,10,14 | recipes in deck @1,4,7,14 | one chosen, parts/with item by 14: t2<=12, t2 13+, t3')
     for r in res: print('%-24s'%r[0],*r[1],'|',*r[2],'|',*r[3],'|',*r[4])
     a={r[0]:r[5] for r in res}
-    for t in SHORT: print(t,REC[t],'->',SHORT[t],[round(a[k][t][0]) for k in('now','short recipes','shelf+craft','all: d+s+c+short')])
+    for t in sorted([t for t in REC if T[t]>0],key=lambda t:a['now'][t][0]): print(t,len(REC[t]),[round(a[k][t][0]) for k in('now','craft+shelf t1','show 3+3, t2 from 7')],end='; ')
     print(round(time.time()-t0),'s')
