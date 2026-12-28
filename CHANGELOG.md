@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+- Challenge cards: the tier squares sit beside the points, and the name is at the top. The deck button is bigger, with your elements above it.
 - Collections are out of the game for now: completing a set on your display pays nothing extra, and their button, window and trophies are gone. Recipes and combos pay as before.
 - Draft & Craft: a capstone turns gold when every item of its own recipe is on your display together (was every card of its station).
 - Draft & Craft: your opening packs hold Tier I cards and 2 small Tier II ones, one of them from your capstone's station. Metropolis always starts with its Building.

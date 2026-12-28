@@ -45,7 +45,7 @@ func _ready() -> void:
 
 ## The row right under the mat (the user, 2026-12-03): the page's views on
 ## the left (the challenge's rule is the chip beside the meter: the user, 2026-12-18, it was here too); on the
-## right, the deck in a challenge or "?" between them, and Draft & Craft's element counter, under the deck when both show.
+## right, the deck in a challenge or "?" between them, and Draft & Craft's element counter, over the deck when both show.
 func _check_row(y: float) -> void:
 	var h = Game.check_hand()
 	if h != null and DraftCaps.works(Game.state) and mat.rival.is_empty() and DraftPay.button_cap(Game.state) != "":  # its challenge: the chip beside the meter
@@ -126,15 +126,17 @@ func _glow(at: Vector2, dia: float, cmp: String) -> Panel:
 	return g
 
 
-## The element counter this far under the deck: its bubbles clear of it.
-static func _counter_down() -> float:
-	return ROW + (14.0 if Tok.wide() else 3.0)
+const DECK := ROW * 1.5  # the deck's button (the user, 2026-12-28)
+
+## The deck this far down its row: under the element counter, if there is one.
+func _deck_down() -> float:
+	return ROW + (12.0 if Tok.wide() else 1.0) if counts() else 0.0
 
 
-## The room taken under the row: by the capstone's suits, the element counter.
+## The room taken under the row: by the capstone's suits, the deck.
 func cap_room() -> float:
-	var counter := _counter_down() - 2 if counts() and Game.check_hand() != null else 0.0
-	return maxf(counter, CAP_D - CAP_UP + 4 - CAP_LAP + CAP_SUIT + 5 - ROW - 6 if DraftCaps.works(Game.state) and Game.check_hand() != null and DraftPay.button_cap(Game.state) != "" else 0.0)
+	var deck := _deck_down() + DECK - DECK / 10 - ROW - 6 if Game.check_hand() != null else 0.0  # its picture ends a tenth over its foot
+	return maxf(deck, CAP_D - CAP_UP + 4 - CAP_LAP + CAP_SUIT + 5 - ROW - 6 if DraftCaps.works(Game.state) and Game.check_hand() != null and DraftPay.button_cap(Game.state) != "" else 0.0)
 
 
 func _capstone_tap(nm: String) -> void:
@@ -191,10 +193,10 @@ func _show_collections() -> void:
 		mat.put(_collections, Vector2(3, mat.size.y - mat.hub_h - 6 - DisplayMatScreen.CORNER))
 
 
-## The deck and what's left in it, at the right end of the row at y, its size.
+## The deck and what's left in it, at the right end of the row at y, under the element counter.
 func _show_deck(left: int, y: float) -> void:
-	mat.put(_deck, Vector2(mat.size.x - mat.side - ROW, y))
-	_deck.scale = Vector2.ONE * ROW / DisplayMatScreen.CORNER
+	mat.put(_deck, Vector2(mat.size.x - mat.side - DECK, y + _deck_down()))
+	_deck.scale = Vector2.ONE * DECK / DisplayMatScreen.CORNER
 	_deck.get_node("Count").text = str(left)
 	_deck.self_modulate.a = 0.0 if mat.browsing else 1.0  # in the deck view: the hand, on a green disc
 	_deck.get_node("Count").visible = not mat.browsing
@@ -220,12 +222,10 @@ func counts() -> bool:
 
 
 ## The counter, all four suits and "?" (the user, 2026-12-13), at the right end of the row
-## at y, in a challenge under the deck (again where it was: its counts anew). A tap: the mat's element side and back; over a choice, Convert.
+## at y, in a challenge the deck is under it (again where it was: its counts anew). A tap: the mat's element side and back; over a choice, Convert.
 func show_suits(y := _suits_y) -> void:
 	_suits_y = y
 	var at := Vector2(mat.size.x - mat.side, y + ROW / 2)
-	if Game.check_hand() != null:  # the deck has the row's end: under it
-		at.y += _counter_down()
 	if is_instance_valid(_suits):
 		_suits.queue_free()
 	_suits = StationScreen.suit_pill(at, func():

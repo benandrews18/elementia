@@ -47,6 +47,38 @@ One step at a time, in this order. "Found" is what the code does today.
 
 **Step 11. Trick Taking mode.** Paused by the user (2026-12-26). Brainstorm only, nothing built: MECHANICS.md "H".
 
+### The Station Shop: review and polish (asked 2026-12-28; the plan waits for the user's go)
+
+Goal: sound code, smooth moves between its screens, and a cleaner look. Worked in rounds: round 1 below, then the user's notes, then round 2.
+Every screen of it: `python godot/tools/shot_diff.py shoot godot/build/shop draft_shop draft_shop_part draft_shop_pick draft_badges draft_swap draft_boosters draft_cards draft_won_cards draft_sell draft_craft`.
+
+**Found by reading the code and the screens (2026-12-28; nothing changed yet):**
+1. Coming back from Sell or Craft the shop's parts don't pop in, from badges or a pack they do (`shop_new` is only set in `_choice()` after selling and crafting have returned).
+2. The Sell page keeps room at its foot for a round button that is now the hub's.
+3. Buying a part flies its icon and plays the coin before it's known the purchase went through.
+4. Pass and Back both leave the badges and a bought pack; Back asks first when a pack is paid for, Pass doesn't.
+5. The header says "Power Plant Shop", then "The Power Plant" on the shop's other screens: the name jumps.
+6. "Old Growth Forest" spills off a small pack's band. "Badges 4/4" (held) reads as stock.
+7. Badges are shown twice: in the shop, then the same 3 again on their own screen.
+8. Craft has two Craft buttons (bench, hub), and the list doesn't say which items can be paid for. Sell's list doesn't say what a card pays.
+9. Clutter: 3 gold-edged wooden bands, a gold glow round a page that fills the screen, a dark box behind every badge text, 4 colour icons on "Sell Items" that do nothing, a picked item's card that covers badges and packs.
+Not looked at yet: the moves themselves (needs recording), taps during an animation, a relaunch in each screen.
+
+**Round 1** (each step built, checked, committed; published together):
+- **S1. Sound:** fix 1-4; go through every screen for a double tap, leaving mid-animation, a relaunch, nothing left to buy; `godot-code-review` and `ponytail-review` on `mat_shop.gd`, `mat_choice.gd` (1,245 lines: the shop's own screens into their own file, if it reads better), `draft_shop.gd`. A test for each bug.
+- **S2. Moves:** record each change of screen (shop to badges, pack, cards, sell, craft, back, Continue), fix jumps, blinks and late parts; one move for "into a screen", its reverse for Back. Bought: the thing flies to the deck, its gap stays, the elements paid leave the bar.
+- **S3. Look:** decisions A-E below; 5 and 6; one spacing, one text size a level, tablets too.
+- **S4.** Full checks, before / after pictures to the user, publish.
+
+**Round 2:** the user's notes from the pictures and a run, small steps. So round 1 keeps sizes, gaps and colours as constants at the top of `mat_shop.gd`.
+
+**To decide (recommendation first):**
+- **A. Badges:** bought in the shop like packs and parts (tap, then Buy); their own screen only to replace one at 4 held. Or: as now.
+- **B. Section names:** plain text on the parchment, no bands. Or: one thin line beside the name.
+- **C. Badge texts:** dark ink straight on the parchment, no dark boxes. Or: only the picked badge's text shows.
+- **D. A picked part:** a compact row over the shelf (its recipe, points, icons) in place of the big card. Or: the big card, the rest dimmed.
+- **E. Craft and Sell:** the bench's Craft button goes (the hub's crafts); items that can be paid for first, the rest faded; each Sell row shows what it pays. Or: as now.
+
 ### Recipes instead of collections (the user's go, 2026-12-27)
 
 1. **The swap:** built 2026-12-27, every mode (rules: "Decisions"). **Collections are off altogether for now** (the user, 2026-12-28), the 8 station sets too: `Mat.collections_on`, true brings back their points, window, button and trophies (`Mat.collections(true)`: all of them in the data).
@@ -483,6 +515,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-28: BandCard: tier squares left of the points, the name on top (also on a tucked card, one line); a challenge's deck button x1.5 (`MatButtons.DECK`) under the element counter.
 - 2026-12-28: gold capstones by their own recipe (`DraftCaps.goal`).
 - 2026-12-28: collections off (`Mat.collections_on`; the goldens re-recorded), the opening packs (`DraftPacks.start_packs`, `START_TWOS`; `DRAFT_START_SETS` and the item packs gone).
 - 2026-12-28: Continue in the hub (`HubBar.SHOP`, `MatChoice.leave_shop`), Convert by the stock bar (`shop_foot`).

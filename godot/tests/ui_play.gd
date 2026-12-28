@@ -2253,9 +2253,9 @@ func _collections(app: App) -> void:
 	app.on_hub("inv")
 	check(app.panel == "drawer", "Discard (the Inventory's place) can't close the Inventory during a challenge")
 	var row_y: float = _find_meta(dm, "tab:Display Mat").position.y
-	check(_find_meta(dm, "hand:collections") == null and _find_meta(dm, "hand:deck").position.y == row_y and _find_meta(dm, "hand:deck").position.x > dm.size.x / 2, "the hand: the deck across from the view buttons, no Collections")
+	check(_find_meta(dm, "hand:collections") == null and _find_meta(dm, "hand:deck").position.y == row_y + dm.buttons._deck_down() and _find_meta(dm, "hand:deck").position.x > dm.size.x / 2, "the hand: the deck across from the view buttons, no Collections")
 	dm.browse(true)
-	check(_find_meta(dm, "hand:collections") == null and _find_meta(dm, "hand:deck").position.y == row_y, "the deck's list: no Collections, the way back where the deck was")
+	check(_find_meta(dm, "hand:collections") == null and _find_meta(dm, "hand:deck").position.y == row_y + dm.buttons._deck_down(), "the deck's list: no Collections, the way back where the deck was")
 	dm.browse(false)
 	# Element draws on the mat's Elements tab; Convert works as ever.
 	var esym := ""

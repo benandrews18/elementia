@@ -1,10 +1,9 @@
-## A card at a challenge, in the hand and on the Display Mat: a band in its station's colour over its
-## picture, the name under it. The band has two lines: points and stations; then (in
-## the hand) its tier, under the points, and its elements. Every icon is the same ringed circle, one or many, and a
+## A card at a challenge, in the hand and on the Display Mat: its name, a band in its station's
+## colour and its picture. The band has two lines: (in the hand) its tier, its points and stations; then its elements. Every icon is the same ringed circle, one or many, and a
 ## line never wraps: too many lap. All of it scales with the card's width, so the hand's cards are
 ## alike, and the mat's.
 ##   BandCard.of("Clock", {"hand": true})
-## opts: hand (its tier in the corner, a galactic effect on its picture), tucked (this much of its foot is under another card: no name there), mini (a tier 1 card on the mat, flat: one line, no name),
+## opts: hand (its tier in the corner, a galactic effect on its picture), tucked (this much of its foot is under another card), mini (a tier 1 card on the mat, flat: one line, no name),
 ## and ItemCard's level, combo, complete, zero, lit_suits, lit_stations.
 ## Its face is drawn, not built of nodes: ten or more show at once on a phone.
 class_name BandCard
@@ -31,9 +30,10 @@ var _tick: Control
 var _fx: FxBadge
 var _u := 1.0
 var _b := 2  # the edge
-var _foot := 0.0  # where the band ends,
-var _end := 0.0  # the picture,
-var _name_h := 0.0  # and how tall the name is
+var _name_h := 0.0
+var _top := 0.0  # where the name ends,
+var _foot := 0.0  # the band,
+var _end := 0.0  # and the picture
 var _name := []  # [lines, font size, how much narrower]
 var _tab_w := 0.0
 var _tier_w := 0.0
@@ -107,15 +107,14 @@ func _place() -> void:
 	var line := LINE * _u
 	var px := ICON * _u
 	var inner := size.x - 2 * _b
-	_foot = _b + line * (1 if _flat() else 2)
-	_end = size.y - _b
+	_end = size.y - maxf(_b, opts.get("tucked", 0.0))
 	_name_h = 0.0
-	if opts.get("tucked", 0.0) > 0:
-		_end = size.y - opts.tucked
-	elif not _flat():
-		_name = _fit_name(Catalog.shown(item), inner - 2, clampi(roundi(11 * _u), Tok.MIN_TEXT, NAME_MAX))
-		_name_h = _name[1] * _name[0].size() + 5 * minf(_u, 1.3)
-		_end -= _name_h
+	if not _flat():
+		var most := clampi(roundi(11 * _u), Tok.MIN_TEXT, NAME_MAX)
+		_name = _fit_name(Catalog.shown(item), inner - 2, most, 0.7 if opts.get("tucked", 0.0) > 0 else 0.88)  # a tucked card has little room: one line
+		_name_h = (most if _name[0].size() == 1 else _name[1] * 2) + 5 * minf(_u, 1.3)
+	_top = _b + _name_h
+	_foot = _top + line * (1 if _flat() else 2)
 	var pic := maxf(8, minf(inner - 3, _end - _foot - 4 * minf(_u, 1.2)))
 	var wide: float = BIG_ART.get(item, 1.0)
 	_pic.custom_minimum_size = Vector2.ZERO
@@ -126,23 +125,23 @@ func _place() -> void:
 	if _fx:
 		_fx.scale = Vector2.ONE * pic * 0.45 / _fx.size.x
 		_fx.position = _pic.position + (_pic.size - _fx.size * _fx.scale) / 2
-	# The band's first line: points, stations; its second: tier, elements.
+	# The band's first line: tier, points, stations; its second: elements.
 	var num: Label = $Badge/Num
 	var num_px := maxi(Tok.MIN_TEXT, roundi(12.5 * _u))
 	num.add_theme_font_size_override("font_size", num_px)
 	_tab_w = ceilf(Tok.font(900).get_string_size(num.text, HORIZONTAL_ALIGNMENT_LEFT, -1, num_px).x) + 3.5 * _u
 	_tier_w = 9.9 * _u if hand and _tiers() > 0 else 0.0
-	$Badge.position = Vector2(_b, _b)
+	$Badge.position = Vector2(_b + _tier_w, _top)
 	$Badge.size = Vector2(_tab_w, line)
 	var glow: StyleBox = Tok.box(Color.TRANSPARENT, 5 * _u, 2, Color.WHITE, 4, 0, Tok.GLOW) if opts.get("complete") else StyleBoxEmpty.new()  # its whole recipe is out: points doubled
 	$Badge.add_theme_stylebox_override("panel", glow)
 	num.size = Vector2(_tab_w, ceilf(Tok.font(900).get_height(num_px)) + 4)
 	num.position = Vector2(-0.2 * _u, (line - num.size.y) / 2)
 	var first: Array = _stations.get_children()
-	_stations.position = Vector2(_b + _tab_w + 0.6 * _u, _b + (line - px) / 2)
+	_stations.position = Vector2(_b + _tier_w + _tab_w + 0.6 * _u, _top + (line - px) / 2)
 	var second: Array = _pips
-	$Pips.position = Vector2(_b + _tier_w + 0.6 * _u, _b + line + (line - px) / 2)
-	var room := inner - _tab_w - 0.6 * _u
+	$Pips.position = Vector2(_b + 0.6 * _u, _top + line + (line - px) / 2)
+	var room := inner - _tier_w - _tab_w - 0.6 * _u
 	if _flat():  # its one line holds them all (a planet gives a tier 1 card an element)
 		var n := first.size() + second.size()
 		var step := minf(px + 0.6, (room - px) / maxf(1, n - 1))
@@ -152,8 +151,8 @@ func _place() -> void:
 		_line_up(first, px, room - second.size() * step)
 	else:
 		_line_up(first, px, room)
-		_line_up(second, px, inner - _tier_w - 0.6 * _u)
-	_tick.position = Vector2(size.x - 17, _end - 22)  # beside the picture, clear of the icons and the name
+		_line_up(second, px, inner - 0.6 * _u)
+	_tick.position = Vector2(size.x - 17, _end - 22)  # beside the picture, clear of the icons
 	queue_redraw()
 
 
@@ -182,35 +181,38 @@ func _draw() -> void:
 	_slab(Rect2(1, 1, w - 2, size.y - 2), _face, _face, [rad - 1, rad - 1, rad - 1, rad - 1])
 	draw_texture_rect(_light(), Rect2(_b, _foot, w - 2 * _b, _end - _foot), false, Color(1, 1, 1, 0.6))
 	var dusk := _face.darkened(0.35)
-	_slab(Rect2(1, _end - 8, w - 2, 8), Color(dusk, 0), Color(dusk, 0.28))
+	_slab(Rect2(1, _end - 8, w - 2, 8), Color(dusk, 0), Color(dusk, 0.28), [0, 0, rad - 1, rad - 1])
 	draw_texture_rect(_pic.texture, _fitted(_pic), false, Color(0, 0, 0, 0.22))  # the picture's shadow
 	_slab(Rect2(1, _foot, w - 2, 4), Color(0, 0, 0, 0.3), Color(0, 0, 0, 0))
-	_slab(Rect2(1, 1, w - 2, _foot - 1), home.lightened(0.14), home.darkened(0.06), [rad - 1, rad - 1, 0, 0])
+	var head := _top if _name_h > 0 else 1.0  # the band's top: the card's own, with no name over it
+	var corner := 0.0 if _name_h > 0 else rad - 1
+	_slab(Rect2(1, head, w - 2, _foot - head), home.lightened(0.14), home.darkened(0.06), [corner, corner, 0, 0])
 	if not _flat():
-		_slab(Rect2(1, _b + line, w - 2, line), Color(0, 0, 0, 0.3), Color(0, 0, 0, 0.2))
+		_slab(Rect2(1, _top + line, w - 2, line), Color(0, 0, 0, 0.3), Color(0, 0, 0, 0.2))
 	if _name_h > 0:
 		_draw_name(home, rad)
-	_slab(Rect2(1, 1, _b + _tab_w - 1, _b + line - 1), TAB[0], TAB[1], [rad - 1, 0, 5 * _u, 0])
+	var row := _top + line - head
+	_slab(Rect2(_b + _tier_w if _tier_w > 0 else 1.0, head, _tab_w if _tier_w > 0 else _b + _tab_w - 1, row), TAB[0], TAB[1], [0.0 if _tier_w > 0 else corner, 0, 5 * _u, 0])
 	if _tier_w > 0:
 		var n := _tiers()
 		var q := 6.6 * _u
-		_slab(Rect2(1, _b + line, _b + _tier_w - 1, line), Color("#111c27"), Color("#111c27"), [0, 0, 4 * _u, 0])
+		_slab(Rect2(1, head, _b + _tier_w - 1, row), Color("#111c27"), Color("#111c27"), [corner, 0, 0, 0])
 		for i in n:
-			draw_rect(Rect2(_b + (_tier_w - q) / 2 - 0.3, _b + line + (line - n * q - (n - 1) * _u) / 2 + i * (q + _u), q, q), Color("#ffc93c"))
+			draw_rect(Rect2(_b + (_tier_w - q) / 2 - 0.3, _top + (line - n * q - (n - 1) * _u) / 2 + i * (q + _u), q, q), Color("#ffc93c"))
 	draw_style_box(_style("glint", rad - _b), Rect2(_b, _b, w - 2 * _b, size.y - 2 * _b))
 	draw_style_box(_style("pick" if picked else "combo" if opts.get("combo") else "edge", rad, _b), Rect2(Vector2.ZERO, size))
 
 
 func _draw_name(home: Color, rad: float) -> void:
-	_slab(Rect2(1, _end, size.x - 2, _name_h + _b - 1), PLATE[0], PLATE[1], [0, 0, rad - 1, rad - 1])
-	draw_rect(Rect2(1, _end, size.x - 2, 1.2), home)
+	_slab(Rect2(1, 1, size.x - 2, _top - 1), PLATE[0], PLATE[1], [rad - 1, rad - 1, 0, 0])
+	draw_rect(Rect2(1, _top - 1.2, size.x - 2, 1.2), home)
 	var f := Tok.font(800)
 	var px: int = _name[1]
 	var n: int = _name[0].size()
 	var step: float = _name_h / n - (1.0 if n > 1 else 0.0)
 	for i in n:
 		var tw: float = f.get_string_size(_name[0][i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * _name[2]
-		var mid: float = _end + (_name_h - step * n) / 2 + (i + 0.5) * step
+		var mid: float = _b + (_name_h - step * n) / 2 + (i + 0.5) * step
 		draw_set_transform(Vector2((size.x - tw) / 2, mid + (f.get_ascent(px) - f.get_descent(px)) / 2), 0, Vector2(_name[2], 1))
 		draw_string(f, Vector2.ZERO, _name[0][i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Tok.CARD_INK)
 	draw_set_transform(Vector2.ZERO)
@@ -303,11 +305,11 @@ func _icon(kind: String, what: String, lit: bool, cmp: String) -> Control:
 
 
 ## A name in w: a touch narrower before it takes a second line.
-static func _fit_name(nm: String, w: float, most: int) -> Array:
+static func _fit_name(nm: String, w: float, most: int, narrow := 0.88) -> Array:
 	var f := Tok.font(800)
 	var px := Tok.fit_px(nm, f, most, w)
 	var k := w / f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	if k > 0.88 or not nm.contains(" "):
+	if k > narrow or not nm.contains(" "):
 		return [[nm], px, minf(1.0, k)]
 	var cut := _middle_space(nm)
 	return [[nm.substr(0, cut), nm.substr(cut + 1)], mini(most, 12), 1.0]
