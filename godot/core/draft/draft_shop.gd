@@ -1,6 +1,6 @@
 ## Draft & Craft's buying between challenges: what's on offer stays until the player goes on, so
 ## several packs and badges can be bought. After a station it's the Station Shop (phase "shop"):
-## sell cards, trade an item's parts for it (phase "craft"), buy items off its parts shelf, its badges, packs, each opened from there; after another challenge only packs (phase "pick").
+## sell cards, craft an item it has the parts of (phase "craft"), buy items off its parts shelf, its badges, packs, each opened from there; after another challenge only packs (phase "pick").
 ## s.draft.shop: {station: "" after an ordinary challenge, packs, badges, shelf: item names ("" once bought), fresh: its first tier 2 ones, sold: cards were sold in it, bought: a pack was}
 class_name DraftShop
 
@@ -82,17 +82,12 @@ static func open_badges(s: Dictionary) -> bool:
 	return true
 
 
-## The items the deck has every part of (2 at least, as for a recipe's points), most points first: the parts
-## traded in get the item (the user, 2026-12-28), one owned is upgraded. The deck keeps its least, unless `any`.
-static func craftable(s: Dictionary, any := false) -> Array:
-	var size: int = s.items.filter(func(n): return DraftPay.sellable(s, n)).size()
-	var out := []
-	for c in Data.t("MAT_CARDS"):
+## The items the deck has every part of (2 at least, as for a recipe's points), most points first, never held
+## back by tier (the user, 2026-12-28); one owned is upgraded.
+static func craftable(s: Dictionary) -> Array:
+	var out: Array = Data.t("MAT_CARDS").filter(func(c):
 		var parts := Mat.direct_items(c)
-		if parts.size() >= Mat.RECIPE_PARTS and parts.all(func(p): return s.items.has(p) and Data.t("ITEM_TIER")[p] != "CAPSTONE") \
-				and Draft.can_take(s, c.name) and Catalog.item_open(s, c.name) \
-				and (any or size - parts.size() + (0 if s.items.has(c.name) else 1) >= DraftPay.LEAST):
-			out.append(c)
+		return parts.size() >= Mat.RECIPE_PARTS and parts.all(func(p): return s.items.has(p)) and Draft.can_take(s, c.name) and Catalog.item_open(s, c.name))
 	return Util.stable_sort(out, func(a, b): return b.points - a.points).map(func(c): return c.name)
 
 
@@ -104,12 +99,15 @@ static func open_craft(s: Dictionary) -> bool:
 	return true
 
 
-## The parts go, the item comes; back to the shop once there's nothing more to craft.
-static func craft(s: Dictionary, name: String) -> bool:
+## The elements on its card pay for it (a tier 1 item, with none: any 1), the parts stay in the deck; back to
+## the shop once there's nothing more to craft. mix: as DraftPacks.choose_pack()'s.
+static func craft(s: Dictionary, name: String, mix := {}) -> bool:
 	if Draft.phase(s) != "craft" or not craftable(s).has(name):
 		return false
-	for p in Mat.direct_items(Catalog.mat_card(name)):
-		Draft.drop_card(s, p)
+	var need := DraftPay.chosen(s, DraftPay.part_price(name), mix)
+	if need.is_empty():
+		return false
+	DraftPay.spend(s, need)
 	Draft.note(s, "craft", name, [], {"lv": Draft.next_level(s, name)} if Draft.next_level(s, name) > 0 else {})
 	Draft.add_card(s, name)
 	if craftable(s).is_empty():

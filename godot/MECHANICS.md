@@ -895,7 +895,7 @@ Length (`you_sim`, 24 runs with the user's habits, 2026-12-20): about 17 challen
 | After an ordinary challenge | Only packs. Once one was bought and no other can be paid for, the run goes on by itself |
 | After a station | Elements, 1 of 3 of its cards free (both only if beaten; lost: 2 elements), then the Station Shop: sell cards (once), the parts shelf, 3 of its badges, packs. Each opens its own screen and comes back (Back, bottom left; it asks first in an opened pack, which is paid for) |
 | Parts shelf (the user, 2026-12-28) | 3 random tier 1 items of the station, 1 element of any colour each; from challenge 7 also 3 of its tier 2, for their own element ("New stock!" the first time). Each once a visit, as many as can be paid for; an owned one is upgraded. Never picked by what the player needs |
-| Craft (the user, 2026-12-28) | Beside Sell: the parts of an item (2 or more, all in the deck) traded in for it, free, any station's items, as often as wanted. The deck keeps 6 cards; an owned item is upgraded; the parts' upgrades are lost |
+| Craft (the user, 2026-12-28) | Beside Sell: an item whose parts (2 or more) are all in the deck, for the elements on its card (a tier 1 item, with none: any 1). The parts stay. Any station's items, any tier, as often as can be paid for; an owned item is upgraded |
 | A station lost | The same shop: losing costs only the free card and 2 elements, so nobody falls behind |
 
 Badges replaced 2026-12-25 (the list: BALANCE.md "Badges"): the old ones are marked `gone` in the data, never offered, kept by a run that has them. Mulch's icons: `s.homes` {card: [stations]}, read by `Mat.card()`. Metal Detector's card comes as a find (`DraftPath.prize()`). Overload is never offered to Ecosystem (it lives off its discards).

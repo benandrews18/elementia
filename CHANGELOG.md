@@ -3,7 +3,7 @@
 ## 2026-12-28
 
 - Station Shop: a parts shelf. Each station sells 3 of its Tier I items for 1 element of any colour. From challenge 7 it gets new stock: 3 of its Tier II items too, each for its own element. Tap an item to see its card, then Buy. Buying one you own upgrades it to silver or gold.
-- Station Shop: Craft, beside Sell. Trade in all the parts of an item to get the item, at any station, for free. If you already own it, it upgrades.
+- Station Shop: Craft, beside Sell. Have all the parts of an item? Pay the elements on its card and it's yours, at any station, on the Crafting Bench. You keep the parts. If you already own the item, it upgrades.
 - The shop's order is new: badges, packs, parts, then Sell and Craft.
 - Your elements now show in a bar along the bottom of the station's screens, with how many you have of each. Pick something to buy and the elements it takes light up.
 - A Continue button, bottom right, leaves the Station Shop. Back is now bottom left on the shop's other screens, and the Collections button is gone from them.

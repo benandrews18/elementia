@@ -176,7 +176,7 @@ static func pack_price(s: Dictionary, pack: Dictionary) -> Dictionary:
 	return {pack.name: 2} if pack.kind == "suit" else counted(Data.t("DRAFT_PACK_SUITS")[pack.name])
 
 
-## An item's on the parts shelf: tier 1 any 1 element, the others the suits printed on them.
+## An item's, on the parts shelf or crafted: tier 1 any 1 element, the others the suits printed on them.
 static func part_price(name: String) -> Dictionary:
 	var card: Dictionary = Catalog.mat_card(name)
 	return {ANY: 1} if Mat.is_tier1(card) else counted(card.pips)

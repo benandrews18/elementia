@@ -58,7 +58,7 @@ func pack_picked() -> bool:
 
 ## What the pack, item or badge picked costs, {suit: n}.
 func price() -> Dictionary:
-	if _part():
+	if _part() or crafting() and mat.choice != "":
 		return DraftPay.part_price(mat.choice)
 	if not _pack().is_empty():
 		return DraftPay.pack_price(Game.state, _pack())
@@ -154,6 +154,10 @@ func foot() -> float:
 ## shop's own screens, Continue on its right in the shop.
 func shop_foot() -> void:
 	var r := Rect2(5, stock_y(), mat.size.x - 10, STOCK_H)
+	if crafting():
+		_bench()
+	else:
+		_bench_out = false
 	if from_shop():
 		mat.body.add_child(_back(r.position))
 	elif shopping():
@@ -237,7 +241,7 @@ var list_end := 0.0  # their foot: the title over the choices
 func take_choice() -> void:
 	if not chosen():
 		if _short() and not mat.playing:
-			mat.show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": mat.choice if _part() else "this pack"}).name)
+			mat.show_toast("Not enough elements for %s." % Data.t("BADGE_BY_ID").get(mat.choice, {"name": mat.choice if _part() or crafting() else "this pack"}).name)
 		elif _no_twin(mat.choice) and not mat.playing:
 			mat.show_toast("That badge can't count twice.")
 		elif swapping() and mat.choice != "" and not mat.playing:
@@ -249,6 +253,13 @@ func take_choice() -> void:
 		_sell()
 		return
 	if crafting():
+		var n := mat.choice
+		if price().has(DraftPay.ANY) and _payers() > 1 and App.current:
+			var d := CapConfirm.show_price(App.current, price(), "Craft")
+			d.pressed.connect(func(b): if b == "Activate" and mat.choice == n:
+				d.close()
+				_craft(DraftPay.counted(d.mix)))
+			return
 		_craft()
 		return
 	if Draft.phase(Game.state) != "cards":
@@ -267,7 +278,9 @@ func _choice(page: Control) -> void:
 		_sell_page(page)
 		return
 	if crafting():
-		_craft_page(page)
+		var all := DraftShop.craftable(Game.state)  # the first of the list to begin with; the bench: shop_foot()
+		if not mat.choice in all:
+			mat.choice = all[0]
 		return
 	if shopping():
 		MatShop.fill(page, self)
@@ -619,11 +632,7 @@ func _buy(n: String, mix := {}) -> void:
 		var ic: Control = DisplayMatScreen.find_cmp(mat.page, "shelf:icon:" + n)
 		var fly: Control = null
 		if ic and App.current and Juice.on():  # off the shelf into the deck
-			fly = Tok.icon(Data.t("ITEM_EMOJI")[n], ic.size.x)
-			fly.set_meta("flying", true)  # not a window (App.window_open)
-			App.current.add_child(fly)
-			fly.global_position = ic.global_position
-			Juice._ignore_mouse(fly)
+			fly = _icon_over(n, ic)
 		Game.draft_do(DraftShop.buy_part, [n, mix])
 		if fly:
 			Juice.to_inventory([fly], fly.queue_free)
@@ -631,6 +640,16 @@ func _buy(n: String, mix := {}) -> void:
 			App.current.sync_hub()
 		return
 	Game.draft_do(DraftPacks.choose_pack, [n, mix])
+
+
+## The item's icon over everything, where this one is: to fly into the deck.
+func _icon_over(n: String, ic: Control) -> Control:
+	var fly := Tok.icon(Data.t("ITEM_EMOJI")[n], ic.size.x)
+	fly.set_meta("flying", true)  # not a window (App.window_open)
+	App.current.add_child(fly)
+	fly.global_position = ic.global_position
+	Juice._ignore_mouse(fly)
+	return fly
 
 
 ## How many kinds of element could pay for a pack of any colour: the colours held, and a "?".
@@ -835,53 +854,25 @@ func _sold(names: Array) -> void:
 
 # ---- crafting
 
-const CRAFT_GAP := 12.0
-const ARROW := 34.0
+## Classic's Crafting Bench over the hub (the user, 2026-12-28), the item picked on it: what it costs, its parts, Craft.
+## Back and the elements held sit on its wood.
+var _bench_out := false  # it slid in already
 
-## The picked item's trade: its parts on the left, an arrow, the item as it will be. The first of the list to begin with.
-func _craft_page(page: Control) -> void:
-	var all := DraftShop.craftable(Game.state)
-	if not mat.choice in all:
-		mat.choice = all[0]
-	const BAND := 34.0
-	var w := page.size.x - 2 * CRAFT_GAP
-	var band := MatShop.band("Craft", w, BAND)
-	band.position = Vector2(CRAFT_GAP, 8)
-	page.add_child(band)
-	var top := 8 + BAND + 12
-	var h := page.size.y - top - 14
-	var iw := minf(h / mat.card_ratio, w * 0.4)
-	var parts := Mat.direct_items(Catalog.mat_card(mat.choice))
-	var rows := 1 if parts.size() <= 2 else 2
-	var cols := ceili(parts.size() / float(rows))
-	var room := w - iw - ARROW - 16
-	var pw := minf((room - (cols - 1) * 6) / cols, ((h - (rows - 1) * 6) / rows) / (mat.card_ratio if rows == 1 else 1.0))
-	var ph := minf(pw * mat.card_ratio, (h - (rows - 1) * 6) / rows)
-	var left := CRAFT_GAP + (room - cols * pw - (cols - 1) * 6) / 2
-	for i in parts.size():
-		var in_row := mini(cols, parts.size() - i / cols * cols)
-		var c := ItemCard.make(parts[i], {"mini": true, "in_grid": false})
-		c.size = Vector2(pw, ph)
-		c.position = Vector2(left + (cols - in_row) * (pw + 6) / 2 + i % cols * (pw + 6), top + (h - rows * ph - (rows - 1) * 6) / 2 + i / cols * (ph + 6))
-		c.set_meta("cmp", "craft:part:" + parts[i])
-		Juice._ignore_mouse(c)
-		page.add_child(c)
-		var pts := c.get_node_or_null("Badge")
-		if pts:
-			pts.visible = false
-	var arrow := Tok.icon("⬅️", ARROW)
-	arrow.flip_h = true
-	arrow.position = Vector2(CRAFT_GAP + room + 8, top + (h - ARROW) / 2)
-	page.add_child(arrow)
-	var item := ItemCard.make(mat.choice, {"size": true, "level": Draft.next_level(Game.state, mat.choice), "up": Game.state.items.has(mat.choice)})
-	item.size = Vector2(iw, minf(h, iw * mat.card_ratio))
-	item.position = Vector2(CRAFT_GAP + w - iw, top + (h - item.size.y) / 2)
-	item.set_meta("cmp", "craft:item")
-	Juice._ignore_mouse(item)
-	page.add_child(item)
+func _bench() -> void:
+	var e: Dictionary = Catalog.entry(mat.choice).duplicate()
+	e.reqs = e.reqs.filter(func(r): return r.kind != "element")  # only the parts count here
+	var row := ShopRow.make(e, mat.size.x - 36, func(_n, _at): take_choice(), Callable())
+	row.price = price()
+	var d := StationScreen.drawer(row, mat.size)
+	d.set_meta("cmp", "craft:bench")
+	mat.body.add_child(d)
+	if not _bench_out:
+		_bench_out = true
+		d.position.y = StationScreen.DRAWER + 30.0
+		StationScreen.slide(d, true)
 
 
-## A row of the list tapped: its trade shown.
+## A row of the list tapped: on the bench.
 func pick_craft(n: String) -> void:
 	if mat.playing or mat.choice == n:
 		return
@@ -892,37 +883,28 @@ func pick_craft(n: String) -> void:
 		App.current.sync_hub()
 
 
-## The parts fly into the item, which bounces and goes to the deck; then the next, or the shop.
-func _craft() -> void:
+## Paid and crafted: its icon jumps off the bench into the deck. It stays picked, to upgrade.
+func _craft(mix := {}) -> void:
 	var n := mat.choice
-	var s := Game.state
-	var item := DisplayMatScreen.find_cmp(mat.page, "craft:item")
-	if Juice.on() and item:
-		mat.playing = true
-		Sfx.play("unpick")
-		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-		for p in Mat.direct_items(Catalog.mat_card(n)):
-			var c := DisplayMatScreen.find_cmp(mat.page, "craft:part:" + p)
-			c.pivot_offset = c.size / 2
-			tw.tween_property(c, "position", item.position + (item.size - c.size) / 2, 0.35)
-			tw.tween_property(c, "scale", Vector2.ONE * 0.2, 0.35)
-		await tw.finished
-		if not is_instance_valid(item) or not is_same(Game.state, s):
-			return
-		Juice.buzz()
-		Sfx.play("stamp")
-		MatCount.bounce(item, 1.15)
-		await get_tree().create_timer(0.35, false).timeout
-		if not is_instance_valid(item) or not is_same(Game.state, s):
-			return
-		item.reparent(App.current)
-		item.set_meta("flying", true)  # not a window (App.window_open)
-		Juice.to_inventory([item], item.queue_free)
-		mat.playing = false
-	mat.choice = ""
-	Game.draft_do(DraftShop.craft, [n])
+	var row := DisplayMatScreen.find_cmp(mat.body, "row:" + n)
+	var fly: Control = _icon_over(n, row.get_node("IconBox/Icon")) if row and App.current and Juice.on() else null
+	Sfx.play("craft")
+	Juice.buzz()
+	if not Game.draft_do(DraftShop.craft, [n, mix]):
+		if fly:
+			fly.queue_free()
+		return
+	if Draft.phase(Game.state) != "craft":
+		mat.choice = ""
+		mat._redraw()
 	if App.current:
 		App.current.sync_hub()
+	if fly:
+		mat.playing = true  # a second tap in a hurry isn't an upgrade
+		Juice.to_inventory([fly], func():
+			fly.queue_free()
+			if is_instance_valid(mat):
+				mat.playing = false)
 
 
 # ---- the spotlight, the action button, the swap row
@@ -943,7 +925,8 @@ func _spotlight(page: Control) -> Control:
 	spot.draw.connect(func():
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, head_end), dark)  # the deck's list under it stays lit
-		spot.draw_style_box(glow, r.grow(4)))
+		if phase != "craft":
+			spot.draw_style_box(glow, r.grow(4)))
 	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "", "craft": "", "shop": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)

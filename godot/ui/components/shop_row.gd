@@ -20,6 +20,7 @@ const H := 86.0
 var entry: Dictionary
 var on_craft: Callable
 var on_pin: Callable
+var price = null  # Draft & Craft's, {suit: n} (DraftPay): set, it's a card crafted into the deck, one owned upgraded
 var plain := false  # the Inventory's row: no have/missing marks
 
 
@@ -37,8 +38,10 @@ static func make(e: Dictionary, width: float, craft: Callable, pin: Callable, pl
 func _ready() -> void:
 	var s := Game.state
 	var e := entry
-	var owned: bool = s.items.has(e.name)
-	var can := not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
+	var draft: bool = price != null
+	var owned: bool = s.items.has(e.name) and not draft
+	var lacks: Array = DraftPay.lacks(s, price) if draft else []
+	var can: bool = lacks.is_empty() if draft else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
 	set_meta("cmp", "row:" + e.name)
 	if owned:
 		$IconBox.modulate.a = 0.62
@@ -52,16 +55,23 @@ func _ready() -> void:
 	var x0 := x
 	var reserved: Dictionary = Catalog.needs_of(e.reqs).els
 	var seen := {}
-	for su in Data.t("ITEM_SUIT_COST_TABLE").get(e.name, []):
+	var cost: Array = Data.t("ITEM_SUIT_COST_TABLE").get(e.name, [])
+	if draft:
+		cost = []
+		for su in price:
+			for i in int(price[su]):
+				cost.append(su)
+	for su in cost:
 		var k: int = seen.get(su, 0)
 		seen[su] = k + 1
-		var lit: bool = owned or Game.suit_surplus(su, reserved) > k
+		var lit: bool = not lacks.has(su) if draft else owned or Game.suit_surplus(su, reserved) > k
 		var b := Panel.new()
 		b.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		b.position = Vector2(x, 6)
 		b.size = Vector2(28, 28)
 		b.mouse_filter = MOUSE_FILTER_IGNORE
-		if not lit:  # short of it: a tap opens Convert, this bench on top (the user, 2026-11-26)
+		b.set_meta("cmp", "row:cost:" + su)
+		if not lit and not draft:  # short of it: a tap opens Convert, this bench on top (the user, 2026-11-26)
 			b.mouse_filter = MOUSE_FILTER_STOP
 			b.set_meta("cmp", "tax:short:" + su)
 			b.gui_input.connect(func(ev): if Tap.tap(ev) and App.current:  # Convert, a random element of that suit to make (the user, 2026-11-27)
@@ -107,6 +117,15 @@ func _ready() -> void:
 	# The pin, off the top-left corner (14px out from inside the border).
 	var pinned := Progress.is_pinned(e.name)
 	var pin: Panel = $Pin
+	if draft:  # no pins there; owned already: what it turns into
+		pin.visible = false
+		if s.items.has(e.name):
+			var up := ItemCard.up_tag(Draft.next_level(s, e.name))
+			up.set_meta("cmp", "row:up")
+			$IconBox.add_child(up)
+			up.reset_size()
+			up.position = Vector2((72 - up.size.x) / 2, 54)
+		return
 	pin.set_meta("cmp", "pin:" + e.name)
 	pin.add_theme_stylebox_override("panel", pin_on if pinned else pin_off)
 	pin.modulate.a = 1.0 if pinned else 0.5

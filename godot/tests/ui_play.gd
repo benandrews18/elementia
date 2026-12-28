@@ -1006,26 +1006,28 @@ func _shelf_buy(app: App) -> void:
 	_pay_pack(app)
 	check(await _until(func(): return _find_meta(dm, "choice:" + n) == null), "shelf: bought, it's off the shelf")
 	check(s.items.has(n) and s.draft.shop.shelf[0] == "" and Draft.phase(s) == "shop" and s.elements.values().reduce(func(a, b): return a + b, 0.0) == 2.0, "shelf: in the deck for 1 element, still in the shop")
-	# Craft: an item's parts traded in, Back on the way.
-	for p in ["Glass", "Plastic"]:
+	# Craft, on Classic's bench: the elements paid, the parts kept.
+	for p in ["Furnace", "Clock"]:
 		if not s.items.has(p):
 			s.items.append(p)
-	s.items.erase("Fiberglass")
+	s.items.erase("Diamond")
+	s.elements = {"earth": 2.0}
 	dm._redraw()
 	_find_meta(dm, "shop:craft").gui_input.emit(_release())
-	check(await _until(func(): return Draft.phase(s) == "craft" and _find_meta(dm, "craft:item") != null) and app.home_face() == "craft" and not app.hub.muted, "craft: an item's trade shown, Craft")
+	check(await _until(func(): return Draft.phase(s) == "craft" and _find_meta(dm, "craft:bench") != null) and app.home_face() == "craft", "craft: the Crafting Bench")
 	_find_meta(dm, "shop:back").gui_input.emit(_release())
 	check(await _until(func(): return Draft.phase(s) == "shop" and _find_meta(dm, "shop:craft") != null) and dm.choice == "", "craft: Back in the shop")
 	_find_meta(dm, "shop:craft").gui_input.emit(_release())
 	await get_tree().process_frame
 	dm.inventory.flush()
-	_find_meta(dm, "inv:Fiberglass").gui_input.emit(_release())
+	dm.draft.pick_craft("Diamond")
 	await get_tree().process_frame
-	check(dm.choice == "Fiberglass" and _find_meta(dm, "craft:part:Glass") != null, "craft: a row tapped shows its parts")
-	app.on_hub("home")
-	check(await _until(func(): return s.items.has("Fiberglass") and not dm.playing) and not s.items.has("Glass") and not s.items.has("Plastic"), "craft: the parts gone, the item in the deck")
-	if Draft.phase(s) == "craft":
-		_find_meta(dm, "shop:back").gui_input.emit(_release())
+	check(dm.choice == "Diamond" and _find_meta(dm, "suits:take:earth") != null, "craft: picked, on the bench, what it takes lit")
+	_find_meta(dm, "craft:Diamond").gui_input.emit(_release())
+	check(await _until(func(): return s.items.has("Diamond") and not dm.playing) and s.items.has("Furnace") and s.items.has("Clock") and s.elements.is_empty(), "craft: 2 elements paid, the parts kept, the item in the deck")
+	await get_tree().process_frame
+	check(Draft.phase(s) == "craft" and _find_meta(dm, "row:up") != null and not dm.draft.chosen(), "craft: owned now: an upgrade, out of elements")
+	_find_meta(dm, "shop:back").gui_input.emit(_release())
 	check(await _until(func(): return Draft.phase(s) == "shop" and _find_meta(dm, "shop:craft") != null), "craft: then the shop")
 	s.elements = was[0]
 	s.emptyElements = was[1]

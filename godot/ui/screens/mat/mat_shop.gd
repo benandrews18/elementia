@@ -40,7 +40,7 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	craft.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing:
 		mat.choice = ""
 		if not Game.draft_do(DraftShop.open_craft):
-			mat.show_toast("You need all the parts of an item." if DraftShop.craftable(s, true).is_empty() else "Your deck keeps at least %d cards." % DraftPay.LEAST)
+			mat.show_toast("You need all the parts of an item.")
 			return
 		if App.current:
 			App.current.sync_hub())
