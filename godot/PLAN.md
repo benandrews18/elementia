@@ -52,7 +52,7 @@ One step at a time, in this order. "Found" is what the code does today.
 1. **The swap:** built 2026-12-27, every mode (rules: "Decisions"). The named collections are hidden, not deleted: `Mat.collections(true)`.
 2. **Recipes the player can hunt** (researched 2026-12-27: `playtests/2026-12-27_recipes.md`; the 4th late pack felt forced to the user, 2026-12-28; **recipes stay as they are**, the user: carefully balanced in Classic).
    - The parts shelf: built 2026-12-28 (MECHANICS.md "F15").
-   - Craft: built 2026-12-28 (MECHANICS.md "F15"). Next: the user play-tests both; watch for early tier 3 items (Diamond is 2 tier 1 parts).
+   - Craft: built 2026-12-28 (MECHANICS.md "F15"). Open (the user, 2026-12-28): Clock and the like come too easily early on. Of 640 opening decks 36% can craft a 20+ point tier 3 item at once: Telescope 15%, Diamond 10%, Life 5%, Computer 4%, Satellite Dish 4%, Rainbow 3%. Without Clock 28%; with no tier 2 cards in them 17% (Telescope and Satellite Dish need tier 1 only). A deck opens with about 3 tier 2 cards of 12. Proposed: tier 3 crafting from challenge 4 (as in packs); waits for the user's pick.
    - Parked: 6 fixed + 6 random starter cards per capstone, late Tier II packs, a free tier 2 card.
    - The brief: packs, how often they come, how cards appear, and recipes that
    are bottlenecks, impossible or too hard may all change. Never by forcing it: see "Decisions". Wanted: tier 1 and about 10-point tier 2
