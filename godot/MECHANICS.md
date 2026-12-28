@@ -906,12 +906,12 @@ Code: `core/draft/draft_shop.gd` (`s.draft.shop`), its screen `ui/screens/mat/ma
 
 | Decision | Choice |
 |---|---|
-| Goal | The "<Station> Complete" set of the capstone's own station, all on the display together (`DraftCaps.goal`). No other station's set counts, no odds are bent toward it |
+| Goal | **Every item of the capstone's own recipe on the display together** (the user, 2026-12-28; was its station's whole set). `DraftCaps.goal`. Fruit Cake's Sugar and Furnace count as there, by its own ability. No odds are bent toward it |
 | Gold | From that display on, for the rest of the run: one ability stronger (texts: `DRAFT_CAPS`' `always_gold` / `button_gold`, one line: `gold`). It counts in that very display |
-| x2 | Once a run: the first display with the whole set and the button on. Turned gold with the button off, the x2 still waits for the next time the set is shown |
+| x2 | Once a run: the first display with the whole recipe and the button on. Turned gold with the button off, the x2 still waits for the next time the recipe is shown |
 | Space Station | Its Supply Drop's card is silver for that challenge only (`s.draft.guests`, read by `Mat.level`) |
 | Metropolis | 2 slots; with Corner Lot 3, a second extra column |
-| Shown | Nothing on the set's own cards (the user, 2026-12-26); the set ticked on the capstone's full card; gold: its card, its button and the stronger ability's icon |
+| Shown | Nothing on the recipe's own cards (the user, 2026-12-26); the recipe ticked on the capstone's full card; gold: its card, its button and the stronger ability's icon |
 
 State: `s.draft.gold`, `s.draft.doubled` (the challenge each happened in), noted when the score is recorded (`DraftCaps.after`), so the count and the Quarks written down agree.
 

@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 - Collections are out of the game for now: completing a set on your display pays nothing extra, and their button, window and trophies are gone. Recipes and combos pay as before.
+- Draft & Craft: a capstone turns gold when every item of its own recipe is on your display together (was every card of its station).
 - Draft & Craft: your opening packs hold Tier I cards and 2 small Tier II ones, one of them from your capstone's station. Metropolis always starts with its Building.
 - Station Shop: a parts shelf. Each station sells 3 of its Tier I items for 1 element of any colour. From challenge 7 it gets new stock: 3 of its Tier II items too, each for its own element. Tap an item to see its card, then Buy. Buying one you own upgrades it to silver or gold.
 - Station Shop: Craft, beside Sell. Have all the parts of an item? Pay the elements on its card and it's yours, at any station, on the Crafting Bench. You keep the parts. If you already own the item, it upgrades.

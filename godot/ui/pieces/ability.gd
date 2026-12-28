@@ -102,14 +102,14 @@ static func _stack(all: Control, gap: float) -> void:
 	all.size = Vector2(all.size.x if all.size.x > 0 else all.get_child(0).size.x, y - gap)
 
 
-## What turns it gold: its station's set on the display together, the cards in the deck ticked;
+## What turns it gold: its recipe's items on the display together, those in the deck ticked;
 ## what it gives, and the x2 of the first display with the button on.
 static func _goal_box(cap: String, w: float) -> Panel:
 	const PAD := 12.0
 	var s := Game.state
 	var need := DraftCaps.goal(cap)
 	var run := DraftCaps.cap(s) == cap
-	var got: Array = need.filter(func(n): return s.items.has(n)) if run else []
+	var got: Array = need.filter(func(n): return s.items.has(n) or DraftCaps.pantry(s).has(n)) if run else []
 	var p := Panel.new()
 	p.add_theme_stylebox_override("panel", Tok.box(Tok.PARCH_WINDOW, 14, 3, Tok.GOLD, 8, 3, Color(0, 0, 0, 0.45)))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE

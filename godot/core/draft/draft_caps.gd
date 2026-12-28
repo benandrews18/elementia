@@ -77,16 +77,11 @@ static func kinds(s: Dictionary, name: String) -> Array:
 	return ["always", "button"].filter(func(k): return not ability_now(s, name, k).is_empty())
 
 
-# Gold (BALANCE.md "Blueprints"): the whole "<Station> Complete" set of the capstone's own station on the
-# display turns it gold for the rest of the run, one of its abilities stronger.
-
-static var _goals := {}  # capstone -> that set's cards
+# Gold: every item of the capstone's own recipe on the display together turns it gold for the rest of
+# the run, one of its abilities stronger.
 
 static func goal(name: String) -> Array:
-	if not _goals.has(name):
-		var of := Mat.collections(true).filter(func(c): return Mat.station_of(c) == Catalog.entry(name).station)
-		_goals[name] = [] if of.is_empty() else of[0].items
-	return _goals[name]
+	return Mat.direct_items(Catalog.mat_card(name))
 
 
 ## The run still has its goal, and this card is part of it.
@@ -101,10 +96,10 @@ static func gold_kind(name: String) -> String:
 
 static func goal_shown(s: Dictionary) -> bool:
 	var on: Array = Util.get_or(s, "mat", [])
-	return cap(s) != "" and not on.is_empty() and goal(cap(s)).all(func(n): return on.has(n))
+	return cap(s) != "" and not on.is_empty() and goal(cap(s)).all(func(n): return on.has(n) or pantry(s).has(n))
 
 
-## Its gold ability works from the moment the set is on the display.
+## Its gold ability works from the moment its recipe is on the display.
 static func is_gold(s: Dictionary) -> bool:
 	return Draft.on(s) and (s.draft.has("gold") or goal_shown(s))
 
@@ -117,7 +112,7 @@ static func turn_gold(s: Dictionary) -> bool:
 	return true
 
 
-## The first display with the whole set and the capstone active scores x2, once a run.
+## The first display with its whole recipe and the capstone active scores x2, once a run.
 static func doubles(s: Dictionary) -> bool:
 	return Draft.on(s) and goal_shown(s) and not s.draft.has("doubled") and Mat.caps_on(s).has(cap(s))
 

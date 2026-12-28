@@ -322,7 +322,7 @@ func capstone_pays() -> bool:
 	return is_same(Game.state, s)
 
 
-## The capstone turns gold: its set's cards bounce, then its icon on the mat's edge, now gold, with fireworks.
+## The capstone turns gold: its recipe's cards bounce, then its icon on the mat's edge, now gold, with fireworks.
 func _gold_show(mat: DisplayMatScreen) -> void:
 	if not Juice.on():
 		return

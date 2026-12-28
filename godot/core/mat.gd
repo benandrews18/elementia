@@ -337,7 +337,7 @@ static func recipes_in(cards: Array, sc: Dictionary) -> Array:
 
 
 ## The collections in the game: each station's whole set. all: the named ones too (Fruits, Bedrock...), out of
-## the game since 2026-12-27 (recipes pay instead) but kept in the data: gold capstones and an old challenge use them.
+## the game since 2026-12-27 (recipes pay instead) but kept in the data: an old challenge uses them.
 static func collections(all := false) -> Array:
 	if not all:
 		if not collections_on:

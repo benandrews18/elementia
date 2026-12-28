@@ -2241,8 +2241,8 @@ func _gold_tests(cp: Callable) -> void:
 	var total := func(s: Dictionary) -> float: return Mat.score(Mat.on_mat(s), s, {}).total
 	for cap in Data.t("DRAFT_CAPS"):
 		var g: Dictionary = shown.call(cap, false)
-		check(DraftCaps.goal(cap).size() >= 7 and Mat.pack(Mat.on_mat(g), 3, Mat.mods(g)).overflow.is_empty(), "gold: %s, its station's whole set fits a display" % cap)
-		check(not DraftCaps.is_gold(shown.call(cap, true, 1)) and DraftCaps.is_gold(g), "gold: %s, only with the whole set" % cap)
+		check(DraftCaps.goal(cap).size() >= 4 and Mat.pack(Mat.on_mat(g), 3, Mat.mods(g)).overflow.is_empty(), "gold: %s, its whole recipe fits a display" % cap)
+		check(not DraftCaps.is_gold(shown.call(cap, true, 1)) and DraftCaps.is_gold(g), "gold: %s, only with the whole recipe" % cap)
 		check(Data.t("DRAFT_CAPS")[cap].has("gold") and DraftCaps.ability(cap, DraftCaps.gold_kind(cap), true) != DraftCaps.ability(cap, DraftCaps.gold_kind(cap)), "gold: %s, its text" % cap)
 		var plain_total: float = total.call(g)
 		check(not DraftCaps.doubles(g) and Mat.look(g, cap) == 0, "gold: %s, no x2 with the button off" % cap)
@@ -2253,7 +2253,10 @@ func _gold_tests(cp: Callable) -> void:
 		DraftCaps.after(g)
 		check(not Mat.score(Mat.on_mat(g), g, {}).has("goldX"), "gold: %s, the x2 once a run" % cap)
 		g.mat = []
-		check(DraftCaps.is_gold(g) and Mat.look(g, cap) == Draft.GOLD and Mat.level(g, cap) == 0 and not DraftCaps.in_goal(g, DraftCaps.goal(cap)[0]), "gold: %s, for the rest of the run, its set unmarked" % cap)
+		check(DraftCaps.is_gold(g) and Mat.look(g, cap) == Draft.GOLD and Mat.level(g, cap) == 0 and not DraftCaps.in_goal(g, DraftCaps.goal(cap)[0]), "gold: %s, for the rest of the run, its recipe unmarked" % cap)
+	var cake: Dictionary = shown.call("Fruit Cake")
+	cake.mat = cake.mat.filter(func(n): return n != "Sugar" and n != "Furnace")
+	check(DraftCaps.is_gold(cake), "gold: Fruit Cake, its Sugar and Furnace always there")
 	var late: Dictionary = shown.call("Robot", false)
 	DraftCaps.after(late)
 	late.capsOn = ["Robot"]

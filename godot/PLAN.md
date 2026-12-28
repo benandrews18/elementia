@@ -49,7 +49,7 @@ One step at a time, in this order. "Found" is what the code does today.
 
 ### Recipes instead of collections (the user's go, 2026-12-27)
 
-1. **The swap:** built 2026-12-27, every mode (rules: "Decisions"). **Collections are off altogether for now** (the user, 2026-12-28), the 8 station sets too: `Mat.collections_on`, true brings back their points, window, button and trophies (`Mat.collections(true)`: all of them in the data). Gold capstones still need their station's whole set: asked the user.
+1. **The swap:** built 2026-12-27, every mode (rules: "Decisions"). **Collections are off altogether for now** (the user, 2026-12-28), the 8 station sets too: `Mat.collections_on`, true brings back their points, window, button and trophies (`Mat.collections(true)`: all of them in the data).
 2. **Recipes the player can hunt** (researched 2026-12-27: `playtests/2026-12-27_recipes.md`; the 4th late pack felt forced to the user, 2026-12-28; **recipes stay as they are**, the user: carefully balanced in Classic).
    - The parts shelf: built 2026-12-28 (MECHANICS.md "F15").
    - Craft: built 2026-12-28 (MECHANICS.md "F15").
@@ -226,6 +226,7 @@ trip, the house rules and the glossary.
 ## Decisions
 
 - 2026-12-28 (the user): the Station Shop sells parts: as many as the player can pay for, any 1 element for tier 1, their own for tier 2 (from challenge 7); an owned one turns silver or gold. At a station the elements held are a bar in the middle over the hub, the same place and size on all its screens; Back at its left, Classic's Convert button at its right, each in a place kept free; Continue is the hub's Draw button there (greyed on the shop's own screens), the middle one only buys; no Collections button there. The shop from the top: badges, packs, parts, Sell and Craft.
+- 2026-12-28 (the user): **a capstone turns gold with its own full recipe on the mat** (was its station's whole set).
 - 2026-12-28 (the user): **collections are out of the game for now**, in every mode: no points for them on the mat.
 - 2026-12-28 (the user): **the opening packs** are tier 1 cards but for 1 or 2 low tier 2 ones (about 10 points) per capstone; Metropolis always gets its Building. Built as 2 each: 1 of the capstone's own station, 1 from any of the packs. Replaces the opening's whole collection (2026-12-21).
 - 2026-12-28 (the user): **Craft** at any Station Shop: with all the parts of an item in the deck, pay the elements on its card; the parts stay. Never capped by tier or challenge: whoever has the parts can make it. On Classic's Crafting Bench. (Replaces the same day's first version: parts traded in, free.) Claude's details: recipes of 2 parts or more, any station's items, a tier 1 item (no elements on its card) costs any 1, an owned item is upgraded.
@@ -482,6 +483,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-28: gold capstones by their own recipe (`DraftCaps.goal`).
 - 2026-12-28: collections off (`Mat.collections_on`; the goldens re-recorded), the opening packs (`DraftPacks.start_packs`, `START_TWOS`; `DRAFT_START_SETS` and the item packs gone).
 - 2026-12-28: Continue in the hub (`HubBar.SHOP`, `MatChoice.leave_shop`), Convert by the stock bar (`shop_foot`).
 - 2026-12-28: Craft costs the card's elements and keeps the parts, on Classic's bench (`MatChoice._bench`: `StationScreen.drawer` with a `ShopRow`, its `price` set).
