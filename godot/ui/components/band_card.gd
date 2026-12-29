@@ -4,7 +4,7 @@
 ## alike, and the mat's.
 ##   BandCard.of("Clock", {"hand": true})
 ## opts: hand (its tier in the corner, a galactic effect on its picture), tucked (this much of its foot is under another card), mini (a tier 1 card on the mat, flat: one line),
-## and ItemCard's level, combo, complete, zero, lit_suits, lit_stations; x: what complete multiplies its points by (2).
+## and ItemCard's level, combo, complete, zero, lit_suits, lit_stations; plain: the printed card, nothing of the run's (Merge Duel); x: what complete multiplies its points by (2).
 ## Its face is drawn, not built of nodes: ten or more show at once on a phone.
 class_name BandCard
 extends ItemCard
@@ -54,8 +54,9 @@ static func of(name: String, o := {}) -> BandCard:
 
 func _ready() -> void:
 	_stations = $Stations
-	_card = Mat.card(Game.state, item, opts.get("level", -1))
-	var level: int = opts.get("level", Mat.look(Game.state, item))
+	var plain: bool = opts.get("plain", false)
+	_card = Catalog.mat_card(item) if plain else Mat.card(Game.state, item, opts.get("level", -1))
+	var level: int = 0 if plain else opts.get("level", Mat.look(Game.state, item))
 	_face = LEVELS[level]
 	if level > 0 and shine and Juice.on():
 		_shine()
@@ -63,7 +64,7 @@ func _ready() -> void:
 	_pic.set_meta("cmp", item + ":icon")
 	add_child(_pic)
 	move_child(_pic, 0)
-	if opts.get("hand"):
+	if opts.get("hand") and not plain:
 		_fx = FxBadge.make(item, 24)
 		if _fx:
 			add_child(_fx)

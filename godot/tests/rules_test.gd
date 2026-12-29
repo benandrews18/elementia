@@ -133,6 +133,7 @@ func _ready() -> void:
 	_challenge_tests()
 	_race_tests()
 	_merge_tests()
+	_duel_tests()
 	_badge_tests()
 	print("rules_test: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
@@ -2515,3 +2516,41 @@ func _race_tests() -> void:
 	GhostCodes._built = null
 	check(GhostCodes.built_in().all(func(b): return b.builtin and b.nick != ""), "race: the built-in ghosts load, cleaned")
 	Progress.autosave = keep_auto
+
+
+## Merge Duel's rules, and robot against robot.
+func _duel_tests() -> void:
+	var g := Duel.fresh()
+	var all: Array = g.stacks.reduce(func(a, x): return a + x, [])
+	check(g.stacks.size() == 5 and all.size() == Data.t("MAT_CARDS").filter(func(c): return not Mat.is_capstone(c)).size() and all.all(func(n): return all.count(n) == 1), "duel: every item but the capstones once, in 5 piles")
+	var L := Mat.layout([], Duel.STAGE, Mat.mods(g.sides[0]))
+	check(L.kinds == ["full", "full", "full", "full", "top", "top", "top", "top"], "duel: 4 full slots over 4 tier 1 ones")
+	g.stacks = [["Clock", "Sand"], ["Limestone"], ["Wire"], ["Battery"], []]
+	check(Duel.take(g, 0) and g.sides[0].mat == ["Sand"] and Duel.card(g, 0) == "Clock" and g.turn == Duel.ROBOT, "duel: taken, the card under it turns up, the other's turn")
+	check(not Duel.take(g, 4), "duel: nothing in a used up pile")
+	Duel.pass_turn(g)
+	check(Duel.preview(g.sides[0], "Limestone").merges and not Duel.preview(g.sides[0], "Wire").merges, "duel: what makes something to merge")
+	Duel.take(g, 1)
+	g.turn = Duel.YOU
+	check(Duel.robot_step(g) == {"merge": "Glass"}, "duel: the robot merges what adds points")
+	check(DraftMerge.merge(Duel.on(g), "Glass") and Duel.score(g.sides[0]).total == Catalog.mat_card("Glass").points * int(Data.t("DRAFT_MERGE").x), "duel: x3 as in Merge Mode")
+	Duel.pass_turn(g)
+	Duel.pass_turn(g)
+	check(g.over and not Duel.take(g, 2), "duel: two passes in a row end it")
+	# An item merged, merged on, then made again: it still scores as merged.
+	var s: Dictionary = g.sides[1]
+	s.draft.merges = [{"item": "Glass", "parts": ["Sand"], "was": [], "plays": 0}, {"item": "Clock", "parts": ["Glass"], "was": [], "plays": 0}, {"item": "Glass", "parts": ["Limestone"], "was": [], "plays": 0}]
+	check(DraftMerge.made(s) == ["Clock", "Glass"], "merge: made twice, the second counts")
+	for n in 10:
+		g = Duel.fresh()
+		var steps := 0
+		while not g.over and steps < 400:
+			steps += 1
+			var step := Duel.robot_step(g)
+			if step.has("merge"):
+				check(DraftMerge.merge(Duel.on(g), step.merge), "duel: the robot's merge is allowed")
+			elif step.has("take"):
+				check(Duel.take(g, step.take), "duel: the robot's card is allowed")
+			else:
+				Duel.pass_turn(g)
+		check(g.over and g.sides.all(func(x): return Mat.fits(Mat.on_mat(x), Duel.STAGE, Mat.mods(x)) and x.mat.size() >= 4), "duel: a game ends, both displays filled, nothing over")

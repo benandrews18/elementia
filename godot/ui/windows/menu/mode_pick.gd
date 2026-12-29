@@ -1,7 +1,7 @@
 ## New Game's mode pick (MECHANICS.md "Game modes", the user 2026-11-28):
 ## a card per mode over the title screen's art (PLAN 3b e); a tap starts that
 ## mode. Draft & Craft's card, across the window, has Play and Race a Ghost on it
-## (MECHANICS.md "F12"). Shown only once the modes are open (Progress.modes_open).
+## (MECHANICS.md "F12"); the two merge tests share a low row under it. Shown only once the modes are open (Progress.modes_open).
 class_name ModePick
 extends Control
 
@@ -13,10 +13,13 @@ const MODES := [
 	["zen", "🧘", "Zen Mode", "No challenges"],
 	["mission", "🎯", "Missions", "Earn 3 stars"],
 	["draft", "🃏", "Draft & Craft", "Build a deck"],  # across both columns, its buttons on it
-	["merge", "🧩", "Merge Mode", "Draft & Craft: parts merge into items"],  # across them too
+	["merge", "🧩", "Merge Mode", "In Draft & Craft"],
+	["duel", "🤖", "Merge Duel", "Beat the robot"],
 ]
 ## Draft & Craft's buttons: mode, word.
 const DRAFT := [["draft", "Play"], ["race", "Race a Ghost"]]
+
+const LOW := ["merge", "duel"]  # low cards, side by side
 
 var on_pick: Callable  # on_pick(mode)
 
@@ -39,11 +42,16 @@ func _ready() -> void:
 	var w := minf(420, size.x - 40)
 	var inner: float = w - 2 * $Window/Content.position.x
 	var cw: float = (inner - cards.get_theme_constant("h_separation")) / cards.columns
+	var low := HBoxContainer.new()
+	low.add_theme_constant_override("separation", cards.get_theme_constant("h_separation"))
 	for m in MODES:
-		if m[0] in ["draft", "merge"]:
+		if m[0] == "draft":
 			$Window/Content.add_child(_card(m, inner))
+		elif m[0] in LOW:
+			low.add_child(_card(m, cw))
 		else:
 			cards.add_child(_card(m, cw))
+	$Window/Content.add_child(low)
 	$Window/Content.size = Vector2(inner, $Window/Content.get_combined_minimum_size().y)
 	var h: float = $Window/Content.position.y + $Window/Content.size.y + 52
 	win.size = Vector2(w, h)
@@ -57,7 +65,7 @@ func _card(m: Array, cw: float) -> Control:
 	var wood := Frame9.new()  # the hub buttons' wood (the user, 2026-12-04)
 	wood.mouse_filter = MOUSE_FILTER_IGNORE
 	card.add_child(wood)
-	card.custom_minimum_size = Vector2(cw, cw * 0.9 if cw < 200 else 0.0)
+	card.custom_minimum_size = Vector2(cw, cw * 0.9 if cw < 200 and not m[0] in LOW else 0.0)
 	card.set_meta("cmp", "mode:" + m[0])
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -71,20 +79,16 @@ func _card(m: Array, cw: float) -> Control:
 		pad.add_theme_constant_override("margin_top", 14)
 	pad.add_child(box)
 	card.add_child(pad)
-	var head: BoxContainer = box
-	if m[0] == "merge":  # a low card: its icon beside its name
+	if m[0] in LOW:
+		box.add_theme_constant_override("separation", 0)
 		for side in ["top", "bottom"]:
-			pad.add_theme_constant_override("margin_" + side, 14)
-		head = HBoxContainer.new()
-		head.alignment = BoxContainer.ALIGNMENT_CENTER
-		head.mouse_filter = MOUSE_FILTER_IGNORE
-		box.add_child(head)
-	var ic := Tok.icon(m[1], 40 if head == box else 28)
+			pad.add_theme_constant_override("margin_" + side, 11)
+	var ic := Tok.icon(m[1], 28 if m[0] in LOW else 40)
 	ic.size_flags_horizontal = SIZE_SHRINK_CENTER
-	head.add_child(ic)
+	box.add_child(ic)
 	var t := Tok.label(m[2], 15, Color.WHITE, 900)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_child(t)
+	box.add_child(t)
 	_shade(t)
 	if m[0] != "draft":  # Draft & Craft: its buttons pick
 		card.gui_input.connect(func(ev): if Tap.tap(ev): _pick(m[0]))

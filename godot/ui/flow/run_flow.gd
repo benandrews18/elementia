@@ -107,9 +107,9 @@ func _modes_news() -> void:
 		ModesOpen.show_on(app)
 
 
-## A mode chosen: the logo, then its own start. Missions and ghosts: their list first, the run before ends when one is started.
+## A mode chosen: the logo, then its own start. Missions and ghosts: their list first, the run before ends when one is started; a Merge Duel leaves it as it is.
 func mode_picked(mode: String) -> void:
-	if mode in ["race", "mission"]:
+	if mode in ["race", "mission", "duel"]:
 		_start_mode(mode)
 	else:
 		_open_game(_start_mode.bind(mode))
@@ -121,6 +121,10 @@ func _start_mode(mode := "classic") -> void:
 	if mode == "mission":
 		app.opening = true
 		MissionsWindow.show_on(app)
+		return
+	if mode == "duel":
+		app.opening = false
+		DuelScreen.show_on(app)
 		return
 	if mode == "race":  # the ghosts to race, (MECHANICS.md "F12")
 		HistoryWindow.show_ghosts(app)

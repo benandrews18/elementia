@@ -97,6 +97,11 @@ Crafting and upgrading felt really good. Part merging: eager to play-test it, no
 (the user). Rules: MECHANICS.md "F18". To settle from the runs: the x3, whether the capstone's own gold stays, Robot and Space Station.
 Runs share by their Run Code; the log has every "merge" and "unmerge".
 
+**A2. Merge Duel** (built 2026-12-29, waits for the user's play-test and answer). Rules: MECHANICS.md "F19". Found while building
+(24 to 40 robot games each): the fully random river gives about 1 merge in 4 games, even for a player hunting recipes, and
+6 to 7 cards each. Merges a game with other rivers: tier 1 and 2 about 0.5; tier 1 twice and tier 2 about 1; only tier 1, each twice, about 3
+(12 cards each). To decide by the user: which river.
+
 **B. Classic learns from Draft & Craft** (to talk through): Classic has the hunt (stations chosen freely, whole shops). Candidates, best first:
 upgrades to silver and gold (it has none); merging, if the test is good; gold capstones; badges; a challenge more often than every 3rd turn.
 Not packs or a random shelf. One at a time, each played before the next.
@@ -270,6 +275,8 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-29 (the user): **merging starts at an icon on the display's open spots**: a tap lists the items to choose from (was: their pictures along the display's foot).
+- 2026-12-29 (the user): **Merge Duel**, a pure test of its own: 2 players (a simple robot for now), a display each (4 full slots over 4 tier 1 ones, never growing), a river of 5 shared cards from every item, one taken a turn. No capstones, packs, Quark Meter or challenges.
 - 2026-12-29 (the user): **the merge test is its own mode**, on Draft & Craft (quicker to test than Classic), with no silver or gold items yet: only the merging is on trial.
 - 2026-12-29 (the user): upgrading has its own menu in the Station Shop; Craft lists only new items.
 - 2026-12-28 (the user): no item names on the Display Mat, for any item; the hand's cards keep theirs. In the hand's top row the pictures are as big as on any card, their foot hidden behind the front row (was: shrunk to fit).
@@ -533,6 +540,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-29: Merge Duel (`core/duel.gd`, `ui/screens/duel.gd`, kept in `Progress.prefs.duel`); the merge icon and list (`MergeList`, `MatMerge.spots`), shared by both. Play test sections `merge`, `duel`; screens `duel*`, `draft_merge_list`.
 - 2026-12-29: Merge Mode (`core/draft/draft_merge.gd`, `ui/screens/mat/mat_merge.gd`, `DRAFT_MERGE` in the data; `s.draft.merges` marks the mode). Play test section `merge`, screens `draft_merge`, `draft_merged`.
 - 2026-12-29: the shop's Upgrade (`DraftShop.open_upgrade`, phase "upgrade"; `craftable(s, owned)`, `MatTrade.TABS`): Craft lists new items only. 7 runs replayed; the merge test and Classic's plan written, not built.
 - 2026-12-28: S3: the shop's look (`mat_shop.gd`): plain section names, owned parts ticked with "Upgrade".

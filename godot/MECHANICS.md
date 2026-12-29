@@ -939,7 +939,7 @@ Draft & Craft with a recipe's parts merged into its item on the display. Its own
 
 | Decision | Choice |
 |---|---|
-| Merge | All of an item's parts displayed, 2 at least (its elements don't matter): its picture shows at the display's foot with what merging changes in the score, best first. A tap merges, never by itself |
+| Merge | All of an item's parts displayed, 2 at least (its elements don't matter): a 🧩 shows on every open spot (a full display: in its corner). A tap lists the items with their parts and what each changes in the score, best first; a tap on one merges, never by itself |
 | What happens | The parts leave the display for this challenge, the item takes their place, the free slots can be played into. It uses no play. The deck doesn't change |
 | Which items | Any unlocked one, owned or not; never one already displayed, never a capstone. One with no room for it is grey. The deck's own copy can't be played beside a merged one |
 | Points | x3 (`DRAFT_MERGE.x`, a guess to tune); Fruit Cake's button adds its extra. A recipe with its item displayed from the hand: x2 as ever. An item that isn't displayed pays nothing, for the stations' displays too |
@@ -949,6 +949,23 @@ Draft & Craft with a recipe's parts merged into its item on the display. Its own
 | Ghosts | None from this mode; a run shares by its Run Code, with every merge in its log |
 
 State: `s.draft.merges` (`DraftMerge`): there, it's this mode; emptied as a hand is dealt.
+
+### F19. Merge Duel, a test (the user, 2026-12-29; built the same day)
+
+Two players, a display each, a river of 5 shared cards between them. Its own card on New Game; it never touches the run.
+
+| Decision | Choice |
+|---|---|
+| Players | The player (below) against a robot (above). The player starts |
+| River | Every item but the capstones, once each, shuffled into 5 piles, their top cards showing. A taken card turns up the one under it |
+| A turn | Take 1 card onto the own display; before it, merge as often as wanted ("F18": x3, undo until the next card) |
+| Display | 4 full slots (1 card, or 2 tier 1) over 4 slots for 1 tier 1 card. It never grows |
+| Shown | On the river's cards, in the player's turn: what each adds to the score, a 🧩 on one that makes something new to merge |
+| Pass, end (Claude's, to confirm) | A player who can do nothing passes by themselves; the button passes any time. Two passes in a row end the game, the higher score wins |
+| Robot | Merges what adds points, else takes the card worth the most to its own display now, with a share of the recipes it's a part of. It doesn't look at the player's |
+| Left out | Capstones, packs, gifts, Quark Meter, challenges, growing, History, trophies |
+
+State: `Progress.prefs.duel` (`Duel`'s header); each side is a small Merge Mode run, so `Mat` and `DraftMerge` read it as any.
 
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.

@@ -36,7 +36,7 @@ func _ready() -> void:
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var only: String = load("res://tests/shots/shot.gd")._args().get("only", "")
-	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "merge", "missions", "dev", "abilities"] if only == "" else Array(only.split(","))
+	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "merge", "duel", "missions", "dev", "abilities"] if only == "" else Array(only.split(","))
 	Progress.prefs.modesOpen = true  # no news of them over the other sections (_run plays till it shows)
 	for part in parts:
 		await call("_" + part, app)
@@ -472,23 +472,30 @@ func _merge(app: App) -> void:
 	var dm: DisplayMatScreen = app.panel_node
 	dm.playing = false
 	dm._redraw()
-	check(_find_meta(dm, "merge:Glass") == null, "merge: nothing to merge yet")
+	check(_find_meta(dm, "merge:spot") == null, "merge: nothing to merge yet")
 	dm.picks = ["Sand", "Limestone"]
 	await dm.hand.hand_play()
-	check(_find_meta(dm, "merge:Glass") != null and s.mat == ["Sand", "Limestone"], "merge: its parts played, Glass over them")
-	_find_meta(dm, "merge:Glass").gui_input.emit(_release())
-	check(s.mat == ["Glass"] and dm.mat_nodes.has("Glass") and dm.mat_nodes.size() == 1 and _find_meta(dm, "merge:Glass") == null, "merge: tapped, Glass in their place")
+	check(dm.page.get_children().filter(func(c): return c.get_meta("cmp", "") == "merge:spot").size() == dm._empties.size() and s.mat == ["Sand", "Limestone"], "merge: its parts played, the icon on every open spot")
+	var pick_merge := func(item: String) -> bool:  # the list opened, the item tapped, if it's there
+		_find_meta(dm, "merge:spot").gui_input.emit(_release())
+		var list: MergeList = app.get_children().filter(func(c): return c is MergeList)[0]
+		var row := _find_meta(list, "merge:" + item)
+		if row:
+			row.gui_input.emit(_release())
+		else:
+			list.close()
+		return row != null
+	check(pick_merge.call("Glass"), "merge: the icon lists Glass")
+	check(s.mat == ["Glass"] and dm.mat_nodes.has("Glass") and dm.mat_nodes.size() == 1 and _find_meta(dm, "merge:spot") == null, "merge: tapped, Glass in their place")
 	check(str(int(Catalog.mat_card("Glass").points) * int(Data.t("DRAFT_MERGE").x)) in _find_texts(dm.mat_nodes.Glass), "merge: its face shows the points it scores")
 	check(app.get_children().filter(func(c): return c is BandCard and c.has_meta("flying")).size() == 2, "merge: the 2 parts fly into it")
 	_find_meta(dm, "merge:undo").gui_input.emit(_release())
-	check(s.mat == ["Sand", "Limestone"] and _find_meta(dm, "merge:undo") == null and _find_meta(dm, "merge:Glass") != null, "merge: undone")
-	_find_meta(dm, "merge:Glass").gui_input.emit(_release())
+	check(s.mat == ["Sand", "Limestone"] and _find_meta(dm, "merge:undo") == null and _find_meta(dm, "merge:spot") != null, "merge: undone")
+	pick_merge.call("Glass")
 	dm.picks = ["Wire", "Battery"]
 	await dm.hand.hand_play()
-	var a := _find_meta(dm, "merge:Clock")
-	var b := _find_meta(dm, "merge:Light Bulb")
-	check(a != null and b != null and not a.get_rect().intersects(b.get_rect()) and _find_meta(dm, "merge:undo") == null, "merge: two to choose from, apart; no undo after a play")
-	b.gui_input.emit(_release())
+	check(_find_meta(dm, "merge:undo") == null and DraftMerge.choices(s, Game.ctx).any(func(r): return r.name == "Clock"), "merge: more to choose from; no undo after a play")
+	pick_merge.call("Light Bulb")
 	check(s.mat == ["Light Bulb"], "merge: a merged item merged again")
 	dm.browse(true)
 	check(dm._where("Sand") == "mat" and dm._where("Water") != "mat", "merge: the parts aren't in the deck's list as left to draw")
@@ -515,6 +522,63 @@ func _merge(app: App) -> void:
 	check(Progress.history[0].get("merge", false) and not Progress.history[0].has("ghost"), "merge: marked in History, no ghost")
 	await get_tree().process_frame
 	finished.merge = true
+
+
+## A whole Merge Duel against the robot, over a run that stays as it was.
+func _duel(app: App) -> void:
+	await _until(func(): return not _busy(app))
+	var run := JSON.stringify(Game.state)
+	Progress.prefs.erase("duel")
+	var pick := ModePick.ask(app, app.run_flow.mode_picked)
+	_find_meta(pick, "mode:duel").gui_input.emit(_release())
+	await get_tree().process_frame
+	var d: DuelScreen = app.get_children().filter(func(c): return c is DuelScreen)[0]
+	check(d.my_turn() and d._river.size() == Duel.RIVER and get_tree().paused, "duel: New Game's card starts it, the player first, the run held")
+	var g := d.game
+	g.stacks[0].append("Sand")  # known cards on top
+	g.stacks[1].append("Limestone")
+	g.stacks[2].append("Water")
+	d._redraw()
+	_find_meta(d, "river:0").gui_input.emit(_release())
+	check(g.sides[0].mat == ["Sand"] and d.nodes[0].has("Sand") and not d.my_turn(), "duel: a card tapped goes on the player's display, the robot's turn")
+	_find_meta(d, "river:1").gui_input.emit(_release())
+	check(g.sides[0].mat == ["Sand"], "duel: no taking out of turn")
+	check(await _until(func(): return d.my_turn()) and g.sides[1].mat.size() == 1, "duel: the robot takes one too")
+	g.stacks[1].append("Limestone")
+	g.sides[1].mat = ["Water"]
+	d._redraw()
+	check(_find_meta(_find_meta(d, "river:1"), "river:merges") != null, "duel: the river shows what makes something to merge")
+	_find_meta(d, "river:1").gui_input.emit(_release())
+	check(_find_meta(d, "merge:spot") == null, "duel: no merging in the robot's turn")
+	await _until(func(): return d.my_turn())
+	_find_meta(d, "merge:spot").gui_input.emit(_release())
+	var list: MergeList = app.get_children().filter(func(c): return c is MergeList)[0]
+	_find_meta(list, "merge:Glass").gui_input.emit(_release())
+	check(g.sides[0].mat == ["Glass"] and d.my_turn() and _find_meta(d, "merge:undo") != null, "duel: merged, still the player's turn")
+	d._leave()
+	await get_tree().process_frame
+	Progress.prefs.duel = JSON.parse_string(JSON.stringify(Progress.prefs.duel))  # a relaunch
+	d = DuelScreen.show_on(app)
+	g = d.game
+	check(g.sides[0].mat == ["Glass"] and d.my_turn(), "duel: left and picked again, it goes on")
+	for i in 200:
+		if not await _until(func(): return d.my_turn() or g.over) or g.over:
+			break
+		var can := range(Duel.RIVER).filter(func(k): return Duel.can_take(g.sides[0], Duel.card(g, k)))
+		if can.is_empty():
+			d.get_node("Pass").gui_input.emit(_release())
+		else:
+			d.take(can[0])
+	check(g.over and d.get_node("End").visible and d.get_node("End/Won").text != "", "duel: played to its end")
+	d.get_node("End/Again").gui_input.emit(_release())
+	check(not d.game.over and d.game.sides[0].mat.is_empty() and not d.get_node("End").visible, "duel: Play Again, a new one")
+	d.get_node("Close").gui_input.emit(_release())
+	await get_tree().process_frame
+	check(not app.get_children().any(func(c): return c is DuelScreen) and app.get_children().any(func(c): return c is WelcomeScreen) and JSON.stringify(Game.state) == run, "duel: ✕, the title screen; the run untouched")
+	for c in app.get_children().filter(func(c): return c is WelcomeScreen):
+		c.free()
+	Progress.prefs.erase("duel")
+	finished.duel = true
 
 
 func _draft(app: App) -> void:

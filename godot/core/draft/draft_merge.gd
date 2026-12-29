@@ -24,10 +24,10 @@ static func used(s: Dictionary) -> Array:
 	return _merges(s).reduce(func(a, m): return a + m.parts, [])
 
 
-## The merged items on the display (one merged again into a bigger one isn't).
+## The merged items on the display (one merged again since into a bigger one isn't).
 static func made(s: Dictionary) -> Array:
-	var gone := used(s)
-	return _merges(s).map(func(m): return m.item).filter(func(n): return not gone.has(n))
+	var ms := _merges(s)
+	return range(ms.size()).filter(func(i): return not ms.slice(i + 1).any(func(m): return m.parts.has(ms[i].item))).map(func(i): return ms[i].item)
 
 
 ## What the display's cards can be merged into: Mat.makeable()'s, each with fits: there's room for it.
@@ -35,6 +35,16 @@ static func options(s: Dictionary) -> Array:
 	if not on(s) or not s.get("hand") is Dictionary:
 		return []
 	return Mat.makeable(Mat.on_mat(s), s).map(func(r): return r.merged({"fits": _fits(after(s, r.name, r.items))}))
+
+
+## The same for the player to choose from, each with gain: what it would change in the score; the best first.
+static func choices(s: Dictionary, ctx: Dictionary) -> Array:
+	var now: float = Mat.score(Mat.on_mat(s), s, ctx).total
+	var all := options(s).map(func(r):
+		var t := after(s, r.name, r.items)
+		return r.merged({"gain": roundi(Mat.score(Mat.on_mat(t), t, ctx).total - now)}))
+	all.sort_custom(func(a, b): return a.gain > b.gain)
+	return all
 
 
 static func _fits(s: Dictionary) -> bool:
