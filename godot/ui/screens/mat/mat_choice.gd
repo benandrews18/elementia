@@ -24,7 +24,7 @@ var _burst := false  # they come out of the pack just opened
 ## Draft & Craft: 1 of 3 packs or cards to choose, on the mat once
 ## the elements are in.
 func _draft_cards() -> bool:
-	return Draft.phase(Game.state) in ["pick", "shop", "badges", "galactic", "cards", "sell", "craft"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("prize") and not Game.ctx.get("comboLab")
+	return Draft.phase(Game.state) in ["pick", "shop", "badges", "galactic", "cards", "sell", "craft", "upgrade"] and not Draft.waiting(Game.state) and not Game.ctx.get("gathering") and not Game.ctx.get("prize") and not Game.ctx.get("comboLab")
 
 
 ## The hub's middle button is the choice's too (also while the card taken flies to the deck).
@@ -129,7 +129,7 @@ static func station_head(r: Rect2, w: float, bottom: float, st := "", ghost := {
 ## One of the Station Shop's own screens: its badges, a pack opened from it, the sale.
 static func from_shop() -> bool:
 	var s := Game.state
-	return DraftShop.on(s) and s.draft.shop.station != "" and Draft.phase(s) in ["badges", "galactic", "cards", "sell", "craft"] and not s.draft.get("from", {}).get("won")
+	return DraftShop.on(s) and s.draft.shop.station != "" and Draft.phase(s) in ["badges", "galactic", "cards", "sell", "craft", "upgrade"] and not s.draft.get("from", {}).get("won")
 
 
 ## The shop's badges on their own screen, to buy one (not a Comet's, which is free, nor a badge to count twice).
@@ -222,8 +222,9 @@ func _to_shop() -> void:
 		App.current.draft_flow.draft_skip()
 
 
+## An item on the bench: a new one, or one to upgrade.
 func crafting() -> bool:
-	return Draft.phase(Game.state) == "craft" and _draft_cards()
+	return Draft.phase(Game.state) in ["craft", "upgrade"] and _draft_cards()
 
 
 func selling() -> bool:
@@ -234,18 +235,18 @@ func trading() -> bool:
 	return selling() or crafting()
 
 
-## The other tab: from selling to crafting, or back.
-func turn() -> void:
-	if mat.playing:
+## Another tab: "sell", "craft" or "upgrade".
+func turn(to: String) -> void:
+	if mat.playing or to == Draft.phase(Game.state):
 		return
-	if not DraftShop.can_turn(Game.state):
-		mat.show_toast("You need all the parts of an item." if selling() else MatShop.no_sale())
+	if not DraftShop.can_turn(Game.state, to):
+		mat.show_toast(MatShop.why_not(to))
 		return
 	sale.clear()
 	mat.choice = ""
 	mat._scroll.scroll_vertical = 0
 	Sfx.play("pick")
-	Game.draft_do(DraftShop.turn)
+	Game.draft_do(DraftShop.turn, [to])
 	App.current.sync_hub()
 
 
@@ -292,7 +293,7 @@ func take_choice() -> void:
 	if crafting():
 		var n := mat.choice
 		if price().has(DraftPay.ANY) and _payers() > 1 and App.current:
-			var d := CapConfirm.show_price(App.current, price(), "Craft")
+			var d := CapConfirm.show_price(App.current, price(), "Craft" if Draft.phase(Game.state) == "craft" else "Upgrade")
 			d.pressed.connect(func(b): if b == "Activate" and mat.choice == n:
 				d.close()
 				_craft(DraftPay.counted(d.mix)))
@@ -322,7 +323,7 @@ func _choice(page: Control) -> void:
 	if crafting():
 		var all := MatTrade.names(Game.state)  # the first of the list to begin with
 		if not mat.choice in all:
-			mat.choice = all[0]
+			mat.choice = all[0] if not all.is_empty() else ""
 		return
 	var opts: Array = Game.state.draft.opts
 	var places := 0
@@ -863,7 +864,7 @@ func pick_craft(n: String) -> void:
 		App.current.sync_hub()
 
 
-## Paid and crafted: it pops on the bench (no flight: the Inventory's place in the hub is Back here). It stays picked, to upgrade.
+## Paid and crafted: it pops on the bench (no flight: the Inventory's place in the hub is Back here). An upgraded one stays picked, to upgrade again; a new one leaves the list.
 func _craft(mix := {}) -> void:
 	var n := mat.choice
 	var paid := MatMoves.coins(mat, MatMoves.cost(price(), mix))
@@ -875,15 +876,18 @@ func _craft(mix := {}) -> void:
 		return
 	Sfx.play("craft")
 	Juice.buzz()
-	if Draft.phase(Game.state) != "craft":
+	if not crafting():
 		mat.choice = ""
 		mat._redraw()
 	if App.current:
 		App.current.sync_hub()
-	mat.playing = true  # a second tap in a hurry isn't an upgrade
+	mat.playing = true  # a second tap in a hurry isn't another one
 	var made := DisplayMatScreen.find_in(mat.body, "row:" + n)
+	var tab := DisplayMatScreen.find_in(mat.body, "trade:tab:upgrade")
 	if made:
 		Juice.pop(made.get_node("IconBox/Icon"), 0.0, 0.3)
+	elif tab:  # a new item: from now on it's there
+		Juice.pop(tab, 0.0, 0.85)
 	create_tween().tween_callback(func(): mat.playing = false).set_delay(0.5)
 
 
@@ -905,9 +909,9 @@ func _spotlight(page: Control) -> Control:
 	spot.draw.connect(func():
 		var dark := Color(4 / 255.0, 6 / 255.0, 10 / 255.0, 0.65)
 		spot.draw_rect(Rect2(0, 0, mat.size.x, head_end), dark)  # the deck's list under it stays lit
-		if not phase in ["sell", "craft", "shop"]:  # the shop fills the screen: nothing to set it off from
+		if not phase in ["sell", "craft", "upgrade", "shop"]:  # the shop fills the screen: nothing to set it off from
 			spot.draw_style_box(glow, r.grow(4)))
-	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "", "craft": "", "shop": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
+	var t := Tok.label({"pick": "", "badges": "Count Twice!" if Game.state.draft.has("twin") else "Choose a Badge!", "galactic": "Galactic Pack!", "cards": "Choose 1 of %d Cards!" % Game.state.draft.opts.size(), "sell": "", "craft": "", "upgrade": "", "shop": ""}[phase], 26, Tok.GLOW, 900)  # sell: no title, the mat has "Sell Items" (the user, 2026-12-19)
 	t.add_theme_color_override("font_shadow_color", Color.BLACK)
 	t.add_theme_constant_override("shadow_offset_y", 3)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -919,7 +923,7 @@ func _spotlight(page: Control) -> Control:
 			t.text = "Choose a Pack!"
 		else:
 			TierNumeral.in_title(t, "Choose a Tier", Draft.stage(Game.state), "Pack!")
-	t.visible = not phase in ["sell", "craft"] and not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it
+	t.visible = not phase in ["sell", "craft", "upgrade"] and not (phase == "cards" and Game.state.draft.opts.has(mat.choice))  # the picked card, big, would cover half of it
 	spot.add_child(t)
 	mat.body.add_child(spot)
 	mat.body.move_child(spot, page.get_index())  # behind the mat

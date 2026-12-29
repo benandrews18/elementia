@@ -1,5 +1,5 @@
 ## The Station Shop on the Display Mat's page (DraftShop, phase "shop"): badges, packs, the parts
-## shelf, selling and crafting, one under the other (the user, 2026-12-28). Selling, crafting and badges open their own screens (MatChoice); an item or
+## shelf, selling, crafting and upgrading, one under the other (the user, 2026-12-28). Selling, crafting, upgrading and badges open their own screens (MatChoice); an item or
 ## a pack tapped is picked, and the hub's middle button buys it. Continue, in the hub, goes on (MatChoice.leave_shop).
 class_name MatShop
 
@@ -17,40 +17,21 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	var w := page.size.x
 	var y := 8.0
 	var can := DraftShop.can_sell(s)
-	var sell: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
-	sell.text = "Sell"
-	sell.font_size = 24
-	sell.position = Vector2(GAP, page.size.y - SELL_H - 14)
-	sell.size = Vector2((w - 3 * GAP) / 2, SELL_H)
-	page.add_child(sell)
-	sell.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing:
-		if not can:
-			mat.show_toast(no_sale())
-			return
-		mat.choice = ""
-		Game.draft_do(DraftShop.open_sale)
-		if App.current:
-			App.current.sync_hub())
-	sell.set_meta("cmp", "shop:sell")
-	sell.modulate.a = 1.0 if can else SOLD
-	var craft: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
-	craft.text = "Craft"
-	craft.font_size = 24
-	craft.position = sell.position + Vector2(sell.size.x + GAP, 0)
-	craft.size = sell.size
-	page.add_child(craft)
-	craft.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing:
-		if DraftShop.craftable(Game.state).is_empty():
-			mat.show_toast("You need all the parts of an item.")
-			return
-		mat.choice = ""
-		Game.draft_do(DraftShop.open_craft)
-		if App.current:
-			App.current.sync_hub())
-	craft.set_meta("cmp", "shop:craft")
-	craft.modulate.a = 1.0 if not DraftShop.craftable(s).is_empty() else SOLD
+	var trades: Array[GlossButton] = []
+	for i in MatTrade.TABS.size():
+		var to: String = MatTrade.TABS[i]
+		var b: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
+		b.text = to.capitalize()
+		b.font_size = 21
+		b.size = Vector2((w - 4 * GAP) / 3, SELL_H)
+		b.position = Vector2(GAP + i * (b.size.x + GAP), page.size.y - SELL_H - 14)
+		page.add_child(b)
+		b.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing: _trade(mat, to))
+		b.set_meta("cmp", "shop:" + to)
+		b.modulate.a = 1.0 if (can if to == "sell" else not DraftShop.craftable(s, to == "upgrade").is_empty()) else SOLD
+		trades.append(b)
 	var shelf := _shelf(page, mat, 0)
-	shelf.position.y = sell.position.y - 8 - shelf.size.y
+	shelf.position.y = trades[0].position.y - 8 - shelf.size.y
 	# Badges: a tap opens the choice, the one tapped picked.
 	var badge_h := page.size.y * BADGE_H
 	var ids: Array = s.draft.shop.badges
@@ -85,8 +66,9 @@ static func fill(page: Control, choice: MatChoice) -> void:
 			tile.move_child(tile.get_child(-1), 0)
 		packs.add_child(tile)
 	if mat.shop_opens:  # not back from one of its screens: those slide (MatMoves)
-		for i in 5:
-			Juice.pop([badges, packs, shelf, sell, craft][i], i * 0.06, 0.85)
+		var parts: Array = [badges, packs, shelf] + trades
+		for i in parts.size():
+			Juice.pop(parts[i], i * 0.06, 0.85)
 	if mat.choice != "" and s.draft.shop.shelf.has(mat.choice):  # the item picked, its whole card over the shelf: what it's for
 		var big := CardPop.side_card(mat.choice, CARD_W, false, 0.0, false, Draft.next_level(s, mat.choice))
 		big.position = Vector2((w - CARD_W) / 2, shelf.position.y - big.size.y * big.scale.y - 6)
@@ -98,6 +80,22 @@ static func fill(page: Control, choice: MatChoice) -> void:
 
 
 const CARD_W := 200.0
+
+
+## To selling, crafting or upgrading, or why not.
+static func _trade(mat: DisplayMatScreen, to: String) -> void:
+	var was := mat.choice
+	mat.choice = ""
+	if not Game.draft_do({"sell": DraftShop.open_sale, "craft": DraftShop.open_craft, "upgrade": DraftShop.open_upgrade}[to]):
+		mat.choice = was
+		mat.show_toast(why_not(to))
+		return
+	if App.current:
+		App.current.sync_hub()
+
+
+static func why_not(to: String) -> String:
+	return no_sale() if to == "sell" else "You need all the parts of a new item." if to == "craft" else "You need an item and all its parts."
 
 
 ## Why nothing can be sold.

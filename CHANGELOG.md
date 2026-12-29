@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29
+
+- Station Shop: Upgrade has its own button and tab, beside Sell and Craft. Craft now lists only items you don't have yet; Upgrade lists the ones you own and can turn silver or gold.
+
 ## 2026-12-28
 
 - Station Shop: a cleaner look. Section names are plain text between two lines, the gold glow is gone, and parts you already own have a checkmark and "Upgrade" under them.

@@ -1,8 +1,9 @@
-## The Station Shop's Sell and Craft screen (the user, 2026-12-28): two tabs under the station's header, the list
+## The Station Shop's Sell, Craft and Upgrade screen (the user, 2026-12-28/29): three tabs under the station's header, the list
 ## of cards, and at the foot the bench: what goes in on the left, what comes out on the right. The hub's
-## middle button sells or crafts, Back and the X go to the shop. What's picked and done: MatChoice.
+## middle button sells, crafts or upgrades, Back and the X go to the shop. What's picked and done: MatChoice.
 class_name MatTrade
 
+const TABS := ["sell", "craft", "upgrade"]
 const TAB_H := 40.0
 const SIDE := 12.0  # the list's margin
 const STRIP := 52.0  # a row's right end when selling: what the card pays
@@ -12,8 +13,8 @@ const DISPLAY_H := 92.0  # its height
 
 ## The list: selling, what this station pays most for first; crafting, what can be paid for first.
 static func names(s: Dictionary) -> Array:
-	if Draft.phase(s) == "craft":
-		var all := DraftShop.craftable(s)
+	if Draft.phase(s) != "sell":
+		var all := DraftShop.made_here(s)
 		return all.filter(_payable) + all.filter(func(n): return not _payable(n))
 	var pay := func(n) -> int: return DraftPay.sale(s, [n]).values().reduce(func(a, b): return a + b, 0)
 	return Util.stable_sort(MatChoice.deck_cards().map(func(c): return c.name).filter(func(n): return DraftPay.sellable(s, n)), func(a, b): return pay.call(b) - pay.call(a))
@@ -25,14 +26,14 @@ static func _payable(n: String) -> bool:
 
 ## What a row shows here over MatInventory.look(): the same, and it needn't be built again.
 static func tag(n: String) -> String:
-	if Draft.phase(Game.state) == "craft":
-		return "craft|%s|%s" % [_payable(n), Game.state.items.has(n)]
+	if Draft.phase(Game.state) != "sell":
+		return "craft|%s|%s" % [_payable(n), Draft.next_level(Game.state, n)]
 	return "sell|%s" % DraftPay.sale(Game.state, [n])
 
 
 ## One card of the list, w wide.
 static func row(n: String, w: float) -> Panel:
-	if Draft.phase(Game.state) == "craft":
+	if Draft.phase(Game.state) != "sell":
 		var made := StationScreen.wide_row(n, w, true, true)
 		if Game.state.items.has(n):  # owned: what it turns into
 			var up := ItemCard.up_tag(Draft.next_level(Game.state, n))
@@ -70,28 +71,28 @@ static func row(n: String, w: float) -> Panel:
 
 static func tabs(choice: MatChoice, y: float) -> void:
 	var mat := choice.mat
-	var craft := choice.crafting()
 	var back := Panel.new()
 	back.add_theme_stylebox_override("panel", Tok.box(Color("#0b1d27"), 12, 2, Tok.GOLD))
 	back.position = Vector2(SIDE, y)
 	back.size = Vector2(mat.size.x - 2 * SIDE, TAB_H)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mat.body.add_child(back)
-	var w := (back.size.x - 8) / 2
-	for i in 2:
-		var on := (i == 1) == craft
-		var l := Tok.label(["Sell", "Craft"][i], 19, Tok.CARD_INK if on else Color("#c9d6dc"), 900)
+	var w := (back.size.x - 8) / TABS.size()
+	for i in TABS.size():
+		var to: String = TABS[i]
+		var on := to == Draft.phase(Game.state)
+		var l := Tok.label(to.capitalize(), 19, Tok.CARD_INK if on else Color("#c9d6dc"), 900)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.position = Vector2(4 + i * w, 4)
 		l.size = Vector2(w, TAB_H - 8)
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
-		l.set_meta("cmp", "trade:tab:" + ["sell", "craft"][i])
+		l.set_meta("cmp", "trade:tab:" + to)
 		if on:
 			l.add_theme_stylebox_override("normal", Tok.box(Color("#f3e6c8"), 9))
 		else:
-			l.modulate.a = 1.0 if DraftShop.can_turn(Game.state) else MatShop.SOLD
-			l.gui_input.connect(func(ev): if Tap.tap(ev): choice.turn())
+			l.modulate.a = 1.0 if DraftShop.can_turn(Game.state, to) else MatShop.SOLD
+			l.gui_input.connect(func(ev): if Tap.tap(ev): choice.turn(to))
 		back.add_child(l)
 
 

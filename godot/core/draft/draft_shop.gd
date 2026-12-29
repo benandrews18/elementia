@@ -1,6 +1,6 @@
 ## Draft & Craft's buying between challenges: what's on offer stays until the player goes on, so
 ## several packs and badges can be bought. After a station it's the Station Shop (phase "shop"):
-## sell cards, craft an item it has the parts of (phase "craft"), buy items off its parts shelf, its badges, packs, each opened from there; after another challenge only packs (phase "pick").
+## sell cards, craft a new item it has the parts of (phase "craft") or upgrade one it owns the same way (phase "upgrade"), buy items off its parts shelf, its badges, packs, each opened from there; after another challenge only packs (phase "pick").
 ## s.draft.shop: {station: "" after an ordinary challenge, packs, badges, shelf: item names ("" once bought), fresh: its first tier 2 ones, sold: cards were sold in it, bought: a pack was}
 class_name DraftShop
 
@@ -82,27 +82,40 @@ static func open_badges(s: Dictionary) -> bool:
 	return true
 
 
-## The items the deck has every part of (2 at least, as for a recipe's points), most points first, never held
-## back by tier (the user, 2026-12-28); one owned is upgraded.
-static func craftable(s: Dictionary) -> Array:
+## What the deck has every part of (2 at least, as for a recipe's points), most points first, never held
+## back by tier (the user, 2026-12-28): new items, or the owned ones to upgrade.
+static func craftable(s: Dictionary, owned := false) -> Array:
 	var out: Array = Data.t("MAT_CARDS").filter(func(c):
 		var parts := Mat.direct_items(c)
-		return parts.size() >= Mat.RECIPE_PARTS and parts.all(func(p): return s.items.has(p)) and Draft.can_take(s, c.name) and Catalog.item_open(s, c.name))
+		return s.items.has(c.name) == owned and parts.size() >= Mat.RECIPE_PARTS and parts.all(func(p): return s.items.has(p)) and Draft.can_take(s, c.name) and Catalog.item_open(s, c.name))
 	return Util.stable_sort(out, func(a, b): return b.points - a.points).map(func(c): return c.name)
 
 
 static func open_craft(s: Dictionary) -> bool:
-	if Draft.phase(s) != "shop" or craftable(s).is_empty():
+	return Draft.phase(s) == "shop" and _open(s, "craft")
+
+
+static func open_upgrade(s: Dictionary) -> bool:
+	return Draft.phase(s) == "shop" and _open(s, "upgrade")
+
+
+static func _open(s: Dictionary, to: String) -> bool:
+	if craftable(s, to == "upgrade").is_empty():
 		return false
 	s.draft.opts = []
-	s.draft.phase = "craft"
+	s.draft.phase = to
 	return true
 
 
+## Crafting or upgrading: the list on show ([] in any other phase).
+static func made_here(s: Dictionary) -> Array:
+	return craftable(s, Draft.phase(s) == "upgrade") if Draft.phase(s) in ["craft", "upgrade"] else []
+
+
 ## The elements on its card pay for it (a tier 1 item, with none: any 1), the parts stay in the deck; back to
-## the shop once there's nothing more to craft. mix: as DraftPacks.choose_pack()'s.
+## the shop once there's nothing more in that list. mix: as DraftPacks.choose_pack()'s.
 static func craft(s: Dictionary, name: String, mix := {}) -> bool:
-	if Draft.phase(s) != "craft" or not craftable(s).has(name):
+	if not made_here(s).has(name):
 		return false
 	var need := DraftPay.chosen(s, DraftPay.part_price(name), mix)
 	if need.is_empty():
@@ -110,7 +123,7 @@ static func craft(s: Dictionary, name: String, mix := {}) -> bool:
 	DraftPay.spend(s, need)
 	Draft.note(s, "craft", name, [], {"lv": Draft.next_level(s, name)} if Draft.next_level(s, name) > 0 else {})
 	Draft.add_card(s, name)
-	if craftable(s).is_empty():
+	if made_here(s).is_empty():
 		back(s)
 	return true
 
@@ -124,15 +137,17 @@ static func _sale_left(s: Dictionary) -> bool:
 	return not s.draft.shop.sold and DraftPay.most_sold(s) > 0
 
 
-## From selling to crafting, or back.
-static func can_turn(s: Dictionary) -> bool:
-	return Draft.phase(s) == "sell" and not craftable(s).is_empty() or Draft.phase(s) == "craft" and _sale_left(s)
-
-
-static func turn(s: Dictionary) -> bool:
-	if not can_turn(s):
+## From one of the tabs (sell, craft, upgrade) to another.
+static func can_turn(s: Dictionary, to: String) -> bool:
+	if not Draft.phase(s) in ["sell", "craft", "upgrade"] or to == Draft.phase(s):
 		return false
-	s.draft.phase = "craft" if Draft.phase(s) == "sell" else "sell"
+	return _sale_left(s) if to == "sell" else not craftable(s, to == "upgrade").is_empty()
+
+
+static func turn(s: Dictionary, to: String) -> bool:
+	if not can_turn(s, to):
+		return false
+	s.draft.phase = to
 	return true
 
 

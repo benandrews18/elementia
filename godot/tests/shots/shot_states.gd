@@ -393,10 +393,10 @@ func _ready() -> void:
 				Draft.welcome(Game.state)
 				while not DraftPay.gathering(Game.state).is_empty():  # the opening's gift
 					DraftPay.gather(Game.state, DraftPay.gathering(Game.state).opts[0])
-			var want: String = {"draft_boosters": "pick", "draft_pay": "pick", "draft_cards": "cards", "draft_short": "pick", "draft_won_cards": "cards", "draft_skip": "cards", "draft_stations": "stations", "draft_gives": "stations", "draft_gives_late": "stations", "draft_sell": "sell", "draft_shop": "shop", "draft_shop_pick": "shop", "draft_shop_part": "shop", "draft_craft": "craft", "draft_craft_up": "craft", "draft_sell_none": "sell", "draft_badges": "badges", "draft_swap": "badges", "draft_swap_ask": "badges", "draft_chart": "pick", "draft_galactic": "pick"}.get(state, "")
+			var want: String = {"draft_boosters": "pick", "draft_pay": "pick", "draft_cards": "cards", "draft_short": "pick", "draft_won_cards": "cards", "draft_skip": "cards", "draft_stations": "stations", "draft_gives": "stations", "draft_gives_late": "stations", "draft_sell": "sell", "draft_shop": "shop", "draft_shop_pick": "shop", "draft_shop_part": "shop", "draft_craft": "craft", "draft_craft_up": "upgrade", "draft_sell_none": "sell", "draft_badges": "badges", "draft_swap": "badges", "draft_swap_ask": "badges", "draft_chart": "pick", "draft_galactic": "pick"}.get(state, "")
 			if state == "draft_chart":  # Star Chart and Seed Tray: the packs' 4 cards seen
 				Game.state.draft.badges = ["star_chart", "seed_tray"]
-			if want == "craft":  # parts of several items; one of them owned already
+			if want in ["craft", "upgrade"]:  # parts of several items; one of them owned already
 				for n in ["Glass", "Plastic", "Dough", "Apple", "Furnace", "Clock", "Fiberglass", "Tree", "Water", "Sugar"]:
 					if not Game.state.items.has(n):
 						Game.state.items.append(n)
@@ -405,7 +405,7 @@ func _ready() -> void:
 					if not Game.state.items.has(n):
 						Game.state.items.append(n)
 				Game.state.ups = {"Solar Panel": 2, "Glass": 1}
-			var to: int = 3 if state in ["draft_badges", "draft_swap", "draft_swap_ask"] else 1 if want in ["sell", "shop", "craft"] or state == "draft_won_cards" else 0 if want == "" and not state in ["draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten"] else 2
+			var to: int = 3 if state in ["draft_badges", "draft_swap", "draft_swap_ask"] else 1 if want in ["sell", "shop", "craft", "upgrade"] or state == "draft_won_cards" else 0 if want == "" and not state in ["draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten"] else 2
 			for i in to:
 				Game.start_draft_check()
 				Game.state.hand = null
@@ -418,7 +418,7 @@ func _ready() -> void:
 						"badges": Game.draft_do(DraftStations.choose_badge, [""])
 						"pick": Game.draft_do(DraftPacks.choose_pack, [Game.state.draft.opts.filter(func(p): return p.kind != "galactic")[0].name]) if i == to - 1 and want == "cards" else Game.draft_do(DraftShop.leave)
 						"cards": Game.draft_do(DraftPacks.skip)
-						"shop": Game.draft_do(DraftShop.open_craft if i == to - 1 and want == "craft" else DraftShop.open_sale if i == to - 1 and want == "sell" else DraftShop.open_badges if i == to - 1 and want == "badges" else DraftShop.leave)
+						"shop": Game.draft_do(DraftShop.open_craft if i == to - 1 and want == "craft" else DraftShop.open_upgrade if i == to - 1 and want == "upgrade" else DraftShop.open_sale if i == to - 1 and want == "sell" else DraftShop.open_badges if i == to - 1 and want == "badges" else DraftShop.leave)
 						"map": Game.draft_do(Draft.advance)
 						"stations": Game.draft_do(DraftStations.choose_station, [Game.state.draft.opts[1]])
 			if state == "draft_rule":  # a station's rule (at 9 and 12): Deep Mine's, its slots blocked
@@ -675,9 +675,7 @@ func _ready() -> void:
 					Game.state.draft.opts = ["mulch", "family_recipe", "recharge"] if state == "draft_swap" else ["tall_tree", "city_hall", "metal_detector"]
 					Game.state.elements = {"organic": 12.0, "earth": 3.0, "metal": 10.0, "reactive": 3.0}
 				app.open_panel("drawer")
-				if want == "craft":
-					if state == "draft_craft_up":
-						app.panel_node.draft.pick_craft("Fiberglass")
+				if want in ["craft", "upgrade"]:
 					app.sync_hub()
 					return
 				if want == "sell":

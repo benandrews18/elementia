@@ -45,7 +45,7 @@ const SOUNDS := {"hub:jobs": "hub_list", "hub:inv": "hub_bag", "hub:market": "hu
 	"close": ["⬅️", "Close", ""], "play": ["ui:play", "Play", "#1fb85a"], "hand": ["ui:play", "Back", "#1f7a45"],
 	"pass": ["ui:pass", "Pass", "#35566b"], "pass_lit": ["ui:pass", "Pass", "#8a5ce0"],  # Play with nothing picked; lit: nothing left to fill the mat with
 	 "gather": ["🧺", "Gather", "#3fb46c"], "wait": ["ui:play", "Next", ""],  # wait: the activities on the mat, inert
-	"craft": ["🛠️", "Craft", "#8a5ce0"], "buy": ["🛒", "Buy", "#8a5ce0"], "open": ["🎁", "Open", "#8a5ce0"], "choose": ["🃏", "Choose", "#8a5ce0"], "add": ["🃏", "Take", "#8a5ce0"], "visit": ["🗺️", "Go", "#8a5ce0"], "begin": ["ui:play", "Start", "#1fb85a"], "next": ["ui:play", "Next", "#1f7a45"], "sell": ["🃏", "Sell", "#8a5ce0"], "done": ["✅", "Done", "#1f7a45"],  # Draft & Craft
+	"craft": ["🛠️", "Craft", "#8a5ce0"], "upgrade": ["🛠️", "Upgrade", "#8a5ce0"], "buy": ["🛒", "Buy", "#8a5ce0"], "open": ["🎁", "Open", "#8a5ce0"], "choose": ["🃏", "Choose", "#8a5ce0"], "add": ["🃏", "Take", "#8a5ce0"], "visit": ["🗺️", "Go", "#8a5ce0"], "begin": ["ui:play", "Start", "#1fb85a"], "next": ["ui:play", "Next", "#1f7a45"], "sell": ["🃏", "Sell", "#8a5ce0"], "done": ["✅", "Done", "#1f7a45"],  # Draft & Craft
 }
 @export var frame: Texture2D
 @export var active_frame: Texture2D  # a lit side button (its panel is open)
@@ -223,7 +223,7 @@ func _home_button(at: Vector2) -> void:
 	var f: Array = faces.get(face, faces.map)
 	var b: Control = $Home
 	b.position = at
-	b.set_meta("cmp", "craft:" + crafting if face == "craft" and crafting != "" else "hub:home")
+	b.set_meta("cmp", "craft:" + crafting if face in ["craft", "upgrade"] and crafting != "" else "hub:home")
 	$Home/Flat.visible = f[2] == ""  # Close: flat pale blue-grey, deliberately inert
 	$Home/Ball.visible = f[2] != ""
 	if f[2] != "":
@@ -244,7 +244,7 @@ func _home_button(at: Vector2) -> void:
 	$Home/Glyph.text = glyph
 	$Home/Icon.modulate.a = 0.45 if muted and f[2] != "" else 1.0
 	$Home/Label.modulate.a = 0.55 if muted and f[2] != "" else 1.0
-	var light_label := face in ["craft", "buy", "open", "choose", "add", "visit", "next", "sell", "done", "shop", "map", "travel", "play", "pass", "pass_lit", "hand", "start"]  # white on a black shadow (Travel too, and Play on its dark green: the user, 2026-11-26)
+	var light_label := face in ["craft", "upgrade", "buy", "open", "choose", "add", "visit", "next", "sell", "done", "shop", "map", "travel", "play", "pass", "pass_lit", "hand", "start"]  # white on a black shadow (Travel too, and Play on its dark green: the user, 2026-11-26)
 	var l: Label = $Home/Label
 	l.text = f[1]
 	l.add_theme_color_override("font_color", Color.WHITE if light_label else Color.BLACK)

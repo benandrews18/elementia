@@ -81,7 +81,7 @@ func _draft_home() -> void:
 					app.check_flow._check_intro(_station_display))
 			if foe != null and not grew:
 				sh.tree_exited.connect(_station_display, CONNECT_DEFERRED)  # its window: not while the app is busy
-		"check", "pick", "shop", "badges", "galactic", "cards", "stations", "sell", "craft", "map":  # back to it (the app was closed in between)
+		"check", "pick", "shop", "badges", "galactic", "cards", "stations", "sell", "craft", "upgrade", "map":  # back to it (the app was closed in between)
 			app.open_panel("drawer")
 			_catch_up()
 
@@ -110,7 +110,7 @@ func _station_display() -> void:
 
 ## Draft & Craft is on the mat all along, but for its start and first packs.
 func _draft_mat() -> bool:
-	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and (Draft.waiting(Game.state) or Draft.phase(Game.state) in ["check", "pick", "shop", "badges", "galactic", "cards", "sell", "craft"])
+	return Draft.on(Game.state) and not Game.state.get("ended") and not Game.ctx.get("comboLab") and (Draft.waiting(Game.state) or Draft.phase(Game.state) in ["check", "pick", "shop", "badges", "galactic", "cards", "sell", "craft", "upgrade"])
 
 
 ## A saved run (App._resume_run()): straight back to where it was.

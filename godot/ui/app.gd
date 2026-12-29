@@ -538,11 +538,11 @@ func home_face() -> String:
 	if hand_mat():
 		return "play"
 	if Draft.on(s):
-		if panel == "drawer" and Draft.phase(s) in ["pick", "shop", "badges", "galactic", "cards", "sell", "craft", "map", "ready"] and (panel_node as DisplayMatScreen).draft.choosing():  # the choice on the mat (the user, 2026-12-03)
-			return {"pick": "open", "shop": "open" if panel_node.draft.pack_picked() else "buy", "badges": "buy" if panel_node.draft.buys_badge() else "add", "galactic": "add", "cards": "add", "craft": "craft", "sell": "done" if panel_node.draft.sale.is_empty() else "sell"}.get(Draft.phase(s), "next")
+		if panel == "drawer" and Draft.phase(s) in ["pick", "shop", "badges", "galactic", "cards", "sell", "craft", "upgrade", "map", "ready"] and (panel_node as DisplayMatScreen).draft.choosing():  # the choice on the mat (the user, 2026-12-03)
+			return {"pick": "open", "shop": "open" if panel_node.draft.pack_picked() else "buy", "badges": "buy" if panel_node.draft.buys_badge() else "add", "galactic": "add", "cards": "add", "craft": "craft", "upgrade": "upgrade", "sell": "done" if panel_node.draft.sale.is_empty() else "sell"}.get(Draft.phase(s), "next")
 		if c.get("deckReview") and panel == "":  # the opening's deck: Start
 			return "begin"
-		return "close" if panel != "" else {"start": "visit", "packs": "open", "pick": "choose", "shop": "choose", "badges": "choose", "galactic": "choose", "cards": "choose", "stations": "choose", "sell": "choose", "craft": "choose"}.get(Draft.phase(s), "play")
+		return "close" if panel != "" else {"start": "visit", "packs": "open", "pick": "choose", "shop": "choose", "badges": "choose", "galactic": "choose", "cards": "choose", "stations": "choose", "sell": "choose", "craft": "choose", "upgrade": "choose"}.get(Draft.phase(s), "play")
 	if c.get("awaitingStart"):  # the opening: Start, even over a tray (the user, 2026-11-26)
 		return "start"
 	if s.get("finalCheckPending") and (panel == "" or panel == "drawer"):
@@ -806,7 +806,7 @@ func sync_hub() -> void:
 		hub.muted = panel == "drawer" and (panel_node as DisplayMatScreen).draft.choosing() and not panel_node.draft.chosen() \
 			or panel == "" and Draft.phase(s) == "start" and screen is DraftScreen and screen.choice == ""
 		_start_lock(false)
-		if Draft.phase(s) == "craft" and panel == "drawer":
+		if Draft.phase(s) in ["craft", "upgrade"] and panel == "drawer":
 			hub.crafting = panel_node.choice
 		hub.show_state(home_face(), {"inv": panel == "drawer" and not hub.back, "codex": panel == "codex"}, {}, false, false, {"market": not (hub.shop and panel == "drawer" and (panel_node as DisplayMatScreen).draft.shopping())})
 		return

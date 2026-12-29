@@ -100,7 +100,7 @@ func _reload(mode: String, k: int) -> void:
 
 
 func _shop() -> void:
-	var opens := {"shop": func(_s): pass, "badges": DraftShop.open_badges, "sell": DraftShop.open_sale, "craft": DraftShop.open_craft,
+	var opens := {"shop": func(_s): pass, "badges": DraftShop.open_badges, "sell": DraftShop.open_sale, "craft": DraftShop.open_craft, "upgrade": DraftShop.open_upgrade,
 		"cards": func(s): DraftPacks.choose_pack(s, s.draft.opts[0].name)}
 	for want: String in opens:
 		await _begin("draft", 0)

@@ -4,7 +4,7 @@
 class_name MatMoves
 
 const TIME := 0.28
-const TAB := 60.0  # Sell to Craft: only the list, a little
+const TAB := 60.0  # Sell to Craft to Upgrade: only the list, a little
 const STAYS := ["draft:beaten", "settings", "mat:suits", "convert", "craft:bench", "sell:bench", "choice:spot"]
 
 
@@ -22,14 +22,14 @@ static func enter(mat: DisplayMatScreen, from: String, to: String, gone: float) 
 	var by := _shift(mat, to)
 	if from != "shop" and to != "shop":
 		if mat._scroll.visible:
-			_slide(mat._scroll, Vector2(TAB if to == "craft" else -TAB, 0), Vector2.ZERO, gone)
+			_slide(mat._scroll, Vector2(TAB if MatTrade.TABS.find(to) > MatTrade.TABS.find(from) else -TAB, 0), Vector2.ZERO, gone)
 		return
 	for n: Control in mat.body.get_children().filter(func(c): return c is Control):
 		if n != mat._qm and not n.get_meta("cmp", "") in STAYS:
 			_slide(n, Vector2(by, 0), Vector2.ZERO, gone)
 	if mat._scroll.visible:
 		_slide(mat._scroll, Vector2(by, 0), Vector2.ZERO, gone)
-	elif from in ["sell", "craft", "cards", "galactic"]:  # the list goes with its screen
+	elif from in ["sell", "craft", "upgrade", "cards", "galactic"]:  # the list goes with its screen
 		mat._scroll.visible = true
 		_slide(mat._scroll, Vector2.ZERO, Vector2(-by, 0), gone, func():
 			if mat._place == "shop":

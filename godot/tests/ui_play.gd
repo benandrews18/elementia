@@ -1035,7 +1035,7 @@ func _shelf_buy(app: App) -> void:
 	dm.draft.pick_craft("Diamond")
 	await get_tree().process_frame
 	check(dm.choice == "Diamond" and _find_meta(dm, "suits:take:earth") != null, "craft: picked, on the bench, what it takes lit")
-	if DraftShop.can_turn(s):  # the other tab and back
+	if DraftShop.can_turn(s, "sell"):  # the other tab and back
 		_find_meta(dm, "trade:tab:sell").gui_input.emit(_release())
 		check(Draft.phase(s) == "sell" and app.home_face() == "done" and _find_meta(dm, "sell:bench") != null, "craft: its Sell tab")
 		_find_meta(dm, "trade:tab:craft").gui_input.emit(_release())
@@ -1052,9 +1052,24 @@ func _shelf_buy(app: App) -> void:
 	check(int(s.get("ups", {}).get("Diamond", 0)) == 0 and dm.playing, "craft: a second tap in a hurry isn't an upgrade")
 	check(await _until(func(): return s.items.has("Diamond") and not dm.playing) and s.items.has("Furnace") and s.items.has("Clock") and s.elements.is_empty(), "craft: 2 elements paid, the parts kept, the item in the deck")
 	await get_tree().process_frame
-	check(Draft.phase(s) == "craft" and _find_meta(dm, "row:up") != null and not dm.draft.chosen(), "craft: owned now: an upgrade, out of elements")
+	check(not DraftShop.craftable(s).has("Diamond") and _find_meta(dm, "row:Diamond") == null, "craft: owned now: off the list")
+	if Draft.phase(s) == "shop":
+		_find_meta(dm, "shop:upgrade").gui_input.emit(_release())
+	else:
+		_find_meta(dm, "trade:tab:upgrade").gui_input.emit(_release())
+	await get_tree().process_frame
+	dm.inventory.flush()
+	dm.draft.pick_craft("Diamond")
+	await get_tree().process_frame
+	check(Draft.phase(s) == "upgrade" and app.home_face() == "upgrade" and dm.choice == "Diamond" and _find_meta(dm, "row:up") != null and not dm.draft.chosen(), "upgrade: its own menu, out of elements")
+	s.elements = {"earth": 2.0}
+	dm._redraw()
+	app.sync_hub()
+	app.on_hub("home")
+	check(int(s.ups.get("Diamond", 0)) == 1, "upgrade: the hub's button turns it silver")
+	await _until(func(): return not dm.playing)
 	_find_meta(app.hub, "shop:back").gui_input.emit(_release())
-	check(await _until(func(): return Draft.phase(s) == "shop" and _find_meta(dm, "shop:craft") != null), "craft: then the shop")
+	check(await _until(func(): return Draft.phase(s) == "shop" and _find_meta(dm, "shop:craft") != null), "upgrade: then the shop")
 	s.elements = was[0]
 	s.emptyElements = was[1]
 	s.items = was[2]  # the deck as it was, for the checks after this

@@ -1216,9 +1216,10 @@ func _pack_prices(of: Dictionary) -> void:
 	cr.items.append("Clock")
 	check(DraftShop.open_craft(cr) and Draft.phase(cr) == "craft" and not DraftShop.craft(cr, "Battery") and DraftShop.craft(cr, "Diamond"), "craft: only what every part is there for, any tier")
 	check(cr.items == ["Coral Reef", "Furnace", "Wire", "Clock", "Diamond"] and cr.elements == {"earth": 3.0} and cr.draft.log[-1].k == "craft", "craft: its card's 2 elements paid, the parts kept")
-	check(DraftShop.craft(cr, "Diamond") and Mat.level(cr, "Diamond") == 1 and cr.items.count("Diamond") == 1 and not DraftShop.craft(cr, "Diamond") and cr.elements == {"earth": 1.0}, "craft: one owned turns silver; short of elements, nothing")
+	check(Draft.phase(cr) == "shop" and DraftShop.craftable(cr).is_empty() and not DraftShop.open_craft(cr) and DraftShop.open_upgrade(cr) and Draft.phase(cr) == "upgrade", "craft: made, it's no longer there but under Upgrade")
+	check(DraftShop.craft(cr, "Diamond") and Mat.level(cr, "Diamond") == 1 and cr.items.count("Diamond") == 1 and not DraftShop.craft(cr, "Diamond") and cr.elements == {"earth": 1.0}, "upgrade: silver; short of elements, nothing")
 	cr.emptyElements = 1
-	check(DraftShop.craft(cr, "Diamond") and Mat.level(cr, "Diamond") == 2 and cr.emptyElements == 0 and Draft.phase(cr) == "shop", "craft: a ? pays for one missing; gold, nothing more to craft: the shop")
+	check(DraftShop.craft(cr, "Diamond") and Mat.level(cr, "Diamond") == 2 and cr.emptyElements == 0 and Draft.phase(cr) == "shop", "upgrade: a ? pays for one missing; gold, nothing more to upgrade: the shop")
 	cr.items = ["Coral Reef", "Sand", "Furnace", "Limestone", "Water"]
 	check(DraftShop.craftable(cr).all(func(n): return Data.t("ITEM_TIER")[n] != "CAPSTONE"), "craft: never a capstone")
 	var tn: Dictionary = cr.duplicate(true)
@@ -1226,9 +1227,13 @@ func _pack_prices(of: Dictionary) -> void:
 	tn.ups = {}
 	tn.draft.phase = "craft"
 	tn.draft.shop = {"station": "The City", "packs": [], "badges": [], "sold": false}
-	check(DraftShop.turn(tn) and Draft.phase(tn) == "sell" and DraftShop.turn(tn) and Draft.phase(tn) == "craft", "craft: to selling and back")
+	check(DraftShop.turn(tn, "sell") and Draft.phase(tn) == "sell" and DraftShop.turn(tn, "craft") and Draft.phase(tn) == "craft" and not DraftShop.turn(tn, "craft"), "craft: to selling and back")
+	tn.items.append("Diamond")
+	var can_up := not DraftShop.craftable(tn, true).is_empty()
+	check(can_up and DraftShop.craftable(tn).all(func(n): return not tn.items.has(n)) and DraftShop.craftable(tn, true).all(func(n): return tn.items.has(n)), "craft: only new items; upgrade: only owned ones")
+	check(DraftShop.turn(tn, "upgrade") and Draft.phase(tn) == "upgrade" and DraftShop.turn(tn, "craft"), "upgrade: its own tab")
 	tn.draft.shop.sold = true
-	check(not DraftShop.turn(tn) and Draft.phase(tn) == "craft", "craft: no selling twice")
+	check(not DraftShop.turn(tn, "sell") and Draft.phase(tn) == "craft", "craft: no selling twice")
 	cr.elements = {"metal": 1.0, "organic": 1.0}
 	if DraftShop.open_craft(cr):
 		var made: String = DraftShop.craftable(cr).filter(func(n): return Mat.is_tier1(Catalog.mat_card(n)))[0]
