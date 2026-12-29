@@ -125,9 +125,9 @@ func _start_mode(mode := "classic") -> void:
 	if mode == "race":  # the ghosts to race, (MECHANICS.md "F12")
 		HistoryWindow.show_ghosts(app)
 		return
-	if mode == "draft":
+	if mode in ["draft", "merge"]:
 		app.opening = false
-		Game.start_draft()
+		Game.start_draft({}, mode == "merge")
 		return
 	var c := CapstoneChoice.make()
 	c.mode = mode

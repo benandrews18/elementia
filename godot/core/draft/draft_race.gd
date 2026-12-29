@@ -138,9 +138,9 @@ static func real_name(s: Dictionary, n: String) -> String:
 	return str(Util.get_or(s, "mirrors", {}).get(n, n))
 
 
-## A run that reached the finish, every round of it recorded, can be a ghost.
+## A run that reached the finish, every round of it recorded, can be a ghost. Merge Mode's never: raced, its merges would be missing.
 static func can_keep(s: Dictionary) -> bool:
-	return Draft.on(s) and s.get("ended") == true and DraftPath.full(s) and not s.get("dev") and s.draft.get("rounds", []).size() == s.checkLog.size()
+	return Draft.on(s) and not DraftMerge.on(s) and s.get("ended") == true and DraftPath.full(s) and not s.get("dev") and s.draft.get("rounds", []).size() == s.checkLog.size()
 
 
 ## The finished run as a ghost to keep: {nick, date, cap, rounds, quarks, seed, stations, deck, ups, v}. The

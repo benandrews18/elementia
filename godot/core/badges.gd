@@ -198,7 +198,8 @@ static func shares(s: Dictionary, cards: Array, cols: int, g := {}) -> Dictionar
 		out.full_bloom = 4 * count(s, "full_bloom") * int(Data.t("ELEMENT_SUIT_LABEL").keys().map(func(su): return cards.reduce(func(a, c): return a + c.pips.count(su), 0)).min())
 	if bs.has("family_recipe"):
 		var pantry: Array = DraftCaps.pantry(s)
-		out.family_recipe = 2 * count(s, "family_recipe") * cards.filter(func(c): return Mat.is_complete(c, cards, spare(s), pantry)).size() + 2 * count(s, "family_recipe") * Mat.recipes(cards, s).size()
+		var merged := DraftMerge.made(s)
+		out.family_recipe = 2 * count(s, "family_recipe") * cards.filter(func(c): return merged.has(c.name) or Mat.is_complete(c, cards, spare(s), pantry)).size() + 2 * count(s, "family_recipe") * Mat.recipes(cards, s).size()
 	for id in out.keys():
 		if out[id] == 0:
 			out.erase(id)
@@ -234,7 +235,7 @@ static func offer(s: Dictionary, station: String) -> Array:
 static func open_to(s: Dictionary) -> Array:
 	var bs := held(s)
 	var never := ["wormhole", "overload"] if DraftCaps.is_cap(s, "Ecosystem") else []
-	return Data.t("BADGES").filter(func(b): return not b.get("gone") and not bs.has(b.id) and not never.has(b.id))
+	return Data.t("BADGES").filter(func(b): return not b.get("gone") and DraftMerge.allows(s, "badges", b.id) and not bs.has(b.id) and not never.has(b.id))
 
 
 ## Those a station can give; Carbon Copy only with something to copy.

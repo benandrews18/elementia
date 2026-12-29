@@ -48,6 +48,7 @@ def main() -> None:
             wanted.add(row[0])
     wanted.add("♾️")  # an always-on ability (pieces/ability.gd)
     wanted.add("🪞")  # a galactic Mirror's card (Catalog.MIRROR)
+    wanted.update(["🧩", "↩️"])  # Merge Mode and its undo
     for g in full.get("GALACTIC", []):  # Draft & Craft's galactic packs
         wanted.add(g["emoji"])
     wanted.update(k for k, p in mapped.items() if k.startswith("badge:") and noto(Path(p)))  # badges with no art of their own yet

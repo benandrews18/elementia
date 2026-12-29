@@ -4,6 +4,11 @@
 class_name MatTrade
 
 const TABS := ["sell", "craft", "upgrade"]
+## Those the run has: Merge Mode upgrades nothing.
+static func open_tabs() -> Array:
+	return ["sell", "craft"] if DraftMerge.on(Game.state) else TABS
+
+
 const TAB_H := 40.0
 const SIDE := 12.0  # the list's margin
 const STRIP := 52.0  # a row's right end when selling: what the card pays
@@ -77,9 +82,10 @@ static func tabs(choice: MatChoice, y: float) -> void:
 	back.size = Vector2(mat.size.x - 2 * SIDE, TAB_H)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mat.body.add_child(back)
-	var w := (back.size.x - 8) / TABS.size()
-	for i in TABS.size():
-		var to: String = TABS[i]
+	var all := open_tabs()
+	var w := (back.size.x - 8) / all.size()
+	for i in all.size():
+		var to: String = all[i]
 		var on := to == Draft.phase(Game.state)
 		var l := Tok.label(to.capitalize(), 19, Tok.CARD_INK if on else Color("#c9d6dc"), 900)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

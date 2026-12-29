@@ -132,6 +132,7 @@ func _ready() -> void:
 	_safe_area()
 	_challenge_tests()
 	_race_tests()
+	_merge_tests()
 	_badge_tests()
 	print("rules_test: %s" % ("PASS" if fails == 0 else "%d FAILED" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
@@ -2353,6 +2354,69 @@ func _challenge_tests() -> void:
 
 
 ## Ghost Race (MECHANICS.md "F12", "F14"): a finished run is a ghost; racing it is the same run, on its challenges, against its displays.
+## Merge Mode (DraftMerge): what it never offers, merging, scoring, undo, and the ordinary mode left alone.
+func _merge_tests() -> void:
+	var keep_auto := Progress.autosave
+	Progress.autosave = false
+	var off: Dictionary = Data.t("DRAFT_MERGE").off
+	for i in 30:
+		Game.start_draft({}, true)
+		check(Game.state.draft.opts.size() == 3 and not Game.state.draft.opts.any(off.caps.has), "merge: no silver and gold capstone to choose")
+	var s := Game.state
+	s.draft.opts[0] = "Coral Reef"
+	Draft.begin(s, "Coral Reef")
+	for i in DraftPacks.START:
+		DraftPacks.open_start_pack(s)
+	check(DraftMerge.on(s) and s.get("ups", {}).is_empty(), "merge: its own mode, plain cards")
+	check(not Badges.open_to(s).any(func(b): return off.badges.has(b.id)) and not DraftGalactic.usable(s, "lucky_star"), "merge: no silver and gold badges, no Lucky Star")
+	check(not Draft.can_take(s, s.items[1]) and DraftPacks.roll_shine(s, Data.t("ITEM_TIER").keys()).is_empty(), "merge: no card twice, none comes silver")
+	s.items = ["Coral Reef", "Sand", "Limestone", "Wire", "Battery", "Clock", "Water", "Magnet"]
+	s.draft.phase = "shop"
+	check(DraftShop.craftable(s, true).is_empty(), "merge: nothing to upgrade")
+	s.draft.phase = "check"
+	s.merge({"mat": [], "matPlays": [], "elements": {}, "capsOn": [], "order": null, "demoStage": 3, "hand": {"hand": ["Sand", "Limestone", "Wire", "Battery", "Clock"], "deck": ["Water", "Magnet"], "discards": [], "tosses": 1, "pulls": 1}}, true)
+	s.draft.badges = ["family_recipe"]
+	s.draft.erase("rival")
+	var total := func() -> float: return Mat.score(Mat.on_mat(s), s, {}).total
+	var names := func() -> Array: return DraftMerge.options(s).map(func(r): return r.name)
+	check(Hand.play(s.hand, s, ["Sand", "Limestone"]) == "" and names.call() == ["Glass"], "merge: Glass from its 2 parts")
+	check(total.call() == Mat.card(s, "Sand").points + Mat.card(s, "Limestone").points, "merge: nothing for an item that isn't there")
+	var before: float = total.call()
+	var deck: Array = s.items.duplicate()
+	check(not DraftMerge.merge(s, "Clock") and DraftMerge.merge(s, "Glass"), "merge: only what the display has the parts of")
+	check(s.mat == ["Glass"] and s.items == deck and s.matPlays.size() == 1, "merge: the parts gone from the display, the deck and the plays as they were")
+	check(total.call() == Catalog.mat_card("Glass").points * int(Data.t("DRAFT_MERGE").x) * 3, "merge: x3, and a complete recipe to Family Recipe (+2)")
+	check(DraftMerge.can_undo(s) and DraftMerge.undo(s) and s.mat == ["Sand", "Limestone"] and total.call() == before, "merge: undone")
+	DraftMerge.merge(s, "Glass")
+	check(Hand.play(s.hand, s, ["Wire", "Battery"]) == "" and not DraftMerge.can_undo(s) and not DraftMerge.undo(s), "merge: no undo once another play is made")
+	var two: Array = names.call()
+	two.sort()
+	check(two == ["Clock", "Light Bulb", "Solar Panel"], "merge: a merged item is a part too, three to choose from")
+	check(DraftMerge.merge(s, "Clock") and s.mat == ["Clock"] and DraftMerge.made(s) == ["Clock"] and names.call().is_empty(), "merge: into a bigger one")
+	check(DraftMerge.used(s).size() == 5 and not Hand.fits(s, ["Clock"]) and Hand.fits(s, ["Water"]), "merge: the deck's own Clock can't join it")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(s))
+	check(Mat.score(Mat.on_mat(saved), saved, {}).total == total.call() and DraftMerge.undo(saved) and saved.mat.size() == 3, "merge: the same after a relaunch")
+	# A full display: not over while something can be merged, or taken back.
+	s.draft.merges = []
+	s.merge({"demoStage": 0, "mat": ["Sand", "Limestone", "Tree", "Tools", "Bridge"], "matPlays": [[]], "hand": {"hand": ["Farm"], "deck": [], "discards": [], "tosses": 0, "pulls": 0}}, true)
+	while Hand.fits(s, ["Farm"]):
+		s.mat.append(["Canoe", "Deer", "Building"].filter(func(n): return not s.mat.has(n))[0])
+	check(not Hand.mat_full(s.hand, s), "merge: a full display with parts to merge isn't the end")
+	s.mat = s.mat.filter(func(n): return not n in ["Sand", "Tools"])
+	check(DraftMerge.options(s).is_empty() == Hand.mat_full(s.hand, s) or Hand.fits(s, ["Farm"]), "merge: then it is")
+	Hand.deal(s)
+	check(s.draft.merges.is_empty() and s.mat.is_empty(), "merge: every challenge starts with none")
+	s.merge({"ended": true}, true)
+	check(not DraftRace.can_keep(s), "merge: never a ghost")
+	Game.start_draft()
+	s = Game.state
+	s.items = ["Coral Reef", "Sand", "Limestone"]
+	s.draft.cap = "Coral Reef"
+	s.merge({"mat": ["Sand", "Limestone"], "matPlays": [], "hand": {"hand": [], "deck": [], "discards": []}}, true)
+	check(not DraftMerge.on(s) and DraftMerge.options(s).is_empty() and Mat.score(Mat.on_mat(s), s, {}).recipes.size() == 1, "merge: the ordinary mode as it was")
+	Progress.autosave = keep_auto
+
+
 func _race_tests() -> void:
 	var keep_auto := Progress.autosave
 	Progress.autosave = false

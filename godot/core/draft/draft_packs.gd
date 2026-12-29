@@ -214,6 +214,8 @@ const OWNED_ODDS := 0.35  # a card the deck has stays in a pack's pool this ofte
 
 ## The upgrades these cards come with, {name: 1 silver, 2 gold}; Robot's more often (DraftCaps.shine_odds).
 static func roll_shine(s: Dictionary, names: Array) -> Dictionary:
+	if DraftMerge.on(s):
+		return {}
 	var k := clampf((int(s.draft.n) - 2) / float(Draft.LAST - 1), 0, 1)  # n is the next challenge's: the one just played's odds
 	var odds := DraftCaps.shine_odds(s, [lerpf(SILVER[0], SILVER[1], k), lerpf(GOLDEN[0], GOLDEN[1], k)])
 	var out := {}
@@ -235,7 +237,7 @@ static func rare_ok(n: String) -> bool:
 
 static func draw_cards(s: Dictionary, pack: Dictionary, tier: int, n: int) -> Array:
 	var all := pack_pool(s, pack, tier, true).filter(rare_ok)
-	var left := all.filter(func(n): return not s.items.has(n) or Rng.next() < OWNED_ODDS)
+	var left := all.filter(func(n): return not s.items.has(n) or not DraftMerge.on(s) and Rng.next() < OWNED_ODDS)
 	if left.size() < n:  # owned ones skipped: back in, so a pack stays full
 		for c in all:
 			if left.size() >= n:

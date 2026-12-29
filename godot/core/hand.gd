@@ -28,6 +28,8 @@ static func deal(s: Dictionary) -> Dictionary:
 	DraftCaps.begin(s)
 	s.mat = []
 	s.matPlays = []
+	if DraftMerge.on(s):
+		s.draft.merges = []
 	var pool := deck_of(s)
 	if limited(s):
 		s.deckPick = pool.duplicate()
@@ -123,6 +125,8 @@ static func draw(h: Dictionary, n: int) -> int:
 static func _after(s: Dictionary, names: Array) -> Variant:
 	if names.any(Catalog.is_flood):
 		return "Flood cards can't be played: discard them."
+	if DraftMerge.on(s) and names.any(s.mat.has):  # merged there already
+		return "It's already on the mat."
 	var mat: Array = s.mat + names
 	if Mat.fits(Mat.on_mat(s.merged({"mat": mat}, true)), Mat.stage(s), Mat.mods(s)):  # the whole state: upgrades, the picked capstones
 		return mat
@@ -225,9 +229,9 @@ static func gain(s: Dictionary, ctx: Dictionary, names: Array, base := NAN) -> V
 	return sc.total - base
 
 
-## Is the check over? Nothing in the hand or the deck fits on the mat.
+## Is the check over? Nothing in the hand or the deck fits on the mat (Merge Mode: nor can anything be merged).
 static func mat_full(h: Dictionary, s: Dictionary) -> bool:
-	return not (h.hand + h.deck).any(func(n): return _after(s, [n]) is Array)
+	return not DraftMerge.waits(s) and not (h.hand + h.deck).any(func(n): return _after(s, [n]) is Array)
 
 
 ## Discards any number of hand cards at once, for one discard; with

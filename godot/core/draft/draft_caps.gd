@@ -255,7 +255,7 @@ static func rent(s: Dictionary) -> Array:
 			out.append([on[i], [_give(s, "reactive")]])
 	if cap(s) != "Metropolis":
 		return out
-	for n in Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n)):  # never a visitor (Space Station's)
+	for n in Util.get_or(s, "mat", []).filter(func(n): return s.items.has(n) or DraftMerge.made(s).has(n)):  # never a visitor (Space Station's)
 		var pips: Array = Mat.card(s, n).pips
 		if Data.t("DRAFT_BUILDINGS").has(n) and not pips.is_empty():
 			out.append([n, pips.map(func(su): return _give(s, su))])

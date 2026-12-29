@@ -18,12 +18,13 @@ static func fill(page: Control, choice: MatChoice) -> void:
 	var y := 8.0
 	var can := DraftShop.can_sell(s)
 	var trades: Array[GlossButton] = []
-	for i in MatTrade.TABS.size():
-		var to: String = MatTrade.TABS[i]
+	var tabs := MatTrade.open_tabs()
+	for i in tabs.size():
+		var to: String = tabs[i]
 		var b: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
 		b.text = to.capitalize()
 		b.font_size = 21
-		b.size = Vector2((w - 4 * GAP) / 3, SELL_H)
+		b.size = Vector2((w - (tabs.size() + 1) * GAP) / tabs.size(), SELL_H)
 		b.position = Vector2(GAP + i * (b.size.x + GAP), page.size.y - SELL_H - 14)
 		page.add_child(b)
 		b.gui_input.connect(func(ev): if Tap.tap(ev) and not mat.playing: _trade(mat, to))

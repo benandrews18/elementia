@@ -28,7 +28,7 @@ func fill(h: Dictionary, open: bool) -> void:
 		row.get_node("Visits").text = h.nick
 		row.add_theme_constant_override("separation", 6)  # room for the ⧉ (share) beside it
 	if h.get("mode") in ["hard", "zen", "draft", "ghost"]:  # the mode's badge after the turns (MECHANICS.md)
-		var badge := Tok.label("%d TURNS" % v if ghost else String(h.mode).to_upper(), 11, Color("#fff4dc"), 900)
+		var badge := Tok.label("%d TURNS" % v if ghost else "MERGE" if h.get("merge") else String(h.mode).to_upper(), 11, Color("#fff4dc"), 900)
 		var sb := Tok.box({"hard": Tok.NEED_INK, "zen": Color("#2c7a5c"), "draft": Color("#6a3fb5"), "ghost": Color("#3a6fc4")}[h.mode], 6)
 		sb.content_margin_left = 6
 		sb.content_margin_right = 6

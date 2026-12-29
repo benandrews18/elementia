@@ -36,7 +36,7 @@ func _ready() -> void:
 	add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var only: String = load("res://tests/shots/shot.gd")._args().get("only", "")
-	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "missions", "dev", "abilities"] if only == "" else Array(only.split(","))
+	var parts: Array = ["run", "final_score", "market", "todo", "cards", "items", "settings", "welcome", "quick", "pins", "tips", "tutorial", "layouts", "collections", "draft", "merge", "missions", "dev", "abilities"] if only == "" else Array(only.split(","))
 	Progress.prefs.modesOpen = true  # no news of them over the other sections (_run plays till it shows)
 	for part in parts:
 		await call("_" + part, app)
@@ -441,6 +441,80 @@ func _draft_sells(app: App) -> void:
 	_find_meta(app, "draft:board")._tap()
 	check(await _until(func(): return Draft.phase(s) == "check"), "sell: then the next challenge")
 	check(not app.get_children().any(func(c): return String(c.get_meta("cmp", "")).begins_with("sell:")), "sell: nothing left over the screen")
+
+
+## Merge Mode: started from New Game's card, parts played, merged by a tap on the item's picture, undone, merged for
+## good, counted; its shop has no Upgrade.
+func _merge(app: App) -> void:
+	await _until(func(): return not _busy(app))
+	app.end_run()
+	for c in app.get_children().filter(func(c): return c is EndGame or c is CardPop or c is OrderInfo or c is ParchDialog or c is CapstoneChoice):
+		c.free()
+	var pick := ModePick.ask(app, app.run_flow._start_mode)
+	_find_meta(pick, "mode:merge").gui_input.emit(_release())
+	await get_tree().process_frame
+	var s := Game.state
+	check(DraftMerge.on(s) and app.screen is DraftScreen, "merge: New Game's card starts it")
+	s.draft.opts[0] = "Coral Reef"
+	Draft.begin(s, "Coral Reef")
+	s.draft.nodes = []
+	while Draft.phase(s) == "packs":
+		DraftPacks.open_start_pack(s)
+	Draft.welcome(s)
+	s.draft.erase("gather")
+	s.items = ["Coral Reef", "Sand", "Limestone", "Wire", "Battery", "Water", "Magnet", "Tools"]
+	Game.start_draft_check()
+	Game.deal_hand()
+	s.hand.merge({"hand": ["Sand", "Limestone", "Wire", "Battery"], "deck": ["Water", "Magnet", "Tools"]}, true)
+	HandView.deal_at = 0.0
+	app.open_panel("drawer")
+	await get_tree().process_frame
+	var dm: DisplayMatScreen = app.panel_node
+	dm.playing = false
+	dm._redraw()
+	check(_find_meta(dm, "merge:Glass") == null, "merge: nothing to merge yet")
+	dm.picks = ["Sand", "Limestone"]
+	await dm.hand.hand_play()
+	check(_find_meta(dm, "merge:Glass") != null and s.mat == ["Sand", "Limestone"], "merge: its parts played, Glass over them")
+	_find_meta(dm, "merge:Glass").gui_input.emit(_release())
+	check(s.mat == ["Glass"] and dm.mat_nodes.has("Glass") and dm.mat_nodes.size() == 1 and _find_meta(dm, "merge:Glass") == null, "merge: tapped, Glass in their place")
+	check(str(int(Catalog.mat_card("Glass").points) * int(Data.t("DRAFT_MERGE").x)) in _find_texts(dm.mat_nodes.Glass), "merge: its face shows the points it scores")
+	check(app.get_children().filter(func(c): return c is BandCard and c.has_meta("flying")).size() == 2, "merge: the 2 parts fly into it")
+	_find_meta(dm, "merge:undo").gui_input.emit(_release())
+	check(s.mat == ["Sand", "Limestone"] and _find_meta(dm, "merge:undo") == null and _find_meta(dm, "merge:Glass") != null, "merge: undone")
+	_find_meta(dm, "merge:Glass").gui_input.emit(_release())
+	dm.picks = ["Wire", "Battery"]
+	await dm.hand.hand_play()
+	var a := _find_meta(dm, "merge:Clock")
+	var b := _find_meta(dm, "merge:Light Bulb")
+	check(a != null and b != null and not a.get_rect().intersects(b.get_rect()) and _find_meta(dm, "merge:undo") == null, "merge: two to choose from, apart; no undo after a play")
+	b.gui_input.emit(_release())
+	check(s.mat == ["Light Bulb"], "merge: a merged item merged again")
+	dm.browse(true)
+	check(dm._where("Sand") == "mat" and dm._where("Water") != "mat", "merge: the parts aren't in the deck's list as left to draw")
+	dm.browse(false)
+	var sc: Dictionary = Game.mat_score()
+	var beats := MatCount.all_beats(s, Game.ctx)
+	var pts: float = beats.reduce(func(t, x): return t + x.points, 0.0)
+	var mult: float = beats.reduce(func(t, x): return t + x.mult, 1.0)
+	check(roundi(pts * mult * sc.orderMult) == roundi(sc.total), "merge: the count adds up to the score")
+	check(await _until(func(): return not app.get_children().any(func(c): return c.has_meta("flying"))), "merge: nothing left over the screen")
+	Game.finish_draft_check()
+	check(s.draft.log.any(func(e): return e.k == "merge" and e.got == "Light Bulb") and s.draft.rounds[-1].m == ["Light Bulb"], "merge: kept in the run")
+	for k in ["gather", "prize", "rival"]:
+		s.draft.erase(k)
+	DraftShop.stock(s, "The Ocean")
+	DraftShop.back(s)
+	app.close_panel()
+	app.open_panel("drawer")
+	await get_tree().process_frame
+	dm = app.panel_node
+	check(_find_meta(dm, "shop:craft") != null and _find_meta(dm, "shop:upgrade") == null, "merge: the shop sells and crafts, no Upgrade")
+	app.close_panel()
+	app.end_run()
+	check(Progress.history[0].get("merge", false) and not Progress.history[0].has("ghost"), "merge: marked in History, no ghost")
+	await get_tree().process_frame
+	finished.merge = true
 
 
 func _draft(app: App) -> void:

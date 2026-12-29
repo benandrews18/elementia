@@ -13,6 +13,7 @@ const MODES := [
 	["zen", "🧘", "Zen Mode", "No challenges"],
 	["mission", "🎯", "Missions", "Earn 3 stars"],
 	["draft", "🃏", "Draft & Craft", "Build a deck"],  # across both columns, its buttons on it
+	["merge", "🧩", "Merge Mode", "Draft & Craft: parts merge into items"],  # across them too
 ]
 ## Draft & Craft's buttons: mode, word.
 const DRAFT := [["draft", "Play"], ["race", "Race a Ghost"]]
@@ -39,7 +40,7 @@ func _ready() -> void:
 	var inner: float = w - 2 * $Window/Content.position.x
 	var cw: float = (inner - cards.get_theme_constant("h_separation")) / cards.columns
 	for m in MODES:
-		if m[0] == "draft":
+		if m[0] in ["draft", "merge"]:
 			$Window/Content.add_child(_card(m, inner))
 		else:
 			cards.add_child(_card(m, cw))
@@ -70,12 +71,20 @@ func _card(m: Array, cw: float) -> Control:
 		pad.add_theme_constant_override("margin_top", 14)
 	pad.add_child(box)
 	card.add_child(pad)
-	var ic := Tok.icon(m[1], 40)
+	var head: BoxContainer = box
+	if m[0] == "merge":  # a low card: its icon beside its name
+		for side in ["top", "bottom"]:
+			pad.add_theme_constant_override("margin_" + side, 14)
+		head = HBoxContainer.new()
+		head.alignment = BoxContainer.ALIGNMENT_CENTER
+		head.mouse_filter = MOUSE_FILTER_IGNORE
+		box.add_child(head)
+	var ic := Tok.icon(m[1], 40 if head == box else 28)
 	ic.size_flags_horizontal = SIZE_SHRINK_CENTER
-	box.add_child(ic)
+	head.add_child(ic)
 	var t := Tok.label(m[2], 15, Color.WHITE, 900)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
+	head.add_child(t)
 	_shade(t)
 	if m[0] != "draft":  # Draft & Craft: its buttons pick
 		card.gui_input.connect(func(ev): if Tap.tap(ev): _pick(m[0]))

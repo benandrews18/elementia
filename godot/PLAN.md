@@ -83,7 +83,7 @@ The film: `tests/manual/shop_film.tscn` (every change of screen, a picture each 
    are bottlenecks, impossible or too hard may all change. Never by forcing it: see "Decisions". Wanted: tier 1 and about 10-point tier 2
    recipes early, about 20 points in the middle, tier 3 as a reliable end-game strategy for a player who knows what to look for.
 
-### Crafting in both modes, and merging (talked through 2026-12-28/29; nothing built, waits for the user's go)
+### Crafting in both modes, and merging (talked through 2026-12-28/29; A built, B and C wait for the user)
 
 **What 7 runs showed** (codes GW64JS, E5FHMF, EAMRNW, KZHNPC, JX6X5F, F69HCE, TATFNX; replayed with the real scoring, a few turns only roughly):
 no capstone turned gold; of 36 capstone parts 18 were held, 7 offered and not taken, 11 never offered; 3 to 19 elements left over;
@@ -93,16 +93,9 @@ no capstone turned gold; of 36 capstone parts 18 were held, 7 offered and not ta
 a capstone's above all, feels close to impossible in Draft & Craft, and is what Classic does well: look at it from Classic's side.
 Crafting and upgrading felt really good. Part merging: eager to play-test it, not decided.
 
-**A. The merge test** (proposed): a Dev Panel switch, off for everyone else, in Classic and Draft & Craft. With it on:
-1. All of an item's parts on the mat (2 or more; its elements don't matter): its picture shows over them; a tap merges, never by itself.
-2. The parts leave the mat for this challenge, the item takes their place, the free slots can be played into. No play used. The deck doesn't change.
-3. Any unlocked item, owned or not. Not one already on the mat, nor a capstone.
-4. It scores x3 (a complete recipe with its item displayed stays x2). A number to tune.
-5. It takes the best level among its parts (silver, gold).
-6. A merged item can be a part of the next merge, and counts as displayed (a capstone's gold too).
-7. Recipes whose item isn't on the mat pay nothing.
-8. An undo until the next play. Half-done state is saved with the hand (`s.mat` changes, `s.items` never).
-A run records its merges, so merged and unmerged displays can be compared after.
+**A. Merge Mode** (built 2026-12-29, waits for the user's play-test): its own mode on Draft & Craft, no silver or gold cards
+(the user). Rules: MECHANICS.md "F18". To settle from the runs: the x3, whether the capstone's own gold stays, Robot and Space Station.
+Runs share by their Run Code; the log has every "merge" and "unmerge".
 
 **B. Classic learns from Draft & Craft** (to talk through): Classic has the hunt (stations chosen freely, whole shops). Candidates, best first:
 upgrades to silver and gold (it has none); merging, if the test is good; gold capstones; badges; a challenge more often than every 3rd turn.
@@ -277,6 +270,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-29 (the user): **the merge test is its own mode**, on Draft & Craft (quicker to test than Classic), with no silver or gold items yet: only the merging is on trial.
 - 2026-12-29 (the user): upgrading has its own menu in the Station Shop; Craft lists only new items.
 - 2026-12-28 (the user): no item names on the Display Mat, for any item; the hand's cards keep theirs. In the hand's top row the pictures are as big as on any card, their foot hidden behind the front row (was: shrunk to fit).
 - 2026-12-28 (the user): choosing a capstone shows its two abilities only; what turns it gold is not there (`Ability.box`: only on the run's own capstone's card).
@@ -539,6 +533,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-29: Merge Mode (`core/draft/draft_merge.gd`, `ui/screens/mat/mat_merge.gd`, `DRAFT_MERGE` in the data; `s.draft.merges` marks the mode). Play test section `merge`, screens `draft_merge`, `draft_merged`.
 - 2026-12-29: the shop's Upgrade (`DraftShop.open_upgrade`, phase "upgrade"; `craftable(s, owned)`, `MatTrade.TABS`): Craft lists new items only. 7 runs replayed; the merge test and Classic's plan written, not built.
 - 2026-12-28: S3: the shop's look (`mat_shop.gd`): plain section names, owned parts ticked with "Upgrade".
 - 2026-12-28: S2: the shop's screens push each other sideways (`MatMoves`, called from `DisplayMatScreen._redraw` when the phase changes), payments and sales seen in the element bar, packs burst; no Gold box when choosing a capstone.

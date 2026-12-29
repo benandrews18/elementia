@@ -9,6 +9,7 @@
 ##   DraftStations  the stations: which are offered, their displays, what they give
 ##   StationDisplay a station's own display, worked out
 ##   DraftPacks     the card packs: what's in them, taking and rerolling a card
+##   DraftMerge     Merge Mode: a recipe's parts merged into its item on the display
 ##   DraftGalactic  the Galactic Pack's effects on the deck
 ##   DraftPay       elements: gathering, paying, selling cards
 ## The run's own part of the state is s.draft (each file says which parts are its own):
@@ -131,9 +132,12 @@ static func tiers(round: int) -> Dictionary:
 	return {"one": r[0], "two": r[1], "three": r[2], "four": r[3]}
 
 
-## A new run: 1 of 3 capstones to choose first.
-static func start(s: Dictionary) -> void:
-	s.draft = {"phase": "start", "n": 1, "opts": pick_some(Data.t("CAPSTONES"), 3), "stop": 0, "rounds": [], "seed": int(Rng.next() * 2147483647)}  # seed: its challenges (DraftChallenges)
+## A new run: 1 of 3 capstones to choose first. merging: Merge Mode's (DraftMerge).
+static func start(s: Dictionary, merging := false) -> void:
+	var off: Array = Data.t("DRAFT_MERGE").off.caps if merging else []
+	s.draft = {"phase": "start", "n": 1, "opts": pick_some(Data.t("CAPSTONES").filter(func(n): return not off.has(n)), 3), "stop": 0, "rounds": [], "seed": int(Rng.next() * 2147483647)}  # seed: its challenges (DraftChallenges)
+	if merging:
+		s.draft.merges = []
 	s.draft.nodes = DraftPath.new_nodes()
 	s.capsOn = []  # none beside the mat till activated in a challenge (DraftPay.activate())
 	set_round(s)
@@ -199,11 +203,11 @@ static func welcome(s: Dictionary) -> bool:
 
 
 ## A card not in the deck, or one there still to upgrade (the user,
-## 2026-12-04); never a capstone: one a run, chosen at the start (the user, 2026-12-14).
+## 2026-12-04; Merge Mode has no upgrades); never a capstone: one a run, chosen at the start (the user, 2026-12-14).
 static func can_take(s: Dictionary, name: String) -> bool:
 	if Data.t("ITEM_TIER")[name] == "CAPSTONE":
 		return false
-	return not s.items.has(name) or Mat.level(s, name) < GOLD
+	return not s.items.has(name) or not DraftMerge.on(s) and Mat.level(s, name) < GOLD
 
 
 ## The level it has once taken: one up if the deck has it, plus the offer's own shine.

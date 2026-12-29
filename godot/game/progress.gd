@@ -304,6 +304,8 @@ func record_history() -> void:
 	if Draft.on(Game.state):  # its choices and the deck at the end, for a shared run code
 		list[0].draft = Util.get_or(Game.state.draft, "log", []).duplicate(true)
 		list[0].deck = Game.state.items.duplicate()
+		if DraftMerge.on(Game.state):
+			list[0].merge = true
 		list[0].seed = Game.state.draft.get("seed")
 		if DraftRace.can_keep(Game.state):
 			list[0].ghost = DraftRace.to_ghost(Game.state)

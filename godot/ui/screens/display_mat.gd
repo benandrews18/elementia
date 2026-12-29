@@ -40,6 +40,7 @@ const HUB_H := HubBar.H  # the drawer ends at the hub bar's top
 @onready var hand: MatHand = $Hand  # a check's hand: picking, playing, discarding
 @onready var inventory: MatInventory = $Inventory  # the list of your items, and its filter
 @onready var draft: MatChoice = $Choice  # Draft & Craft: 1 of 3 packs, cards or stations
+@onready var merge: MatMerge = $Merge  # Merge Mode: what the display's cards can be merged into
 @onready var count: MatCount = $Count  # the Lock-In count, and a rival station's display
 var inv_cards := {}  # item name -> its card in the list, to dim it in place
 var inv_ring: Panel  # the selected card's green ring in the list
@@ -260,6 +261,7 @@ func _draw_mat() -> void:
 	_scroll.visible = h == null or browsing
 	if h != null and not browsing:  # a check with cards: the hand in place of the item list
 		hand._hand_area(h, page)
+		merge.show_options()
 		return
 	picks = []
 	if h == null:
@@ -632,7 +634,7 @@ func _where(n: String) -> String:
 	var h = Game.check_hand()
 	if not browsing or h == null or Data.t("ITEM_TIER").get(n, "") == "CAPSTONE":
 		return ""
-	return "mat" if Game.state.mat.has(n) else "hand" if h.hand.has(n) else "discard" if h.discards.has(n) else ""
+	return "mat" if Game.state.mat.has(n) or DraftMerge.used(Game.state).has(n) else "hand" if h.hand.has(n) else "discard" if h.discards.has(n) else ""
 
 
 const WHERE := {"hand": ["ui:play", "#1f7a45"], "discard": ["res://assets/ui/cards_scatter.png", "#c0392b"], "mat": ["res://assets/ui/card.png", "#122e3c"]}
@@ -1099,7 +1101,7 @@ func _slots(cards: Array, sc: Dictionary, page: Control, row_h: float, open: int
 	var in_combo := MatChips.combo_members(cards, sc)
 	var zero := Mat.zeroes(Game.state, cards) if rival.is_empty() else []
 	var card_opts := func(c: Dictionary, mini: bool) -> Dictionary:
-		return {"mini": mini, "complete": sc.completeNames.has(c.name), "lit_suits": lit_suits, "lit_stations": lit_st,
+		return {"mini": mini, "complete": sc.completeNames.has(c.name), "x": sc.mergeX if sc.get("merged", []).has(c.name) else 2, "lit_suits": lit_suits, "lit_stations": lit_st,
 			"combo": in_combo.has(c.name), "zero": zero.has(c.name),
 			"level": Mat.level(Game.state, c.name) if rival.is_empty() else int(rival.get("ghost", {}).get("u", {}).get(c.name, 0))}
 	var at_col := []  # a column's place among the open ones: the extra column (Corner Lot, Metropolis) sits right after them, not past locked ones off the page (the user, 2026-12-20)

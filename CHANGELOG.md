@@ -2,6 +2,7 @@
 
 ## 2026-12-29
 
+- New: Merge Mode, a test version of Draft & Craft (New Game). When all the parts of an item are on your display, its picture shows at the foot of the display with what merging would add. Tap it and the parts become the item for this challenge: it scores ×3 and frees up space. A merged item can be a part of the next one. Undo works until your next play, and your deck never changes. Items that aren't on the display pay nothing, and there are no Silver or Gold cards.
 - Station Shop: Upgrade has its own button and tab, beside Sell and Craft. Craft now lists only items you don't have yet; Upgrade lists the ones you own and can turn silver or gold.
 
 ## 2026-12-28

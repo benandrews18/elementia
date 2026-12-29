@@ -4,7 +4,7 @@
 ## alike, and the mat's.
 ##   BandCard.of("Clock", {"hand": true})
 ## opts: hand (its tier in the corner, a galactic effect on its picture), tucked (this much of its foot is under another card), mini (a tier 1 card on the mat, flat: one line),
-## and ItemCard's level, combo, complete, zero, lit_suits, lit_stations.
+## and ItemCard's level, combo, complete, zero, lit_suits, lit_stations; x: what complete multiplies its points by (2).
 ## Its face is drawn, not built of nodes: ten or more show at once on a phone.
 class_name BandCard
 extends ItemCard
@@ -67,7 +67,7 @@ func _ready() -> void:
 		_fx = FxBadge.make(item, 24)
 		if _fx:
 			add_child(_fx)
-	var num := Tok.label(str(0 if opts.get("zero") else int(_card.points) * (2 if opts.get("complete") else 1)), 13, Color("#1d1408"), 900)
+	var num := Tok.label(str(0 if opts.get("zero") else int(_card.points) * (int(opts.get("x", 2)) if opts.get("complete") else 1)), 13, Color("#1d1408"), 900)
 	num.name = "Num"
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

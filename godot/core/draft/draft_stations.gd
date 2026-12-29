@@ -36,6 +36,8 @@ static func rival_score(s: Dictionary, cards: Array, order, st := "") -> Diction
 	var cap: String = Catalog.station(st).capstone[1] if Data.t("STATION_BY_NAME").has(st) else ""
 	var t := {"mode": "draft", "visits": s.visits, "items": [], "order": null if Orders.is_rule(order) else order,
 		"draft": {"cap": cap, "n": Util.get_or(s.get("draft", {}), "n", 1), "badges": []}}
+	if DraftMerge.on(s):  # as the player's: nothing for an item that isn't there
+		t.draft.merges = []
 	return Mat.score(cards, t, {})
 
 

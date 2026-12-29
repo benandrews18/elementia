@@ -39,6 +39,8 @@ Rules, then Classic).
   scale with the player's own scores (no rubber-banding, no "a % of your
   recent average"), not even as an option. Balance by changing the fixed
   numbers.
+- **Merge Mode** (`core/draft/draft_merge.gd`, MECHANICS.md "F18"): a test on Draft & Craft
+  (`s.mode` is "draft" too): parts on the display merge into their item; no silver or gold cards.
 - Tutorials: **Quick Rules** (the first New Game, and How to Play), the
   Guided Tutorial (Professor Mouse; out of the menus), later-play 💡 hints.
   Leaving to the title screen (Settings' Home) keeps the run saved.

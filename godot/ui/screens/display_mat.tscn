@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://ui/screens/mat/mat_inventory.gd" id="Inventory"]
 [ext_resource type="Script" path="res://ui/screens/mat/mat_choice.gd" id="Choice"]
 [ext_resource type="Script" path="res://ui/screens/mat/mat_count.gd" id="Count"]
+[ext_resource type="Script" path="res://ui/screens/mat/mat_merge.gd" id="Merge"]
 
 [ext_resource type="Texture2D" path="res://assets/ui/btn_quark.webp" id="t_quark"]
 [ext_resource type="Texture2D" path="res://assets/ui/card.png" id="t_card"]
@@ -408,3 +409,6 @@ script = ExtResource("Choice")
 
 [node name="Count" type="Node" parent="."]
 script = ExtResource("Count")
+
+[node name="Merge" type="Node" parent="."]
+script = ExtResource("Merge")

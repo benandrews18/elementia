@@ -299,7 +299,12 @@ static func is_complete(c: Dictionary, cards: Array, spare := 0, pantry := []) -
 ## The recipes complete on the mat whose own item isn't there (the user, 2026-12-27): they pay the item's points
 ## all the same. [{name, points, items: its parts there}]. An item on the mat is is_complete()'s; a capstone's
 ## recipe and an item still locked pay nothing.
+## Merge Mode: nothing (they're merged instead, DraftMerge).
 static func recipes(cards: Array, s: Dictionary) -> Array:
+	return [] if DraftMerge.on(s) else makeable(cards, s)
+
+
+static func makeable(cards: Array, s: Dictionary) -> Array:
 	if _recipes.is_empty():
 		for c in Data.t("MAT_CARDS"):
 			if not is_capstone(c) and direct_items(c).size() >= RECIPE_PARTS:
@@ -386,7 +391,9 @@ static func station_of(col: Dictionary) -> String:
 static func together(cards: Array, s: Dictionary) -> Dictionary:
 	var out := {"combo": 0, "combos": [], "complete": [], "cols": []}
 	var rule := DraftStations.rule(s)
-	for names in Util.get_or(s, "matPlays", []):
+	var gone := DraftMerge.used(s)
+	for all_names in Util.get_or(s, "matPlays", []):
+		var names: Array = all_names.filter(func(n): return not gone.has(n))
 		var pc: Array = cards.filter(func(c): return names.has(c.name))
 		if pc.size() != names.size() or pc.size() < 2:
 			continue  # a play not on this mat (a saved layout), or one card alone
@@ -417,11 +424,15 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var k := Badges.context(s, cards)
 	var spare := Badges.spare(s)
 	var permit := Badges.permit(s, cards, rule)
+	var merged := DraftMerge.made(s)
+	var merge_x: int = int(Data.t("DRAFT_MERGE").x) + recipe - 2  # Fruit Cake's button adds here too
 	var base := Badges.flat(s)
 	var each := []  # every card's points, for Tall Tree and Telescope
 	for c in cards:
 		var p: float = c.points + (2 if maglev and is_tier1(c) else 0) + (5 if robot else 0)
-		if is_complete(c, cards, spare, pantry):
+		if merged.has(c.name):
+			p *= merge_x
+		elif is_complete(c, cards, spare, pantry):
 			p *= recipe + (1 if tg.complete.has(c.name) else 0)  # with its recipe in one play: x3
 		var v := _ruled_points(c, Badges.points(c, p, k), "" if c.name == permit else rule, s)
 		base += v
@@ -470,7 +481,7 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 	var pre := (base + col_bonus) * mult
 	var order_mult := Orders.mult_for(cards, s)
 	var gold_x := 2 if DraftCaps.doubles(s) else 1
-	var complete := cards.filter(func(c): return is_complete(c, cards, spare, pantry)).map(func(c): return c.name)
+	var complete := cards.filter(func(c): return merged.has(c.name) or is_complete(c, cards, spare, pantry)).map(func(c): return c.name)
 	# What each capstone on the mat is doing right now (the combo-row chips); with abilities: the one in use, always.
 	var sigs := []
 	if not classic and DraftCaps.cap(s) != "":
@@ -498,6 +509,9 @@ static func score(cards: Array, s: Dictionary, _ctx: Dictionary) -> Dictionary:
 		out.capPoints = cap_points
 	if not badges.is_empty():
 		out.badges = badges  # {id: +n}, on their icons
+	if not merged.is_empty():
+		out.merged = merged
+		out.mergeX = merge_x
 	if recipe != 2:
 		out.recipeX = recipe  # what the count shows a complete recipe adding (MatCount.score_beats)
 	return out

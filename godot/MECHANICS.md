@@ -933,6 +933,23 @@ State: `s.draft.gold`, `s.draft.doubled` (the challenge each happened in), noted
 
 State: `s.capRun` (what `s.draft` holds in Draft & Craft; `DraftCaps.box`), `s.deckPick`.
 
+### F18. Merge Mode, a test (the user, 2026-12-29; built the same day)
+
+Draft & Craft with a recipe's parts merged into its item on the display. Its own card on New Game.
+
+| Decision | Choice |
+|---|---|
+| Merge | All of an item's parts displayed, 2 at least (its elements don't matter): its picture shows at the display's foot with what merging changes in the score, best first. A tap merges, never by itself |
+| What happens | The parts leave the display for this challenge, the item takes their place, the free slots can be played into. It uses no play. The deck doesn't change |
+| Which items | Any unlocked one, owned or not; never one already displayed, never a capstone. One with no room for it is grey. The deck's own copy can't be played beside a merged one |
+| Points | x3 (`DRAFT_MERGE.x`, a guess to tune); Fruit Cake's button adds its extra. A recipe with its item displayed from the hand: x2 as ever. An item that isn't displayed pays nothing, for the stations' displays too |
+| Counts as displayed | For the next merge, combos, Family Recipe, Metropolis' rent, the capstone's gold. Its parts no longer do |
+| Undo | On the merged card, until the next play. A full display doesn't end the challenge while something can be merged or undone |
+| Silver and gold | None: no card twice, no Upgrade in the shop. Left out: Robot and Space Station (their abilities need silver), Blue Ribbon, Metal Detector, Lucky Star (`DRAFT_MERGE.off`). The capstone itself still turns gold |
+| Ghosts | None from this mode; a run shares by its Run Code, with every merge in its log |
+
+State: `s.draft.merges` (`DraftMerge`): there, it's this mode; emptied as a hand is dealt.
+
 ### G. Adventure Mode: station leaders
 - Decided: its own mode; no game over; leaders replace the normal challenges.
 - A leader's mat holds only its station's items, scaled to the round. Beat its

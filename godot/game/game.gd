@@ -543,8 +543,8 @@ func confirm_final_lock_in() -> float:
 
 # ---- Draft & Craft (core/draft/ has the rules)
 
-## ghost: one to race.
-func start_draft(ghost := {}) -> void:
+## ghost: one to race; merging: Merge Mode (DraftMerge).
+func start_draft(ghost := {}, merging := false) -> void:
 	state = fresh_state()
 	state.mode = "draft"
 	if not OS.has_feature("editor"):  # the late-game cards whose capstone was never made (Zen's rule); the editor: all seen
@@ -553,7 +553,7 @@ func start_draft(ghost := {}) -> void:
 	Progress.prefs.pinnedItems = []
 	Progress.prefs.atStation = null  # the last run's: resume() would go there
 	ctx = fresh_ctx()
-	Draft.start(state)
+	Draft.start(state, merging)
 	if not ghost.is_empty():
 		DraftRace.begin(state, ghost)
 	Progress.record_play_day()

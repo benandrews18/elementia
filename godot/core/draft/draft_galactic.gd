@@ -152,6 +152,8 @@ static func _parts(s: Dictionary, name: String) -> Array:
 
 ## Can this effect do anything now? (offered only then)
 static func usable(s: Dictionary, id: String) -> bool:
+	if not DraftMerge.allows(s, "galactic", id):
+		return false
 	if id == "collapse":
 		return Badges.held(s).any(Badges.doubles)
 	if id in ["big_bang", "mirror", "nebula"] or home(id) != "":
