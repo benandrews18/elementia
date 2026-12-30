@@ -2521,13 +2521,20 @@ func _race_tests() -> void:
 ## Merge Duel's rules, and robot against robot.
 func _duel_tests() -> void:
 	var g := Duel.fresh()
-	var all: Array = g.stacks.reduce(func(a, x): return a + x, [])
-	check(g.stacks.size() == 5 and all.size() == Data.t("MAT_CARDS").filter(func(c): return not Mat.is_capstone(c)).size() and all.all(func(n): return all.count(n) == 1), "duel: every item but the capstones once, in 5 piles")
+	var drawn: Array = g.deck.duplicate()
+	drawn.reverse()
+	var all: Array = g.river + drawn  # as they turn up
+	var tiers := all.map(func(n): return ["MATERIAL", "COMPONENT", "CREATION"].find(Catalog.mat_card(n).tier))
+	var sorted := tiers.duplicate()
+	sorted.sort()
+	check(tiers == sorted and Duel.fresh().river != g.river, "duel: tier 1 first, then 2, then 3, each shuffled")
+	check(g.river.size() == 5 and all.size() == Data.t("MAT_CARDS").filter(func(c): return not Mat.is_capstone(c)).size() and all.all(func(n): return all.count(n) == 1), "duel: every item but the capstones once")
 	var L := Mat.layout([], Duel.STAGE, Mat.mods(g.sides[0]))
-	check(L.kinds == ["full", "full", "full", "full", "top", "top", "top", "top"], "duel: 4 full slots over 4 tier 1 ones")
-	g.stacks = [["Clock", "Sand"], ["Limestone"], ["Wire"], ["Battery"], []]
-	check(Duel.take(g, 0) and g.sides[0].mat == ["Sand"] and Duel.card(g, 0) == "Clock" and g.turn == Duel.ROBOT, "duel: taken, the card under it turns up, the other's turn")
-	check(not Duel.take(g, 4), "duel: nothing in a used up pile")
+	check(L.kinds.size() == 8 and L.kinds.all(func(k): return k == "full"), "duel: 8 full slots")
+	g.river = ["Sand", "Limestone", "Wire", "Battery", ""]
+	g.deck = ["Clock"]
+	check(Duel.take(g, 0) and g.sides[0].mat == ["Sand"] and Duel.card(g, 0) == "Clock" and g.turn == Duel.ROBOT, "duel: taken, the deck fills the gap, the other's turn")
+	check(not Duel.take(g, 4), "duel: nothing in a gap")
 	Duel.pass_turn(g)
 	check(Duel.preview(g.sides[0], "Limestone").merges and not Duel.preview(g.sides[0], "Wire").merges, "duel: what makes something to merge")
 	Duel.take(g, 1)

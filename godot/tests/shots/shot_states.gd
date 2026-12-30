@@ -279,7 +279,7 @@ func _ready() -> void:
 				var me: Dictionary = g.sides[0]
 				me.merge({"mat": ["Sand", "Limestone", "Tree", "Wire", "Battery"], "matPlays": [["Sand"]]}, true)
 				DraftMerge.merge(me, "Glass")
-				g.stacks[1].append("Tools")
+				g.river[1] = "Tools"
 			if state == "duel_robot":
 				g.turn = Duel.ROBOT
 			duel._redraw()

@@ -957,9 +957,9 @@ Two players, a display each, a river of 5 shared cards between them. Its own car
 | Decision | Choice |
 |---|---|
 | Players | The player (below) against a robot (above). The player starts |
-| River | Every item but the capstones, once each, shuffled into 5 piles, their top cards showing. A taken card turns up the one under it |
+| River | 5 cards off the top of one deck, which fills each gap. The deck: every item but the capstones once, all of tier 1 first, then 2, then 3, each tier shuffled (the user, 2026-12-29; was 5 piles, all tiers mixed). How many are left shows at the top |
 | A turn | Take 1 card onto the own display; before it, merge as often as wanted ("F18": x3, undo until the next card) |
-| Display | 4 full slots (1 card, or 2 tier 1) over 4 slots for 1 tier 1 card. It never grows |
+| Display | 8 full slots (1 card, or 2 tier 1), the biggest mat (the user, 2026-12-29; was 4 over 4 for 1 tier 1 card). It never grows |
 | Shown | On the river's cards, in the player's turn: what each adds to the score, a 🧩 on one that makes something new to merge |
 | Pass, end (Claude's, to confirm) | A player who can do nothing passes by themselves; the button passes any time. Two passes in a row end the game, the higher score wins |
 | Robot | Merges what adds points, else takes the card worth the most to its own display now, with a share of the recipes it's a part of. It doesn't look at the player's |

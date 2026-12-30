@@ -2,7 +2,7 @@
 
 ## 2026-12-29
 
-- New: Merge Duel, a test (New Game): you against a robot, a display each and 5 shared cards between you. Take one a turn; the card under it turns up. Merge parts on your turn as often as you like. When neither of you can play, the higher score wins. Your saved run isn't touched.
+- New: Merge Duel, a test (New Game): you against a robot, a full 8-slot display each and 5 shared cards between you. Take one a turn and the deck fills the gap: tier 1 cards first, then tier 2, then tier 3. Merge parts on your turn as often as you like. When neither of you can play, the higher score wins. Your saved run isn't touched.
 - Merge Mode: a puzzle icon on every open spot when something can be merged. Tap it for the list of items, pick one, and the parts become it.
 - New: Merge Mode, a test version of Draft & Craft (New Game). When all the parts of an item are on your display, its picture shows at the foot of the display with what merging would add. Tap it and the parts become the item for this challenge: it scores ×3 and frees up space. A merged item can be a part of the next one. Undo works until your next play, and your deck never changes. Items that aren't on the display pay nothing, and there are no Silver or Gold cards.
 - Station Shop: Upgrade has its own button and tab, beside Sell and Craft. Craft now lists only items you don't have yet; Upgrade lists the ones you own and can turn silver or gold.

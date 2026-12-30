@@ -52,7 +52,7 @@ func _ready() -> void:
 		m.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 14, 2, Color("#a67c4a")))
 	resized.connect(_redraw)
 	var kept = Progress.prefs.get("duel")
-	game = kept if kept is Dictionary and not kept.over else Duel.fresh()
+	game = kept if kept is Dictionary and kept.has("deck") and not kept.over else Duel.fresh()
 	_changed()
 
 
@@ -175,12 +175,12 @@ func _lay_out() -> void:
 	$End.position = $River.position
 	$Close.position = Vector2(x + w - $Close.size.x, 6)
 	$Restart.position = $Close.position - Vector2($Restart.size.x + 10, -2)
+	$Deck.position = $Restart.position - Vector2($Deck.size.x + 10, 2)
 	$Pass.position = Vector2(x + w - $Pass.size.x, $YouHead.position.y)
 
 
 func _mat_h(w: float) -> float:
-	var row := _col(w) * CARD
-	return 2 * PAD + row + GAP + (row - 2) / 2
+	return 2 * PAD + 2 * _col(w) * CARD + GAP
 
 
 func _col(w: float) -> float:
@@ -196,6 +196,7 @@ func _redraw() -> void:
 	for who in 2:
 		_side(who)
 	_draw_river()
+	$Deck/Count.text = str(game.deck.size())
 	$Pass.visible = my_turn()
 	$River.visible = not game.over
 	$End.visible = game.over
@@ -288,7 +289,7 @@ func _cards(who: int, side: Dictionary, sc: Dictionary, page: Control) -> Array:
 	return empties
 
 
-## The 5 shared cards, more under each; on the player's turn: what each adds, and a 🧩 on one that makes something new to merge.
+## The 5 shared cards; on the player's turn: what each adds, and a 🧩 on one that makes something new to merge.
 func _draw_river() -> void:
 	_clear($River)
 	_river = []
@@ -300,13 +301,6 @@ func _draw_river() -> void:
 		if name == "":
 			continue
 		var at := Vector2(i * (w + RIVER_GAP), 0)
-		for k in range(mini(2, game.stacks[i].size() - 1), 0, -1):  # the pile's edges
-			var under := Panel.new()
-			under.add_theme_stylebox_override("panel", Tok.box(Color("#d8cbb4"), 9, 1.5, Color("#1d1408")))
-			under.position = at + Vector2(0, -3 * k)
-			under.size = Vector2(w, w * RIVER_CARD)
-			under.mouse_filter = MOUSE_FILTER_IGNORE
-			$River.add_child(under)
 		var b := BandCard.of(name, {"hand": true, "plain": true})
 		b.position = at
 		b.size = Vector2(w, w * RIVER_CARD)

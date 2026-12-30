@@ -535,16 +535,16 @@ func _duel(app: App) -> void:
 	var d: DuelScreen = app.get_children().filter(func(c): return c is DuelScreen)[0]
 	check(d.my_turn() and d._river.size() == Duel.RIVER and get_tree().paused, "duel: New Game's card starts it, the player first, the run held")
 	var g := d.game
-	g.stacks[0].append("Sand")  # known cards on top
-	g.stacks[1].append("Limestone")
-	g.stacks[2].append("Water")
+	g.river[0] = "Sand"
+	g.river[1] = "Limestone"
+	g.river[2] = "Water"
 	d._redraw()
 	_find_meta(d, "river:0").gui_input.emit(_release())
 	check(g.sides[0].mat == ["Sand"] and d.nodes[0].has("Sand") and not d.my_turn(), "duel: a card tapped goes on the player's display, the robot's turn")
 	_find_meta(d, "river:1").gui_input.emit(_release())
 	check(g.sides[0].mat == ["Sand"], "duel: no taking out of turn")
 	check(await _until(func(): return d.my_turn()) and g.sides[1].mat.size() == 1, "duel: the robot takes one too")
-	g.stacks[1].append("Limestone")
+	g.river[1] = "Limestone"
 	g.sides[1].mat = ["Water"]
 	d._redraw()
 	check(_find_meta(_find_meta(d, "river:1"), "river:merges") != null, "duel: the river shows what makes something to merge")

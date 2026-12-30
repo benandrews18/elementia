@@ -1,21 +1,24 @@
 ## Merge Duel (MECHANICS.md "F19"): two players, a display each, and a river of 5 shared cards between them. On their turn
-## a player takes one card of the river onto their display, and the card under it turns up. Parts are merged as in Merge
+## a player takes one card of the river onto their display, and the deck fills the gap. The deck goes by tier: all of
+## tier 1 first, then 2, then 3, each shuffled. Parts are merged as in Merge
 ## Mode (DraftMerge), any number of times a turn. No capstones, no challenges, no growing. A player who can do nothing
 ## passes; two passes in a row end the game, the higher score wins.
-## A game: {turn: who's on, passes: in a row, over, stacks: [5 piles of names, the last on top], sides: [YOU's, ROBOT's]}.
+## A game: {turn: who's on, passes: in a row, over, river: [5 names, "": none left], deck: [names, the last on top], sides: [YOU's, ROBOT's]}.
 ## A side is a small Merge Mode run of its own, so the Display Mat's rules (Mat, DraftMerge) read it as any run.
 class_name Duel
 
 const RIVER := 5
-const STAGE := 2  # Mat.stage()'s: 4 full slots over 4 for one tier 1 card
+const STAGE := 3  # Mat.stage()'s: all 8 slots full size
 const YOU := 0
 const ROBOT := 1
 
 
 static func fresh() -> Dictionary:
-	var all: Array = Hand._shuffled(Data.t("MAT_CARDS").filter(func(c): return not Mat.is_capstone(c)).map(func(c): return c.name))
+	var deck := []
+	for tier in ["CREATION", "COMPONENT", "MATERIAL"]:  # drawn from the end
+		deck += Hand._shuffled(Data.t("MAT_CARDS").filter(func(c): return c.tier == tier).map(func(c): return c.name))
 	return {"turn": YOU, "passes": 0, "over": false, "sides": [_side(), _side()],
-		"stacks": range(RIVER).map(func(i): return range(i, all.size(), RIVER).map(func(j): return all[j]))}
+		"river": range(RIVER).map(func(_i): return deck.pop_back()), "deck": deck}
 
 
 static func _side() -> Dictionary:
@@ -31,9 +34,9 @@ static func score(side: Dictionary) -> Dictionary:
 	return Mat.score(Mat.on_mat(side), side, {})
 
 
-## The river's i-th card ("": its pile is used up).
+## The river's i-th card ("": the deck is used up).
 static func card(g: Dictionary, i: int) -> String:
-	return "" if g.stacks[i].is_empty() else g.stacks[i].back()
+	return g.river[i]
 
 
 ## The side with this card on its display, a copy.
@@ -57,7 +60,7 @@ static func take(g: Dictionary, i: int) -> bool:
 	if g.over or not can_take(on(g), name):
 		return false
 	g.sides[int(g.turn)] = _with(on(g), name)
-	g.stacks[i].pop_back()
+	g.river[i] = "" if g.deck.is_empty() else g.deck.pop_back()
 	g.passes = 0
 	g.turn = 1 - int(g.turn)
 	return true

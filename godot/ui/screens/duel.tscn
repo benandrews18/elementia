@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/btn_close.webp" id="x"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_800.tres" id="f8"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/nunito_900.tres" id="f9"]
+[ext_resource type="Texture2D" path="res://assets/icons/v2/card_deck.png" id="deck"]
 [ext_resource type="PackedScene" path="res://ui/pieces/gloss_button.tscn" id="gloss"]
 [ext_resource type="PackedScene" path="res://ui/pieces/pill_button.tscn" id="pill"]
 
@@ -124,6 +125,30 @@ layout_mode = 0
 offset_right = 84.0
 offset_bottom = 38.0
 text = "Pass"
+
+[node name="Deck" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 38.0
+offset_bottom = 38.0
+mouse_filter = 2
+texture = ExtResource("deck")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Deck"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.164706, 0.25098, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("f9")
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Restart" type="Control" parent="."]
 custom_minimum_size = Vector2(34, 34)
