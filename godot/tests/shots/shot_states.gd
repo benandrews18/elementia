@@ -10,7 +10,7 @@ const STATES := ["map", "map_card", "station", "bench", "bench_long", "bench_sho
 	"order", "medal_gold", "medal_none", "end_over", "end_done", "capstone", "capstone_confirm", "start_todo", "start_locked", "start_ready", "celebrate", "unlock", "pin_tip",
 	"suit_spend", "expand", "reward_open", "roll",
 	"order_restrict", "order_grand", "order_rainbow", "order_tour", "order_thread", "station_fold",
-	"mode_pick", "duel", "duel_robot", "duel_break", "duel_end", "duel_list", "duel_inventory", "modes_open", "race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_merge", "draft_merged", "draft_merge_list", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_core", "draft_core_empty", "draft_core_full", "draft_core_two", "draft_pay", "draft_parts", "draft_parts_full", "draft_gold", "draft_gold_full", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_shop", "draft_shop_pick", "draft_shop_part", "draft_craft", "draft_craft_up", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
+	"mode_pick", "duel", "duel_robot", "duel_break", "duel_end", "duel_list", "duel_inventory", "duel_pick", "duel_goal", "duel_pin", "modes_open", "race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name", "missions", "mission_map", "mission_mat", "mission_won", "draft_start", "draft_start_open", "draft_start_city", "draft_caps_tab", "draft_eco", "draft_packs", "draft_open", "draft_hand", "draft_merge", "draft_merged", "draft_merge_list", "draft_metro", "draft_cave", "draft_fx", "draft_deck", "draft_deck_list", "draft_capstone", "draft_capstone_ask", "draft_capstone_full", "draft_capstone_card", "draft_capstone_on", "draft_press", "draft_core", "draft_core_empty", "draft_core_full", "draft_core_two", "draft_pay", "draft_parts", "draft_parts_full", "draft_gold", "draft_gold_full", "draft_picks", "draft_boosters", "draft_cards", "draft_short", "draft_won_cards", "draft_skip", "draft_stations", "draft_gives", "draft_gives_late", "draft_sell", "draft_shop", "draft_shop_pick", "draft_shop_part", "draft_craft", "draft_craft_up", "draft_sell_none", "draft_badges", "draft_swap", "draft_swap_ask", "draft_tools", "draft_kit", "draft_chart", "draft_galactic", "draft_rival", "draft_rule", "draft_station", "draft_showdown", "draft_showdown_big", "draft_goal", "draft_beaten", "draft_gather", "draft_gather_station", "draft_gather_lost", "draft_reward", "draft_gift", "draft_opening_deck", "draft_board", "draft_pour", "draft_reached", "draft_banked", "draft_finish", "draft_nodes", "draft_prize", "draft_prize_one", "draft_found", "draft_items", "draft_card_t1", "draft_card_mix", "draft_card_planet", "draft_suit", "draft_convert", "draft_unknown", "hard_book", "hard_crafted", "hard_station", "hard_card", "hard_inv", "card_pop", "card_bench", "card_pop_cap", "card_pop_metro", "card_pop_back", "element_card", "items", "items_open", "items_search",
 	"settings", "game_rules", "tutorial_messages", "mat_rules", "mat_rules2", "mat_rules3", "order_tip", "unknown_tip",
 	"welcome", "welcome_new", "quick_elements", "quick_market", "quick_caps", "quick_salmon", "quick_hand", "quick_reward", "quick_draw", "quick_play", "quick_early", "quick_details", "quick_explore", "quick_pool", "quick_finds", "quick_convert", "quick_clock", "quick_inv", "trophies", "trophy_detail", "history", "history_open",
 	"pins", "tracked_card", "tracked_map", "tracked_say", "tracked_station", "map_ocean", "station_early", "station_mine", "clock_info",
@@ -260,11 +260,19 @@ func _ready() -> void:
 			ModesOpen.show_on(app)
 		"mode_pick":
 			ModePick.ask(app, func(_m): pass)
-		"duel", "duel_robot", "duel_break", "duel_end", "duel_list", "duel_inventory":  # some turns in: the player's (its merges listed), the robot's; over
+		"duel", "duel_robot", "duel_break", "duel_end", "duel_list", "duel_inventory", "duel_pick", "duel_goal", "duel_pin":  # some turns in: the player's (its merges listed), the robot's; over
 			seed(5)
 			Progress.prefs.erase("duel")
 			var duel := DuelScreen.show_on(app)
 			var g := duel.game
+			if state == "duel_pick":
+				return
+			Duel.choose(g, "Robot")
+			g.sides[1].cap = "Coral Reef"
+			if state != "duel_end":
+				Duel.next_age(g)
+				g.turn = Duel.YOU
+				g.sides[1].mana = {"wild": 2, "metal": 3, "earth": 3, "organic": 3, "reactive": 3}
 			while not g.over and (state == "duel_end" or g.sides[0].mat.size() < 5 or int(g.turn) != Duel.YOU):
 				var step := Duel.robot_step(g)
 				if step.has("merge") and (state == "duel_end" or int(g.turn) == Duel.ROBOT):
@@ -273,16 +281,21 @@ func _ready() -> void:
 					break
 				elif step.has("take"):
 					Duel.take(g, step.take)
+				elif step.has("craft"):
+					Duel.craft(g, step.craft)
 				elif step.has("break"):
 					Duel.break_down(g, step.break)
 				else:
 					Duel.pass_turn(g)
-			if state in ["duel", "duel_list", "duel_break", "duel_inventory"]:  # Glass merged; Clock and more to merge, Tools would make a Wheel
+			if state in ["duel", "duel_list", "duel_break", "duel_inventory", "duel_goal", "duel_pin"]:  # Glass merged; Clock and more to merge, Tools would make a Wheel
 				var me: Dictionary = g.sides[0]
 				me.merge({"mat": ["Sand", "Limestone", "Tree", "Wire", "Battery"], "matPlays": [["Sand"]]}, true)
 				DraftMerge.merge(me, "Glass")
-				g.river = ["Seaweed", "Tools", "Fiberglass", "Compass", "Skyscraper"]
+				g.river = ["Engine", "Microchip", "Tree", "Compass", "Cow"]
+				g.turn = Duel.YOU
+				g.over = false
 				me.had = ["Glass", "Sand", "Limestone", "Tree", "Wire", "Battery", "Brass", "Magnet", "Water", "Trumpet", "Soil", "Cloud", "Furnace", "Sugar", "Plastic", "Steel", "Natural Gas"]
+				me.pin = "Museum"
 				me.mana = {"wild": 1, "metal": 2, "earth": 1}
 			duel._breaking = state == "duel_break"
 			if state == "duel_robot":
@@ -292,6 +305,11 @@ func _ready() -> void:
 				duel._choose()
 			if state == "duel_inventory":
 				duel._show_bag(true)
+			if state == "duel_goal":
+				duel._show_goal(Duel.YOU, "Robot")
+				_open_goal(app)
+			if state == "duel_pin":
+				duel._pin()
 		"race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name":  # a Ghost Race: the ghosts; racing one; its finish
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			var marks: Array = Data.t("BADGE_BY_ID").keys().slice(0, 2)
@@ -1320,3 +1338,9 @@ func _combo_mat(app: App, r: int) -> void:
 	Game.state.mat = pile
 	Game.state.matPlays = [pile]
 	(app.panel_node as DisplayMatScreen)._redraw()
+
+
+func _open_goal(app: App) -> void:
+	var d: DuelGoal = app.get_children().filter(func(c): return c is DuelGoal)[0]
+	d._open = {"Computer": true}
+	d._list()

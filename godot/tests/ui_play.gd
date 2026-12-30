@@ -533,8 +533,13 @@ func _duel(app: App) -> void:
 	_find_meta(pick, "mode:duel").gui_input.emit(_release())
 	await get_tree().process_frame
 	var d: DuelScreen = app.get_children().filter(func(c): return c is DuelScreen)[0]
+	await get_tree().process_frame
+	var offer: MergeList = app.get_children().filter(func(c): return c is MergeList)[0]
+	check(not d.my_turn() and offer.rows.size() == 3 and not offer.has_node("Window/Close"), "duel: a capstone to choose first")
+	_find_meta(offer, "merge:" + d.game.offer[0]).gui_input.emit(_release())
 	check(d.my_turn() and d._river.size() == Duel.RIVER and get_tree().paused, "duel: New Game's card starts it, the player first, the run held")
 	var g := d.game
+	g.sides[0].cap = "Robot"
 	g.river[0] = "Sand"
 	g.river[1] = "Limestone"
 	g.river[2] = "Water"
@@ -565,6 +570,15 @@ func _duel(app: App) -> void:
 	var list: MergeList = app.get_children().filter(func(c): return c is MergeList)[0]
 	_find_meta(list, "merge:Glass").gui_input.emit(_release())
 	check(g.sides[0].mat == ["Glass"] and not d.my_turn(), "duel: merged, that was the turn")
+	_find_meta(d, "goals:cap").gui_input.emit(_release())
+	var todo: DuelGoal = app.get_children().filter(func(c): return c is DuelGoal)[0]
+	_find_meta(todo, "goal:Light Bulb").gui_input.emit(_release())
+	check(_find_meta(todo, "goal:Wire") != null and _find_meta(todo, "goal:craft:Wire") == null, "duel: the capstone's to-do list opens to a part's parts; no crafting in age 1")
+	todo.free()
+	_find_meta(d, "goals:add").gui_input.emit(_release())
+	var pins: Control = app.get_children().filter(func(c): return c is ParchDialog)[0]
+	_find_meta(pins, "pin:Museum").gui_input.emit(_release())
+	check(g.sides[0].pin == "Museum" and _find_meta(d, "goals:pin") != null, "duel: an item pinned")
 	d.get_node("Hub").pressed.emit("home")
 	check(g.passes == 0, "duel: the hub's middle button is out in the robot's turn")
 	d.get_node("Hub").pressed.emit("inv")
@@ -587,19 +601,38 @@ func _duel(app: App) -> void:
 			d.get_node("Hub").pressed.emit("home")
 		else:
 			d.take(can[0])
-	check(g.over and d.get_node("End").visible and d.get_node("Hub").face == "next", "duel: a round played to its end")
-	g.wins = [1, 0]
-	var left: int = g.deck.size()
+	check(g.over and d.get_node("End").visible and d.get_node("Hub").face == "next", "duel: an age played to its end")
+	g.sides[0].mana = {"wild": 0, "metal": 1}
+	g.sides[0].had = ["Glass"]
+	g.sides[0].mat = []
 	d.get_node("Hub").pressed.emit("home")
-	check(g.round == 2 and not g.over and g.sides[0].mat.is_empty() and g.wins == [1, 0] and g.deck.size() == left, "duel: the next round on a cleared board, the deck goes on")
+	check(g.age == 2 and not g.over and g.sides[0].mat.is_empty() and Catalog.mat_card(g.river[0]).tier == Duel.TIERS[1], "duel: the next age on a cleared board, tier 2")
+	g.turn = Duel.YOU
+	d._changed()
+	_find_meta(d, "goals:cap").gui_input.emit(_release())
+	todo = app.get_children().filter(func(c): return c is DuelGoal)[0]
+	_find_meta(_find_meta(todo, "goal:Magnet"), "goal:craft:Magnet").gui_input.emit(_release())
+	check(g.sides[0].had.has("Magnet") and g.sides[0].mana.metal == 0 and g.sides[0].mat.is_empty() and not d.my_turn(), "duel: a missed part crafted from the to-do list")
+	d._think.kill()
+	g.sides[0].had += Duel.parts("Robot")
+	g.turn = Duel.YOU
+	d._changed()
+	var stars := int(g.stars[0])
+	_find_meta(d, "goals:cap").gui_input.emit(_release())
+	check(g.sides[0].capped and int(g.stars[0]) == stars + 1 and not d.my_turn(), "duel: every part there, the capstone tapped is finished")
+	d._think.kill()
+	g.age = 3
+	g.stars = [2, 0]
 	g.sides[0].mat = ["Clock"]
 	g.turn = Duel.ROBOT
 	Duel.pass_turn(g)
 	Duel.pass_turn(g)
 	d._changed()
-	check(Duel.done(g) and d.get_node("End/Won").text == "You win!" and d.get_node("Hub").face == "begin", "duel: two rounds won, over")
+	check(Duel.done(g) and d.get_node("End/Won").text == "You win!" and d.get_node("Hub").face == "begin", "duel: the third age over, the most stars win")
 	d.get_node("Hub").pressed.emit("home")
-	check(not d.game.over and d.game.sides[0].mat.is_empty() and not d.get_node("End").visible, "duel: Play Again, a new one")
+	await get_tree().process_frame
+	app.get_children().filter(func(c): return c is MergeList).map(func(c): c.free())
+	check(not d.game.over and d.game.age == 1 and d.game.offer.size() == 3 and d.game.sides[0].mat.is_empty() and not d.get_node("End").visible, "duel: Play Again, a new one")
 	d.get_node("Close").gui_input.emit(_release())
 	await get_tree().process_frame
 	check(not app.get_children().any(func(c): return c is DuelScreen) and app.get_children().any(func(c): return c is WelcomeScreen) and JSON.stringify(Game.state) == run, "duel: ✕, the title screen; the run untouched")

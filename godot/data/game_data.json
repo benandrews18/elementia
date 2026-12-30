@@ -1305,6 +1305,7 @@
  "HELD_PER_MULT": 3,
  "DRAFT_DRAWS": 1,
  "DRAFT_MERGE": {"x": 3, "off": {"caps": ["Robot", "Space Station"], "badges": ["prize_crop", "metal_detector"], "galactic": ["lucky_star"]}},
+ "DUEL": {"caps": ["Coral Reef", "Maglev Train", "Robot", "Ecosystem"], "offer": 3, "stars": [1, 1, 2], "cap_star": 1, "craft": {"MATERIAL": 1, "COMPONENT": 2}},
  "MAT_COLLECTIONS_RAW": [
   {
    "id": "fruits",

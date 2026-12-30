@@ -2521,14 +2521,15 @@ func _race_tests() -> void:
 ## Duel Mode's rules, and robot against robot.
 func _duel_tests() -> void:
 	var g := Duel.fresh()
-	var order: Array = g.deck.duplicate()
-	order.reverse()
-	var all: Array = g.river + order
-	var tiers: Array = all.map(func(n): return Duel.TIERS.find(Catalog.mat_card(n).tier))
-	var sorted := tiers.duplicate()
-	sorted.sort()
-	check(tiers == sorted and tiers[0] == 0 and tiers[-1] == 2 and Duel.fresh().river != g.river, "duel: one deck, tier 1 first, then 2, then 3, shuffled")
+	var ages: Array = [g.river + g.deck] + g.decks
+	check(range(3).all(func(k): return ages[k].all(func(n): return Catalog.mat_card(n).tier == Duel.TIERS[k])) and Duel.fresh().river != g.river, "duel: an age a tier, each shuffled")
+	var all: Array = ages[0] + ages[1] + ages[2]
+	var twos_n: int = ages[1].size()
 	check(g.river.size() == 5 and all.size() == Data.t("MAT_CARDS").filter(func(c): return not Mat.is_capstone(c)).size() and all.all(func(n): return all.count(n) == 1), "duel: every item but the capstones once")
+	check(g.offer.size() == 3 and not Duel.can_finish(g.sides[0]), "duel: 3 capstones to choose from")
+	Duel.choose(g, "Robot")
+	check(g.offer.is_empty() and g.sides[0].cap == "Robot" and g.sides[1].cap in Data.t("DUEL").caps and g.sides[1].cap != "Robot", "duel: chosen, the robot has another")
+	g.sides[1].cap = ""
 	var L := Mat.layout([], Duel.STAGE, Mat.mods(g.sides[0]))
 	check(L.kinds.size() == 8 and L.kinds.all(func(k): return k == "full"), "duel: 8 full slots")
 	g.river = ["Sand", "Limestone", "Wire", "Battery", ""]
@@ -2545,26 +2546,52 @@ func _duel_tests() -> void:
 	Duel.pass_turn(g)
 	check(Duel.can_act(g) and not g.over, "duel: one pass isn't the end")
 	Duel.pass_turn(g)
-	check(g.over and not Duel.take(g, 2) and g.wins == [1, 0] and not Duel.done(g), "duel: two passes in a row end the round, the higher score wins it")
-	g.deck = ["Car"]
+	check(g.over and not Duel.take(g, 2) and g.stars == [1, 0] and not Duel.done(g), "duel: two passes in a row end the age, the higher score wins its star")
 	g.sides[0].mat = ["Light Bulb", "Rocket"]
 	g.sides[0].mana = {"wild": 1, "reactive": 1}
-	var river: Array = g.river.duplicate()
-	Duel.next_round(g)
-	check(g.round == 2 and g.turn == Duel.ROBOT and not g.over and g.sides.all(func(x): return x.mat.is_empty()) and g.wins == [1, 0], "duel: the next round, the displays cleared, the other starts")
-	check(g.river == river and g.deck == ["Car"], "duel: the river and the deck go on")
+	Duel.next_age(g)
+	check(g.age == 2 and g.turn == Duel.ROBOT and not g.over and g.sides.all(func(x): return x.mat.is_empty()) and g.stars == [1, 0] and g.sides[0].cap == "Robot", "duel: the next age, the displays cleared, the other starts")
+	check((g.river + g.deck).size() == twos_n and Catalog.mat_card(g.river[0]).tier == Duel.TIERS[1] and g.decks.size() == 1, "duel: tier 2 from its first card")
 	check(g.sides[0].mana == {"wild": 1, "reactive": 3, "metal": 1} and g.sides[1].mana == {"wild": 0}, "duel: every element is carried over, the display's added")
 	Duel.pass_turn(g)
 	Duel.pass_turn(g)
-	check(g.over and g.wins == [1, 0] and not Duel.done(g), "duel: a tie is nobody's round")
-	g.deck = []
-	check(Duel.done(g) and Duel.champion(g) == Duel.YOU, "duel: the deck used up, the most rounds win")
-	g.deck = ["Car"]
-	Duel.next_round(g)
-	g.sides[0].mat = ["Clock"]
+	check(g.over and g.stars == [1, 0] and not Duel.done(g) and g.last == -1, "duel: a tie is nobody's age")
+	Duel.next_age(g)
+	g.sides[1].mat = ["Clock"]
+	g.stars = [2, 0]
 	Duel.pass_turn(g)
 	Duel.pass_turn(g)
-	check(Duel.done(g) and g.wins == [2, 0], "duel: two rounds win it")
+	check(Duel.done(g) and g.stars == [2, 2] and Duel.champion(g) == Duel.ROBOT, "duel: the last age gives 2, and settles as many stars each")
+	g.stars[0] = 3
+	check(Duel.champion(g) == Duel.YOU, "duel: the most stars win")
+	# Crafting: an item of an earlier age, for carried elements.
+	g = Duel.fresh()
+	Duel.choose(g, "Robot")
+	g.sides[0].mana = {"wild": 1, "metal": 2, "earth": 1}
+	check(not Duel.can_craft(g, "Clay"), "duel: no crafting in the first age")
+	Duel.next_age(g)
+	g.turn = Duel.YOU
+	check(Duel.price("Clay") == ["any"] and Duel.pay(g.sides[0], "Clay") == ["metal"] and not Duel.can_craft(g, "Light Bulb"), "duel: tier 1 for 1 of any, a wild one last; none of its own age")
+	check(Duel.craft(g, "Clay") and g.sides[0].had == ["Clay"] and g.sides[0].mat.is_empty() and g.sides[0].mana == {"wild": 1, "metal": 1, "earth": 1} and g.turn == Duel.ROBOT, "duel: crafted into the inventory alone, the whole turn")
+	Duel.next_age(g)
+	check(Duel.price("Light Bulb") == ["reactive", "any"] and Duel.pay(g.sides[0], "Light Bulb").has("wild") and Duel.pay(g.sides[1], "Light Bulb").is_empty(), "duel: tier 2 for its own and any other")
+	g.turn = Duel.YOU
+	check(not Duel.can_craft(g, "Clay") and Duel.can_craft(g, "Light Bulb"), "duel: not what's there already")
+	# The goals.
+	var me: Dictionary = g.sides[0]
+	var want := Duel.wants(me)
+	check(want["Computer"] == [1, "Robot"] and want["Microchip"][0] == 2 and not want.has("Clay"), "duel: what a capstone still wants, down to its parts' parts")
+	me.pin = "Museum"
+	check(Duel.wants(me)["Museum"] == [1, "Museum"], "duel: a pinned item too")
+	me.had = Duel.parts("Robot") + ["Sand", "Limestone", "Wire", "Battery"]
+	var rows := Duel.choices(me)
+	check(rows[0].name == "Robot" and Duel.merge(g, "Robot") and me.capped and g.stars[0] == 1 and me.mat.is_empty() and g.turn == Duel.ROBOT, "duel: the capstone finished, a star, no place taken")
+	check(not Duel.can_finish(me) and Duel.wants(me).values().all(func(v): return v[1] == "Museum"), "duel: once")
+	me.pin = "Clock"
+	g.turn = Duel.YOU
+	me.had += ["Glass"]
+	check(Duel.choices(me)[0].name == "Clock" and Duel.merge(g, "Clock") and me.pin == "", "duel: what a goal wants is listed first; made, the pin goes")
+	check(Data.t("DUEL").caps.all(func(n): return Duel.parts(n).size() >= 4), "duel: its capstones are there")
 	# Breaking down: a wild element, spent on what's missing; the others aren't.
 	g = Duel.fresh()
 	g.river = ["Sand", "Light Bulb", "Pretzel", "Car", "Wire"]
@@ -2591,9 +2618,9 @@ func _duel_tests() -> void:
 	check(g.sides[0].had == ["Sand", "Limestone", "Glass"] and g.sides[1].had == [], "duel: played or made, it's in the inventory, each player's own")
 	Duel.pass_turn(g)
 	Duel.pass_turn(g)
-	Duel.next_round(g)
+	Duel.next_age(g)
 	g.turn = Duel.YOU
-	check(g.sides[0].had.size() == 3 and DraftMerge.options(g.sides[0]).is_empty(), "duel: kept for the next round, what's there isn't made again")
+	check(g.sides[0].had.size() == 3 and DraftMerge.options(g.sides[0]).is_empty(), "duel: kept for the next age, what's there isn't made again")
 	g.sides[0].had += ["Wire", "Battery"]
 	check(Duel.merge(g, "Clock") and g.sides[0].mat == ["Clock"] and g.sides[0].had.has("Wire") and g.sides[0].had.has("Clock"), "duel: made of inventory cards alone, they stay there")
 	g.turn = Duel.YOU
@@ -2612,18 +2639,26 @@ func _duel_tests() -> void:
 	var s: Dictionary = Duel.fresh().sides[1]
 	s.draft.merges = [{"item": "Glass", "parts": ["Sand"], "was": [], "plays": 0}, {"item": "Clock", "parts": ["Glass"], "was": [], "plays": 0}, {"item": "Glass", "parts": ["Limestone"], "was": [], "plays": 0}]
 	check(DraftMerge.made(s) == ["Clock", "Glass"], "merge: made twice, the second counts")
-	for n in 10:
+	for n in 4:
 		g = Duel.fresh()
-		var steps := 0
-		while not g.over and steps < 400:
-			steps += 1
-			var step := Duel.robot_step(g)
-			if step.has("merge"):
-				check(Duel.merge(g, step.merge), "duel: the robot's merge is allowed")
-			elif step.has("take"):
-				check(Duel.take(g, step.take), "duel: the robot's card is allowed")
-			elif step.has("break"):
-				check(Duel.break_down(g, step.break), "duel: the robot's break is allowed")
-			else:
-				Duel.pass_turn(g)
-		check(g.over and g.sides.all(func(x): return Mat.fits(Mat.on_mat(x), Duel.STAGE, Mat.mods(x)) and x.mat.size() >= 4), "duel: a round ends, both displays filled, nothing over")
+		Duel.choose(g, g.offer[0])
+		while true:
+			var steps := 0
+			while not g.over and steps < 400:
+				steps += 1
+				var step := Duel.robot_step(g)
+				if step.has("merge"):
+					check(Duel.merge(g, step.merge), "duel: the robot's merge is allowed")
+				elif step.has("take"):
+					check(Duel.take(g, step.take), "duel: the robot's card is allowed")
+				elif step.has("craft"):
+					check(Duel.craft(g, step.craft), "duel: the robot's craft is allowed")
+				elif step.has("break"):
+					check(Duel.break_down(g, step.break), "duel: the robot's break is allowed")
+				else:
+					Duel.pass_turn(g)
+			check(g.over and g.sides.all(func(x): return Mat.fits(Mat.on_mat(x), Duel.STAGE, Mat.mods(x)) and x.mat.size() >= 4), "duel: an age ends, both displays filled, nothing over")
+			if Duel.done(g):
+				break
+			Duel.next_age(g)
+		check(int(g.age) == 3 and int(g.stars[0]) + int(g.stars[1]) >= 3, "duel: all 3 ages played")

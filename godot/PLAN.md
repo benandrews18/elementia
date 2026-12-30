@@ -97,10 +97,10 @@ Crafting and upgrading felt really good. Part merging: eager to play-test it, no
 (the user). Rules: MECHANICS.md "F18". To settle from the runs: the x3, whether the capstone's own gold stays, Robot and Space Station.
 Runs share by their Run Code; the log has every "merge" and "unmerge".
 
-**A2. Duel Mode** (built 2026-12-29, waits for the user's play-test; "Merge Duel" until that evening). Rules: MECHANICS.md "F19". Measured as it is
-now (12 robot duels): 10 / 9 / 10 merges in rounds 1 / 2 / 3 (3 / 1 / 0 before the inventory), 38 / 27 / 27 turns, every display full. Only 3 of 12
-duels went to a third round and 28 to 54 cards were left, so tier 3 comes from merging and hardly ever from the river (under 1 card in round 3). If
-the user misses the big cards in the river: a shorter deck, with some of each tier (proposed).
+**A2. Duel Mode** (built 2026-12-29, waits for the user's play-test; "Merge Duel" until that evening). Rules: MECHANICS.md "F19". Ages,
+capstones, crafting and stars since 2026-12-30. Measured then (12 robot duels): 13 of 24 capstones finished, about half of them in age 2; 38 / 31 / 24
+turns in ages 1 / 2 / 3; 4 crafts a duel; the robots end with about 10 elements unspent, so crafting may be too cheap. To settle by play: the prices,
+the other four capstones, age 2 with no elements for who merged nothing in age 1.
 Researched 2026-12-29 (Splendor, Splendor Duel, Jaipur, Gwent, 7 Wonders Duel, Super Auto Pets, Cascadia, Stacklands), not built: holding a river
 card for later, a robot that blocks, one last turn for the other player once a display is full.
 
@@ -277,6 +277,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-30 (the user): Duel Mode has **3 ages** (tier 1, 2, 3), always all played, a **capstone goal** chosen from 3, **crafting** of earlier ages' items for elements, and **stars** (1, 1, 2, capstone 1). The **deck is never trimmed** to what capstones need: other big items stay a way to win. Replaces the one continuous deck and best of 3.
 - 2026-12-29 (the user): Duel Mode follows **Draft & Craft's whole UI system and theme** (hub, mat, element strip, deck list for the inventory).
 - 2026-12-29 (the user): Merge Duel is called **Duel Mode**. Each player has an **inventory** of every card played or made, for the whole duel: not playable, but parts for any later item.
 - 2026-12-29 (the user): the **Unknown Element's icon is the colour wheel** (`suitdisc:any`) everywhere, no longer the "?" square; the same picture as a price of any colour. `assets/icons/v2/unknown.png` is no longer used.
@@ -549,6 +550,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-30: Duel Mode's ages, goals, crafting and stars (`DUEL` in game_data.json, `Duel.next_age`, `wants`, `craft`, `choices`; `DuelGoal`; `MergeList`'s goal marks and More).
 - 2026-12-29: Duel Mode's screen on Draft & Craft's hub (`HubBar.DUEL`), the inventory in its deck's rows (`StationScreen.wide_row(..., s)`).
 - 2026-12-29: Duel Mode's inventory (`side.had`, read by `DraftMerge.options`); the merge list scrolls.
 - 2026-12-29: the colour wheel for the Unknown Element (`LockInReward.unknown_square`, `StationScreen.unknown_ring`).

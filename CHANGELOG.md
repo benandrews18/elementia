@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-30
+
+- Duel Mode now has 3 ages, and you always play all of them: tier 1 cards, then tier 2, then tier 3.
+- Pick a capstone when you start. Its parts are along the top and get ticked off as you collect them; tap it to see what's still missing. You can pin one more item beside it.
+- Missed a card? In a later age you can craft it for elements, from the to-do list.
+- Win stars: 1 each for ages 1 and 2, 2 for age 3, and 1 for finishing your capstone. The most stars wins.
+- The merge list shows what leads to your goals first.
+
 ## 2026-12-29
 
 - Unknown Elements have a new icon everywhere: a colour wheel instead of the question mark.

@@ -42,7 +42,7 @@ Rules, then Classic).
 - **Merge Mode** (`core/draft/draft_merge.gd`, MECHANICS.md "F18"): a test on Draft & Craft
   (`s.mode` is "draft" too): parts on the display merge into their item; no silver or gold cards.
 - **Duel Mode** (`core/duel.gd`, `ui/screens/duel.gd`, MECHANICS.md "F19"): a test, not a run: the player against a robot,
-  a display each, 5 shared cards. Kept in `Progress.prefs.duel`; `Game.state` is never touched.
+  a display each, 5 shared cards, 3 ages, a capstone to finish. Kept in `Progress.prefs.duel`; `Game.state` is never touched.
 - Tutorials: **Quick Rules** (the first New Game, and How to Play), the
   Guided Tutorial (Professor Mouse; out of the menus), later-play 💡 hints.
   Leaving to the title screen (Settings' Home) keeps the run saved.
