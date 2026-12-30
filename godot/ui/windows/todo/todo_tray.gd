@@ -37,8 +37,15 @@ static func make() -> TodoTray:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	$Scrim.gui_input.connect(func(ev): if Tap.tap(ev) and App.current: App.current.close_panel())
-	var t = Game.ctx.get("tracked")
+	$Scrim.gui_input.connect(func(ev): if Tap.tap(ev):
+		if RefTree.duel:
+			RefTree.duel.close_panel()
+		elif App.current:
+			App.current.close_panel())
+	if RefTree.duel:
+		RefTree.duel.changed.connect(_redraw)
+		$Tray/Scroll/List/Pinned.text = RefTree.duel.list_title()
+	var t = RefTree.tracked()
 	if t:  # the leading quest's breakdown open down to the tracked item (or to the shop's 🔍 tap); the details panel only on a tap (the user, 2026-11-26)
 		_open_to(lead(), focus if focus != "" else t)
 	tree_exiting.connect(func(): focus = "")
@@ -52,7 +59,7 @@ func _ready() -> void:
 ## The quest holding the tracked item: the pinned item worth the most
 ## points that still needs it, else the tracked item itself ("" untracked).
 static func lead() -> String:
-	var t = Game.ctx.get("tracked")
+	var t = RefTree.tracked()
 	if t == null:
 		return ""
 	var best: String = t
@@ -81,9 +88,9 @@ func _redraw() -> void:
 	var keep := _scroll.scroll_vertical
 	for c in _list.get_children():
 		c.queue_free()
-	if detail != "" and not Progress.is_pinned(detail):
+	if detail != "" and not RefTree.pins().has(detail):
 		detail = ""
-	var names: Array = Progress.prefs.pinnedItems.filter(func(n): return Catalog.entry(n) != null)
+	var names: Array = RefTree.pins().filter(func(n): return Catalog.entry(n) != null)
 	# Only as wide as its rows, the pins just clear of the longest name (the
 	# user, 2026-11-26): the screen behind shows beside it.
 	# A tablet: the list and the details each take half (the user, 2026-12-04).
@@ -94,7 +101,7 @@ func _redraw() -> void:
 	# winnable): craftable now, then the most parts owned, then points; the
 	# tracked item always on top, the quest holding it next.
 	names = Util.stable_sort(names, func(a, b): return _closeness(b) - _closeness(a))
-	for top in [lead(), Game.ctx.get("tracked")]:
+	for top in [lead(), RefTree.tracked()]:
 		if top != null and names.has(top):
 			names.erase(top)
 			names.push_front(top)
@@ -106,11 +113,15 @@ func _redraw() -> void:
 	$Tray/Scroll/List/Head.size.x = _scroll.size.x  # the title's darker band (the user, 2026-11-26)
 	if not names.is_empty():
 		y += 26 + 24  # the title on its band
-		var hint = Game.todo_hint() if hint_open else null
-		_hint_name = hint.name if hint != null else ""
-		y = _hint_button(y) + 10
-		if hint_open:
-			y = _hint_card(hint, y, w) + 16
+		if RefTree.duel:
+			if RefTree.duel.can_pin():
+				y = _pill(y, "📌", "Pin an Item", func(): RefTree.duel.open("inv")) + 10
+		else:
+			var hint = Game.todo_hint() if hint_open else null
+			_hint_name = hint.name if hint != null else ""
+			y = _hint_button(y) + 10
+			if hint_open:
+				y = _hint_card(hint, y, w) + 16
 		y += 4
 		for n in names:
 			y = _row(Catalog.entry(n), y, _scroll.size.x)
@@ -162,7 +173,9 @@ func _name_px(name: String) -> int:
 
 func _sub_text(e: Dictionary) -> String:
 	var pc := RefTree.parts(e)
-	return "crafted" if Catalog.owns(Game.state, e.name) else "%d/%d parts" % [pc.x, pc.y]  # no points (the user, 2026-11-26)
+	if pc.y == 0:
+		return ""
+	return "crafted" if Catalog.owns(RefTree.run(), e.name) else "%d/%d parts" % [pc.x, pc.y]  # no points (the user, 2026-11-26)
 
 
 func _list_width(names: Array) -> float:
@@ -192,23 +205,28 @@ func _toggle(path: String) -> void:
 ## "Get a Hint" / "Hide Hint"; opening it opens every breakdown down to the
 ## suggestion.
 func _hint_button(y: float) -> float:
-	var text := "Hide Hint" if hint_open else "Get a Hint"
+	return _pill(y, Data.t("ITEM_EMOJI")["Light Bulb"], "Hide Hint" if hint_open else "Get a Hint", func():
+		hint_open = not hint_open
+		if hint_open:
+			_open_hint_paths()
+		_redraw())
+
+
+## A small button over the rows; returns its bottom.
+func _pill(y: float, emoji: String, text: String, act: Callable) -> float:
 	var b := Panel.new()
+	b.set_meta("cmp", "todo:pill")
 	b.add_theme_stylebox_override("panel", Tok.box(Color(0, 0, 0, 0.08), 16))
 	var tw := Tok.font(800).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	b.size = Vector2(tw + 26 + 28, 32)
 	b.position = Vector2(20, y)
-	var ic := Tok.icon(Data.t("ITEM_EMOJI")["Light Bulb"], 15)
+	var ic := Tok.icon(emoji, 15)
 	ic.position = Vector2(16, 8.5)
 	b.add_child(ic)
 	var l := Tok.label(text, 13, Tok.PARCH_TEXT, 800)
 	l.position = Vector2(36, 6)
 	b.add_child(l)
-	b.gui_input.connect(func(ev): if Tap.tap(ev):
-		hint_open = not hint_open
-		if hint_open:
-			_open_hint_paths()
-		_redraw())
+	b.gui_input.connect(func(ev): if Tap.tap(ev): act.call())
 	_list.add_child(b)
 	return y + 32
 
@@ -319,7 +337,7 @@ func _icon_line(card: Control, emoji: String, text: String, ly: float, w: float,
 ## tracked item is it or in it), name, points and parts owned, its 📌. A tap
 ## shows it in the details panel. Returns its bottom.
 func _row(e: Dictionary, y: float, w: float) -> float:
-	var owned := Catalog.owns(Game.state, e.name)
+	var owned := Catalog.owns(RefTree.run(), e.name)
 	var row := Control.new()
 	row.position = Vector2(0, y)
 	row.size = Vector2(w, ROW_H)
@@ -359,7 +377,8 @@ func _row(e: Dictionary, y: float, w: float) -> float:
 	# 🔍 Track and 📌 (drop it from the list), as buttons (the user, 2026-11-26)
 	var pin := _button("📌", true, Vector2(w - 14 - BTN, (ROW_H - BTN) / 2), "todo:pin:" + e.name, func(): App.pin(e.name))
 	row.add_child(pin)
-	if not owned and not QuickRules.no_track():
+	pin.visible = RefTree.duel == null or RefTree.duel.can_unpin(e.name)
+	if not owned and not RefTree.no_track():
 		var on: bool = Game.ctx.get("tracked") == e.name
 		row.add_child(_button("🔍", on, pin.position - Vector2(BTN + 8, 0), "todo:rowtrack:" + e.name,
 			func():
@@ -437,10 +456,10 @@ func _details() -> void:
 	body.mouse_filter = MOUSE_FILTER_PASS
 	scroll.add_child(body)
 	var dy := _details_head(body, e, dw)
-	if Game.ctx.get("tracked") == null and not QuickRules.no_track():  # a nudge, not a pick
+	if Game.ctx.get("tracked") == null and not RefTree.no_track():  # a nudge, not a pick
 		body.add_child(_track_tip(Vector2(62, 103 + dy)))
 	var tree := RefTree.new(RefTree.FLAT.merged({"ink": Tok.PARCH_INK, "dim": Tok.PARCH_NOTE, "have_ink": Color("#2e8b4f"), "rule": Color(0, 0, 0, 0.14)}, true), _toggle)
-	tree.hint_name = _hint_name if hint_open else focus
+	tree.hint_name = "" if RefTree.duel else _hint_name if hint_open else focus
 	var y := tree.nodes(body, RefTree.components(e), "ref/" + e.name, {e.name: true}, Vector2(8, 122 + dy), dw - 16)
 	body.custom_minimum_size = Vector2(dw, y + 24)
 	scroll.set_deferred("scroll_vertical", _detail_keep)
@@ -490,7 +509,7 @@ func _details_head(body: Control, e: Dictionary, dw: float) -> float:
 		bar.add_child(fill)
 	body.add_child(bar)
 	var sy := 80.0  # where it's made: a line each (the user, 2026-11-26: Tools is at several)
-	for st in Data.t("ENTRIES").filter(func(x): return x.name == e.name).map(func(x): return x.station):
+	for st in Data.t("ENTRIES").filter(func(x): return x.name == e.name and RefTree.duel == null).map(func(x): return x.station):
 		var sic := Tok.icon(Catalog.station(st).emoji, 14)
 		sic.position = Vector2(68, sy)
 		body.add_child(sic)

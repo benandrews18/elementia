@@ -25,12 +25,12 @@ static func make() -> RefRow:
 func fill(e: Dictionary, w: float, open: bool, tree: RefTree) -> float:
 	item = e.name
 	size.x = w
-	var owned := Catalog.owns(Game.state, e.name)
+	var owned := Catalog.owns(RefTree.run(), e.name)
 	if owned:
 		add_theme_stylebox_override("panel", owned_style)
 	$Icon.texture = Data.icon(e.emoji)
 	$Icon.material = Tok.outline(62)
-	for su in DraftPay.cap_suits(Game.state, e.name) if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(e.name, []):  # the suit discs (the user, 2026-11-28)
+	for su in RefTree.suits(e.name):  # the suit discs (the user, 2026-11-28)
 		var g := Tok.icon("suitdisc:" + su, 20)
 		g.custom_minimum_size = g.size
 		$Suits.add_child(g)
@@ -46,14 +46,14 @@ func fill(e: Dictionary, w: float, open: bool, tree: RefTree) -> float:
 	var parts := MatInventory.row_parts(e.name, Vector2(92, 41), w - 92 - 18)
 	add_child(parts)
 	$Pts/Row/Num.text = str(int(e.points))
-	for st in _homes(e.name):
+	for st in _homes(e.name) if RefTree.duel == null else []:
 		$Where.add_child(Tok.icon(Catalog.station(st).emoji, 20))
 	$Expand/Label.text = "Collapse" if open else "Expand"  # short words (the user, 2026-12-19; was "Full breakdown")
 	var arrow := RefTree.arrow(open, Color("#ffebb3"))
 	arrow.scale = Vector2(0.7, 0.7)
 	arrow.position = Vector2(0, 6.5)
 	$Expand/Arrow.add_child(arrow)
-	var pinned := Progress.is_pinned(e.name)
+	var pinned := RefTree.pins().has(e.name)
 	$Pin.add_theme_stylebox_override("panel", pin_on if pinned else pin_off)
 	$Pin.modulate.a = 1.0 if pinned else 0.5
 	$Pin/Icon.material = null if pinned else Tok.grey()

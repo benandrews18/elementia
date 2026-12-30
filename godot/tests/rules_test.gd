@@ -2580,6 +2580,9 @@ func _duel_tests() -> void:
 	# The goals.
 	var me: Dictionary = g.sides[0]
 	var want := Duel.wants(me)
+	var late := {"age": 2, "sides": [me, me]}
+	var gone := Duel.missed(late, 0)
+	check(gone.all(func(n): return Catalog.mat_card(n).tier == Duel.TIERS[0] and not me.had.has(n)) and want.has(gone[0]) and Duel.missed({"age": 1, "sides": [me, me]}, 0).is_empty(), "duel: the missed items are the earlier ages', what the goals want first")
 	check(want["Computer"] == [1, "Robot"] and want["Microchip"][0] == 2 and not want.has("Clay"), "duel: what a capstone still wants, down to its parts' parts")
 	me.pin = "Museum"
 	check(Duel.wants(me)["Museum"] == [1, "Museum"], "duel: a pinned item too")

@@ -378,7 +378,7 @@ func show_welcome() -> void:
 
 ## An item's card, big (a tap on an item anywhere: CardPop).
 func show_card(name: String) -> void:
-	if Catalog.entry(name) == null:
+	if Catalog.entry(name) == null or RefTree.duel:  # the full card is the run's
 		return
 	for c in get_children():
 		if c is CardPop and is_instance_valid(c._bench) and not c.is_queued_for_deletion():  # a part tapped on its bench
@@ -598,6 +598,9 @@ func local_rect(r: Rect2) -> Rect2:
 
 
 static func pin(name: String, from := Rect2()) -> void:
+	if RefTree.duel:
+		RefTree.duel.pin(name)
+		return
 	var was := Progress.is_pinned(name)
 	Game.toggle_pin(name)
 	if was or current == null:

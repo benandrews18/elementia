@@ -570,21 +570,35 @@ func _duel(app: App) -> void:
 	var list: MergeList = app.get_children().filter(func(c): return c is MergeList)[0]
 	_find_meta(list, "merge:Glass").gui_input.emit(_release())
 	check(g.sides[0].mat == ["Glass"] and not d.my_turn(), "duel: merged, that was the turn")
-	_find_meta(d, "goals:cap").gui_input.emit(_release())
-	var todo: DuelGoal = app.get_children().filter(func(c): return c is DuelGoal)[0]
-	_find_meta(todo, "goal:Light Bulb").gui_input.emit(_release())
-	check(_find_meta(todo, "goal:Wire") != null and _find_meta(todo, "goal:craft:Wire") == null, "duel: the capstone's to-do list opens to a part's parts; no crafting in age 1")
-	todo.free()
-	_find_meta(d, "goals:add").gui_input.emit(_release())
-	var pins: Control = app.get_children().filter(func(c): return c is ParchDialog)[0]
-	_find_meta(pins, "pin:Museum").gui_input.emit(_release())
-	check(g.sides[0].pin == "Museum" and _find_meta(d, "goals:pin") != null, "duel: an item pinned")
+	var pins := JSON.stringify(Progress.prefs.pinnedItems)
+	d.get_node("Hub").pressed.emit("jobs")
+	var todo: TodoTray = d.get_children().filter(func(c): return c is TodoTray)[0]
+	check(_find_meta(todo, "todo:quest:Robot") != null and _find_meta(todo, "todo:row:Computer") != null and _find_meta(todo, "todo:bar:0/5") != null, "duel: Classic's To-Do List, open on the capstone's parts")
+	_find_meta(todo, "todo:row:Computer").gui_input.emit(_release())
+	check(_find_meta(todo, "todo:row:Battery") != null and not _find_meta(todo, "todo:track:Battery").visible, "duel: a part opens to its own, nothing to track")
+	_find_meta(todo, "todo:pill").gui_input.emit(_release())
+	await get_tree().process_frame
+	var items: ItemsScreen = d.get_children().filter(func(c): return c is ItemsScreen)[0]
+	items.flush()
+	check(_find_meta(items, "duel:missed") == null and not items._order.any(func(o): return o[0].name == "Homestead") and items._order[0][0].name == "Robot", "duel: Pin an Item opens Items; nothing to craft in age 1, no other capstones")
+	App.pin("Museum")
+	check(g.sides[0].pin == "Museum" and items._order[1][0].name in ["Museum", "Robot"] and items._order[1][1] and JSON.stringify(Progress.prefs.pinnedItems) == pins, "duel: an item pinned, the run's pins as they were")
+	App.pin("Robot")
+	App.current.show_card("Museum")
+	check(g.sides[0].cap == "Robot" and g.sides[0].pin == "Museum" and not app.get_children().any(func(c): return c is CardPop), "duel: the capstone stays pinned, no card of the run opens")
+	d.get_node("Hub").pressed.emit("home")
+	check(RefTree.duel == null and d.get_node("Hub").face != "close", "duel: Close, the lists are the run's again")
+	g.turn = Duel.ROBOT
+	d._changed()
 	d.get_node("Hub").pressed.emit("home")
 	check(g.passes == 0, "duel: the hub's middle button is out in the robot's turn")
 	d.get_node("Hub").pressed.emit("inv")
-	var bag: Control = d.get_node("Bag")
+	items = d.get_children().filter(func(c): return c is ItemsScreen and not c.is_queued_for_deletion())[0]
+	_find_meta(items, "duel:inventory").gui_input.emit(_release())
+	var bag: Control = items
 	check(["Sand", "Limestone", "Glass"].all(func(n): return _find_meta(bag, "had:" + n) != null), "duel: the inventory shows what was played and made")
 	d.get_node("Hub").pressed.emit("home")
+	ItemsScreen.crafted = false
 	check(not bag.visible and g.passes == 0, "duel: Close, back to the displays")
 	await _until(func(): return d.my_turn())
 	d._leave()
@@ -592,7 +606,10 @@ func _duel(app: App) -> void:
 	Progress.prefs.duel = JSON.parse_string(JSON.stringify(Progress.prefs.duel))  # a relaunch
 	d = DuelScreen.show_on(app)
 	g = d.game
-	check(g.sides[0].mat == ["Glass"] and d.my_turn(), "duel: left and picked again, it goes on")
+	await get_tree().process_frame
+	var ask: Array = app.get_children().filter(func(c): return c is ConfirmDialog)
+	check(g.sides[0].mat == ["Glass"] and d.my_turn() and ask.size() == 1 and ask[0].on_no == d.restart, "duel: left and picked again, it goes on, or a new one")
+	ask.map(func(c): c.free())
 	for i in 200:
 		if not await _until(func(): return d.my_turn() or g.over) or g.over:
 			break
@@ -609,17 +626,22 @@ func _duel(app: App) -> void:
 	check(g.age == 2 and not g.over and g.sides[0].mat.is_empty() and Catalog.mat_card(g.river[0]).tier == Duel.TIERS[1], "duel: the next age on a cleared board, tier 2")
 	g.turn = Duel.YOU
 	d._changed()
-	_find_meta(d, "goals:cap").gui_input.emit(_release())
-	todo = app.get_children().filter(func(c): return c is DuelGoal)[0]
-	_find_meta(_find_meta(todo, "goal:Magnet"), "goal:craft:Magnet").gui_input.emit(_release())
-	check(g.sides[0].had.has("Magnet") and g.sides[0].mana.metal == 0 and g.sides[0].mat.is_empty() and not d.my_turn(), "duel: a missed part crafted from the to-do list")
+	d.get_node("Hub").pressed.emit("inv")
+	items = d.get_children().filter(func(c): return c is ItemsScreen and not c.is_queued_for_deletion())[0]
+	items.flush()
+	check(_find_meta(_find_meta(items, "missed:Water"), "craft:Water") != null and _find_meta(items, "missed:Glass") == null, "duel: Items has a bench for each missed item")
+	check(_find_meta(items, "duel:stock") != null, "duel: Items shows the elements there are to spend")
+	_find_meta(_find_meta(items, "missed:Magnet"), "craft:Magnet").gui_input.emit(_release())
+	check(g.sides[0].had.has("Magnet") and g.sides[0].mana.metal == 0 and g.sides[0].mat.is_empty() and not d.my_turn() and RefTree.duel == null, "duel: a missed part crafted there, back to the displays")
 	d._think.kill()
 	g.sides[0].had += Duel.parts("Robot")
 	g.turn = Duel.YOU
 	d._changed()
 	var stars := int(g.stars[0])
-	_find_meta(d, "goals:cap").gui_input.emit(_release())
-	check(g.sides[0].capped and int(g.stars[0]) == stars + 1 and not d.my_turn(), "duel: every part there, the capstone tapped is finished")
+	check(d.get_node("Hub").button("codex").has_node("Glow"), "duel: every part there, Merge glows")
+	d.get_node("Hub").pressed.emit("codex")
+	_find_meta(app.get_children().filter(func(c): return c is MergeList)[0], "merge:Robot").gui_input.emit(_release())
+	check(g.sides[0].capped and int(g.stars[0]) == stars + 1 and not d.my_turn(), "duel: the capstone finished from the merge list")
 	d._think.kill()
 	g.age = 3
 	g.stars = [2, 0]

@@ -24,6 +24,7 @@ var on_craft: Callable
 var on_pin: Callable
 var price = null  # Draft & Craft's, {suit: n} (DraftPay): set, it's a card crafted into the deck, one owned upgraded
 var hub_craft := false
+var blocked := false  # not now, whatever is held (Duel Mode: the robot's turn)
 var can := false  # it can be crafted now
 var _room := 0.0  # where the name's line and the recipe end
 var plain := false  # the Inventory's row: no have/missing marks
@@ -41,12 +42,12 @@ static func make(e: Dictionary, width: float, craft: Callable, pin: Callable, pl
 
 
 func _ready() -> void:
-	var s := Game.state
+	var s := RefTree.run()
 	var e := entry
 	var draft: bool = price != null
 	var owned: bool = s.items.has(e.name) and not draft
 	var lacks: Array = DraftPay.lacks(s, price) if draft else []
-	can = lacks.is_empty() if draft else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
+	can = lacks.is_empty() and not blocked if draft else not owned and Catalog.can_craft(s, e) and Game.suit_cost_payable(e.name)
 	set_meta("cmp", "row:" + e.name)
 	if owned:
 		$IconBox.modulate.a = 0.62
@@ -70,6 +71,9 @@ func _ready() -> void:
 	name_l.text = e.name
 	# Suit-cost badges after the name: lit while the surplus covers them.
 	var x := name_l.position.x + name_l.get_theme_font("font").get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_l.get_theme_font_size("font_size")).x + 12
+	var bare: bool = draft and e.reqs.is_empty()  # only a price: in the recipe's place
+	if bare:
+		x = left
 	var x0 := x
 	var reserved: Dictionary = Catalog.needs_of(e.reqs).els
 	var seen := {}
@@ -85,7 +89,7 @@ func _ready() -> void:
 		var lit: bool = not lacks.has(su) if draft else owned or Game.suit_surplus(su, reserved) > k
 		var b := Panel.new()
 		b.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		b.position = Vector2(x, 6)
+		b.position = Vector2(x, 46 if bare else 6)
 		b.size = Vector2(28, 28)
 		b.mouse_filter = MOUSE_FILTER_IGNORE
 		b.set_meta("cmp", "row:cost:" + su)
@@ -192,7 +196,7 @@ func _tax_anchor(btn: Control) -> Rect2:
 ## where you're short (a tap opens Convert on it), shrunk to fit beside Craft.
 const ROW_OF := 8
 func _recipe_rows(els: Array, n: Dictionary, at: Vector2) -> void:
-	var s := Game.state
+	var s := RefTree.run()
 	var px := 12
 	var cw := 24.0
 	var ch := 19.0
@@ -232,7 +236,7 @@ func _opens_card(c: Control, item: String) -> void:
 
 func _recipe(at: Vector2) -> void:
 	var e := entry
-	var s := Game.state
+	var s := RefTree.run()
 	var n := Catalog.needs_of(e.reqs)
 	var seen := {}
 	var toks := []

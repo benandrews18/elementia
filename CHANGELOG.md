@@ -3,8 +3,8 @@
 ## 2026-12-30
 
 - Duel Mode now has 3 ages, and you always play all of them: tier 1 cards, then tier 2, then tier 3.
-- Pick a capstone when you start. Its parts are along the top and get ticked off as you collect them; tap it to see what's still missing. You can pin one more item beside it.
-- Missed a card? In a later age you can craft it for elements, from the to-do list.
+- Pick a capstone when you start. The To-Do List shows its parts, ticked off as you collect them, and what each missing one is made of. Pin one more item on the Items screen to see its parts too.
+- Missed a card? In a later age you can craft it for elements, on the Items screen. Your inventory is there too.
 - Win stars: 1 each for ages 1 and 2, 2 for age 3, and 1 for finishing your capstone. The most stars wins.
 - The merge list shows what leads to your goals first.
 

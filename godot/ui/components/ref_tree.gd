@@ -33,6 +33,8 @@ const DARK := {
 	"pin": Color("#163544"), "pin_line": Color("#2a5a72"), "pin_on": Color("#3a2e14"), "pin_on_line": Color("#e2b25a"), "pin_off_alpha": 0.5,
 }
 
+static var duel: DuelScreen  # its To-Do List or Items is open: the lists show a side's items and goals, not the run's
+
 var look: Dictionary
 var on_toggle: Callable  # path: an item row was tapped
 var hint_name := ""  # the To-Do hint's suggestion, outlined in green
@@ -41,6 +43,31 @@ var hint_name := ""  # the To-Do hint's suggestion, outlined in green
 func _init(l: Dictionary, toggle: Callable) -> void:
 	look = l
 	on_toggle = toggle
+
+
+## Whose items the lists show.
+static func run() -> Dictionary:
+	return duel.shown() if duel else Game.state
+
+
+static func pins() -> Array:
+	return duel.goals() if duel else Progress.prefs.pinnedItems
+
+
+static func tracked() -> Variant:
+	return null if duel else Game.ctx.get("tracked")
+
+
+static func no_track() -> bool:
+	return duel != null or QuickRules.no_track()
+
+
+## An item's suits: its suit cost; in Duel Mode the elements its card needs (a capstone: none).
+static func suits(name: String) -> Array:
+	if duel:
+		var card: Dictionary = Catalog.mat_card(name)
+		return [] if Mat.is_capstone(card) else card.pips
+	return DraftPay.cap_suits(Game.state, name) if Draft.on(Game.state) else Data.t("ITEM_SUIT_COST_TABLE").get(name, [])
 
 
 ## Elements first, then items by points.
@@ -56,7 +83,7 @@ static func components(e: Dictionary) -> Array:
 	var dedup := {}
 	var toks := []
 	for r in e.reqs:
-		if r.kind == "element" and Draft.on(Game.state):
+		if r.kind == "element" and Draft.on(run()):
 			continue
 		if not dedup.has(r.kind + ":" + r.name):
 			dedup[r.kind + ":" + r.name] = true
@@ -68,7 +95,9 @@ static func components(e: Dictionary) -> Array:
 ## of all of them.
 static func parts(e: Dictionary) -> Vector2i:
 	var n := Catalog.needs_of(e.reqs)
-	var done: int = n.items.filter(func(it): return Catalog.owns(Game.state, it.name)).size()
+	var done: int = n.items.filter(func(it): return Catalog.owns(run(), it.name)).size()
+	if duel:  # no single elements there
+		return Vector2i(done, n.items.size())
 	done += n.els.keys().filter(func(sym): return Catalog.count(Game.state, sym) >= n.els[sym]).size()
 	return Vector2i(done, n.items.size() + n.els.size())
 
@@ -76,6 +105,9 @@ static func parts(e: Dictionary) -> Vector2i:
 ## Craftable right now: every part held and its suit cost payable.
 static func ready(name: String) -> bool:
 	var e = Catalog.entry(name)
+	if duel:  # every part there to merge
+		var pc := parts(e)
+		return pc.y > 0 and pc.x == pc.y and not Catalog.owns(run(), name)
 	return e != null and not Catalog.owns(Game.state, name) and Catalog.can_craft(Game.state, e) and Game.suit_cost_payable(name)
 
 
@@ -83,7 +115,7 @@ static func ready(name: String) -> bool:
 ## on `at` (x: the middle; y: the top). Empty if it has none. ringed: each in
 ## the suit strip's gold ring, px wide (station.gd suit_pill).
 static func suit_row(name: String, at: Vector2, px: float, ringed := false) -> Control:
-	var row: Array = Data.t("ITEM_SUIT_COST_TABLE").get(name, [])
+	var row: Array = suits(name) if duel else Data.t("ITEM_SUIT_COST_TABLE").get(name, [])
 	var r := Control.new()
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.set_meta("cmp", "suitcost:" + name)
@@ -100,7 +132,8 @@ static func suit_row(name: String, at: Vector2, px: float, ringed := false) -> C
 			slot.add_child(g)
 		slot.position = Vector2(i * step, 0)
 		var su: String = row[i]
-		SuitSpend.on_tap(slot, su)  # the suit and its elements (step 27; the user, 2026-11-26)
+		if duel == null:
+			SuitSpend.on_tap(slot, su)  # the suit and its elements (step 27; the user, 2026-11-26)
 		r.add_child(slot)
 	return r
 
@@ -131,7 +164,7 @@ func nodes(parent: Control, toks: Array, path: String, seen: Dictionary, at: Vec
 func node(parent: Control, name: String, kind: String, path: String, seen: Dictionary, at: Vector2, w: float) -> float:
 	if look.get("flat", false):
 		return _flat(parent, name, kind, path, seen, at, w)
-	var s := Game.state
+	var s := run()
 	var row_w := w - 50
 	if kind == "element":  # a leaf: the element, its name, where it's rolled
 		var have := Catalog.count(s, name) >= 1
@@ -215,7 +248,7 @@ func node(parent: Control, name: String, kind: String, path: String, seen: Dicti
 ## made, 🔍 Track; an element: its chip, name, where it's rolled. A tap opens
 ## or closes an item's parts under it.
 func _flat(parent: Control, name: String, kind: String, path: String, seen: Dictionary, at: Vector2, w: float) -> float:
-	var s := Game.state
+	var s := run()
 	var row := Control.new()
 	row.position = at
 	row.size = Vector2(w, FLAT_ROW)
@@ -286,8 +319,9 @@ func _flat(parent: Control, name: String, kind: String, path: String, seen: Dict
 		var seen2 := seen.duplicate()
 		seen2[name] = true
 		var top := y
-		if not Data.t("ITEM_SUIT_COST_TABLE").get(name, []).is_empty():  # its suit cost first (the user, 2026-11-26)
-			var sw: float = Data.t("ITEM_SUIT_COST_TABLE")[name].size() * 25 - 3
+		var cost: Array = suits(name) if duel else Data.t("ITEM_SUIT_COST_TABLE").get(name, [])
+		if not cost.is_empty():  # its suit cost first (the user, 2026-11-26)
+			var sw: float = cost.size() * 25 - 3
 			parent.add_child(suit_row(name, Vector2(at.x + 16 + sw / 2, y + 4), 22, true))  # from the parts' left edge
 			y += 30
 		y = nodes(parent, components(e), path, seen2, Vector2(at.x + 16, y), w - 16)
@@ -303,7 +337,7 @@ func _flat(parent: Control, name: String, kind: String, path: String, seen: Dict
 ## Under an item already owned, nothing more is needed (the user, 2026-12-03:
 ## Hard Mode's broken parts): the To-Do List shows it all as done.
 func _covered(seen: Dictionary) -> bool:
-	return look.get("track", false) and seen.keys().any(func(n): return Catalog.owns(Game.state, n))
+	return look.get("track", false) and seen.keys().any(func(n): return Catalog.owns(run(), n))
 
 
 ## The guide line down a branch (solid on parchment, dashed on dark).
@@ -325,6 +359,8 @@ func _rule(at: Vector2, h: float) -> Control:
 ## Where it comes from, as station icons at the row's right end; returns
 ## their left edge.
 static func where(box: Control, name: String, kind: String, w: float, y := 16.0) -> float:
+	if duel:  # no stations to go to
+		return w - 14
 	var at: Array = Data.t("STATION_BY_NAME").values().filter(func(st): return st.dice.has(name)).map(func(st): return st.name) if kind == "element" \
 		else Data.t("ENTRIES").filter(func(x): return x.name == name).map(func(x): return x.station)
 	var uniq := []
@@ -344,7 +380,7 @@ static func where(box: Control, name: String, kind: String, w: float, y := 16.0)
 
 ## A tree row's pin (a 40px square, .refpin zoomed).
 func pin_button(name: String, at: Vector2) -> Control:
-	var pinned := Progress.is_pinned(name)
+	var pinned := pins().has(name)
 	var b := Panel.new()
 	b.add_theme_stylebox_override("panel", Tok.box(look.pin_on if pinned else look.pin, 8, 2,
 		look.pin_on_line if pinned else look.pin_line, 3, 2, Color(0, 0, 0, 0.3)))
@@ -374,7 +410,7 @@ static func track_button(name: String, at: Vector2, px := 40.0) -> Control:
 	b.size = Vector2(px, px)
 	b.position = at
 	b.set_meta("cmp", "todo:track:" + name)
-	b.visible = not QuickRules.no_track()  # Quick Rules shows tracking later
+	b.visible = not no_track()  # Quick Rules shows tracking later
 	var ipx := px / 2
 	var ic := Tok.icon("🔍", ipx)
 	ic.position = (b.size - Vector2(ipx, ipx)) / 2

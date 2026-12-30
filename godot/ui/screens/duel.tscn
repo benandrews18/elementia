@@ -85,10 +85,6 @@ custom_minimum_size = Vector2(30, 38)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Goals" type="Control" parent="."]
-layout_mode = 0
-mouse_filter = 2
-
 [node name="RobotChips" type="Control" parent="."]
 layout_mode = 0
 mouse_filter = 2
@@ -155,37 +151,6 @@ offset_bottom = 38.0
 texture = ExtResource("x")
 expand_mode = 1
 stretch_mode = 5
-
-[node name="Bag" type="Panel" parent="."]
-visible = false
-layout_mode = 0
-theme_override_styles/panel = SubResource("drawer")
-
-[node name="Head" type="Label" parent="Bag"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 12.0
-offset_bottom = 40.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
-theme_override_constants/shadow_offset_y = 2
-theme_override_fonts/font = ExtResource("f9")
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-
-[node name="Scroll" type="ScrollContainer" parent="Bag"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = 48.0
-horizontal_scroll_mode = 0
-
-[node name="List" type="Control" parent="Bag/Scroll"]
-layout_mode = 2
-mouse_filter = 1
 
 [node name="Hub" parent="." instance=ExtResource("hub")]
 layout_mode = 1

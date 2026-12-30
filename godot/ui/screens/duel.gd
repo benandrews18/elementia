@@ -1,11 +1,13 @@
-## Duel Mode's screen (the rules: Duel): the player's goals (the capstone and the pinned item, their parts ticked off) along
-## the top, the robot's display under them, the river of 5 shared cards in the middle, the
-## player's display under it, on Draft & Craft's wooden hub (HubBar.DUEL): Restart, Inventory, Pass,
-## Break Down, Merge. It lies over the run like a menu (App.hold_run), which it never touches: the game
+## Duel Mode's screen (the rules: Duel): the robot's display, the river of 5 shared cards in the middle, the
+## player's display under it, on Draft & Craft's wooden hub (HubBar.DUEL): To-Do List, Items, Pass,
+## Break Down, Merge. The first two are Classic's own (TodoTray, ItemsScreen), showing the duel (RefTree.duel): the goals and
+## their parts; the inventory, the missed items to craft, every item to pin. It lies over the run like a menu (App.hold_run), which it never touches: the game
 ## is kept in Progress.prefs.duel, so one left goes on when the mode is picked again.
 ## The layout is ui/screens/duel.tscn; _lay_out() fits it to the screen, _redraw() fills it.
 class_name DuelScreen
 extends Control
+
+signal changed  # a step was made: what's open draws itself again
 
 const SCENE := "res://ui/screens/duel.tscn"
 const PAD := 7.0  # a display's padding, its border in it
@@ -14,12 +16,9 @@ const CARD := 1.4  # a slot's height to its width
 const RIVER_CARD := 1.62  # a river card's
 const RIVER_GAP := 8.0
 const TOP := 46.0  # the scores' line
-const GOALS := 34.0  # the goals' line
-const PART := 25.0  # a goal's part on it
 const MORE := 3  # merges listed besides those that lead to a goal
 const CHIPS := 36.0
 const FOOT := HubBar.H + 24  # the hub, and its raised middle button
-const SIDE := 18.0  # beside the inventory's rows, as the deck's list
 const THINK := 0.9  # the robot, before each step
 const NEED := 20.0  # an element a river card still needs
 const FLY := 0.3  # a card from the river to a display
@@ -29,7 +28,9 @@ var game: Dictionary
 var nodes := [{}, {}]  # each display's cards: {name: node}
 var _river := []  # its 5 cards on screen (null: none left)
 var _breaking := false  # the player picks the card to break down
-var _later := Staged.new()  # the inventory's rows past the first few
+var _panel: Control  # the To-Do List or Items, over the displays
+var _open := ""  # which: its hub button
+var _whose := Duel.YOU  # the side they show
 var _think: Tween  # the robot's next step
 var _scores := [-1, -1]
 
@@ -47,18 +48,25 @@ static func show_on(app: App) -> DuelScreen:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	$RobotHead/Icon.texture = Data.icon("🤖")
-	$Close.gui_input.connect(func(ev): if Tap.tap(ev): _leave())
+	$Close.gui_input.connect(func(ev): if Tap.tap(ev):  # Android's Back comes here too
+		if _panel:
+			close_panel()
+		else:
+			_leave())
+	tree_exiting.connect(close_panel)
 	$Hub.duel = true
 	$Hub.pressed.connect(_hub)
-	add_child(_later)
 	for m in [$RobotMat, $YouMat]:
 		m.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 14, 2, Color("#a67c4a")))
 	resized.connect(_redraw)
 	var kept = Progress.prefs.get("duel")
 	game = kept if kept is Dictionary and kept.has("decks") and not Duel.done(kept) else Duel.fresh()
-	$RobotHead/Goal.gui_input.connect(func(ev): if Tap.tap(ev) and game.offer.is_empty(): _show_goal(Duel.ROBOT, game.sides[Duel.ROBOT].cap))
+	$RobotHead/Goal.gui_input.connect(func(ev): if Tap.tap(ev) and game.offer.is_empty(): open("jobs", Duel.ROBOT))
 	_changed()
-	_offer.call_deferred()
+	if game.offer.is_empty():
+		ConfirmDialog.ask.call_deferred(App.current, "Go on with the duel you left?", func(): pass, {"title": "Duel Mode", "yes_text": "Keep Playing", "no_text": "New Duel", "on_no": restart})
+	else:
+		_offer.call_deferred()
 
 
 func restart() -> void:
@@ -97,62 +105,132 @@ func _say_age() -> void:
 	tw.tween_callback(l.queue_free)
 
 
-## A goal's parts; the player's own can be crafted there, the pinned one changed.
-func _show_goal(who: int, goal: String) -> void:
-	var d := DuelGoal.show_on(App.current, game, who, goal, func(n): if my_turn(): craft(n))
-	d.pressed.connect(func(b): if b == "Change":
-		d.close()
-		_pin())
+## Opens the player's To-Do List ("jobs") or Items ("inv"), or the robot's list.
+func open(what: String, who := Duel.YOU) -> void:
+	close_panel()
+	RefTree.duel = self
+	_open = what
+	_whose = who
+	TodoTray.detail = game.sides[who].cap
+	_panel = TodoTray.make() if what == "jobs" else ItemsScreen.make()
+	add_child(_panel)
+	move_child(_panel, $Hub.get_index())
+	if what == "jobs":
+		Juice.slide_in(_panel, Vector2(-size.x * 0.6, 0))
+	_sync_hub()
 
 
-## The tier 3 items to pick one from, as the deck's list, the most points first.
-func _pin() -> void:
+func close_panel() -> void:
+	if _panel == null:
+		return
+	_panel.process_mode = PROCESS_MODE_DISABLED  # its rows still to build aren't the run's
+	_panel.queue_free()
+	_panel.hide()
+	_panel = null
+	_open = ""
+	RefTree.duel = null
+	TodoTray.detail = ""
+	if is_inside_tree():
+		_sync_hub()
+
+
+# ---- what the To-Do List and Items ask (RefTree.duel)
+
+## The side they show as a run: what it has, the elements it carries.
+func shown() -> Dictionary:
+	var side: Dictionary = game.sides[_whose]
+	var held: Dictionary = side.mana.duplicate()
+	held.erase("wild")
+	return side.merged({"items": side.had + ([side.cap] if side.capped else []), "elements": held, "emptyElements": side.mana.wild}, true)
+
+
+func goals() -> Array:
+	var side: Dictionary = game.sides[_whose]
+	return [side.cap, side.pin].filter(func(n): return n != "")
+
+
+func list_title() -> String:
+	return "To-Do List" if _whose == Duel.YOU else "The Robot's"
+
+
+func can_pin() -> bool:
+	return _whose == Duel.YOU and game.sides[_whose].pin == ""
+
+
+func can_unpin(name: String) -> bool:
+	return _whose == Duel.YOU and name == game.sides[_whose].pin
+
+
+## The one item beside the capstone: another takes its place, again takes it off.
+func pin(name: String) -> void:
 	var side: Dictionary = game.sides[Duel.YOU]
-	var d := ParchDialog.open(App.current, EndGame.DECK_LIST)
-	d.get_node("Window").title = "Pin an Item"
-	d.get_node("Window/Content/Count").visible = false
-	var cards: Array = Data.t("MAT_CARDS").filter(func(m): return m.tier == Duel.TIERS[-1] and not side.had.has(m.name))
-	cards.sort_custom(func(a, b): return a.points > b.points)
-	var w := floorf((minf(d.max_width, d.size.x - d.side_margin * 2) - 44 - 16) / 3)
-	var grid: GridContainer = d.get_node("Window/Content/Scroll/Grid")
-	var later := Staged.new()
-	d.add_child(later)
-	for m in cards:
-		var slot := Control.new()
-		slot.custom_minimum_size = Vector2(w, w * 1.05)
-		slot.mouse_filter = MOUSE_FILTER_PASS  # a drag scrolls the list
-		slot.set_meta("cmp", "pin:" + m.name)
-		slot.gui_input.connect(func(ev): if Tap.tap(ev):
-			side.pin = m.name
-			d.close()
-			Sfx.play("pick")
-			_changed())
-		grid.add_child(slot)
-		later.add(func():
-			var card := ItemCard.make(m.name, {"level": 0})
-			card.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-			Juice._ignore_mouse(card)
-			slot.add_child(card))
-	d.get_node("Window/Content/Scroll").custom_minimum_size = Vector2(w * 3 + 16, d.size.y * 0.6)
+	if name == side.cap or side.had.has(name):
+		Sfx.play("unpick")
+		return
+	side.pin = "" if side.pin == name else name
+	Sfx.play("pick")
+	_changed()
 
+
+## Is this item in the duel? The other capstones aren't.
+func lists(name: String) -> bool:
+	var card = Catalog.mat_card(name)
+	return card != null and (not Mat.is_capstone(card) or name == game.sides[_whose].cap)
+
+
+## The player's, the most points first.
+func inventory() -> Array:
+	return Util.stable_sort(game.sides[Duel.YOU].had, func(a, b): return int(Catalog.mat_card(b).points - Catalog.mat_card(a).points))
+
+
+func missed() -> Array:
+	return Duel.missed(game, Duel.YOU)
+
+
+func can_craft_now() -> bool:
+	return my_turn() and Duel.can_break(game)
+
+
+## A missed item on its Crafting Bench: its price and Craft, the goal it's for on its picture.
+func bench(name: String, w: float) -> Control:
+	var wood := ItemsScreen.bench_wood(w)
+	wood.set_meta("cmp", "missed:" + name)
+	var row := ShopRow.make(Catalog.entry(name).merged({"reqs": []}, true), w - 28, func(n, _at):
+		close_panel()
+		craft(n), Callable())
+	row.price = DraftPay.counted(Duel.price(name))
+	row.blocked = not can_craft_now()
+	row.position = Vector2(14, 9)
+	row.mouse_filter = MOUSE_FILTER_PASS
+	wood.add_child(row)
+	var want := Duel.wants(game.sides[Duel.YOU])
+	if want.has(name):
+		var mark := MergeList.goal_mark(want[name][1], 26)
+		mark.position = Vector2(8, 6)
+		wood.add_child(mark)
+	return wood
+
+
+# ----
 
 ## The hub's buttons (a greyed one's tap comes too).
 func _hub(id: String) -> void:
 	if $Hub.off.get(id) or id == "home" and $Hub.greyed:
 		return
 	match id:
-		"jobs":
-			ConfirmDialog.ask(App.current, "Start a new duel?", restart)
-		"inv":
-			_show_bag(not $Bag.visible)
+		"jobs", "inv":
+			if _open == id:
+				close_panel()
+			else:
+				open(id)
 		"market":
 			_breaking = not _breaking
 			_redraw()
 		"codex":
 			_choose()
 		"home":
-			if $Bag.visible:
-				_show_bag(false)
+			if _panel:
+				close_panel()
 			elif game.over:
 				_go_on()
 			else:
@@ -160,42 +238,13 @@ func _hub(id: String) -> void:
 				_changed()
 
 
-## The player's inventory over the displays, in the rows of Draft & Craft's deck, the most points first.
-func _show_bag(on: bool) -> void:
-	$Bag.visible = on
-	_sync_hub()
-	_later.clear()
-	_clear($Bag/Scroll/List)
-	if not on:
-		return
-	var side: Dictionary = game.sides[Duel.YOU]
-	$Bag/Head.text = "Your Inventory  %d" % side.had.size()
-	$Bag/Scroll.scroll_vertical = 0
-	var step := StationScreen.WIDE_ROW_H + 6
-	var names := Util.stable_sort(side.had, func(a, b): return int(Catalog.mat_card(b).points - Catalog.mat_card(a).points))
-	var at := [0.0]  # the next row's top: Planet's is taller
-	$Bag/Scroll/List.custom_minimum_size = Vector2(size.x, names.size() * step + 40)
-	for i in names.size():
-		var build := func():
-			var row := StationScreen.wide_row(names[i], size.x - 2 * SIDE, false, true, side)
-			Juice._ignore_mouse(row)
-			row.position = Vector2(SIDE, at[0])
-			row.set_meta("cmp", "had:" + names[i])
-			$Bag/Scroll/List.add_child(row)
-			at[0] += row.size.y + 6
-			$Bag/Scroll/List.custom_minimum_size.y = at[0] + (names.size() - i - 1) * step + 40
-		if i * step < size.y:
-			build.call()
-		else:
-			_later.add(build)
-
-
 func _sync_hub() -> void:
-	var bag: bool = $Bag.visible
-	var mine := my_turn() and not bag
-	$Hub.greyed = not (mine or bag or game.over)
-	$Hub.show_state("close" if bag else ("begin" if Duel.done(game) else "next") if game.over else "pass", {"inv": bag, "market": _breaking}, {}, false, false,
+	var up := _panel != null
+	var mine := my_turn() and not up
+	$Hub.greyed = not (mine or up or game.over)
+	$Hub.show_state("close" if up else ("begin" if Duel.done(game) else "next") if game.over else "pass", {_open: true, "market": _breaking}, {}, false, false,
 		{"market": not (mine and Duel.can_break(game)), "codex": not (mine and Duel.choices(Duel.on(game)).any(func(r): return r.fits))})
+	$Hub.spotlight("codex", mine and Duel.can_finish(Duel.on(game)))  # the capstone waits in its list
 
 
 ## From the end of an age: the next one, or a new duel.
@@ -226,6 +275,7 @@ func _changed() -> void:
 	Progress.prefs.duel = game
 	Progress.save_all()
 	_redraw()
+	changed.emit()
 	if _think:
 		_think.kill()
 	if not game.over and game.offer.is_empty() and (int(game.turn) == Duel.ROBOT or not Duel.can_act(game)):
@@ -361,17 +411,16 @@ func _choose() -> void:
 ## The displays as wide as the screen, or less where it isn't tall enough; the river gets the room left.
 func _lay_out() -> void:
 	var w := size.x - 12
-	while w > 200 and TOP + GOALS + 2 * (CHIPS + _mat_h(w)) + _river_h(w) + 12 + FOOT > size.y:
+	while w > 200 and TOP + 2 * (CHIPS + _mat_h(w)) + _river_h(w) + 12 + FOOT > size.y:
 		w -= 4
 	var x := (size.x - w) / 2
 	var h := _mat_h(w)
-	_put($Goals, Rect2(6, TOP, size.x - 12, GOALS))
-	_put($RobotChips, Rect2(6, TOP + GOALS, size.x - 12, CHIPS))
-	_put($RobotMat, Rect2(x, TOP + GOALS + CHIPS, w, h))
+	_put($RobotChips, Rect2(6, TOP, size.x - 12, CHIPS))
+	_put($RobotMat, Rect2(x, TOP + CHIPS, w, h))
 	var foot := size.y - FOOT - CHIPS
 	_put($YouChips, Rect2(6, foot, size.x - 12, CHIPS))
 	_put($YouMat, Rect2(x, foot - h, w, h))
-	var top := TOP + GOALS + CHIPS + h
+	var top := TOP + CHIPS + h
 	_put($River, Rect2(x, (top + foot - h - _river_h(w)) / 2, w, _river_h(w)))
 	_put($End, $River.get_rect())
 	$Close.position = Vector2(size.x - 6 - $Close.size.x, 6)
@@ -381,7 +430,6 @@ func _lay_out() -> void:
 		head.scale = Vector2.ONE * k
 	_put($RobotHead, Rect2(8, 6 + 19 * (1 - k), 0, 38))
 	_put($YouHead, Rect2(8 + ($RobotHead.size.x + 10) * k, 6 + 19 * (1 - k), 0, 38))
-	_put($Bag, Rect2(0, 0, size.x, size.y - HubBar.H))
 
 
 static func _put(c: Control, r: Rect2) -> void:
@@ -408,7 +456,6 @@ func _redraw() -> void:
 	_lay_out()  # the second score stands beside the first
 	for who in 2:
 		_side(who)
-	_goals()
 	_draw_river()
 	$Deck/Count.text = str(game.deck.size())
 	_sync_hub()
@@ -470,60 +517,6 @@ static func _ticked(at: Vector2) -> Control:
 	var t := Tok.tick(Color.WHITE, 14, Tok.OK)
 	t.position = at
 	return t
-
-
-## The player's goals: the capstone and its parts, then the pinned item and its own, or the pin.
-func _goals() -> void:
-	_clear($Goals)
-	var side: Dictionary = game.sides[Duel.YOU]
-	if side.cap == "":
-		return
-	var goals := [side.cap] + ([side.pin] if side.pin != "" else [])
-	var n: int = goals.reduce(func(a, g): return a + (0 if g == side.cap and side.capped else Duel.parts(g).size()), 0)
-	var part := minf(PART, ($Goals.size.x - goals.size() * 44 - (0.0 if side.pin != "" else 40.0)) / maxf(1, n))
-	var x := 0.0
-	for g in goals:
-		var box := Panel.new()
-		var ready: bool = g == side.cap and my_turn() and Duel.can_finish(side)
-		box.add_theme_stylebox_override("panel", Tok.box(Tok.GOLD_BRIGHT if ready else Color("#0f2733"), 10, 1.5, Tok.GOLD))
-		box.position = Vector2(x, 0)
-		box.set_meta("cmp", "goals:cap" if g == side.cap else "goals:pin")
-		var pic := Tok.icon(Data.t("ITEM_EMOJI")[g], 28)
-		pic.position = Vector2(4, 2)
-		box.add_child(pic)
-		var at := 36.0
-		if g == side.cap and side.capped:
-			box.add_child(_ticked(Vector2(22, 17)))
-		else:
-			for p in Duel.parts(g):
-				var ic := Tok.icon(Data.t("ITEM_EMOJI")[p], part - 3)
-				ic.position = Vector2(at, (GOALS - 2 - ic.size.y) / 2)
-				box.add_child(ic)
-				if side.had.has(p):
-					box.add_child(_ticked(ic.position + ic.size - Vector2(12, 11)))
-				else:
-					ic.modulate.a = 0.4
-				at += part
-		box.size = Vector2(at + 2, GOALS - 2)
-		Juice._ignore_mouse(box)
-		box.mouse_filter = MOUSE_FILTER_STOP
-		box.gui_input.connect(func(ev): if Tap.tap(ev):
-			if ready:
-				merge(g)
-			else:
-				_show_goal(Duel.YOU, g))
-		$Goals.add_child(box)
-		x += box.size.x + 6
-	if side.pin == "":
-		var pin := MatChips._icon_circle("📌", Color("#0f2733"), Tok.GOLD, 1.5)
-		pin.scale = Vector2.ONE * (GOALS - 4) / pin.size.x
-		pin.position = Vector2(x, 1)
-		Juice._ignore_mouse(pin)
-		pin.mouse_filter = MOUSE_FILTER_STOP
-		Tok.grow_hit(pin, 6)
-		pin.set_meta("cmp", "goals:add")
-		pin.gui_input.connect(func(ev): if Tap.tap(ev): _pin())
-		$Goals.add_child(pin)
 
 
 func _side(who: int) -> void:

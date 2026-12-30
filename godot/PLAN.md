@@ -277,6 +277,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-30 (the user): Duel Mode uses the screens that are there: **crafting on the Items screen** as Hard Mode's My Recipes, the goals in **Classic's To-Do List** (replaces the icons along the top and the window of its own).
 - 2026-12-30 (the user): Duel Mode has **3 ages** (tier 1, 2, 3), always all played, a **capstone goal** chosen from 3, **crafting** of earlier ages' items for elements, and **stars** (1, 1, 2, capstone 1). The **deck is never trimmed** to what capstones need: other big items stay a way to win. Replaces the one continuous deck and best of 3.
 - 2026-12-29 (the user): Duel Mode follows **Draft & Craft's whole UI system and theme** (hub, mat, element strip, deck list for the inventory).
 - 2026-12-29 (the user): Merge Duel is called **Duel Mode**. Each player has an **inventory** of every card played or made, for the whole duel: not playable, but parts for any later item.
@@ -550,6 +551,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-30: Duel Mode on Classic's To-Do List and Items (`RefTree.duel`, `DuelScreen.open`, `Duel.missed`, `ItemsScreen._duel_book`); `DuelGoal` and the hub's Restart and Inventory are gone.
 - 2026-12-30: Duel Mode's ages, goals, crafting and stars (`DUEL` in game_data.json, `Duel.next_age`, `wants`, `craft`, `choices`; `DuelGoal`; `MergeList`'s goal marks and More).
 - 2026-12-29: Duel Mode's screen on Draft & Craft's hub (`HubBar.DUEL`), the inventory in its deck's rows (`StationScreen.wide_row(..., s)`).
 - 2026-12-29: Duel Mode's inventory (`side.had`, read by `DraftMerge.options`); the merge list scrolls.

@@ -32,11 +32,11 @@ const SHOP := {"market": ["⬅️", "Continue", "shop:continue"]}  # the arrow, 
 const SHOP_BACK := {"inv": ["⬅️", "Back", "shop:back"]}
 
 ## Duel Mode's (DuelScreen has a hub of its own).
-const DUEL := {"jobs": ["↩️", "Restart", "duel:new"], "market": ["suitdisc:any", "Break Down", "duel:break"], "codex": ["🧩", "Merge", "duel:merge"]}
+const DUEL := {"inv": ["icon_items.webp", "Items", "duel:items"], "market": ["suitdisc:any", "Break Down", "duel:break"], "codex": ["🧩", "Merge", "duel:merge"]}
 
 ## The colour behind a side button's icon, by its cmp (the user, 2026-12-13).
 const BACKS := {"hand:draw": Color("#2668d8"), "hand:discard": Color("#c93434"), "shop:continue": Color("#1f7a45"), "shop:back": Color("#35566b"),
-	"duel:new": Color("#35566b"), "duel:break": Color("#c93434"), "duel:merge": Color("#1f7a45")}
+	"duel:break": Color("#c93434"), "duel:merge": Color("#1f7a45")}
 
 ## A side button's own sound, a little like what it opens (the user,
 ## 2026-12-13), by its cmp; the rest (Discard, a greyed one): a plain button's.

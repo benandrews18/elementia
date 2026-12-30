@@ -237,6 +237,15 @@ static func craftable(g: Dictionary, name: String) -> bool:
 	return TIERS.find(Catalog.mat_card(name).tier) in range(int(g.age) - 1) and not on(g).had.has(name)
 
 
+## Every item of the earlier ages this side doesn't have: what its goals want first (the nearest to them), then the most points.
+static func missed(g: Dictionary, who: int) -> Array:
+	var side: Dictionary = g.sides[who]
+	var want := wants(side)
+	var cards: Array = Data.t("MAT_CARDS").filter(func(c): return TIERS.find(c.tier) in range(int(g.age) - 1) and not side.had.has(c.name))
+	cards = Util.stable_sort(cards, func(a, b): return int(b.points - a.points))
+	return Util.stable_sort(cards.map(func(c): return c.name), func(a, b): return want.get(a, [99])[0] - want.get(b, [99])[0])
+
+
 ## What crafting it costs: the elements printed on it, then any others (ANY), up to its tier's number.
 static func price(name: String) -> Array:
 	var card: Dictionary = Catalog.mat_card(name)
