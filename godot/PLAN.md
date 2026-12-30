@@ -277,6 +277,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-29 (the user): Duel Mode follows **Draft & Craft's whole UI system and theme** (hub, mat, element strip, deck list for the inventory).
 - 2026-12-29 (the user): Merge Duel is called **Duel Mode**. Each player has an **inventory** of every card played or made, for the whole duel: not playable, but parts for any later item.
 - 2026-12-29 (the user): the **Unknown Element's icon is the colour wheel** (`suitdisc:any`) everywhere, no longer the "?" square; the same picture as a price of any colour. `assets/icons/v2/unknown.png` is no longer used.
 - 2026-12-29 (the user): Duel Mode plays through **one continuous deck** (tier 1, 2, 3) over all its rounds: a round ends when neither player can play onto their display, the next goes on with the same river and deck, and **each player's elements are all that's carried over** (replaces the 2/2/1 slots by tier). No cards peeking behind the river's. A river card can be broken down into a wild element.
@@ -548,7 +549,8 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
-- 2026-12-29: Duel Mode's inventory (`side.had`, read by `DraftMerge.options`; `DuelInventory`); the merge list scrolls.
+- 2026-12-29: Duel Mode's screen on Draft & Craft's hub (`HubBar.DUEL`), the inventory in its deck's rows (`StationScreen.wide_row(..., s)`).
+- 2026-12-29: Duel Mode's inventory (`side.had`, read by `DraftMerge.options`); the merge list scrolls.
 - 2026-12-29: the colour wheel for the Unknown Element (`LockInReward.unknown_square`, `StationScreen.unknown_ring`).
 - 2026-12-29: Duel Mode's one deck, carried elements and Break Down (`game.deck`, `side.mana`, `Duel.mana`, `break_down`, `champion`).
 - 2026-12-29: Duel Mode's rounds (`Duel.merge`, `next_round`, `winner`, `done`; `game.wins`, `game.round`).

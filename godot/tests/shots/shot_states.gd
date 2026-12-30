@@ -291,7 +291,7 @@ func _ready() -> void:
 			if state == "duel_list":
 				duel._choose()
 			if state == "duel_inventory":
-				DuelInventory.show_on(app, g.sides[0].had)
+				duel._show_bag(true)
 		"race_list", "race_showdown", "race_board", "race_won", "race_share", "run_share", "run_either", "race_enter", "race_name":  # a Ghost Race: the ghosts; racing one; its finish
 			Rng.feed(range(600).map(func(i): return fmod(i * 0.37 + 0.011 * i, 1.0)))
 			var marks: Array = Data.t("BADGE_BY_ID").keys().slice(0, 2)

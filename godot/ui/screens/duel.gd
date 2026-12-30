@@ -1,6 +1,7 @@
 ## Duel Mode's screen (the rules: Duel): the robot's display on top, the river of 5 shared cards in the middle, the
-## player's display under it. It lies over the run like a menu (App.hold_run), which it never touches: the game is kept in
-## Progress.prefs.duel, so one left goes on when the mode is picked again.
+## player's display under it, on Draft & Craft's wooden hub (HubBar.DUEL): Restart, Inventory, Pass,
+## Break Down, Merge. It lies over the run like a menu (App.hold_run), which it never touches: the game
+## is kept in Progress.prefs.duel, so one left goes on when the mode is picked again.
 ## The layout is ui/screens/duel.tscn; _lay_out() fits it to the screen, _redraw() fills it.
 class_name DuelScreen
 extends Control
@@ -11,8 +12,10 @@ const GAP := 5.0  # between slots
 const CARD := 1.4  # a slot's height to its width
 const RIVER_CARD := 1.62  # a river card's
 const RIVER_GAP := 8.0
-const HEAD := 40.0
-const CHIPS := 40.0
+const TOP := 48.0  # the scores' line
+const CHIPS := 38.0
+const FOOT := HubBar.H + 24  # the hub, and its raised middle button
+const SIDE := 18.0  # beside the inventory's rows, as the deck's list
 const THINK := 0.9  # the robot, before each step
 const NEED := 20.0  # an element a river card still needs
 const FLY := 0.3  # a card from the river to a display
@@ -22,6 +25,7 @@ var game: Dictionary
 var nodes := [{}, {}]  # each display's cards: {name: node}
 var _river := []  # its 5 cards on screen (null: none left)
 var _breaking := false  # the player picks the card to break down
+var _later := Staged.new()  # the inventory's rows past the first few
 var _think: Tween  # the robot's next step
 var _scores := [-1, -1]
 
@@ -39,22 +43,10 @@ static func show_on(app: App) -> DuelScreen:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	$RobotHead/Icon.texture = Data.icon("🤖")
-	$YouHead/Icon.texture = Data.icon("ui:inventory")
-	$YouHead/Icon.mouse_filter = MOUSE_FILTER_STOP
-	$YouHead/Icon.gui_input.connect(func(ev): if Tap.tap(ev): DuelInventory.show_on(App.current, game.sides[Duel.YOU].had))
 	$Close.gui_input.connect(func(ev): if Tap.tap(ev): _leave())
-	$Restart.gui_input.connect(func(ev): if Tap.tap(ev): ConfirmDialog.ask(App.current, "Start a new duel?", restart))
-	var arrow := Tok.loop_arrow(Tok.GOLD, 24, true)
-	arrow.position = Vector2(5, 5)
-	$Restart.add_child(arrow)
-	Juice._ignore_mouse(arrow)
-	$Pass.gui_input.connect(func(ev): if Tap.tap(ev) and my_turn():
-		Duel.pass_turn(game)
-		_changed())
-	$Break.gui_input.connect(func(ev): if Tap.tap(ev) and my_turn():
-		_breaking = not _breaking
-		_redraw())
-	$End/Again.gui_input.connect(func(ev): if Tap.tap(ev): _go_on())
+	$Hub.duel = true
+	$Hub.pressed.connect(_hub)
+	add_child(_later)
 	for m in [$RobotMat, $YouMat]:
 		m.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 14, 2, Color("#a67c4a")))
 	resized.connect(_redraw)
@@ -67,6 +59,68 @@ func restart() -> void:
 	game = Duel.fresh()
 	_scores = [-1, -1]
 	_changed()
+
+
+## The hub's buttons (a greyed one's tap comes too).
+func _hub(id: String) -> void:
+	if $Hub.off.get(id) or id == "home" and $Hub.greyed:
+		return
+	match id:
+		"jobs":
+			ConfirmDialog.ask(App.current, "Start a new duel?", restart)
+		"inv":
+			_show_bag(not $Bag.visible)
+		"market":
+			_breaking = not _breaking
+			_redraw()
+		"codex":
+			_choose()
+		"home":
+			if $Bag.visible:
+				_show_bag(false)
+			elif game.over:
+				_go_on()
+			else:
+				Duel.pass_turn(game)
+				_changed()
+
+
+## The player's inventory over the displays, in the rows of Draft & Craft's deck, the most points first.
+func _show_bag(on: bool) -> void:
+	$Bag.visible = on
+	_sync_hub()
+	_later.clear()
+	_clear($Bag/Scroll/List)
+	if not on:
+		return
+	var side: Dictionary = game.sides[Duel.YOU]
+	$Bag/Head.text = "Your Inventory  %d" % side.had.size()
+	$Bag/Scroll.scroll_vertical = 0
+	var step := StationScreen.WIDE_ROW_H + 6
+	var names := Util.stable_sort(side.had, func(a, b): return int(Catalog.mat_card(b).points - Catalog.mat_card(a).points))
+	var at := [0.0]  # the next row's top: Planet's is taller
+	$Bag/Scroll/List.custom_minimum_size = Vector2(size.x, names.size() * step + 40)
+	for i in names.size():
+		var build := func():
+			var row := StationScreen.wide_row(names[i], size.x - 2 * SIDE, false, true, side)
+			Juice._ignore_mouse(row)
+			row.position = Vector2(SIDE, at[0])
+			row.set_meta("cmp", "had:" + names[i])
+			$Bag/Scroll/List.add_child(row)
+			at[0] += row.size.y + 6
+			$Bag/Scroll/List.custom_minimum_size.y = at[0] + (names.size() - i - 1) * step + 40
+		if i * step < size.y:
+			build.call()
+		else:
+			_later.add(build)
+
+
+func _sync_hub() -> void:
+	var bag: bool = $Bag.visible
+	var mine := my_turn() and not bag
+	$Hub.greyed = not (mine or bag or game.over)
+	$Hub.show_state("close" if bag else ("begin" if Duel.done(game) else "next") if game.over else "pass", {"inv": bag, "market": _breaking}, {}, false, false,
+		{"market": not (mine and Duel.can_break(game)), "codex": not (mine and DraftMerge.options(Duel.on(game)).any(func(r): return r.fits))})
 
 
 ## From the end of a round: the next one, or a new duel.
@@ -175,7 +229,7 @@ func merge(name: String) -> void:
 	if row.is_empty():
 		return
 	var parts: Array = row[0].items
-	var bag: Rect2 = get_node(WHO[who] + "Head/Icon").get_global_rect()
+	var bag: Rect2 = $Hub.button("inv").get_global_rect() if who == Duel.YOU else $RobotHead/Icon.get_global_rect()
 	var from := parts.map(func(n): return nodes[who][n].get_global_rect() if nodes[who].has(n) else bag)
 	if not Duel.merge(game, name):
 		return
@@ -195,30 +249,28 @@ func _choose() -> void:
 ## The displays as wide as the screen, or less where it isn't tall enough; the river gets the room left.
 func _lay_out() -> void:
 	var w := size.x - 12
-	while w > 220 and 2 * (HEAD + CHIPS + _mat_h(w)) + _river_h(w) + 36 > size.y:
+	while w > 200 and TOP + 2 * (CHIPS + _mat_h(w)) + _river_h(w) + 12 + FOOT > size.y:
 		w -= 4
 	var x := (size.x - w) / 2
-	var y := 6.0
 	var h := _mat_h(w)
-	for part in [[$RobotHead, HEAD], [$RobotChips, CHIPS], [$RobotMat, h]]:
-		part[0].position = Vector2(x, y)
-		part[0].size = Vector2(w, part[1])
-		y += part[1]
-	var top := y
-	y = size.y - 8
-	for part in [[$YouHead, HEAD], [$YouChips, CHIPS], [$YouMat, h]]:
-		y -= part[1]
-		part[0].position = Vector2(x, y)
-		part[0].size = Vector2(w, part[1])
-	$River.size = Vector2(w, _river_h(w))
-	$River.position = Vector2(x, (top + y - $River.size.y) / 2)
-	$End.size = $River.size
-	$End.position = $River.position
-	$Close.position = Vector2(x + w - $Close.size.x, 6)
-	$Restart.position = $Close.position - Vector2($Restart.size.x + 10, -2)
-	$Deck.position = $Restart.position - Vector2($Deck.size.x + 10, 2)
-	$Pass.position = Vector2(x + w - $Pass.size.x, $YouHead.position.y)
-	$Break.position = $Pass.position - Vector2($Break.size.x + 8, 0)
+	_put($RobotChips, Rect2(6, TOP, size.x - 12, CHIPS))
+	_put($RobotMat, Rect2(x, TOP + CHIPS, w, h))
+	var foot := size.y - FOOT - CHIPS
+	_put($YouChips, Rect2(6, foot, size.x - 12, CHIPS))
+	_put($YouMat, Rect2(x, foot - h, w, h))
+	var top := TOP + CHIPS + h
+	_put($River, Rect2(x, (top + foot - h - _river_h(w)) / 2, w, _river_h(w)))
+	_put($End, $River.get_rect())
+	$Close.position = Vector2(size.x - 6 - $Close.size.x, 6)
+	$Deck.position = $Close.position - Vector2($Deck.size.x + 4, 0)
+	_put($RobotHead, Rect2(8, 6, 0, 38))
+	_put($YouHead, Rect2($RobotHead.size.x + 20, 6, 0, 38))
+	_put($Bag, Rect2(0, 0, size.x, size.y - HubBar.H))
+
+
+static func _put(c: Control, r: Rect2) -> void:
+	c.position = r.position
+	c.size = r.size
 
 
 func _mat_h(w: float) -> float:
@@ -236,19 +288,19 @@ func _river_h(w: float) -> float:
 func _redraw() -> void:
 	_lay_out()
 	for who in 2:
+		_head(who)
+	_lay_out()  # the second score stands beside the first
+	for who in 2:
 		_side(who)
 	_draw_river()
 	$Deck/Count.text = str(game.deck.size())
-	$Pass.visible = my_turn()
-	$Break.visible = my_turn() and Duel.can_break(game)
-	$Break.text = "Cancel" if _breaking else "Break Down"
+	_sync_hub()
 	$River.visible = not game.over
 	$End.visible = game.over
 	if game.over:
 		var all := Duel.done(game)
 		var who := Duel.champion(game) if all else Duel.winner(game)
 		$End/Won.text = "It's a tie!" if who < 0 else ("You win!" if who == Duel.YOU else "The robot wins!") if all else "Your round!" if who == Duel.YOU else "The robot's round!"
-		$End/Again/Text.text = "Play Again" if all else "Next Round"
 
 
 ## Emptied for the next drawing; a node may be in the middle of its own tap: freed after it.
@@ -258,25 +310,34 @@ static func _clear(n: Node) -> void:
 		c.queue_free()
 
 
+## A player's score, lit in their turn, and a star for each round won.
+func _head(who: int) -> void:
+	var head: Control = get_node(WHO[who] + "Head")
+	var on: bool = game.over or int(game.turn) == who
+	var total := int(Duel.score(game.sides[who]).total)
+	var score: Label = head.get_node("Score")
+	var pill := Tok.box(Tok.GOLD_SOFT, 999, 2.5 if on else 1.5, Tok.GOLD)
+	pill.content_margin_left = 10
+	pill.content_margin_right = 10
+	score.add_theme_stylebox_override("normal", pill)
+	score.add_theme_color_override("font_color", Tok.GOLD)
+	score.text = Util.thousands(total)
+	head.modulate.a = 1.0 if on else 0.6
+	if _scores[who] >= 0 and _scores[who] != total and Juice.on():
+		Juice.pop(score, 0.0, 0.7)
+	_scores[who] = total
+	var wins: Control = head.get_node("Wins")
+	_clear(wins)
+	for i in Duel.WINS:
+		var star := Tok.star(Tok.STAR_GOLD if i < int(game.wins[who]) else Color(1, 1, 1, 0.18), 17)
+		star.position = Vector2(i * 18, 10)
+		wins.add_child(star)
+
+
 func _side(who: int) -> void:
 	var side: Dictionary = game.sides[who]
 	var active: bool = not game.over and int(game.turn) == who
 	var sc := Duel.score(side)
-	var head: Control = get_node(WHO[who] + "Head")
-	head.get_node("Score").text = str(int(sc.total))
-	if who == Duel.YOU:
-		_clear(head.get_node("Icon"))
-		head.get_node("Icon").add_child(StationScreen.count_bubble(side.had.size(), Vector2(12, -5)))
-	head.get_node("Says").text = ("" if who == Duel.YOU else "Thinking...") if active else "Passed" if int(game.passes) > 0 and not game.over else ""
-	if _scores[who] >= 0 and _scores[who] != int(sc.total) and Juice.on():
-		Juice.pop(head.get_node("Score"), 0.0, 0.7)
-	_scores[who] = int(sc.total)
-	var wins: Control = head.get_node("Wins")  # a star for each round won
-	_clear(wins)
-	for i in Duel.WINS:
-		var star := Tok.star(Tok.STAR_GOLD if i < int(game.wins[who]) else Color(1, 1, 1, 0.18), 20)
-		star.position = Vector2(i * 22, 10)
-		wins.add_child(star)
 	_chips(get_node(WHO[who] + "Chips"), sc, Duel.mana(side))
 	var page: Panel = get_node(WHO[who] + "Mat")
 	_clear(page)

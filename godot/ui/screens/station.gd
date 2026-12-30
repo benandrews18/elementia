@@ -471,11 +471,11 @@ const WIDE_ROW_H := 66.0
 const ROW_ICONS := 1.5  # row_parts' size here
 
 ## viewer: the hand's viewer row (the user, 2026-12-18): its suits and stations
-## in the top right corner, the points in the bottom right, the name bigger.
-static func wide_row(name: String, lw: float, uses := false, viewer := false) -> Panel:
+## in the top right corner, the points in the bottom right, the name bigger. s: whose cards (a Duel Mode player's); the run's.
+static func wide_row(name: String, lw: float, uses := false, viewer := false, s := Game.state) -> Panel:
 	var row := Panel.new()
-	var level := Mat.level(Game.state, name)
-	row.add_theme_stylebox_override("panel", Tok.box(Tok.ROW_FACE if Mat.look(Game.state, name) == 0 else ItemCard.LEVELS[Mat.look(Game.state, name)], 10, 1.5, Tok.ROW_LINE, 2, 1, Color(0, 0, 0, 0.25)))
+	var level := Mat.level(s, name)
+	row.add_theme_stylebox_override("panel", Tok.box(Tok.ROW_FACE if Mat.look(s, name) == 0 else ItemCard.LEVELS[Mat.look(s, name)], 10, 1.5, Tok.ROW_LINE, 2, 1, Color(0, 0, 0, 0.25)))
 	row.mouse_filter = MOUSE_FILTER_PASS
 	var ic := Tok.icon(Data.t("ITEM_EMOJI").get(name, ""), 45)
 	ic.position = Vector2(6, (WIDE_ROW_H - 45) / 2)
@@ -485,7 +485,7 @@ static func wide_row(name: String, lw: float, uses := false, viewer := false) ->
 		ic.accept_event()
 		App.current.show_card(name))
 	row.add_child(ic)
-	var fb := FxBadge.make(name, 24, true)  # a galactic effect's: tapped, what it does (the user, 2026-12-17)
+	var fb := FxBadge.make(name, 24, true) if is_same(s, Game.state) else null  # a galactic effect's: tapped, what it does (the user, 2026-12-17)
 	if fb:
 		fb.position = ic.position + (Vector2(45, 45) - fb.size) / 2
 		row.add_child(fb)
@@ -513,9 +513,9 @@ static func wide_row(name: String, lw: float, uses := false, viewer := false) ->
 	marks.position = Vector2(x + 32 + Tok.font(800).get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 6, 4.5)
 	marks.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(marks)
-	var card: Dictionary = Mat.card(Game.state, name)
+	var card: Dictionary = Mat.card(s, name)
 	var mx := 0.0
-	for su in DraftPay.cap_suits(Game.state, name) if Draft.on(Game.state) and Mat.is_capstone(card) else card.pips:
+	for su in DraftPay.cap_suits(s, name) if Draft.on(s) and Mat.is_capstone(card) else card.pips:
 		var g := Tok.icon("suitdisc:" + su, 21)
 		g.position.x = mx
 		g.set_meta("glow", "suit:" + su)
