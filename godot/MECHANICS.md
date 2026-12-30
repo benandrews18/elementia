@@ -957,12 +957,13 @@ Two players, a display each, a river of 5 shared cards between them. Its own car
 | Decision | Choice |
 |---|---|
 | Players | The player (below) against a robot (above). The player starts |
-| River | 5 cards off the top of one deck, which fills each gap. The deck: every item but the capstones once, all of tier 1 first, then 2, then 3, each tier shuffled (the user, 2026-12-29; was 5 piles, all tiers mixed). How many are left shows at the top |
+| River | 5 slots: 2 of tier 1, 2 of tier 2, 1 of tier 3, each filled from its tier's own shuffled deck (the user, 2026-12-29; was one deck in tier order). Every item but the capstones, once. How many are left in all shows at the top |
+| Taking a card | The display must already show every element on it, as many of each (the user, 2026-12-29). They aren't spent. Tier 1 cards have none, so the first elements come from merging; merging itself needs none. A card out of reach is dark, the elements missing on its foot |
 | A turn | Take 1 card onto the own display; before it, merge as often as wanted ("F18": x3, undo until the next card) |
 | Display | 8 full slots (1 card, or 2 tier 1), the biggest mat (the user, 2026-12-29; was 4 over 4 for 1 tier 1 card). It never grows |
 | Shown | On the river's cards, in the player's turn: what each adds to the score, a 🧩 on one that makes something new to merge |
 | Pass, end (Claude's, to confirm) | A player who can do nothing passes by themselves; the button passes any time. Two passes in a row end the game, the higher score wins |
-| Robot | Merges what adds points, else takes the card worth the most to its own display now, with a share of the recipes it's a part of. It doesn't look at the player's |
+| Robot | Merges what adds points or an element new to its display (`Duel.BASE`), else takes the card worth the most to its own display now, with what it could merge then and a share of the recipes it's a part of. It doesn't look at the player's |
 | Left out | Capstones, packs, gifts, Quark Meter, challenges, growing, History, trophies |
 
 State: `Progress.prefs.duel` (`Duel`'s header); each side is a small Merge Mode run, so `Mat` and `DraftMerge` read it as any.

@@ -1,12 +1,15 @@
 ## Merge Duel (MECHANICS.md "F19"): two players, a display each, and a river of 5 shared cards between them. On their turn
-## a player takes one card of the river onto their display, and the deck fills the gap. The deck goes by tier: all of
-## tier 1 first, then 2, then 3, each shuffled. Parts are merged as in Merge
+## a player takes one card of the river onto their display, and its tier's deck fills the gap: 2 slots are
+## tier 1, 2 are tier 2, 1 is tier 3 (SLOTS). A card needs its elements on the display already (missing()); they aren't
+## spent. Parts are merged as in Merge
 ## Mode (DraftMerge), any number of times a turn. No capstones, no challenges, no growing. A player who can do nothing
 ## passes; two passes in a row end the game, the higher score wins.
-## A game: {turn: who's on, passes: in a row, over, river: [5 names, "": none left], deck: [names, the last on top], sides: [YOU's, ROBOT's]}.
+## A game: {turn: who's on, passes: in a row, over, river: [5 names, "": none left], decks: [a tier's names, the last on top], sides: [YOU's, ROBOT's]}.
 ## A side is a small Merge Mode run of its own, so the Display Mat's rules (Mat, DraftMerge) read it as any run.
 class_name Duel
 
+const TIERS := ["MATERIAL", "COMPONENT", "CREATION"]
+const SLOTS := [0, 0, 1, 1, 2]  # each river slot's tier
 const RIVER := 5
 const STAGE := 3  # Mat.stage()'s: all 8 slots full size
 const YOU := 0
@@ -14,11 +17,9 @@ const ROBOT := 1
 
 
 static func fresh() -> Dictionary:
-	var deck := []
-	for tier in ["CREATION", "COMPONENT", "MATERIAL"]:  # drawn from the end
-		deck += Hand._shuffled(Data.t("MAT_CARDS").filter(func(c): return c.tier == tier).map(func(c): return c.name))
+	var decks := TIERS.map(func(tier): return Hand._shuffled(Data.t("MAT_CARDS").filter(func(c): return c.tier == tier).map(func(c): return c.name)))
 	return {"turn": YOU, "passes": 0, "over": false, "sides": [_side(), _side()],
-		"river": range(RIVER).map(func(_i): return deck.pop_back()), "deck": deck}
+		"river": SLOTS.map(func(t): return decks[t].pop_back()), "decks": decks}
 
 
 static func _side() -> Dictionary:
@@ -34,7 +35,7 @@ static func score(side: Dictionary) -> Dictionary:
 	return Mat.score(Mat.on_mat(side), side, {})
 
 
-## The river's i-th card ("": the deck is used up).
+## The river's i-th card ("": its deck is used up).
 static func card(g: Dictionary, i: int) -> String:
 	return g.river[i]
 
@@ -44,8 +45,17 @@ static func _with(side: Dictionary, name: String) -> Dictionary:
 	return side.merged({"mat": side.mat + [name], "matPlays": side.matPlays + [[name]]}, true)
 
 
+## The elements on this card that the display's cards don't have, one for each short.
+static func missing(side: Dictionary, name: String) -> Array:
+	var left: Array = Catalog.mat_card(name).pips.duplicate()
+	for c in Mat.on_mat(side):
+		for su in c.pips:
+			left.erase(su)
+	return left
+
+
 static func can_take(side: Dictionary, name: String) -> bool:
-	return name != "" and not side.mat.has(name) and Mat.fits(Mat.on_mat(_with(side, name)), STAGE, Mat.mods(side))
+	return name != "" and not side.mat.has(name) and missing(side, name).is_empty() and Mat.fits(Mat.on_mat(_with(side, name)), STAGE, Mat.mods(side))
 
 
 ## What taking it would do: {gain: to the score, merges: it makes something new to merge}.
@@ -60,7 +70,8 @@ static func take(g: Dictionary, i: int) -> bool:
 	if g.over or not can_take(on(g), name):
 		return false
 	g.sides[int(g.turn)] = _with(on(g), name)
-	g.river[i] = "" if g.deck.is_empty() else g.deck.pop_back()
+	var deck: Array = g.decks[SLOTS[i]]
+	g.river[i] = "" if deck.is_empty() else deck.pop_back()
 	g.passes = 0
 	g.turn = 1 - int(g.turn)
 	return true
@@ -77,13 +88,17 @@ static func can_act(g: Dictionary) -> bool:
 	return DraftMerge.waits(on(g)) or range(RIVER).any(func(i): return can_take(on(g), card(g, i)))
 
 
-## The robot's next step: {merge: item}, {take: which} or {} (pass). It merges what adds points, else takes the card worth
-## the most now, with what it could merge then and a share of the recipes it's a part of. It never looks at the other display.
+const BASE := 40.0  # what an element new to its display is worth to the robot
+
+
+## The robot's next step: {merge: item}, {take: which} or {} (pass). It merges what adds points or a new element, else takes
+## the card worth the most: its points now, what could be merged then, and a share of the recipes it's a part of. It never
+## looks at the other display.
 static func robot_step(g: Dictionary) -> Dictionary:
 	var side := on(g)
-	for r in DraftMerge.choices(side, {}):
-		if r.fits and r.gain > 0:
-			return {"merge": r.name}
+	var merges := _worths(side)
+	if not merges.is_empty() and merges[0].worth > 0:
+		return {"merge": merges[0].name}
 	var best := {}
 	var most := -INF
 	for i in RIVER:
@@ -91,12 +106,20 @@ static func robot_step(g: Dictionary) -> Dictionary:
 		if not can_take(side, name):
 			continue
 		var t := _with(side, name)
-		var merges := DraftMerge.choices(t, {}).filter(func(r): return r.fits).map(func(r): return float(r.gain))
-		var worth: float = score(t).total + maxf(0, merges.max() if not merges.is_empty() else 0.0) + _hope(side, name)
+		var then := _worths(t)
+		var worth: float = score(t).total + (maxf(0, then[0].worth) if not then.is_empty() else 0.0) + _hope(side, name)
 		if worth > most:
 			most = worth
 			best = {"take": i}
 	return best
+
+
+## What a side can merge now, each with its worth to the robot, the best first.
+static func _worths(side: Dictionary) -> Array:
+	var out := DraftMerge.choices(side, {}).filter(func(r): return r.fits).map(func(r):
+		return r.merged({"worth": r.gain + BASE * missing(side, r.name).size()}))
+	out.sort_custom(func(a, b): return a.worth > b.worth)
+	return out
 
 
 ## The points of the recipes this card and the display's have parts of, by how much of each would be there.

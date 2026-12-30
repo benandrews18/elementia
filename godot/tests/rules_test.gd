@@ -2521,18 +2521,15 @@ func _race_tests() -> void:
 ## Merge Duel's rules, and robot against robot.
 func _duel_tests() -> void:
 	var g := Duel.fresh()
-	var drawn: Array = g.deck.duplicate()
-	drawn.reverse()
-	var all: Array = g.river + drawn  # as they turn up
-	var tiers := all.map(func(n): return ["MATERIAL", "COMPONENT", "CREATION"].find(Catalog.mat_card(n).tier))
-	var sorted := tiers.duplicate()
-	sorted.sort()
-	check(tiers == sorted and Duel.fresh().river != g.river, "duel: tier 1 first, then 2, then 3, each shuffled")
+	var all: Array = g.river + g.decks[0] + g.decks[1] + g.decks[2]
+	var tier := func(n: String) -> int: return Duel.TIERS.find(Catalog.mat_card(n).tier)
+	check(g.river.map(tier) == Duel.SLOTS and Duel.SLOTS == [0, 0, 1, 1, 2], "duel: 2 slots of tier 1, 2 of tier 2, 1 of tier 3")
+	check(range(3).all(func(i): return g.decks[i].all(func(n): return tier.call(n) == i)) and Duel.fresh().river != g.river, "duel: a shuffled deck for each tier")
 	check(g.river.size() == 5 and all.size() == Data.t("MAT_CARDS").filter(func(c): return not Mat.is_capstone(c)).size() and all.all(func(n): return all.count(n) == 1), "duel: every item but the capstones once")
 	var L := Mat.layout([], Duel.STAGE, Mat.mods(g.sides[0]))
 	check(L.kinds.size() == 8 and L.kinds.all(func(k): return k == "full"), "duel: 8 full slots")
 	g.river = ["Sand", "Limestone", "Wire", "Battery", ""]
-	g.deck = ["Clock"]
+	g.decks = [["Clock"], [], []]
 	check(Duel.take(g, 0) and g.sides[0].mat == ["Sand"] and Duel.card(g, 0) == "Clock" and g.turn == Duel.ROBOT, "duel: taken, the deck fills the gap, the other's turn")
 	check(not Duel.take(g, 4), "duel: nothing in a gap")
 	Duel.pass_turn(g)
@@ -2544,6 +2541,15 @@ func _duel_tests() -> void:
 	Duel.pass_turn(g)
 	Duel.pass_turn(g)
 	check(g.over and not Duel.take(g, 2), "duel: two passes in a row end it")
+	var base: Dictionary = Duel.fresh().sides[0]
+	var need := func(n: String) -> Array: return Catalog.mat_card(n).pips
+	var twos: Array = Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION" and c.pips.size() == 2).map(func(c): return c.name)
+	check(twos.all(func(n): return Duel.missing(base, n) == need.call(n) and not Duel.can_take(base, n)), "duel: nothing with elements onto an empty display")
+	check(Data.t("MAT_CARDS").all(func(c): return c.tier != "MATERIAL" or Duel.can_take(base, c.name)), "duel: tier 1 needs none")
+	var one: String = need.call("Light Bulb")[0]
+	var twice: Array = twos.filter(func(n): return need.call(n) == [one, one])
+	base.mat = ["Light Bulb"]
+	check(twice.all(func(n): return Duel.missing(base, n) == [one]) and not twice.is_empty(), "duel: two of an element need two on the display")
 	# An item merged, merged on, then made again: it still scores as merged.
 	var s: Dictionary = g.sides[1]
 	s.draft.merges = [{"item": "Glass", "parts": ["Sand"], "was": [], "plays": 0}, {"item": "Clock", "parts": ["Glass"], "was": [], "plays": 0}, {"item": "Glass", "parts": ["Limestone"], "was": [], "plays": 0}]

@@ -547,6 +547,10 @@ func _duel(app: App) -> void:
 	g.river[1] = "Limestone"
 	g.sides[1].mat = ["Water"]
 	d._redraw()
+	g.river[4] = Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION" and c.pips.size() == 2)[0].name
+	d._redraw()
+	_find_meta(d, "river:4").gui_input.emit(_release())
+	check(d.my_turn() and d.get_node("River").get_children().filter(func(c): return c.get_meta("cmp", "") == "river:needs").size() >= 2, "duel: a card whose elements aren't there shows them, and stays")
 	check(_find_meta(_find_meta(d, "river:1"), "river:merges") != null, "duel: the river shows what makes something to merge")
 	_find_meta(d, "river:1").gui_input.emit(_release())
 	check(_find_meta(d, "merge:spot") == null, "duel: no merging in the robot's turn")

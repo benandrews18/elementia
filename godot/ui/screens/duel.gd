@@ -14,6 +14,7 @@ const RIVER_GAP := 8.0
 const HEAD := 40.0
 const CHIPS := 40.0
 const THINK := 0.9  # the robot, before each step
+const NEED := 20.0  # an element a river card still needs
 const FLY := 0.3  # a card from the river to a display
 const WHO := ["You", "Robot"]
 
@@ -52,7 +53,7 @@ func _ready() -> void:
 		m.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 14, 2, Color("#a67c4a")))
 	resized.connect(_redraw)
 	var kept = Progress.prefs.get("duel")
-	game = kept if kept is Dictionary and kept.has("deck") and not kept.over else Duel.fresh()
+	game = kept if kept is Dictionary and kept.has("decks") and not kept.over else Duel.fresh()
 	_changed()
 
 
@@ -196,7 +197,7 @@ func _redraw() -> void:
 	for who in 2:
 		_side(who)
 	_draw_river()
-	$Deck/Count.text = str(game.deck.size())
+	$Deck/Count.text = str(game.decks.reduce(func(n, d): return n + d.size(), 0))
 	$Pass.visible = my_turn()
 	$River.visible = not game.over
 	$End.visible = game.over
@@ -289,7 +290,7 @@ func _cards(who: int, side: Dictionary, sc: Dictionary, page: Control) -> Array:
 	return empties
 
 
-## The 5 shared cards; on the player's turn: what each adds, and a 🧩 on one that makes something new to merge.
+## The 5 shared cards; on the player's turn: what each adds, or the elements it still needs, and a 🧩 on one that makes something new to merge.
 func _draw_river() -> void:
 	_clear($River)
 	_river = []
@@ -310,8 +311,9 @@ func _draw_river() -> void:
 		if not my_turn():
 			b.modulate = Color(0.72, 0.72, 0.72)
 			continue
-		if not Duel.can_take(side, name):  # no room for it, or it's on the display already
+		if not Duel.can_take(side, name):  # its elements aren't on the display (those missing show), no room for it, or it's there already
 			b.modulate = Color(0.5, 0.5, 0.5)
+			_missing(Duel.missing(side, name), at + Vector2(w / 2, w * RIVER_CARD))
 			continue
 		b.gui_input.connect(func(ev): if Tap.tap(ev) and my_turn(): take(i))
 		var does := Duel.preview(side, name)
@@ -328,3 +330,15 @@ func _draw_river() -> void:
 			mark.set_meta("cmp", "river:merges")
 			Juice._ignore_mouse(mark)
 			b.add_child(mark)
+
+
+## The elements a river card still needs, in a row over its foot, `mid` its middle.
+func _missing(suits: Array, mid: Vector2) -> void:
+	for i in suits.size():
+		var ic := MatChips._icon_circle("suit:" + suits[i], Tok.suit_color(suits[i]))
+		var k := NEED / ic.size.x
+		ic.scale = Vector2.ONE * k
+		ic.position = mid + Vector2((i - suits.size() / 2.0) * (NEED + 1), -NEED * 0.6)
+		ic.set_meta("cmp", "river:needs")
+		Juice._ignore_mouse(ic)
+		$River.add_child(ic)
