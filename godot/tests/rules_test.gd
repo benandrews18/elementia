@@ -2518,7 +2518,7 @@ func _race_tests() -> void:
 	Progress.autosave = keep_auto
 
 
-## Merge Duel's rules, and robot against robot.
+## Duel Mode's rules, and robot against robot.
 func _duel_tests() -> void:
 	var g := Duel.fresh()
 	var order: Array = g.deck.duplicate()
@@ -2579,6 +2579,26 @@ func _duel_tests() -> void:
 	g.turn = Duel.YOU
 	g.sides[0].mat = Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION").map(func(c): return c.name).filter(func(n): return not g.river.has(n)).slice(0, 8)
 	check(not Duel.can_break(g) and not Duel.break_down(g, 0), "duel: a full display can't go on gathering")
+	# The inventory: what was played or made is a part for any later item, stays there, and can't be made again.
+	g = Duel.fresh()
+	g.river = ["Sand", "Limestone", "Clay", "Bone", "Yeast"]
+	g.deck = ["Car", "Wire", "Battery"]
+	Duel.take(g, 0)
+	g.turn = Duel.YOU
+	Duel.take(g, 1)
+	g.turn = Duel.YOU
+	Duel.merge(g, "Glass")
+	check(g.sides[0].had == ["Sand", "Limestone", "Glass"] and g.sides[1].had == [], "duel: played or made, it's in the inventory, each player's own")
+	Duel.pass_turn(g)
+	Duel.pass_turn(g)
+	Duel.next_round(g)
+	g.turn = Duel.YOU
+	check(g.sides[0].had.size() == 3 and DraftMerge.options(g.sides[0]).is_empty(), "duel: kept for the next round, what's there isn't made again")
+	g.sides[0].had += ["Wire", "Battery"]
+	check(Duel.merge(g, "Clock") and g.sides[0].mat == ["Clock"] and g.sides[0].had.has("Wire") and g.sides[0].had.has("Clock"), "duel: made of inventory cards alone, they stay there")
+	g.turn = Duel.YOU
+	g.sides[0].mat = ["Bone", "Wire"]
+	check(Duel.merge(g, "Solar Panel") and g.sides[0].mat == ["Bone", "Solar Panel"], "duel: a part on the display leaves it, the rest come from the inventory")
 	var base: Dictionary = Duel.fresh().sides[0]
 	var need := func(n: String) -> Array: return Catalog.mat_card(n).pips
 	var twos: Array = Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION" and c.pips.size() == 2).map(func(c): return c.name)

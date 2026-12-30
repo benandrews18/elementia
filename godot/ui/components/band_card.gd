@@ -4,7 +4,7 @@
 ## alike, and the mat's.
 ##   BandCard.of("Clock", {"hand": true})
 ## opts: hand (its tier in the corner, a galactic effect on its picture), tucked (this much of its foot is under another card), mini (a tier 1 card on the mat, flat: one line),
-## and ItemCard's level, combo, complete, zero, lit_suits, lit_stations; plain: the printed card, nothing of the run's (Merge Duel); x: what complete multiplies its points by (2).
+## and ItemCard's level, combo, complete, zero, lit_suits, lit_stations; plain: the printed card, nothing of the run's (Duel Mode); x: what complete multiplies its points by (2).
 ## Its face is drawn, not built of nodes: ten or more show at once on a phone.
 class_name BandCard
 extends ItemCard

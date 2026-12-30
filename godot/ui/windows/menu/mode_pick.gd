@@ -14,7 +14,7 @@ const MODES := [
 	["mission", "🎯", "Missions", "Earn 3 stars"],
 	["draft", "🃏", "Draft & Craft", "Build a deck"],  # across both columns, its buttons on it
 	["merge", "🧩", "Merge Mode", "In Draft & Craft"],
-	["duel", "🤖", "Merge Duel", "Beat the robot"],
+	["duel", "🤖", "Duel Mode", "Beat the robot"],
 ]
 ## Draft & Craft's buttons: mode, word.
 const DRAFT := [["draft", "Play"], ["race", "Race a Ghost"]]

@@ -524,7 +524,7 @@ func _merge(app: App) -> void:
 	finished.merge = true
 
 
-## A whole Merge Duel against the robot, over a run that stays as it was.
+## A whole Duel Mode game against the robot, over a run that stays as it was.
 func _duel(app: App) -> void:
 	await _until(func(): return not _busy(app))
 	var run := JSON.stringify(Game.state)
@@ -565,6 +565,10 @@ func _duel(app: App) -> void:
 	var list: MergeList = app.get_children().filter(func(c): return c is MergeList)[0]
 	_find_meta(list, "merge:Glass").gui_input.emit(_release())
 	check(g.sides[0].mat == ["Glass"] and not d.my_turn(), "duel: merged, that was the turn")
+	d.get_node("YouHead/Icon").gui_input.emit(_release())
+	var bag: DuelInventory = app.get_children().filter(func(c): return c is DuelInventory)[0]
+	check(["Sand", "Limestone", "Glass"].all(func(n): return _find_meta(bag, "had:" + n) != null), "duel: the inventory shows what was played and made")
+	bag.free()
 	await _until(func(): return d.my_turn())
 	d._leave()
 	await get_tree().process_frame

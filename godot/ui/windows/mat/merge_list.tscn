@@ -32,6 +32,17 @@ offset_bottom = 300.0
 mouse_filter = 2
 theme_override_constants/separation = 6
 
+[node name="Scroll" type="ScrollContainer" parent="Window/Content"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="Rows" type="VBoxContainer" parent="Window/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
+
 [node name="Close" type="TextureRect" parent="Window"]
 layout_mode = 1
 anchors_preset = 1

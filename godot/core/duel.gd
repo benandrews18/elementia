@@ -1,6 +1,8 @@
-## Merge Duel (MECHANICS.md "F19"): two players, a display each, and a river of 5 shared cards between them, filled from
+## Duel Mode (MECHANICS.md "F19"): two players, a display each, and a river of 5 shared cards between them, filled from
 ## one deck: every item once, tier 1 first, then 2, then 3. A turn is one thing: take a card of the river onto the own
-## display, merge parts there as in Merge Mode (DraftMerge), or break a river card down into a wild element.
+## display, merge parts there as in Merge Mode (DraftMerge), or break a river card down into a wild element. Every card a
+## player has taken or made stays in their inventory (side.had) for the whole duel: never played from it, but a part for
+## any later merge, as often as they like; what's in it can't be made again.
 ## A card needs its elements (missing()): the display's and those carried over from earlier rounds count and aren't spent;
 ## a wild one stands in for any and is spent. No capstones, no challenges, no growing.
 ## A player who can't play onto their display passes; two passes in a row end the round, the higher score wins it. The next
@@ -32,7 +34,7 @@ static func fresh() -> Dictionary:
 ## The players start in turns.
 static func next_round(g: Dictionary) -> void:
 	g.round = int(g.round) + 1
-	g.merge({"turn": YOU if g.round % 2 == 1 else ROBOT, "passes": 0, "over": false, "sides": g.sides.map(func(s): return _side(mana(s)))}, true)
+	g.merge({"turn": YOU if g.round % 2 == 1 else ROBOT, "passes": 0, "over": false, "sides": g.sides.map(func(s): return _side(mana(s), s.had))}, true)
 
 
 static func done(g: Dictionary) -> bool:
@@ -44,9 +46,9 @@ static func champion(g: Dictionary) -> int:
 	return -1 if g.wins[YOU] == g.wins[ROBOT] else YOU if g.wins[YOU] > g.wins[ROBOT] else ROBOT
 
 
-static func _side(had: Dictionary) -> Dictionary:
+static func _side(elements: Dictionary, had := []) -> Dictionary:
 	return {"mode": "draft", "visits": 0, "demoStage": STAGE, "items": [], "mat": [], "matPlays": [], "hand": {},
-		"draft": {"n": 0, "cap": "", "merges": []}, "mana": had}
+		"draft": {"n": 0, "cap": "", "merges": []}, "mana": elements, "had": had}
 
 
 ## All the elements a side has: carried over and on its display.
@@ -73,7 +75,11 @@ static func card(g: Dictionary, i: int) -> String:
 
 ## The side with this card on its display, a copy.
 static func _with(side: Dictionary, name: String) -> Dictionary:
-	return side.merged({"mat": side.mat + [name], "matPlays": side.matPlays + [[name]]}, true)
+	return side.merged({"mat": side.mat + [name], "matPlays": side.matPlays + [[name]], "had": _add(side.had, name)}, true)
+
+
+static func _add(had: Array, name: String) -> Array:
+	return had if had.has(name) else had + [name]
 
 
 ## The elements on this card that the side doesn't have, one for each short; a wild one may stand in.
@@ -141,8 +147,10 @@ static func _next(g: Dictionary) -> void:
 
 ## Merges the player on's parts into this item: their whole turn.
 static func merge(g: Dictionary, name: String) -> bool:
-	if g.over or not DraftMerge.merge(on(g), name):
+	var side := on(g)
+	if g.over or not DraftMerge.merge(side, name):
 		return false
+	side.had = _add(side.had, name)
 	_next(g)
 	return true
 
@@ -205,12 +213,12 @@ static func _worths(side: Dictionary) -> Array:
 	return out
 
 
-## The points of the recipes this card and the display's have parts of, by how much of each would be there.
+## The points of the recipes this card and the inventory's have parts of, by how much of each would be there.
 static func _hope(side: Dictionary, name: String) -> float:
 	var out := 0.0
 	for c in Data.t("MAT_CARDS"):
 		var parts := Mat.direct_items(c)
-		var there := parts.filter(func(n): return side.mat.has(n)).size()
-		if there > 0 and parts.has(name) and not Mat.is_capstone(c) and not side.mat.has(c.name):
+		var there := parts.filter(func(n): return side.had.has(n)).size()
+		if there > 0 and parts.has(name) and not Mat.is_capstone(c) and not side.had.has(c.name):
 			out += c.points * (there + 1.0) / parts.size()
 	return out

@@ -950,7 +950,7 @@ Draft & Craft with a recipe's parts merged into its item on the display. Its own
 
 State: `s.draft.merges` (`DraftMerge`): there, it's this mode; emptied as a hand is dealt.
 
-### F19. Merge Duel, a test (the user, 2026-12-29; built the same day)
+### F19. Duel Mode, a test (the user, 2026-12-29; built the same day)
 
 Two players, a display each, a river of 5 shared cards between them. Its own card on New Game; it never touches the run.
 
@@ -959,10 +959,10 @@ Two players, a display each, a river of 5 shared cards between them. Its own car
 | Players | The player (below) against a robot (above). The player starts |
 | River | 5 cards, filled from one deck of 92: every item but the capstones once, tier 1 first, then 2, then 3, each tier shuffled (the user, 2026-12-29; was 2/2/1 slots by tier). It goes on from round to round, so bigger items come up as the duel goes. How many are left shows at the top |
 | Taking a card | The player must have every element on it, as many of each (the user, 2026-12-29): on the display, or carried over. They aren't spent. Tier 1 cards have none; merging needs none. A card out of reach is dark, the elements missing on its foot |
-| Elements carried over (the user, 2026-12-29) | All a player has at the end of a round go into the next, the only thing that does. Shown as Draft & Craft's element strip under the display (`StationScreen.suit_pill`), wild ones as its colour wheel (the user, 2026-12-29) |
+| Elements carried over (the user, 2026-12-29) | All a player has at the end of a round go into the next, the only thing that does beside the inventory. Shown as Draft & Craft's element strip under the display (`StationScreen.suit_pill`), wild ones as its colour wheel (the user, 2026-12-29) |
 | Break down (Claude's, the user went on with it, 2026-12-29) | Any river card, for a wild element: the whole turn. A wild one stands in for any missing element and is spent. Only while the display has room for a river card, so a full one can't go on gathering |
 | A turn | One thing: take 1 card, merge once, or break 1 card down (the user, 2026-12-29). A merge scores as in "F18", with no undo: the turn is over |
-| Merged parts | Gone for the rest of the duel (each card comes up once) |
+| Inventory (the user, 2026-12-29) | Every card a player has taken or made stays in it for the whole duel. Never played from it, but any of it can be a part of a later item. A part on the display leaves it (freeing its place), the rest come from the inventory. Claude's, to confirm: a part is never used up; an item in the inventory can't be made again; merged items of an earlier round score nothing now. The bag by the player's score, with how many, opens it |
 | Display | 8 full slots (1 card, or 2 tier 1), the biggest mat (the user, 2026-12-29; was 4 over 4 for 1 tier 1 card). It never grows |
 | Shown | On the river's cards, in the player's turn: a 🧩 on one that makes something new to merge, a colour wheel on one that would spend a wild element; no "+x" points (the user, 2026-12-29) |
 | Rounds (the user, 2026-12-29) | Best of 3: the first to win 2, a star each. A round ends when neither player can play onto their display, the higher score wins it; the next clears the displays and goes on with the same river and deck. The duel is over too when the deck has run out: the most rounds win, or it's a tie. Claude's, to confirm: the players start in turns; a tie is nobody's round |

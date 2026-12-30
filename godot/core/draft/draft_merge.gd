@@ -3,6 +3,8 @@
 ## (s.items) never changes. A merged item scores x3 (DRAFT_MERGE's "x"); a recipe whose item isn't displayed pays nothing. No silver or
 ## gold cards: what gives them is off (DRAFT_MERGE's "off").
 ## s.draft.merges: this challenge's, oldest first: [{item, parts, was: the display before, plays: how many by then}]; absent: not this mode
+## Duel Mode's players also have s.had, every card they've played or made: a part that isn't on the display comes from
+## there and stays there, and an item in it can't be made again.
 class_name DraftMerge
 
 
@@ -34,7 +36,10 @@ static func made(s: Dictionary) -> Array:
 static func options(s: Dictionary) -> Array:
 	if not on(s) or not s.get("hand") is Dictionary:
 		return []
-	return Mat.makeable(Mat.on_mat(s), s).map(func(r): return r.merged({"fits": _fits(after(s, r.name, r.items))}))
+	var had: Array = s.get("had", [])
+	var cards := Mat.on_mat(s)
+	cards += had.filter(func(n): return not s.mat.has(n)).map(func(n): return Mat.card(s, n))
+	return Mat.makeable(cards, s).filter(func(r): return not had.has(r.name)).map(func(r): return r.merged({"fits": _fits(after(s, r.name, r.items))}))
 
 
 ## The same for the player to choose from, each with gain: what it would change in the score; the best first.
@@ -54,7 +59,11 @@ static func _fits(s: Dictionary) -> bool:
 ## The run with these parts merged into the item, a copy (the preview's too).
 static func after(s: Dictionary, name: String, parts: Array) -> Dictionary:
 	var mat: Array = s.mat.duplicate()
-	mat[mat.find(parts[0])] = name
+	var there := parts.filter(func(n): return mat.has(n))
+	if there.is_empty():
+		mat.append(name)
+	else:
+		mat[mat.find(there[0])] = name
 	mat = mat.filter(func(n): return not parts.has(n))
 	var m := {"item": name, "parts": parts, "was": s.mat, "plays": Util.get_or(s, "matPlays", []).size()}
 	return s.merged({"mat": mat, "draft": s.draft.merged({"merges": s.draft.merges + [m]}, true)}, true)

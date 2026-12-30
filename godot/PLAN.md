@@ -97,10 +97,10 @@ Crafting and upgrading felt really good. Part merging: eager to play-test it, no
 (the user). Rules: MECHANICS.md "F18". To settle from the runs: the x3, whether the capstone's own gold stays, Robot and Space Station.
 Runs share by their Run Code; the log has every "merge" and "unmerge".
 
-**A2. Merge Duel** (built 2026-12-29, waits for the user's play-test). Rules: MECHANICS.md "F19". Measured as it is now (20 robot duels):
-every display full, about 36 / 23 / 20 turns in rounds 1 / 2 / 3; round 1 takes tier 1 (26 of 29 cards), round 2 tier 2, round 3 9 of tier 2 and 7 of
-tier 3; 18 to 40 cards left in the deck. Merges fall from 3 in round 1 to under 1 in rounds 2 and 3: the tier 1 parts are gone by then. If a
-person finds the same, to decide: how later rounds get parts (some tier 1 cards mixed into tiers 2 and 3 proposed).
+**A2. Duel Mode** (built 2026-12-29, waits for the user's play-test; "Merge Duel" until that evening). Rules: MECHANICS.md "F19". Measured as it is
+now (12 robot duels): 10 / 9 / 10 merges in rounds 1 / 2 / 3 (3 / 1 / 0 before the inventory), 38 / 27 / 27 turns, every display full. Only 3 of 12
+duels went to a third round and 28 to 54 cards were left, so tier 3 comes from merging and hardly ever from the river (under 1 card in round 3). If
+the user misses the big cards in the river: a shorter deck, with some of each tier (proposed).
 Researched 2026-12-29 (Splendor, Splendor Duel, Jaipur, Gwent, 7 Wonders Duel, Super Auto Pets, Cascadia, Stacklands), not built: holding a river
 card for later, a robot that blocks, one last turn for the other player once a display is full.
 
@@ -277,13 +277,14 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-29 (the user): Merge Duel is called **Duel Mode**. Each player has an **inventory** of every card played or made, for the whole duel: not playable, but parts for any later item.
 - 2026-12-29 (the user): the **Unknown Element's icon is the colour wheel** (`suitdisc:any`) everywhere, no longer the "?" square; the same picture as a price of any colour. `assets/icons/v2/unknown.png` is no longer used.
-- 2026-12-29 (the user): Merge Duel plays through **one continuous deck** (tier 1, 2, 3) over all its rounds: a round ends when neither player can play onto their display, the next goes on with the same river and deck, and **each player's elements are all that's carried over** (replaces the 2/2/1 slots by tier). No cards peeking behind the river's. A river card can be broken down into a wild element.
-- 2026-12-29 (the user): Merge Duel: a turn is **a merge or a card, not both**; **best of 3 rounds**, a round ends when both displays are full, both are cleared between rounds.
-- 2026-12-29 (the user): Merge Duel's river has **2 tier 1, 2 tier 2 and 1 tier 3 slot**; a card can be taken only with **its elements already on the display** (replaces the one deck in tier order).
-- 2026-12-29 (the user): Merge Duel draws from **one deck in tier order** (1, 2, 3), each tier shuffled; players are to see the whole deck over a full game.
+- 2026-12-29 (the user): Duel Mode plays through **one continuous deck** (tier 1, 2, 3) over all its rounds: a round ends when neither player can play onto their display, the next goes on with the same river and deck, and **each player's elements are all that's carried over** (replaces the 2/2/1 slots by tier). No cards peeking behind the river's. A river card can be broken down into a wild element.
+- 2026-12-29 (the user): Duel Mode: a turn is **a merge or a card, not both**; **best of 3 rounds**, a round ends when both displays are full, both are cleared between rounds.
+- 2026-12-29 (the user): Duel Mode's river has **2 tier 1, 2 tier 2 and 1 tier 3 slot**; a card can be taken only with **its elements already on the display** (replaces the one deck in tier order).
+- 2026-12-29 (the user): Duel Mode draws from **one deck in tier order** (1, 2, 3), each tier shuffled; players are to see the whole deck over a full game.
 - 2026-12-29 (the user): **merging starts at an icon on the display's open spots**: a tap lists the items to choose from (was: their pictures along the display's foot).
-- 2026-12-29 (the user): **Merge Duel**, a pure test of its own: 2 players (a simple robot for now), a display each (the full 8 slots, never growing; first 4 over 4 tier 1 ones), a river of 5 shared cards from every item, one taken a turn. No capstones, packs, Quark Meter or challenges.
+- 2026-12-29 (the user): **Duel Mode**, a pure test of its own: 2 players (a simple robot for now), a display each (the full 8 slots, never growing; first 4 over 4 tier 1 ones), a river of 5 shared cards from every item, one taken a turn. No capstones, packs, Quark Meter or challenges.
 - 2026-12-29 (the user): **the merge test is its own mode**, on Draft & Craft (quicker to test than Classic), with no silver or gold items yet: only the merging is on trial.
 - 2026-12-29 (the user): upgrading has its own menu in the Station Shop; Craft lists only new items.
 - 2026-12-28 (the user): no item names on the Display Mat, for any item; the hand's cards keep theirs. In the hand's top row the pictures are as big as on any card, their foot hidden behind the front row (was: shrunk to fit).
@@ -547,12 +548,13 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-29: Duel Mode's inventory (`side.had`, read by `DraftMerge.options`; `DuelInventory`); the merge list scrolls.
 - 2026-12-29: the colour wheel for the Unknown Element (`LockInReward.unknown_square`, `StationScreen.unknown_ring`).
-- 2026-12-29: Merge Duel's one deck, carried elements and Break Down (`game.deck`, `side.mana`, `Duel.mana`, `break_down`, `champion`).
-- 2026-12-29: Merge Duel's rounds (`Duel.merge`, `next_round`, `winner`, `done`; `game.wins`, `game.round`).
-- 2026-12-29: Merge Duel's tier slots and elements needed (`Duel.SLOTS`, `Duel.missing`, `game.decks`).
-- 2026-12-29: Merge Duel's deck by tier (`game.river`, `game.deck`), its count at the top; 8 full slots each.
-- 2026-12-29: Merge Duel (`core/duel.gd`, `ui/screens/duel.gd`, kept in `Progress.prefs.duel`); the merge icon and list (`MergeList`, `MatMerge.spots`), shared by both. Play test sections `merge`, `duel`; screens `duel*`, `draft_merge_list`.
+- 2026-12-29: Duel Mode's one deck, carried elements and Break Down (`game.deck`, `side.mana`, `Duel.mana`, `break_down`, `champion`).
+- 2026-12-29: Duel Mode's rounds (`Duel.merge`, `next_round`, `winner`, `done`; `game.wins`, `game.round`).
+- 2026-12-29: Duel Mode's tier slots and elements needed (`Duel.SLOTS`, `Duel.missing`, `game.decks`).
+- 2026-12-29: Duel Mode's deck by tier (`game.river`, `game.deck`), its count at the top; 8 full slots each.
+- 2026-12-29: Duel Mode (`core/duel.gd`, `ui/screens/duel.gd`, kept in `Progress.prefs.duel`); the merge icon and list (`MergeList`, `MatMerge.spots`), shared by both. Play test sections `merge`, `duel`; screens `duel*`, `draft_merge_list`.
 - 2026-12-29: Merge Mode (`core/draft/draft_merge.gd`, `ui/screens/mat/mat_merge.gd`, `DRAFT_MERGE` in the data; `s.draft.merges` marks the mode). Play test section `merge`, screens `draft_merge`, `draft_merged`.
 - 2026-12-29: the shop's Upgrade (`DraftShop.open_upgrade`, phase "upgrade"; `craftable(s, owned)`, `MatTrade.TABS`): Craft lists new items only. 7 runs replayed; the merge test and Classic's plan written, not built.
 - 2026-12-28: S3: the shop's look (`mat_shop.gd`): plain section names, owned parts ticked with "Upgrade".

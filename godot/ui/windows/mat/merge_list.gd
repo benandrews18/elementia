@@ -1,4 +1,4 @@
-## What the display's parts can be merged into (Merge Mode, Merge Duel): a wooden row for each item, with its parts and
+## What the display's parts can be merged into (Merge Mode, Duel Mode): a wooden row for each item, with its parts and
 ## what it would change in the score; a tap merges. Opened by the 🧩 on the display's open spots (spot()).
 ## The window is ui/windows/mat/merge_list.tscn; the rows are built here.
 class_name MergeList
@@ -6,6 +6,7 @@ extends ParchDialog
 
 const SCENE := "res://ui/windows/mat/merge_list.tscn"
 const ROW_H := 50.0
+const MOST := 0.6  # of the screen's height: more rows scroll
 const SPOT := 44.0  # the 🧩, at most
 
 var rows: Array  # DraftMerge.choices()
@@ -36,14 +37,16 @@ static func spot(r: Rect2, tap: Callable) -> Control:
 
 func _ready() -> void:
 	for r in rows:
-		$Window/Content.add_child(_row(r))
+		$Window/Content/Scroll/Rows.add_child(_row(r))
 	super()
+	$Window/Content/Scroll.custom_minimum_size.y = minf($Window/Content/Scroll/Rows.get_combined_minimum_size().y, size.y * MOST)
 
 
 func _row(r: Dictionary) -> Control:
 	var b: GlossButton = Tok.make("res://ui/pieces/gloss_button.tscn")
 	b.custom_minimum_size = Vector2(0, ROW_H)
 	b.set_meta("cmp", "merge:" + r.name)
+	b.mouse_filter = MOUSE_FILTER_PASS  # a drag scrolls the list
 	var row: HBoxContainer = b.get_node("Row")
 	row.offset_left = 10
 	row.offset_right = -10

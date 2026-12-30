@@ -1,4 +1,4 @@
-## Merge Duel's screen (the rules: Duel): the robot's display on top, the river of 5 shared cards in the middle, the
+## Duel Mode's screen (the rules: Duel): the robot's display on top, the river of 5 shared cards in the middle, the
 ## player's display under it. It lies over the run like a menu (App.hold_run), which it never touches: the game is kept in
 ## Progress.prefs.duel, so one left goes on when the mode is picked again.
 ## The layout is ui/screens/duel.tscn; _lay_out() fits it to the screen, _redraw() fills it.
@@ -39,7 +39,9 @@ static func show_on(app: App) -> DuelScreen:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	$RobotHead/Icon.texture = Data.icon("🤖")
-	$YouHead/Icon.texture = Data.icon("🧩")
+	$YouHead/Icon.texture = Data.icon("ui:inventory")
+	$YouHead/Icon.mouse_filter = MOUSE_FILTER_STOP
+	$YouHead/Icon.gui_input.connect(func(ev): if Tap.tap(ev): DuelInventory.show_on(App.current, game.sides[Duel.YOU].had))
 	$Close.gui_input.connect(func(ev): if Tap.tap(ev): _leave())
 	$Restart.gui_input.connect(func(ev): if Tap.tap(ev): ConfirmDialog.ask(App.current, "Start a new duel?", restart))
 	var arrow := Tok.loop_arrow(Tok.GOLD, 24, true)
@@ -57,7 +59,7 @@ func _ready() -> void:
 		m.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 14, 2, Color("#a67c4a")))
 	resized.connect(_redraw)
 	var kept = Progress.prefs.get("duel")
-	game = kept if kept is Dictionary and kept.has("deck") and kept.sides[0].has("mana") and not Duel.done(kept) else Duel.fresh()
+	game = kept if kept is Dictionary and kept.has("deck") and kept.sides[0].has("had") and not Duel.done(kept) else Duel.fresh()
 	_changed()
 
 
@@ -173,7 +175,8 @@ func merge(name: String) -> void:
 	if row.is_empty():
 		return
 	var parts: Array = row[0].items
-	var from := parts.map(func(n): return nodes[who][n].get_global_rect())
+	var bag: Rect2 = get_node(WHO[who] + "Head/Icon").get_global_rect()
+	var from := parts.map(func(n): return nodes[who][n].get_global_rect() if nodes[who].has(n) else bag)
 	if not Duel.merge(game, name):
 		return
 	_changed()
@@ -261,6 +264,9 @@ func _side(who: int) -> void:
 	var sc := Duel.score(side)
 	var head: Control = get_node(WHO[who] + "Head")
 	head.get_node("Score").text = str(int(sc.total))
+	if who == Duel.YOU:
+		_clear(head.get_node("Icon"))
+		head.get_node("Icon").add_child(StationScreen.count_bubble(side.had.size(), Vector2(12, -5)))
 	head.get_node("Says").text = ("" if who == Duel.YOU else "Thinking...") if active else "Passed" if int(game.passes) > 0 and not game.over else ""
 	if _scores[who] >= 0 and _scores[who] != int(sc.total) and Juice.on():
 		Juice.pop(head.get_node("Score"), 0.0, 0.7)
