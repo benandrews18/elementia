@@ -918,16 +918,9 @@ static func suit_ring(su: String, px: float) -> Panel:
 	return ring
 
 
-## The "?" in the same ring.
+## The Unknown Element's colour wheel in the same ring.
 static func unknown_ring(px: float) -> Panel:
-	var ring := Panel.new()
-	ring.add_theme_stylebox_override("panel", Tok.box(Color.WHITE, px / 2 + 1, 1.5, Tok.GOLD))
-	ring.size = Vector2(px, px)
-	var sq := LockInReward.unknown_square(px * 0.68)
-	sq.position = Vector2.ONE * px * 0.16
-	ring.add_child(sq)
-	Juice._ignore_mouse(sq)
-	return ring
+	return suit_ring("any", px)
 
 
 ## A count in a small round bubble (the suit strip's, the "?" counter's):

@@ -105,7 +105,7 @@ static func all() -> Array:
 	var gala := int(medals[1])
 	add.call("grand", "🏛️", "Grand Exhibition", "Reach %s Quarks in the final challenge" % Util.thousands(grand), func(st, _p): return final_q(st) >= grand)
 	add.call("grand-gala", "🎆", "Grand Gala", "Reach %s Quarks in the final challenge" % Util.thousands(gala), func(st, _p): return final_q(st) >= gala)
-	add.call("top-shelf", "❓", "Top Shelf", "Reach a challenge's top prize (its \"?\")",
+	add.call("top-shelf", "suitdisc:any", "Top Shelf", "Reach a challenge's top prize (its Unknown Element)",
 		func(st, _p): return board_checks(st).any(func(c): return check_tier(c) >= 4))
 	add.call("never-zero", "🎲", "Never Zero", "Earn at least 1 bonus die in every challenge",
 		func(st, _p): return board_checks(st).size() >= 7 and board_checks(st).all(func(c): return check_tier(c) >= 1))
@@ -150,7 +150,7 @@ static func all() -> Array:
 	add.call("waste-not", "♻️", "Waste Not", "Finish a run with no elements left over",
 		func(st, _p): return not Util.get_or(st, "elements", {}).values().any(func(n): return n > 0))
 	add.call("alchemist", "⚗️", "Alchemist", "Convert elements 10 times in one run", func(st, _p): return Util.get_or(st, "converts", 0) >= 10)
-	add.call("unknowns", "🔮", "Into the Unknown", "Spend 5 \"?\" elements in one run", func(st, _p): return Util.get_or(st, "qSpent", 0) >= 5)
+	add.call("unknowns", "🔮", "Into the Unknown", "Spend 5 Unknown Elements in one run", func(st, _p): return Util.get_or(st, "qSpent", 0) >= 5)
 	for m in [[5, "🎮", "Regular Player"], [25, "🕹️", "Devoted"], [100, "💯", "Centurion"]]:
 		var n: int = m[0]
 		add.call("runs-%d" % n, m[1], m[2], "Complete %d runs" % n, func(_st, p): return _life(p, "runs", 0) >= n)

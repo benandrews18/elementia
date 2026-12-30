@@ -277,6 +277,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-29 (the user): the **Unknown Element's icon is the colour wheel** (`suitdisc:any`) everywhere, no longer the "?" square; the same picture as a price of any colour. `assets/icons/v2/unknown.png` is no longer used.
 - 2026-12-29 (the user): Merge Duel plays through **one continuous deck** (tier 1, 2, 3) over all its rounds: a round ends when neither player can play onto their display, the next goes on with the same river and deck, and **each player's elements are all that's carried over** (replaces the 2/2/1 slots by tier). No cards peeking behind the river's. A river card can be broken down into a wild element.
 - 2026-12-29 (the user): Merge Duel: a turn is **a merge or a card, not both**; **best of 3 rounds**, a round ends when both displays are full, both are cleared between rounds.
 - 2026-12-29 (the user): Merge Duel's river has **2 tier 1, 2 tier 2 and 1 tier 3 slot**; a card can be taken only with **its elements already on the display** (replaces the one deck in tier order).
@@ -546,6 +547,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-29: the colour wheel for the Unknown Element (`LockInReward.unknown_square`, `StationScreen.unknown_ring`).
 - 2026-12-29: Merge Duel's one deck, carried elements and Break Down (`game.deck`, `side.mana`, `Duel.mana`, `break_down`, `champion`).
 - 2026-12-29: Merge Duel's rounds (`Duel.merge`, `next_round`, `winner`, `done`; `game.wins`, `game.round`).
 - 2026-12-29: Merge Duel's tier slots and elements needed (`Duel.SLOTS`, `Duel.missing`, `game.decks`).

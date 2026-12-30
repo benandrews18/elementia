@@ -2,6 +2,7 @@
 
 ## 2026-12-29
 
+- Unknown Elements have a new icon everywhere: a colour wheel instead of the question mark.
 - New: Merge Duel, a test (New Game): you against a robot, a full 8-slot display each and 5 shared cards between you. On your turn, take a card, merge parts, or break a card down into a wild element. Bigger cards need elements: those on your display and those you carried over count. When neither of you can play, the higher score wins the round. The next round clears both displays but goes on with the same cards, which get bigger, and you keep your elements. Win 2 rounds to win. Your saved run isn't touched.
 - Merge Mode: a puzzle icon on every open spot when something can be merged. Tap it for the list of items, pick one, and the parts become it.
 - New: Merge Mode, a test version of Draft & Craft (New Game). When all the parts of an item are on your display, its picture shows at the foot of the display with what merging would add. Tap it and the parts become the item for this challenge: it scores ×3 and frees up space. A merged item can be a part of the next one. Undo works until your next play, and your deck never changes. Items that aren't on the display pay nothing, and there are no Silver or Gold cards.

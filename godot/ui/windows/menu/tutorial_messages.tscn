@@ -95,7 +95,7 @@ mouse_filter = 2
 [node name="Unknown" parent="Window/Content" instance=ExtResource("r5")]
 layout_mode = 2
 text = "Unknown Elements"
-emoji = "❓"
+emoji = "suitdisc:any"
 button_text = ""
 
 [node name="Gap5" type="Control" parent="Window/Content"]

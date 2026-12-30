@@ -272,13 +272,10 @@ func _layout() -> void:
 		bar.position = Vector2(win.position.x, win.position.y - over + 10)  # the frame draws 10px inside its box
 
 
-## An element square with a "?" (white face, 3px black
-## border) and a solid black suit badge in its corner.
+## The Unknown Element's picture: the colour wheel, as on a price of any colour (the user, 2026-12-29).
 static func unknown_square(px: float) -> Control:
-	var sq := Panel.new()  # the user's "?" square (2026-11-27), on a bare panel (callers take taps on it)
+	var sq := Panel.new()  # bare: callers take taps on it
 	sq.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	sq.size = Vector2(px, px)
-	var ic := Tok.icon("unknown", px)
-	ic.texture = load("res://assets/icons/v2/unknown.png")
-	sq.add_child(ic)
+	sq.add_child(Tok.icon("suitdisc:any", px))
 	return sq
