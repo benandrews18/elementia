@@ -1,10 +1,12 @@
-## Merge Duel (MECHANICS.md "F19"): two players, a display each, and a river of 5 shared cards between them. On their turn
-## a player takes one card of the river onto their display, and its tier's deck fills the gap: 2 slots are
-## tier 1, 2 are tier 2, 1 is tier 3 (SLOTS). A card needs its elements on the display already (missing()); they aren't
-## spent. Parts are merged as in Merge
-## Mode (DraftMerge), any number of times a turn. No capstones, no challenges, no growing. A player who can do nothing
-## passes; two passes in a row end the game, the higher score wins.
-## A game: {turn: who's on, passes: in a row, over, river: [5 names, "": none left], decks: [a tier's names, the last on top], sides: [YOU's, ROBOT's]}.
+## Merge Duel (MECHANICS.md "F19"): two players, a display each, and a river of 5 shared cards between them. A turn is one
+## thing: take a card of the river onto the own display, or merge parts there as in Merge Mode (DraftMerge). A taken
+## card's gap is filled from its tier's deck: 2 slots are tier 1, 2 are tier 2, 1 is tier 3 (SLOTS). A card needs its
+## elements on the display already (missing()); they aren't spent. Merged parts go back into their decks, or tier 1 would
+## run out before the displays are full. No capstones, no challenges, no growing.
+## A player who can do nothing (a full display) passes; two passes in a row end the round, the higher score wins it. The
+## next one starts with everything cleared away. The first to win WINS rounds wins the duel.
+## A game: {turn: who's on, passes: in a row, over: the round is, river: [5 names, "": none left], decks: [a tier's names,
+## the last on top], sides: [YOU's, ROBOT's], wins: [YOU's, ROBOT's], round: from 1}.
 ## A side is a small Merge Mode run of its own, so the Display Mat's rules (Mat, DraftMerge) read it as any run.
 class_name Duel
 
@@ -12,13 +14,28 @@ const TIERS := ["MATERIAL", "COMPONENT", "CREATION"]
 const SLOTS := [0, 0, 1, 1, 2]  # each river slot's tier
 const RIVER := 5
 const STAGE := 3  # Mat.stage()'s: all 8 slots full size
+const WINS := 2
 const YOU := 0
 const ROBOT := 1
 
 
 static func fresh() -> Dictionary:
+	return _deal(YOU).merged({"wins": [0, 0], "round": 1})
+
+
+## The players start in turns.
+static func next_round(g: Dictionary) -> void:
+	g.round = int(g.round) + 1
+	g.merge(_deal(YOU if g.round % 2 == 1 else ROBOT), true)
+
+
+static func done(g: Dictionary) -> bool:
+	return g.wins.any(func(n): return n >= WINS)
+
+
+static func _deal(first: int) -> Dictionary:
 	var decks := TIERS.map(func(tier): return Hand._shuffled(Data.t("MAT_CARDS").filter(func(c): return c.tier == tier).map(func(c): return c.name)))
-	return {"turn": YOU, "passes": 0, "over": false, "sides": [_side(), _side()],
+	return {"turn": first, "passes": 0, "over": false, "sides": [_side(), _side()],
 		"river": SLOTS.map(func(t): return decks[t].pop_back()), "decks": decks}
 
 
@@ -77,15 +94,45 @@ static func take(g: Dictionary, i: int) -> bool:
 	return true
 
 
+## Merges the player on's parts into this item: their whole turn. The parts go back into their decks, but one that was
+## itself merged: its own card is still out there.
+static func merge(g: Dictionary, name: String) -> bool:
+	var side := on(g)
+	var made := DraftMerge.made(side)
+	if g.over or not DraftMerge.merge(side, name):
+		return false
+	for p in side.draft.merges[-1].parts:
+		if not made.has(p):
+			var deck: Array = g.decks[TIERS.find(Catalog.mat_card(p).tier)]
+			deck.insert(int(Rng.next() * (deck.size() + 1)), p)
+	for i in RIVER:
+		if g.river[i] == "" and not g.decks[SLOTS[i]].is_empty():
+			g.river[i] = g.decks[SLOTS[i]].pop_back()
+	g.passes = 0
+	g.turn = 1 - int(g.turn)
+	return true
+
+
 static func pass_turn(g: Dictionary) -> void:
 	g.passes = int(g.passes) + 1
-	g.over = g.passes >= 2
 	g.turn = 1 - int(g.turn)
+	if g.passes >= 2:
+		g.over = true
+		var best := winner(g)
+		if best >= 0:
+			g.wins[best] += 1
+
+
+## Whose display scores more (-1: a tie, nobody's round).
+static func winner(g: Dictionary) -> int:
+	var a := roundi(score(g.sides[YOU]).total)
+	var b := roundi(score(g.sides[ROBOT]).total)
+	return -1 if a == b else YOU if a > b else ROBOT
 
 
 ## Is there anything the player on can do?
 static func can_act(g: Dictionary) -> bool:
-	return DraftMerge.waits(on(g)) or range(RIVER).any(func(i): return can_take(on(g), card(g, i)))
+	return DraftMerge.options(on(g)).any(func(r): return r.fits) or range(RIVER).any(func(i): return can_take(on(g), card(g, i)))
 
 
 const BASE := 40.0  # what an element new to its display is worth to the robot

@@ -268,7 +268,7 @@ func _ready() -> void:
 			while not g.over and (state == "duel_end" or g.sides[0].mat.size() < 5 or int(g.turn) != Duel.YOU):
 				var step := Duel.robot_step(g)
 				if step.has("merge") and (state == "duel_end" or int(g.turn) == Duel.ROBOT):
-					DraftMerge.merge(Duel.on(g), step.merge)
+					Duel.merge(g, step.merge)
 				elif step.has("merge"):  # the player's left to merge
 					break
 				elif step.has("take"):

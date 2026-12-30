@@ -558,7 +558,8 @@ func _duel(app: App) -> void:
 	_find_meta(d, "merge:spot").gui_input.emit(_release())
 	var list: MergeList = app.get_children().filter(func(c): return c is MergeList)[0]
 	_find_meta(list, "merge:Glass").gui_input.emit(_release())
-	check(g.sides[0].mat == ["Glass"] and d.my_turn() and _find_meta(d, "merge:undo") != null, "duel: merged, still the player's turn")
+	check(g.sides[0].mat == ["Glass"] and not d.my_turn(), "duel: merged, that was the turn")
+	await _until(func(): return d.my_turn())
 	d._leave()
 	await get_tree().process_frame
 	Progress.prefs.duel = JSON.parse_string(JSON.stringify(Progress.prefs.duel))  # a relaunch
@@ -573,7 +574,16 @@ func _duel(app: App) -> void:
 			d.get_node("Pass").gui_input.emit(_release())
 		else:
 			d.take(can[0])
-	check(g.over and d.get_node("End").visible and d.get_node("End/Won").text != "", "duel: played to its end")
+	check(g.over and d.get_node("End").visible and d.get_node("End/Again/Text").text == "Next Round", "duel: a round played to its end")
+	g.wins = [1, 0]
+	d.get_node("End/Again").gui_input.emit(_release())
+	check(g.round == 2 and not g.over and g.sides[0].mat.is_empty() and g.wins == [1, 0], "duel: the next round on a cleared board")
+	g.sides[0].mat = ["Clock"]
+	g.turn = Duel.ROBOT
+	Duel.pass_turn(g)
+	Duel.pass_turn(g)
+	d._changed()
+	check(Duel.done(g) and d.get_node("End/Won").text == "You win!" and d.get_node("End/Again/Text").text == "Play Again", "duel: two rounds won, over")
 	d.get_node("End/Again").gui_input.emit(_release())
 	check(not d.game.over and d.game.sides[0].mat.is_empty() and not d.get_node("End").visible, "duel: Play Again, a new one")
 	d.get_node("Close").gui_input.emit(_release())

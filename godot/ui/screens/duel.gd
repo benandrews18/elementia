@@ -48,17 +48,27 @@ func _ready() -> void:
 	$Pass.gui_input.connect(func(ev): if Tap.tap(ev) and my_turn():
 		Duel.pass_turn(game)
 		_changed())
-	$End/Again.gui_input.connect(func(ev): if Tap.tap(ev): restart())
+	$End/Again.gui_input.connect(func(ev): if Tap.tap(ev): _go_on())
 	for m in [$RobotMat, $YouMat]:
 		m.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 14, 2, Color("#a67c4a")))
 	resized.connect(_redraw)
 	var kept = Progress.prefs.get("duel")
-	game = kept if kept is Dictionary and kept.has("decks") and not kept.over else Duel.fresh()
+	game = kept if kept is Dictionary and kept.has("wins") and not Duel.done(kept) else Duel.fresh()
 	_changed()
 
 
 func restart() -> void:
 	game = Duel.fresh()
+	_scores = [-1, -1]
+	_changed()
+
+
+## From the end of a round: the next one, or a new duel.
+func _go_on() -> void:
+	if Duel.done(game):
+		restart()
+		return
+	Duel.next_round(game)
 	_scores = [-1, -1]
 	_changed()
 
@@ -131,18 +141,12 @@ func merge(name: String) -> void:
 		return
 	var parts: Array = row[0].items
 	var from := parts.map(func(n): return nodes[who][n].get_global_rect())
-	if not DraftMerge.merge(Duel.on(game), name):
+	if not Duel.merge(game, name):
 		return
 	_changed()
 	Sfx.play("craft")
 	Juice.buzz()
 	MatMerge.join(parts, from, nodes[who][name], true)
-
-
-func _undo() -> void:
-	if my_turn() and DraftMerge.undo(Duel.on(game)):
-		Sfx.play("unpick")
-		_changed()
 
 
 func _choose() -> void:
@@ -202,7 +206,10 @@ func _redraw() -> void:
 	$River.visible = not game.over
 	$End.visible = game.over
 	if game.over:
-		$End/Won.text = "It's a tie!" if _scores[0] == _scores[1] else "You win!" if _scores[0] > _scores[1] else "The robot wins!"
+		var all := Duel.done(game)
+		var who := Duel.winner(game)
+		$End/Won.text = "It's a tie!" if who < 0 else ("You win!" if who == Duel.YOU else "The robot wins!") if all else "Your round!" if who == Duel.YOU else "The robot's round!"
+		$End/Again/Text.text = "Play Again" if all else "Next Round"
 
 
 ## Emptied for the next drawing; a node may be in the middle of its own tap: freed after it.
@@ -222,6 +229,12 @@ func _side(who: int) -> void:
 	if _scores[who] >= 0 and _scores[who] != int(sc.total) and Juice.on():
 		Juice.pop(head.get_node("Score"), 0.0, 0.7)
 	_scores[who] = int(sc.total)
+	var wins: Control = head.get_node("Wins")  # a star for each round won
+	_clear(wins)
+	for i in Duel.WINS:
+		var star := Tok.star(Tok.STAR_GOLD if i < int(game.wins[who]) else Color(1, 1, 1, 0.18), 20)
+		star.position = Vector2(i * 22, 10)
+		wins.add_child(star)
 	_chips(get_node(WHO[who] + "Chips"), sc)
 	var page: Panel = get_node(WHO[who] + "Mat")
 	_clear(page)
@@ -229,8 +242,6 @@ func _side(who: int) -> void:
 	if who == Duel.YOU and active:
 		if DraftMerge.options(side).any(func(r): return r.fits):
 			MatMerge.spots(page, empties, _choose)
-		if DraftMerge.can_undo(side):
-			MatMerge.undo_button(page, nodes[who][side.draft.merges[-1].item], _undo)
 
 
 ## The combos on this display, in one row.

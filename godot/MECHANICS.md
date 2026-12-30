@@ -959,10 +959,12 @@ Two players, a display each, a river of 5 shared cards between them. Its own car
 | Players | The player (below) against a robot (above). The player starts |
 | River | 5 slots: 2 of tier 1, 2 of tier 2, 1 of tier 3, each filled from its tier's own shuffled deck (the user, 2026-12-29; was one deck in tier order). Every item but the capstones, once. How many are left in all shows at the top |
 | Taking a card | The display must already show every element on it, as many of each (the user, 2026-12-29). They aren't spent. Tier 1 cards have none, so the first elements come from merging; merging itself needs none. A card out of reach is dark, the elements missing on its foot |
-| A turn | Take 1 card onto the own display; before it, merge as often as wanted ("F18": x3, undo until the next card) |
+| A turn | One thing: take 1 card, or merge once (the user, 2026-12-29; was merges for free, then a card). A merge scores as in "F18", with no undo: the turn is over |
+| Merged parts (Claude's, to confirm) | Go back into their tier's deck, shuffled in: with 28 tier 1 cards two displays could never be filled. A part that was itself merged doesn't: its card never left the deck |
 | Display | 8 full slots (1 card, or 2 tier 1), the biggest mat (the user, 2026-12-29; was 4 over 4 for 1 tier 1 card). It never grows |
 | Shown | On the river's cards, in the player's turn: what each adds to the score, a 🧩 on one that makes something new to merge |
-| Pass, end (Claude's, to confirm) | A player who can do nothing passes by themselves; the button passes any time. Two passes in a row end the game, the higher score wins |
+| Rounds (the user, 2026-12-29) | Best of 3: the first to win 2, a star each. A round ends when both displays are full, the higher score wins it; everything is cleared and shuffled for the next. Claude's, to confirm: the players start in turns; a tie is nobody's round and another is played |
+| Pass | A player who can do nothing passes by themselves; the button passes any time. Two passes in a row end the round |
 | Robot | Merges what adds points or an element new to its display (`Duel.BASE`), else takes the card worth the most to its own display now, with what it could merge then and a share of the recipes it's a part of. It doesn't look at the player's |
 | Left out | Capstones, packs, gifts, Quark Meter, challenges, growing, History, trophies |
 

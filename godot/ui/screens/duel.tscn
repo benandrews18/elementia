@@ -42,6 +42,11 @@ theme_override_fonts/font = ExtResource("f9")
 theme_override_font_sizes/font_size = 24
 text = "0"
 
+[node name="Wins" type="Control" parent="RobotHead"]
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Says" type="Label" parent="RobotHead"]
 layout_mode = 2
 mouse_filter = 2
@@ -69,6 +74,11 @@ theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_fonts/font = ExtResource("f9")
 theme_override_font_sizes/font_size = 24
 text = "0"
+
+[node name="Wins" type="Control" parent="YouHead"]
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Says" type="Label" parent="YouHead"]
 layout_mode = 2

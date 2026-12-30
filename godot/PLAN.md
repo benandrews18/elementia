@@ -97,13 +97,10 @@ Crafting and upgrading felt really good. Part merging: eager to play-test it, no
 (the user). Rules: MECHANICS.md "F18". To settle from the runs: the x3, whether the capstone's own gold stays, Robot and Space Station.
 Runs share by their Run Code; the log has every "merge" and "unmerge".
 
-**A2. Merge Duel** (built 2026-12-29, waits for the user's play-test). Rules: MECHANICS.md "F19". Measured on robot games, the river as it
-is now (2/2/1 slots, elements needed; 14 games each): 3 merges a game, 5 for a player who always merges; the 28 tier 1 cards are
-used up in most games, which ends them at about 29 cards taken, only 1 to 2 of them tier 2 or 3. Merged parts going back into
-their deck: 3 to 8 merges, games of about 32 to 35 cards, still only 1 to 2 bigger ones. Not known yet: whether a person planning for
-the river's elements does better. If not, to decide: more ways to elements, a way to refresh the river's bigger cards, or lower costs.
-Earlier rivers: all tiers mixed, 1 merge in 4 games; one deck in tier order, 3 a game, tier 3 never reached. Open too: a full display
-ends the game (proposed: the card taken replaces one of the player's own).
+**A2. Merge Duel** (built 2026-12-29, waits for the user's play-test). Rules: MECHANICS.md "F19". Measured as it is now (20 robot rounds):
+every display full at the end, about 40 turns a round (20 each), 4 merges, but only 1 card of tier 2 or 3 taken from the river. If a person planning for
+them does no better, to decide: a way to refresh the river's bigger cards (proposed), more ways to elements, or lower costs.
+Earlier rivers: all tiers mixed, 1 merge in 4 games; one deck in tier order, 3 a game, tier 3 never reached.
 
 **B. Classic learns from Draft & Craft** (to talk through): Classic has the hunt (stations chosen freely, whole shops). Candidates, best first:
 upgrades to silver and gold (it has none); merging, if the test is good; gold capstones; badges; a challenge more often than every 3rd turn.
@@ -278,6 +275,7 @@ trip, the house rules and the glossary.
 
 ## Decisions
 
+- 2026-12-29 (the user): Merge Duel: a turn is **a merge or a card, not both**; **best of 3 rounds**, a round ends when both displays are full, both are cleared between rounds.
 - 2026-12-29 (the user): Merge Duel's river has **2 tier 1, 2 tier 2 and 1 tier 3 slot**; a card can be taken only with **its elements already on the display** (replaces the one deck in tier order).
 - 2026-12-29 (the user): Merge Duel draws from **one deck in tier order** (1, 2, 3), each tier shuffled; players are to see the whole deck over a full game.
 - 2026-12-29 (the user): **merging starts at an icon on the display's open spots**: a tap lists the items to choose from (was: their pictures along the display's foot).
@@ -545,6 +543,7 @@ Recorded so they aren't re-argued. Add new ones with the date.
 One line per batch, newest first (details: CHANGELOG.md and git; before
 2026-12-19: git, this file before commit "Review R13").
 
+- 2026-12-29: Merge Duel's rounds (`Duel.merge`, `next_round`, `winner`, `done`; `game.wins`, `game.round`).
 - 2026-12-29: Merge Duel's tier slots and elements needed (`Duel.SLOTS`, `Duel.missing`, `game.decks`).
 - 2026-12-29: Merge Duel's deck by tier (`game.river`, `game.deck`), its count at the top; 8 full slots each.
 - 2026-12-29: Merge Duel (`core/duel.gd`, `ui/screens/duel.gd`, kept in `Progress.prefs.duel`); the merge icon and list (`MergeList`, `MatMerge.spots`), shared by both. Play test sections `merge`, `duel`; screens `duel*`, `draft_merge_list`.

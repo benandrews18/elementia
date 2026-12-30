@@ -2537,10 +2537,32 @@ func _duel_tests() -> void:
 	Duel.take(g, 1)
 	g.turn = Duel.YOU
 	check(Duel.robot_step(g) == {"merge": "Glass"}, "duel: the robot merges what adds points")
-	check(DraftMerge.merge(Duel.on(g), "Glass") and Duel.score(g.sides[0]).total == Catalog.mat_card("Glass").points * int(Data.t("DRAFT_MERGE").x), "duel: x3 as in Merge Mode")
+	check(Duel.merge(g, "Glass") and Duel.score(g.sides[0]).total == Catalog.mat_card("Glass").points * int(Data.t("DRAFT_MERGE").x), "duel: x3 as in Merge Mode")
+	check(g.turn == Duel.ROBOT and ["Sand", "Limestone"].all(func(n): return (g.river + g.decks[0]).count(n) == 1), "duel: a merge is the whole turn, its parts back in their deck or a gap")
+	Duel.pass_turn(g)
+	check(Duel.can_act(g) and not g.over, "duel: one pass isn't the end")
+	Duel.pass_turn(g)
+	check(g.over and not Duel.take(g, 2) and g.wins == [1, 0] and not Duel.done(g), "duel: two passes in a row end the round, the higher score wins it")
+	Duel.next_round(g)
+	check(g.round == 2 and g.turn == Duel.ROBOT and not g.over and g.sides.all(func(x): return x.mat.is_empty()) and g.wins == [1, 0] and g.river.size() + g.decks.reduce(func(n, d): return n + d.size(), 0) == all.size(), "duel: the next round, all cleared, the other starts")
 	Duel.pass_turn(g)
 	Duel.pass_turn(g)
-	check(g.over and not Duel.take(g, 2), "duel: two passes in a row end it")
+	check(g.over and g.wins == [1, 0], "duel: a tie is nobody's round")
+	Duel.next_round(g)
+	g.sides[0].mat = ["Clock"]
+	Duel.pass_turn(g)
+	Duel.pass_turn(g)
+	check(Duel.done(g) and g.wins == [2, 0], "duel: two rounds win it")
+	# A merged item merged on doesn't go into a deck: its card never left it.
+	g = Duel.fresh()
+	g.decks = [[], [], []]
+	g.sides[0].mat = ["Sand", "Limestone"]
+	Duel.merge(g, "Glass")
+	g.turn = Duel.YOU
+	g.sides[0].mat += ["Wire", "Battery"]
+	Duel.merge(g, "Clock")
+	var back: Array = g.river + g.decks[0]
+	check(back.count("Wire") >= 1 and not g.decks[0].has("Glass"), "duel: only the river's cards go back")
 	var base: Dictionary = Duel.fresh().sides[0]
 	var need := func(n: String) -> Array: return Catalog.mat_card(n).pips
 	var twos: Array = Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION" and c.pips.size() == 2).map(func(c): return c.name)
@@ -2551,7 +2573,7 @@ func _duel_tests() -> void:
 	base.mat = ["Light Bulb"]
 	check(twice.all(func(n): return Duel.missing(base, n) == [one]) and not twice.is_empty(), "duel: two of an element need two on the display")
 	# An item merged, merged on, then made again: it still scores as merged.
-	var s: Dictionary = g.sides[1]
+	var s: Dictionary = Duel.fresh().sides[1]
 	s.draft.merges = [{"item": "Glass", "parts": ["Sand"], "was": [], "plays": 0}, {"item": "Clock", "parts": ["Glass"], "was": [], "plays": 0}, {"item": "Glass", "parts": ["Limestone"], "was": [], "plays": 0}]
 	check(DraftMerge.made(s) == ["Clock", "Glass"], "merge: made twice, the second counts")
 	for n in 10:
@@ -2561,7 +2583,7 @@ func _duel_tests() -> void:
 			steps += 1
 			var step := Duel.robot_step(g)
 			if step.has("merge"):
-				check(DraftMerge.merge(Duel.on(g), step.merge), "duel: the robot's merge is allowed")
+				check(Duel.merge(g, step.merge), "duel: the robot's merge is allowed")
 			elif step.has("take"):
 				check(Duel.take(g, step.take), "duel: the robot's card is allowed")
 			else:
