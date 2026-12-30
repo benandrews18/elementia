@@ -957,15 +957,17 @@ Two players, a display each, a river of 5 shared cards between them. Its own car
 | Decision | Choice |
 |---|---|
 | Players | The player (below) against a robot (above). The player starts |
-| River | 5 slots: 2 of tier 1, 2 of tier 2, 1 of tier 3, each filled from its tier's own shuffled deck (the user, 2026-12-29; was one deck in tier order). Every item but the capstones, once. How many are left in all shows at the top |
-| Taking a card | The display must already show every element on it, as many of each (the user, 2026-12-29). They aren't spent. Tier 1 cards have none, so the first elements come from merging; merging itself needs none. A card out of reach is dark, the elements missing on its foot |
-| A turn | One thing: take 1 card, or merge once (the user, 2026-12-29; was merges for free, then a card). A merge scores as in "F18", with no undo: the turn is over |
-| Merged parts (Claude's, to confirm) | Go back into their tier's deck, shuffled in: with 28 tier 1 cards two displays could never be filled. A part that was itself merged doesn't: its card never left the deck |
+| River | 5 cards, filled from one deck of 92: every item but the capstones once, tier 1 first, then 2, then 3, each tier shuffled (the user, 2026-12-29; was 2/2/1 slots by tier). It goes on from round to round, so bigger items come up as the duel goes. How many are left shows at the top |
+| Taking a card | The player must have every element on it, as many of each (the user, 2026-12-29): on the display, or carried over. They aren't spent. Tier 1 cards have none; merging needs none. A card out of reach is dark, the elements missing on its foot |
+| Elements carried over (the user, 2026-12-29) | All a player has at the end of a round go into the next, the only thing that does. Shown as Draft & Craft's element strip under the display (`StationScreen.suit_pill`), wild ones as its "?" (the user, 2026-12-29) |
+| Break down (Claude's, the user went on with it, 2026-12-29) | Any river card, for a wild element: the whole turn. A wild one stands in for any missing element and is spent. Only while the display has room for a river card, so a full one can't go on gathering |
+| A turn | One thing: take 1 card, merge once, or break 1 card down (the user, 2026-12-29). A merge scores as in "F18", with no undo: the turn is over |
+| Merged parts | Gone for the rest of the duel (each card comes up once) |
 | Display | 8 full slots (1 card, or 2 tier 1), the biggest mat (the user, 2026-12-29; was 4 over 4 for 1 tier 1 card). It never grows |
-| Shown | On the river's cards, in the player's turn: what each adds to the score, a 🧩 on one that makes something new to merge |
-| Rounds (the user, 2026-12-29) | Best of 3: the first to win 2, a star each. A round ends when both displays are full, the higher score wins it; everything is cleared and shuffled for the next. Claude's, to confirm: the players start in turns; a tie is nobody's round and another is played |
+| Shown | On the river's cards, in the player's turn: a 🧩 on one that makes something new to merge, a "?" on one that would spend a wild element; no "+x" points (the user, 2026-12-29) |
+| Rounds (the user, 2026-12-29) | Best of 3: the first to win 2, a star each. A round ends when neither player can play onto their display, the higher score wins it; the next clears the displays and goes on with the same river and deck. The duel is over too when the deck has run out: the most rounds win, or it's a tie. Claude's, to confirm: the players start in turns; a tie is nobody's round |
 | Pass | A player who can do nothing passes by themselves; the button passes any time. Two passes in a row end the round |
-| Robot | Merges what adds points or an element new to its display (`Duel.BASE`), else takes the card worth the most to its own display now, with what it could merge then and a share of the recipes it's a part of. It doesn't look at the player's |
+| Robot | Merges what adds points or an element it doesn't have (`Duel.BASE`), else takes the card worth the most to its own display now, with what it could merge then and a share of the recipes it's a part of; breaks down the card it wants least when one element short of a card worth over twice as much. It doesn't look at the player's |
 | Left out | Capstones, packs, gifts, Quark Meter, challenges, growing, History, trophies |
 
 State: `Progress.prefs.duel` (`Duel`'s header); each side is a small Merge Mode run, so `Mat` and `DraftMerge` read it as any.

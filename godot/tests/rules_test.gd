@@ -2521,48 +2521,64 @@ func _race_tests() -> void:
 ## Merge Duel's rules, and robot against robot.
 func _duel_tests() -> void:
 	var g := Duel.fresh()
-	var all: Array = g.river + g.decks[0] + g.decks[1] + g.decks[2]
-	var tier := func(n: String) -> int: return Duel.TIERS.find(Catalog.mat_card(n).tier)
-	check(g.river.map(tier) == Duel.SLOTS and Duel.SLOTS == [0, 0, 1, 1, 2], "duel: 2 slots of tier 1, 2 of tier 2, 1 of tier 3")
-	check(range(3).all(func(i): return g.decks[i].all(func(n): return tier.call(n) == i)) and Duel.fresh().river != g.river, "duel: a shuffled deck for each tier")
+	var order: Array = g.deck.duplicate()
+	order.reverse()
+	var all: Array = g.river + order
+	var tiers: Array = all.map(func(n): return Duel.TIERS.find(Catalog.mat_card(n).tier))
+	var sorted := tiers.duplicate()
+	sorted.sort()
+	check(tiers == sorted and tiers[0] == 0 and tiers[-1] == 2 and Duel.fresh().river != g.river, "duel: one deck, tier 1 first, then 2, then 3, shuffled")
 	check(g.river.size() == 5 and all.size() == Data.t("MAT_CARDS").filter(func(c): return not Mat.is_capstone(c)).size() and all.all(func(n): return all.count(n) == 1), "duel: every item but the capstones once")
 	var L := Mat.layout([], Duel.STAGE, Mat.mods(g.sides[0]))
 	check(L.kinds.size() == 8 and L.kinds.all(func(k): return k == "full"), "duel: 8 full slots")
 	g.river = ["Sand", "Limestone", "Wire", "Battery", ""]
-	g.decks = [["Clock"], [], []]
+	g.deck = ["Rocket", "Car", "Clock"]
 	check(Duel.take(g, 0) and g.sides[0].mat == ["Sand"] and Duel.card(g, 0) == "Clock" and g.turn == Duel.ROBOT, "duel: taken, the deck fills the gap, the other's turn")
 	check(not Duel.take(g, 4), "duel: nothing in a gap")
 	Duel.pass_turn(g)
-	check(Duel.preview(g.sides[0], "Limestone").merges and not Duel.preview(g.sides[0], "Wire").merges, "duel: what makes something to merge")
+	check(Duel.opens(g.sides[0], "Limestone") and not Duel.opens(g.sides[0], "Wire"), "duel: what makes something to merge")
 	Duel.take(g, 1)
 	g.turn = Duel.YOU
 	check(Duel.robot_step(g) == {"merge": "Glass"}, "duel: the robot merges what adds points")
 	check(Duel.merge(g, "Glass") and Duel.score(g.sides[0]).total == Catalog.mat_card("Glass").points * int(Data.t("DRAFT_MERGE").x), "duel: x3 as in Merge Mode")
-	check(g.turn == Duel.ROBOT and ["Sand", "Limestone"].all(func(n): return (g.river + g.decks[0]).count(n) == 1), "duel: a merge is the whole turn, its parts back in their deck or a gap")
+	check(g.turn == Duel.ROBOT and g.deck == ["Rocket"] and not g.river.has("Sand"), "duel: a merge is the whole turn, its parts gone")
 	Duel.pass_turn(g)
 	check(Duel.can_act(g) and not g.over, "duel: one pass isn't the end")
 	Duel.pass_turn(g)
 	check(g.over and not Duel.take(g, 2) and g.wins == [1, 0] and not Duel.done(g), "duel: two passes in a row end the round, the higher score wins it")
+	g.deck = ["Car"]
+	g.sides[0].mat = ["Light Bulb", "Rocket"]
+	g.sides[0].mana = {"wild": 1, "reactive": 1}
+	var river: Array = g.river.duplicate()
 	Duel.next_round(g)
-	check(g.round == 2 and g.turn == Duel.ROBOT and not g.over and g.sides.all(func(x): return x.mat.is_empty()) and g.wins == [1, 0] and g.river.size() + g.decks.reduce(func(n, d): return n + d.size(), 0) == all.size(), "duel: the next round, all cleared, the other starts")
+	check(g.round == 2 and g.turn == Duel.ROBOT and not g.over and g.sides.all(func(x): return x.mat.is_empty()) and g.wins == [1, 0], "duel: the next round, the displays cleared, the other starts")
+	check(g.river == river and g.deck == ["Car"], "duel: the river and the deck go on")
+	check(g.sides[0].mana == {"wild": 1, "reactive": 3, "metal": 1} and g.sides[1].mana == {"wild": 0}, "duel: every element is carried over, the display's added")
 	Duel.pass_turn(g)
 	Duel.pass_turn(g)
-	check(g.over and g.wins == [1, 0], "duel: a tie is nobody's round")
+	check(g.over and g.wins == [1, 0] and not Duel.done(g), "duel: a tie is nobody's round")
+	g.deck = []
+	check(Duel.done(g) and Duel.champion(g) == Duel.YOU, "duel: the deck used up, the most rounds win")
+	g.deck = ["Car"]
 	Duel.next_round(g)
 	g.sides[0].mat = ["Clock"]
 	Duel.pass_turn(g)
 	Duel.pass_turn(g)
 	check(Duel.done(g) and g.wins == [2, 0], "duel: two rounds win it")
-	# A merged item merged on doesn't go into a deck: its card never left it.
+	# Breaking down: a wild element, spent on what's missing; the others aren't.
 	g = Duel.fresh()
-	g.decks = [[], [], []]
-	g.sides[0].mat = ["Sand", "Limestone"]
-	Duel.merge(g, "Glass")
+	g.river = ["Sand", "Light Bulb", "Pretzel", "Car", "Wire"]
+	g.deck = ["Clay", "Water"]
+	check(not Duel.can_take(g.sides[0], "Light Bulb") and Duel.break_down(g, 0) and g.sides[0].mana.wild == 1 and g.river[0] == "Water" and g.turn == Duel.ROBOT, "duel: broken down, a wild element, the whole turn")
 	g.turn = Duel.YOU
-	g.sides[0].mat += ["Wire", "Battery"]
-	Duel.merge(g, "Clock")
-	var back: Array = g.river + g.decks[0]
-	check(back.count("Wire") >= 1 and not g.decks[0].has("Glass"), "duel: only the river's cards go back")
+	check(Duel.can_take(g.sides[0], "Light Bulb") and not Duel.can_take(g.sides[0], "Pretzel"), "duel: a wild element stands in for one")
+	check(Duel.take(g, 1) and g.sides[0].mana.wild == 0 and Duel.missing(g.sides[0], "Pretzel") == ["reactive"], "duel: and is spent, one of two there now")
+	g.turn = Duel.YOU
+	g.sides[0].mana.reactive = 1
+	check(Duel.take(g, 2) and g.sides[0].mana == {"wild": 0, "reactive": 1}, "duel: carried elements aren't spent")
+	g.turn = Duel.YOU
+	g.sides[0].mat = Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION").map(func(c): return c.name).filter(func(n): return not g.river.has(n)).slice(0, 8)
+	check(not Duel.can_break(g) and not Duel.break_down(g, 0), "duel: a full display can't go on gathering")
 	var base: Dictionary = Duel.fresh().sides[0]
 	var need := func(n: String) -> Array: return Catalog.mat_card(n).pips
 	var twos: Array = Data.t("MAT_CARDS").filter(func(c): return c.tier == "CREATION" and c.pips.size() == 2).map(func(c): return c.name)
@@ -2586,6 +2602,8 @@ func _duel_tests() -> void:
 				check(Duel.merge(g, step.merge), "duel: the robot's merge is allowed")
 			elif step.has("take"):
 				check(Duel.take(g, step.take), "duel: the robot's card is allowed")
+			elif step.has("break"):
+				check(Duel.break_down(g, step.break), "duel: the robot's break is allowed")
 			else:
 				Duel.pass_turn(g)
-		check(g.over and g.sides.all(func(x): return Mat.fits(Mat.on_mat(x), Duel.STAGE, Mat.mods(x)) and x.mat.size() >= 4), "duel: a game ends, both displays filled, nothing over")
+		check(g.over and g.sides.all(func(x): return Mat.fits(Mat.on_mat(x), Duel.STAGE, Mat.mods(x)) and x.mat.size() >= 4), "duel: a round ends, both displays filled, nothing over")

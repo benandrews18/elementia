@@ -1,17 +1,18 @@
-## Merge Duel (MECHANICS.md "F19"): two players, a display each, and a river of 5 shared cards between them. A turn is one
-## thing: take a card of the river onto the own display, or merge parts there as in Merge Mode (DraftMerge). A taken
-## card's gap is filled from its tier's deck: 2 slots are tier 1, 2 are tier 2, 1 is tier 3 (SLOTS). A card needs its
-## elements on the display already (missing()); they aren't spent. Merged parts go back into their decks, or tier 1 would
-## run out before the displays are full. No capstones, no challenges, no growing.
-## A player who can do nothing (a full display) passes; two passes in a row end the round, the higher score wins it. The
-## next one starts with everything cleared away. The first to win WINS rounds wins the duel.
-## A game: {turn: who's on, passes: in a row, over: the round is, river: [5 names, "": none left], decks: [a tier's names,
-## the last on top], sides: [YOU's, ROBOT's], wins: [YOU's, ROBOT's], round: from 1}.
-## A side is a small Merge Mode run of its own, so the Display Mat's rules (Mat, DraftMerge) read it as any run.
+## Merge Duel (MECHANICS.md "F19"): two players, a display each, and a river of 5 shared cards between them, filled from
+## one deck: every item once, tier 1 first, then 2, then 3. A turn is one thing: take a card of the river onto the own
+## display, merge parts there as in Merge Mode (DraftMerge), or break a river card down into a wild element.
+## A card needs its elements (missing()): the display's and those carried over from earlier rounds count and aren't spent;
+## a wild one stands in for any and is spent. No capstones, no challenges, no growing.
+## A player who can't play onto their display passes; two passes in a row end the round, the higher score wins it. The next
+## one clears the displays, but the river, the deck and each player's elements go on. The first to win WINS rounds wins the
+## duel; it's over too once the deck has run out.
+## A game: {turn: who's on, passes: in a row, over: the round is, river: [5 names, "": none left], deck: [names, the next
+## one last], sides: [YOU's, ROBOT's], wins: [YOU's, ROBOT's], round: from 1}.
+## A side is a small Merge Mode run of its own, so the Display Mat's rules (Mat, DraftMerge) read it as any run; its mana:
+## {suit: carried over from earlier rounds, wild: n}.
 class_name Duel
 
 const TIERS := ["MATERIAL", "COMPONENT", "CREATION"]
-const SLOTS := [0, 0, 1, 1, 2]  # each river slot's tier
 const RIVER := 5
 const STAGE := 3  # Mat.stage()'s: all 8 slots full size
 const WINS := 2
@@ -20,28 +21,41 @@ const ROBOT := 1
 
 
 static func fresh() -> Dictionary:
-	return _deal(YOU).merged({"wins": [0, 0], "round": 1})
+	var deck := []
+	for tier in TIERS:
+		deck += Hand._shuffled(Data.t("MAT_CARDS").filter(func(c): return c.tier == tier).map(func(c): return c.name))
+	deck.reverse()
+	return {"turn": YOU, "passes": 0, "over": false, "wins": [0, 0], "round": 1, "sides": [_side({"wild": 0}), _side({"wild": 0})],
+		"river": range(RIVER).map(func(_i): return deck.pop_back()), "deck": deck}
 
 
 ## The players start in turns.
 static func next_round(g: Dictionary) -> void:
 	g.round = int(g.round) + 1
-	g.merge(_deal(YOU if g.round % 2 == 1 else ROBOT), true)
+	g.merge({"turn": YOU if g.round % 2 == 1 else ROBOT, "passes": 0, "over": false, "sides": g.sides.map(func(s): return _side(mana(s)))}, true)
 
 
 static func done(g: Dictionary) -> bool:
-	return g.wins.any(func(n): return n >= WINS)
+	return g.over and (g.deck.is_empty() or g.wins.any(func(n): return n >= WINS))
 
 
-static func _deal(first: int) -> Dictionary:
-	var decks := TIERS.map(func(tier): return Hand._shuffled(Data.t("MAT_CARDS").filter(func(c): return c.tier == tier).map(func(c): return c.name)))
-	return {"turn": first, "passes": 0, "over": false, "sides": [_side(), _side()],
-		"river": SLOTS.map(func(t): return decks[t].pop_back()), "decks": decks}
+## Who won more rounds (-1: as many each).
+static func champion(g: Dictionary) -> int:
+	return -1 if g.wins[YOU] == g.wins[ROBOT] else YOU if g.wins[YOU] > g.wins[ROBOT] else ROBOT
 
 
-static func _side() -> Dictionary:
+static func _side(had: Dictionary) -> Dictionary:
 	return {"mode": "draft", "visits": 0, "demoStage": STAGE, "items": [], "mat": [], "matPlays": [], "hand": {},
-		"draft": {"n": 0, "cap": "", "merges": []}}
+		"draft": {"n": 0, "cap": "", "merges": []}, "mana": had}
+
+
+## All the elements a side has: carried over and on its display.
+static func mana(side: Dictionary) -> Dictionary:
+	var out: Dictionary = side.mana.duplicate()
+	for c in Mat.on_mat(side):
+		for su in c.pips:
+			out[su] = int(out.get(su, 0)) + 1
+	return out
 
 
 static func on(g: Dictionary) -> Dictionary:
@@ -52,7 +66,7 @@ static func score(side: Dictionary) -> Dictionary:
 	return Mat.score(Mat.on_mat(side), side, {})
 
 
-## The river's i-th card ("": its deck is used up).
+## The river's i-th card ("": the deck is used up).
 static func card(g: Dictionary, i: int) -> String:
 	return g.river[i]
 
@@ -62,54 +76,74 @@ static func _with(side: Dictionary, name: String) -> Dictionary:
 	return side.merged({"mat": side.mat + [name], "matPlays": side.matPlays + [[name]]}, true)
 
 
-## The elements on this card that the display's cards don't have, one for each short.
+## The elements on this card that the side doesn't have, one for each short; a wild one may stand in.
 static func missing(side: Dictionary, name: String) -> Array:
-	var left: Array = Catalog.mat_card(name).pips.duplicate()
-	for c in Mat.on_mat(side):
-		for su in c.pips:
-			left.erase(su)
-	return left
+	var has := mana(side)
+	var out := []
+	for su in Catalog.mat_card(name).pips:
+		has[su] = int(has.get(su, 0)) - 1
+		if has[su] < 0:
+			out.append(su)
+	return out
+
+
+## Is there a place for it on the display, its elements aside?
+static func has_room(side: Dictionary, name: String) -> bool:
+	return name != "" and not side.mat.has(name) and Mat.fits(Mat.on_mat(_with(side, name)), STAGE, Mat.mods(side))
 
 
 static func can_take(side: Dictionary, name: String) -> bool:
-	return name != "" and not side.mat.has(name) and missing(side, name).is_empty() and Mat.fits(Mat.on_mat(_with(side, name)), STAGE, Mat.mods(side))
+	return has_room(side, name) and missing(side, name).size() <= int(side.mana.wild)
 
 
-## What taking it would do: {gain: to the score, merges: it makes something new to merge}.
-static func preview(side: Dictionary, name: String) -> Dictionary:
+## Would taking it make something new to merge?
+static func opens(side: Dictionary, name: String) -> bool:
 	var t := _with(side, name)
 	var had := DraftMerge.options(side).map(func(r): return r.name)
-	return {"gain": roundi(score(t).total - score(side).total), "merges": DraftMerge.options(t).any(func(r): return r.fits and not had.has(r.name))}
+	return DraftMerge.options(t).any(func(r): return r.fits and not had.has(r.name))
 
 
 static func take(g: Dictionary, i: int) -> bool:
 	var name := card(g, i)
-	if g.over or not can_take(on(g), name):
+	var side := on(g)
+	if g.over or not can_take(side, name):
 		return false
-	g.sides[int(g.turn)] = _with(on(g), name)
-	var deck: Array = g.decks[SLOTS[i]]
-	g.river[i] = "" if deck.is_empty() else deck.pop_back()
-	g.passes = 0
-	g.turn = 1 - int(g.turn)
+	var wild := int(side.mana.wild) - missing(side, name).size()
+	g.sides[int(g.turn)] = _with(side, name).merged({"mana": side.mana.merged({"wild": wild}, true)}, true)
+	_leaves(g, i)
 	return true
 
 
-## Merges the player on's parts into this item: their whole turn. The parts go back into their decks, but one that was
-## itself merged: its own card is still out there.
-static func merge(g: Dictionary, name: String) -> bool:
-	var side := on(g)
-	var made := DraftMerge.made(side)
-	if g.over or not DraftMerge.merge(side, name):
+## Only while the display still has room for a river card: a full one can't go on gathering.
+static func can_break(g: Dictionary) -> bool:
+	return not g.over and g.river.any(func(n): return has_room(on(g), n))
+
+
+## The river's i-th card is gone, a wild element for the player on: their whole turn.
+static func break_down(g: Dictionary, i: int) -> bool:
+	if card(g, i) == "" or not can_break(g):
 		return false
-	for p in side.draft.merges[-1].parts:
-		if not made.has(p):
-			var deck: Array = g.decks[TIERS.find(Catalog.mat_card(p).tier)]
-			deck.insert(int(Rng.next() * (deck.size() + 1)), p)
-	for i in RIVER:
-		if g.river[i] == "" and not g.decks[SLOTS[i]].is_empty():
-			g.river[i] = g.decks[SLOTS[i]].pop_back()
+	var side := on(g)
+	side.mana.wild = int(side.mana.wild) + 1
+	_leaves(g, i)
+	return true
+
+
+static func _leaves(g: Dictionary, i: int) -> void:
+	g.river[i] = "" if g.deck.is_empty() else g.deck.pop_back()
+	_next(g)
+
+
+static func _next(g: Dictionary) -> void:
 	g.passes = 0
 	g.turn = 1 - int(g.turn)
+
+
+## Merges the player on's parts into this item: their whole turn.
+static func merge(g: Dictionary, name: String) -> bool:
+	if g.over or not DraftMerge.merge(on(g), name):
+		return false
+	_next(g)
 	return true
 
 
@@ -132,33 +166,35 @@ static func winner(g: Dictionary) -> int:
 
 ## Is there anything the player on can do?
 static func can_act(g: Dictionary) -> bool:
-	return DraftMerge.options(on(g)).any(func(r): return r.fits) or range(RIVER).any(func(i): return can_take(on(g), card(g, i)))
+	return can_break(g) or DraftMerge.options(on(g)).any(func(r): return r.fits)
 
 
-const BASE := 40.0  # what an element new to its display is worth to the robot
+const BASE := 40.0  # what an element it doesn't have is worth to the robot
+const WILD := 10.0  # what spending a wild one costs it
 
 
-## The robot's next step: {merge: item}, {take: which} or {} (pass). It merges what adds points or a new element, else takes
-## the card worth the most: its points now, what could be merged then, and a share of the recipes it's a part of. It never
-## looks at the other display.
+## The robot's next step: {merge: item}, {take: which}, {break: which} or {} (pass). It merges what adds points or a new
+## element, else takes the card worth the most to it. A card one wild element short that adds over twice as much is worth
+## breaking down the card it wants least. It never looks at the other display.
 static func robot_step(g: Dictionary) -> Dictionary:
 	var side := on(g)
 	var merges := _worths(side)
 	if not merges.is_empty() and merges[0].worth > 0:
 		return {"merge": merges[0].name}
-	var best := {}
-	var most := -INF
-	for i in RIVER:
-		var name := card(g, i)
-		if not can_take(side, name):
-			continue
-		var t := _with(side, name)
-		var then := _worths(t)
-		var worth: float = score(t).total + (maxf(0, then[0].worth) if not then.is_empty() else 0.0) + _hope(side, name)
-		if worth > most:
-			most = worth
-			best = {"take": i}
-	return best
+	var cards := range(RIVER).filter(func(i): return has_room(side, card(g, i))).map(func(i): return {"i": i, "worth": _worth(side, card(g, i)), "short": missing(side, card(g, i)).size() - int(side.mana.wild)})
+	cards.sort_custom(func(a, b): return a.worth > b.worth)
+	var can := cards.filter(func(c): return c.short <= 0)
+	var soon := cards.filter(func(c): return c.short == 1)
+	if cards.is_empty() or not can.is_empty() and (soon.is_empty() or soon[0].worth <= 2 * can[0].worth):
+		return {} if can.is_empty() else {"take": can[0].i}
+	return {"break": cards[-1].i if cards.size() > 1 else range(RIVER).filter(func(i): return card(g, i) != "")[0]}
+
+
+## What a river card adds for the robot: points, what could be merged then, a share of the recipes it's a part of.
+static func _worth(side: Dictionary, name: String) -> float:
+	var t := _with(side, name)
+	var then := _worths(t)
+	return score(t).total - score(side).total + (maxf(0, then[0].worth) if not then.is_empty() else 0.0) + _hope(side, name) - WILD * missing(side, name).size()
 
 
 ## What a side can merge now, each with its worth to the robot, the best first.

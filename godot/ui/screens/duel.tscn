@@ -136,6 +136,12 @@ offset_right = 84.0
 offset_bottom = 38.0
 text = "Pass"
 
+[node name="Break" parent="." instance=ExtResource("gloss")]
+layout_mode = 0
+offset_right = 112.0
+offset_bottom = 38.0
+text = "Break Down"
+
 [node name="Deck" type="TextureRect" parent="."]
 layout_mode = 0
 offset_right = 38.0

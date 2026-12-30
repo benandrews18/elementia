@@ -857,13 +857,12 @@ static func stock_bar(conv: Rect2, on_tap := Callable()) -> Panel:
 ## from). A tap opens Convert too. Hidden over the Convert tray.
 ## on_tap: what any tap on it does instead: Draft & Craft's, under the mat (the user,
 ## 2026-12-13), on its own: conv_at the middle of its right end, "?" always in it, no pill
-## behind (the user, 2026-12-14).
-static func suit_pill(conv_at: Vector2, on_tap := Callable()) -> Control:
+## behind (the user, 2026-12-14). held: whose elements (Merge Duel's players); the run's.
+static func suit_pill(conv_at: Vector2, on_tap := Callable(), held := suits_held()) -> Control:
 	var k := Tok.up(1.5)
 	var D := SUIT_D * k  # a ring (four fit right of the screen's middle, clear of the tracked pill)
 	var GAP := 4.0 * k
 	var suits: Array = Data.t("ELEMENT_SUIT_LABEL").keys()
-	var held := suits_held()
 	var own := on_tap.is_valid()
 	if own:  # "?" pays for any suit there
 		suits = suits + ["?"]

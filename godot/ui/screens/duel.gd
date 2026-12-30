@@ -21,6 +21,7 @@ const WHO := ["You", "Robot"]
 var game: Dictionary
 var nodes := [{}, {}]  # each display's cards: {name: node}
 var _river := []  # its 5 cards on screen (null: none left)
+var _breaking := false  # the player picks the card to break down
 var _think: Tween  # the robot's next step
 var _scores := [-1, -1]
 
@@ -48,12 +49,15 @@ func _ready() -> void:
 	$Pass.gui_input.connect(func(ev): if Tap.tap(ev) and my_turn():
 		Duel.pass_turn(game)
 		_changed())
+	$Break.gui_input.connect(func(ev): if Tap.tap(ev) and my_turn():
+		_breaking = not _breaking
+		_redraw())
 	$End/Again.gui_input.connect(func(ev): if Tap.tap(ev): _go_on())
 	for m in [$RobotMat, $YouMat]:
 		m.add_theme_stylebox_override("panel", Tok.box(Color("#cda874"), 14, 2, Color("#a67c4a")))
 	resized.connect(_redraw)
 	var kept = Progress.prefs.get("duel")
-	game = kept if kept is Dictionary and kept.has("wins") and not Duel.done(kept) else Duel.fresh()
+	game = kept if kept is Dictionary and kept.has("deck") and kept.sides[0].has("mana") and not Duel.done(kept) else Duel.fresh()
 	_changed()
 
 
@@ -86,6 +90,7 @@ func my_turn() -> bool:
 
 ## After every step: kept, drawn, and the robot's turn (or that of a player who can do nothing) goes on by itself.
 func _changed() -> void:
+	_breaking = false
 	Progress.prefs.duel = game
 	Progress.save_all()
 	_redraw()
@@ -102,6 +107,8 @@ func _auto() -> void:
 		merge(step.merge)
 	elif step.has("take"):
 		take(step.take)
+	elif step.has("break"):
+		break_down(step.break)
 	else:
 		Duel.pass_turn(game)
 		_changed()
@@ -129,6 +136,32 @@ func take(i: int) -> void:
 	tw.tween_property(c, "position", to, FLY)
 	tw.tween_property(c, "scale", Vector2.ONE, FLY)
 	tw.chain().tween_callback(func(): c.z_index = 0)
+	if _river[i]:
+		Juice.pop(_river[i], FLY * 0.5, 0.7)
+
+
+## The player on breaks the river's i-th card down: a wild element bursts out of it to their others.
+func break_down(i: int) -> void:
+	var who := int(game.turn)
+	var from: Vector2 = _river[i].get_global_rect().get_center()
+	if not Duel.break_down(game, i):
+		return
+	_changed()
+	Sfx.play("pick")
+	Juice.buzz()
+	if not Juice.on():
+		return
+	var to := Vector2.ZERO  # the "?" of their stock
+	for ring: Control in get_node(WHO[who] + "Chips").find_children("*", "Control", true, false):
+		if ring.get_meta("cmp", "") == "suits:ring:?":
+			to = ring.global_position
+	var fly := _element("?", NEED * 1.6)
+	fly.top_level = true
+	add_child(fly)
+	fly.global_position = from - fly.size / 2
+	var tw := fly.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(fly, "global_position", to, FLY)
+	tw.tween_callback(fly.queue_free)
 	if _river[i]:
 		Juice.pop(_river[i], FLY * 0.5, 0.7)
 
@@ -182,6 +215,7 @@ func _lay_out() -> void:
 	$Restart.position = $Close.position - Vector2($Restart.size.x + 10, -2)
 	$Deck.position = $Restart.position - Vector2($Deck.size.x + 10, 2)
 	$Pass.position = Vector2(x + w - $Pass.size.x, $YouHead.position.y)
+	$Break.position = $Pass.position - Vector2($Break.size.x + 8, 0)
 
 
 func _mat_h(w: float) -> float:
@@ -201,13 +235,15 @@ func _redraw() -> void:
 	for who in 2:
 		_side(who)
 	_draw_river()
-	$Deck/Count.text = str(game.decks.reduce(func(n, d): return n + d.size(), 0))
+	$Deck/Count.text = str(game.deck.size())
 	$Pass.visible = my_turn()
+	$Break.visible = my_turn() and Duel.can_break(game)
+	$Break.text = "Cancel" if _breaking else "Break Down"
 	$River.visible = not game.over
 	$End.visible = game.over
 	if game.over:
 		var all := Duel.done(game)
-		var who := Duel.winner(game)
+		var who := Duel.champion(game) if all else Duel.winner(game)
 		$End/Won.text = "It's a tie!" if who < 0 else ("You win!" if who == Duel.YOU else "The robot wins!") if all else "Your round!" if who == Duel.YOU else "The robot's round!"
 		$End/Again/Text.text = "Play Again" if all else "Next Round"
 
@@ -225,7 +261,7 @@ func _side(who: int) -> void:
 	var sc := Duel.score(side)
 	var head: Control = get_node(WHO[who] + "Head")
 	head.get_node("Score").text = str(int(sc.total))
-	head.get_node("Says").text = ("Your turn" if who == Duel.YOU else "Thinking...") if active else "Passed" if int(game.passes) > 0 and not game.over else ""
+	head.get_node("Says").text = ("" if who == Duel.YOU else "Thinking...") if active else "Passed" if int(game.passes) > 0 and not game.over else ""
 	if _scores[who] >= 0 and _scores[who] != int(sc.total) and Juice.on():
 		Juice.pop(head.get_node("Score"), 0.0, 0.7)
 	_scores[who] = int(sc.total)
@@ -235,7 +271,7 @@ func _side(who: int) -> void:
 		var star := Tok.star(Tok.STAR_GOLD if i < int(game.wins[who]) else Color(1, 1, 1, 0.18), 20)
 		star.position = Vector2(i * 22, 10)
 		wins.add_child(star)
-	_chips(get_node(WHO[who] + "Chips"), sc)
+	_chips(get_node(WHO[who] + "Chips"), sc, Duel.mana(side))
 	var page: Panel = get_node(WHO[who] + "Mat")
 	_clear(page)
 	var empties := _cards(who, side, sc, page)
@@ -244,11 +280,15 @@ func _side(who: int) -> void:
 			MatMerge.spots(page, empties, _choose)
 
 
-## The combos on this display, in one row.
-func _chips(row: Control, sc: Dictionary) -> void:
+## The elements a side has, as Draft & Craft shows them under its display, and the combos on this one, in one row.
+func _chips(row: Control, sc: Dictionary, mana: Dictionary) -> void:
 	_clear(row)
+	var held := mana.merged({"?": mana.wild})
+	var stock := StationScreen.suit_pill(Vector2(row.size.x, CHIPS / 2), func(): pass, held)
+	Juice._ignore_mouse(stock)
+	row.add_child(stock)
 	var chips := MatChips.combo_chips(sc, false).filter(func(c): return not c.has_meta("cap"))
-	var fit := MatChips.row_fit(chips, row.size.x, 6.0)
+	var fit := MatChips.row_fit(chips, stock.position.x, 6.0)
 	var x := 0.0
 	for c: Control in chips:
 		if fit.k < 1.0:
@@ -301,7 +341,7 @@ func _cards(who: int, side: Dictionary, sc: Dictionary, page: Control) -> Array:
 	return empties
 
 
-## The 5 shared cards; on the player's turn: what each adds, or the elements it still needs, and a 🧩 on one that makes something new to merge.
+## The 5 shared cards; on the player's turn (breaking one down: all of them lit, the "?" of a wild element on each): the elements it still needs, the "?" it would spend, a 🧩 on one that makes something new to merge.
 func _draw_river() -> void:
 	_clear($River)
 	_river = []
@@ -322,20 +362,18 @@ func _draw_river() -> void:
 		if not my_turn():
 			b.modulate = Color(0.72, 0.72, 0.72)
 			continue
-		if not Duel.can_take(side, name):  # its elements aren't on the display (those missing show), no room for it, or it's there already
+		var foot := at + Vector2(w / 2, w * RIVER_CARD)
+		if _breaking:
+			b.gui_input.connect(func(ev): if Tap.tap(ev) and my_turn(): break_down(i))
+			_discs(["?"], foot, "river:break")
+			continue
+		if not Duel.can_take(side, name):  # its elements are missing (they show), no room for it, or it's there already
 			b.modulate = Color(0.5, 0.5, 0.5)
-			_missing(Duel.missing(side, name), at + Vector2(w / 2, w * RIVER_CARD))
+			_discs(Duel.missing(side, name), foot, "river:needs")
 			continue
 		b.gui_input.connect(func(ev): if Tap.tap(ev) and my_turn(): take(i))
-		var does := Duel.preview(side, name)
-		var pill := Tok.label("+%d" % does.gain, 12, Color.WHITE, 900)
-		pill.add_theme_stylebox_override("normal", Tok.box(Tok.OK, 8, 1.5, Color.WHITE))
-		pill.size = pill.get_minimum_size() + Vector2(8, 0)
-		pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		pill.position = Vector2((w - pill.size.x) / 2, b.size.y - 8)
-		pill.mouse_filter = MOUSE_FILTER_IGNORE
-		b.add_child(pill)
-		if does.merges:
+		_discs(Duel.missing(side, name).map(func(_su): return "?"), foot, "river:spends")
+		if Duel.opens(side, name):
 			var mark := MatChips._icon_circle("🧩", Tok.PARCHMENT, Tok.GOLD, 2)
 			mark.position = Vector2(w - mark.size.x + 5, b.size.y - mark.size.y - 12)
 			mark.set_meta("cmp", "river:merges")
@@ -343,13 +381,17 @@ func _draw_river() -> void:
 			b.add_child(mark)
 
 
-## The elements a river card still needs, in a row over its foot, `mid` its middle.
-func _missing(suits: Array, mid: Vector2) -> void:
+## Elements in a row over a river card's foot, `mid` its middle.
+func _discs(suits: Array, mid: Vector2, cmp: String) -> void:
 	for i in suits.size():
-		var ic := MatChips._icon_circle("suit:" + suits[i], Tok.suit_color(suits[i]))
-		var k := NEED / ic.size.x
-		ic.scale = Vector2.ONE * k
+		var ic := _element(suits[i], NEED)
 		ic.position = mid + Vector2((i - suits.size() / 2.0) * (NEED + 1), -NEED * 0.6)
-		ic.set_meta("cmp", "river:needs")
-		Juice._ignore_mouse(ic)
+		ic.set_meta("cmp", cmp)
 		$River.add_child(ic)
+
+
+## An element's ring, as in the stock ("?": a wild one), px wide.
+static func _element(su: String, px: float) -> Control:
+	var ring := StationScreen.unknown_ring(px) if su == "?" else StationScreen.suit_ring(su, px)
+	Juice._ignore_mouse(ring)
+	return ring

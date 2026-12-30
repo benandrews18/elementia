@@ -551,6 +551,12 @@ func _duel(app: App) -> void:
 	d._redraw()
 	_find_meta(d, "river:4").gui_input.emit(_release())
 	check(d.my_turn() and d.get_node("River").get_children().filter(func(c): return c.get_meta("cmp", "") == "river:needs").size() >= 2, "duel: a card whose elements aren't there shows them, and stays")
+	d.get_node("Break").gui_input.emit(_release())
+	_find_meta(d, "river:4").gui_input.emit(_release())
+	check(g.sides[0].mana.wild == 1 and _find_meta(d.get_node("YouChips"), "suits:?").text == "1" and not d.my_turn() and not d._breaking, "duel: broken down, a wild element shows, the turn is over")
+	await _until(func(): return d.my_turn())
+	g.river[1] = "Limestone"
+	d._redraw()
 	check(_find_meta(_find_meta(d, "river:1"), "river:merges") != null, "duel: the river shows what makes something to merge")
 	_find_meta(d, "river:1").gui_input.emit(_release())
 	check(_find_meta(d, "merge:spot") == null, "duel: no merging in the robot's turn")
@@ -576,8 +582,9 @@ func _duel(app: App) -> void:
 			d.take(can[0])
 	check(g.over and d.get_node("End").visible and d.get_node("End/Again/Text").text == "Next Round", "duel: a round played to its end")
 	g.wins = [1, 0]
+	var left: int = g.deck.size()
 	d.get_node("End/Again").gui_input.emit(_release())
-	check(g.round == 2 and not g.over and g.sides[0].mat.is_empty() and g.wins == [1, 0], "duel: the next round on a cleared board")
+	check(g.round == 2 and not g.over and g.sides[0].mat.is_empty() and g.wins == [1, 0] and g.deck.size() == left, "duel: the next round on a cleared board, the deck goes on")
 	g.sides[0].mat = ["Clock"]
 	g.turn = Duel.ROBOT
 	Duel.pass_turn(g)
