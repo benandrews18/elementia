@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-01
+
+- New item: Basket (Plant Fiber + Water, 12 points, Earth), at the Greenhouse once the Homestead is crafted.
+
 ## 2026-12-30
 
 - Duel Mode now has 3 ages, and you always play all of them: tier 1 cards, then tier 2, then tier 3.

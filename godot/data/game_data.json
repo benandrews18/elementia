@@ -373,6 +373,13 @@
       "COMPONENT",
       "🧑‍🌾 Farm + 🌾 Grain + 🦴 Bone",
       14
+     ],
+     [
+      "🧺",
+      "Basket",
+      "COMPONENT",
+      "🍂 Plant Fiber + 💧 Water",
+      12
      ]
     ]
    },
@@ -2657,6 +2664,9 @@
   ],
   "Cow": [
    "organic"
+  ],
+  "Basket": [
+   "earth"
   ],
   "Volcano": [
    "reactive",
